@@ -14,7 +14,7 @@ Maintainer notes: `MAGIC.md`.
 
 ## What it installs and configures
 
-Eleven install steps, in this order (`host/install/common-mdci.<n>.<step>.txt`):
+Twelve install steps, in this order (`host/install/common-mdci.<n>.<step>.txt`):
 
 | # | step | does |
 |---|---|---|
@@ -29,6 +29,7 @@ Eleven install steps, in this order (`host/install/common-mdci.<n>.<step>.txt`):
 | 8 | `ownership` | ownership of the home, the group-shared mode of the workspace |
 | 9 | `team-data` | team data storage, Slack |
 | 10 | `daemon` | sets `mdcid_user`/`mdcid_group`; enables and starts `mdcid` where no enable state exists yet, else leaves the enable state as it is and restarts `mdcid` unless it was disabled |
+| 11 | `workspaces` | clones each `MDCI_EXTRA_WORKSPACES` entry into `Workspaces/<name>` in the account home, and pulls it |
 
 Deployed files:
 
@@ -60,6 +61,7 @@ Required, with no default:
 Optional:
 
 - Sources: `MDCI_SOURCE_ROOTS` (space separated), `MDCI_SOURCE_REPOS` (`project,url` entries).
+- Further workspaces: `MDCI_EXTRA_WORKSPACES` (`name,url` entries), each cloned into `Workspaces/<name>` in the account home.
 - Team data: `MDCI_TEAM_DATA_GIT_REMOTE`, `MDCI_TEAM_DATA_BRANCH`, `MDCI_TEAM_DATA_DIRECTORY`, and the author of its commits, `MDCI_TEAM_DATA_GIT_USER_NAME` and `MDCI_TEAM_DATA_GIT_USER_EMAIL`.
 - Slack: `MDCI_SLACK_CHANNEL_MAGIC_TEAM` and `MDCI_SLACK_CHANNEL_HUMAN_OWNER` (both needed for the Slack setup), `MDCI_SLACK_CHANNEL_EVENT_TRACK`, `MDCI_SLACK_CHANNEL_EVENT_ALERT`, `MDCI_SLACK_APP_TOKEN`, `MDCI_SLACK_BOT_TOKEN`, `MDCI_SLACK_WORKSPACE_DOMAIN`.
 - Spawn credentials: `MDCI_SCALEWAY_DEEPSEEK`, `MDCI_SCALEWAY_GEMMA` (scaleway); `MDCI_ANTHROPIC_API_KEY`, `MDCI_CLAUDE_CODE_OAUTH_TOKEN` (claude); `MDCI_COPILOT_GITHUB_TOKEN` (copilot). `MDCI_XAI_API_KEY` is stored for the team; no `MDCI_SPAWN_CLI_SERVICE` value selects it.

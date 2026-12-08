@@ -1,0 +1,49 @@
+#!/bin/sh
+
+set -e
+
+[ -n "${MDCI_HOME:-}" ] || { echo "⛔ ERROR: mdci:workspaces: MDCI_HOME is not set" >&2 ; exit 1 ; }
+[ -n "${MDCI_ACCOUNT:-}" ] || { echo "⛔ ERROR: mdci:workspaces: MDCI_ACCOUNT is not set" >&2 ; exit 1 ; }
+
+# A further workspace is configurable from the next deploy on: a missing value, key or clone is a warning and the deploy goes on.
+if [ -z "${MDCI_EXTRA_WORKSPACES:-}" ] ; then
+	echo "🙋 WARNING: mdci:workspaces: MDCI_EXTRA_WORKSPACES is not set, no further workspace was cloned" >&2
+	exit 0
+fi
+
+mdciKeysHome="$MDCI_HOME/deploy-keys"
+mdciKeyFile="$mdciKeysHome/$MDCI_ACCOUNT"
+[ -f "$mdciKeyFile" ] || mdciKeyFile="$MDCI_HOME/.ssh/id_ed25519"
+
+# The clones use the deploy key the same way 3.sources does, whether or not 1.deploy-keys set the account git command.
+MdciGitAs() {
+	sudo -u "$MDCI_ACCOUNT" -H env GIT_TERMINAL_PROMPT=0 \
+		GIT_SSH_COMMAND="ssh -i $mdciKeyFile -o UserKnownHostsFile=$mdciKeysHome/known_hosts -o GlobalKnownHostsFile=/dev/null -o StrictHostKeyChecking=yes" "$@"
+}
+
+# Each entry is name,repo-url, with a comma the generator escapes by a backslash, so the name is read up to the first comma and its escape stripped.
+mdciUncloned=
+for mdciEntry in $MDCI_EXTRA_WORKSPACES ; do
+	mdciName="${mdciEntry%%,*}" ; mdciName="${mdciName%\\}"
+	mdciUrl="${mdciEntry#*,}"
+	case "$mdciName" in
+		''|*[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-]*)
+			echo "🙋 WARNING: mdci:workspaces: the name $mdciName is not a workspace name, that entry was left out" >&2 ; continue ;;
+	esac
+	[ -n "$mdciUrl" ] || { echo "🙋 WARNING: mdci:workspaces: $mdciName names no repository, that entry was left out" >&2 ; continue ; }
+	mdciRoot="$MDCI_HOME/Workspaces/$mdciName"
+	if [ ! -d "$mdciRoot/.git" ] ; then
+		sudo -u "$MDCI_ACCOUNT" -H mkdir -p "$MDCI_HOME/Workspaces" || \
+			echo "🙋 WARNING: mdci:workspaces: could not create $MDCI_HOME/Workspaces (exit $?)" >&2
+		MdciGitAs git clone "$mdciUrl" "$mdciRoot" || \
+			echo "🙋 WARNING: mdci:workspaces: the clone of $mdciName from $mdciUrl failed (exit $?)" >&2
+	fi
+	[ -d "$mdciRoot/.git" ] || { mdciUncloned="$mdciUncloned $mdciName" ; continue ; }
+	MdciGitAs git -C "$mdciRoot" remote set-url origin "$mdciUrl" || \
+		echo "🙋 WARNING: mdci:workspaces: the origin of $mdciName was not set (exit $?)" >&2
+	MdciGitAs git -C "$mdciRoot" pull --ff-only || \
+		echo "🙋 WARNING: mdci:workspaces: the pull of $mdciName did not complete (exit $?)" >&2
+	chown -R "${MDCI_ACCOUNT}:${MDCI_ACCOUNT}" "$mdciRoot" || \
+		echo "🙋 WARNING: mdci:workspaces: chown of $mdciRoot failed (exit $?)" >&2
+done
+[ -z "$mdciUncloned" ] || echo "🙋 WARNING: mdci:workspaces: the deploy key cannot clone:$mdciUncloned" >&2

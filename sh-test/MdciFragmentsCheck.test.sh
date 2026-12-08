@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## The eleven install fragments of setup.machine-mdci (host/install/common-mdci.0 to 10), run rather than read, offline.
+## The twelve install fragments of setup.machine-mdci (host/install/common-mdci.0 to 11), run rather than read, offline.
 ## The rule they carry: the installer sets up the services, so a fragment stops the deploy only where the services cannot
 ## be installed (the kept stops: 0.prepare, 2.install, 4.agents, 8.ownership and 10.daemon);
 ## everything configurable later is a `🙋 WARNING: mdci:<step>:` and the fragment goes on, exit 0.
@@ -17,7 +17,7 @@ rigHere="$( cd "$( dirname "$0" )" && pwd -P )" || exit 1
 rigFeature="${RIG_FEATURE:-${rigHere%/sh-test}}"
 rigFrags="$rigFeature/host/install"
 rigFixtures="$rigHere/check-fixtures"
-rigSteps="prepare deploy-keys install sources agents team-config workspace spawn ownership team-data daemon"
+rigSteps="prepare deploy-keys install sources agents team-config workspace spawn ownership team-data daemon workspaces"
 
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
@@ -250,14 +250,14 @@ rigAssert "control: each of used to, was, no longer, measured by, retraction, no
 rigAssert "control: a clean sentence trips none of the four"                "$( rigDates "$rigTmp/samples/clean.md" ) $( rigMemberNames "$rigTmp/samples/clean.md" ) $( rigTenantWords "$rigTmp/samples/clean.md" ) $( rigHistoryWords "$rigTmp/samples/clean.md" )" "0 0 0 0"
 
 echo "-- 7. project.inf lists the fragments on disk, in order, with no gap and no duplicate --"
-rigAssert "exec-update-before lines equal common-mdci.0 to 10 on disk"   "$( rigInfOrder "$rigFeature/project.inf" "$rigFeature" )" ok
+rigAssert "exec-update-before lines equal common-mdci.0 to 11 on disk"   "$( rigInfOrder "$rigFeature/project.inf" "$rigFeature" )" ok
 mkdir -p "$rigTmp/samples/inf/host/install"
 rigSn=0
 for rigStep in $rigSteps ; do : > "$rigTmp/samples/inf/host/install/common-mdci.$rigSn.$rigStep.txt" ; rigSn=$(( rigSn + 1 )) ; done
-printf '\timage-install:exec-update-before:host/install/common-mdci.%s.%s.txt \\\n' 0 prepare 1 deploy-keys 2 install 3 sources 4 agents 5 team-config 6 workspace 7 spawn 8 ownership 9 team-data 10 daemon > "$rigTmp/samples/inf/good.inf"
+printf '\timage-install:exec-update-before:host/install/common-mdci.%s.%s.txt \\\n' 0 prepare 1 deploy-keys 2 install 3 sources 4 agents 5 team-config 6 workspace 7 spawn 8 ownership 9 team-data 10 daemon 11 workspaces > "$rigTmp/samples/inf/good.inf"
 printf '\timage-install:exec-update-before:host/install/common-mdci.%s.%s.txt \\\n' 0 prepare 1 deploy-keys 2 install 3 sources 5 team-config 6 workspace 7 spawn 8 ownership 9 team-data 10 daemon > "$rigTmp/samples/inf/gap.inf"
-printf '\timage-install:exec-update-before:host/install/common-mdci.%s.%s.txt \\\n' 0 prepare 1 deploy-keys 1 deploy-keys 2 install 3 sources 4 agents 5 team-config 6 workspace 7 spawn 8 ownership 9 team-data 10 daemon > "$rigTmp/samples/inf/dup.inf"
-printf '\timage-install:exec-update-before:host/install/common-mdci.%s.%s.txt \\\n' 1 deploy-keys 0 prepare 2 install 3 sources 4 agents 5 team-config 6 workspace 7 spawn 8 ownership 9 team-data 10 daemon > "$rigTmp/samples/inf/order.inf"
+printf '\timage-install:exec-update-before:host/install/common-mdci.%s.%s.txt \\\n' 0 prepare 1 deploy-keys 1 deploy-keys 2 install 3 sources 4 agents 5 team-config 6 workspace 7 spawn 8 ownership 9 team-data 10 daemon 11 workspaces > "$rigTmp/samples/inf/dup.inf"
+printf '\timage-install:exec-update-before:host/install/common-mdci.%s.%s.txt \\\n' 1 deploy-keys 0 prepare 2 install 3 sources 4 agents 5 team-config 6 workspace 7 spawn 8 ownership 9 team-data 10 daemon 11 workspaces > "$rigTmp/samples/inf/order.inf"
 rigAssert "control: a sample list that matches the sample disk passes"   "$( rigInfOrder "$rigTmp/samples/inf/good.inf" "$rigTmp/samples/inf" )" ok
 rigAssert "control: a gap trips it"                                      "$( rigInfOrder "$rigTmp/samples/inf/gap.inf" "$rigTmp/samples/inf" )" differs
 rigAssert "control: a duplicate trips it"                                "$( rigInfOrder "$rigTmp/samples/inf/dup.inf" "$rigTmp/samples/inf" )" differs
@@ -588,6 +588,15 @@ rigBehaviour(){ ## shell -- each fragment in the cases that matter
 	rigAssert "[$sn] a sysrc call fails: it stops with its own ERROR line before the restart" "$( rigStopped "$rigRc" ) $( rigErr "$sn-y3" ) $( rigHas "$sn-y3" 'service' )" "stopped 1 0"
 	rigT "$sn-y4" "$1" "$( rigFile 10 daemon )" RIG_FAIL=service
 	rigAssert "[$sn] the restart fails: it stops with its own ERROR line, and the status was never asked" "$( rigStopped "$rigRc" ) $( rigErr "$sn-y4" ) $( rigHas "$sn-y4" 'service mdcid restart' ) $( rigHas "$sn-y4" 'service mdcid status' )" "stopped 1 1 0"
+	echo "   [$sn] 11.workspaces"
+	rigT "$sn-w0" "$1" "$( rigFile 11 workspaces )"
+	rigAssert "[$sn] no further workspace declared: exit 0, one warning, no clone" "$rigRc $( rigWarn "$sn-w0" ) $( rigHas "$sn-w0" 'git clone' )" "0 1 0"
+	rigNew "$sn-w1" ; rigRun "$sn-w1" "$1" "$( rigFile 11 workspaces )" MDCI_EXTRA_WORKSPACES="mdvw,ssh://git@rig.example/mdv/ws-mvd.git"
+	rigAssert "[$sn] one entry: the clone, its origin, its pull, then the chown of the folder" "$( LC_ALL=C grep -v '^sudo ' "$rigTmp/$sn-w1/log" | LC_ALL=C grep -v '^mkdir ' | LC_ALL=C cut -d' ' -f1-3 | LC_ALL=C tr '\n' '|' )" "git clone ssh://git@rig.example/mdv/ws-mvd.git|git -C $rigHome/Workspaces/mdvw|git -C $rigHome/Workspaces/mdvw|chown -R acct:acct|"
+	rigAssert "[$sn] and it runs with the deploy key: nothing of it warns" "$rigRc $( rigWarn "$sn-w1" ) $( rigOut "$sn-w1" 'cannot clone' )" "0 0 0"
+	rigNew "$sn-w2" ; rigRun "$sn-w2" "$1" "$( rigFile 11 workspaces )" MDCI_EXTRA_WORKSPACES="bad/name,ssh://x noname, okname,ssh://y" RIG_CLONE_FAIL=1
+	rigAssert "[$sn] a name that is none, an entry with no repository, a clone that fails: exit 0, one warning each" "$rigRc $( rigWarn "$sn-w2" ) $( rigOut "$sn-w2" 'is not a workspace name' ) $( rigOut "$sn-w2" 'names no repository' ) $( rigOut "$sn-w2" 'cannot clone:' )" "0 4 1 1 1"
+	rigAssert "[$sn] the folder that never cloned is never chowned"      "$( rigHas "$sn-w2" 'chown' )" 0
 }
 
 echo "-- 9b. mdci-settings-apply, run: no argument and a domain --"
@@ -717,8 +726,8 @@ else
 		rigAssert "the generator printed the path of the saved installer, under this workspace's cache" "$( case "$rigSaved" in "$rigCacheFolder"/*) printf yes ;; *) printf no ;; esac )" yes
 		if [ -f "$rigSaved" ] ; then
 			rigAssert "the installer parses under dash"                           "$( /bin/dash -n "$rigSaved" > /dev/null 2>&1 && printf ok )" ok
-			rigAssert "each mdci fragment is in it once, in order 0 to 10"          "$( rigInstallerOrder "$rigSaved" )" "0 1 2 3 4 5 6 7 8 9 10 "
-			rigAssert "each of them closes its subshell with the status capture on the next line" "$( rigInstallerCloses "$rigSaved" )" 11
+			rigAssert "each mdci fragment is in it once, in order 0 to 11"          "$( rigInstallerOrder "$rigSaved" )" "0 1 2 3 4 5 6 7 8 9 10 11 "
+			rigAssert "each of them closes its subshell with the status capture on the next line" "$( rigInstallerCloses "$rigSaved" )" 12
 		fi
 		## What this row made is removed: the folder did not exist before it ran, so everything in it is its own.
 		rm -rf -- "$rigCacheFolder"

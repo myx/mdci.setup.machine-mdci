@@ -19,7 +19,8 @@ Team-owned rules for `mdci`, the universal team rig installer: it gives a FreeBS
 
 ## Fragments
 
-`project.inf` lists eleven `exec-update-before` fragments in `host/install/`, numbered in the order they run. The number in a file name is the position in `project.inf`. Each fragment holds either server-floor work (the account, the home, the workspace, its consoles, ownership) or team work (the agents tooling, team and member settings, team data, Slack, the daemon), never both.
+
+`project.inf` lists twelve `exec-update-before` fragments in `host/install/`, numbered in the order they run. The number in a file name is the position in `project.inf`. Each fragment holds either server-floor work (the account, the home, the workspace, its consoles, ownership) or team work (the agents tooling, team and member settings, the workspaces beside the main one, team data, Slack, the daemon), never both.
 
 | # | step | does | stops the deploy |
 |---|---|---|---|
@@ -34,6 +35,7 @@ Team-owned rules for `mdci`, the universal team rig installer: it gives a FreeBS
 | 8 | `ownership` | ownership of the home, the group-shared mode of the workspace | `chown`, `chmod` |
 | 9 | `team-data` | team data storage, Slack | never |
 | 10 | `daemon` | `sysrc` for `mdcid_user`/`mdcid_group` always, and for `mdcid_enable` only where no state is stored yet; `service mdcid restart` and its status, skipped where the stored state is disabled | toolchain missing, `sysrc`, `service restart` |
+| 11 | `workspaces` | each `MDCI_EXTRA_WORKSPACES` entry cloned into `Workspaces/<name>` in the account home, its origin set and pulled, its ownership given to the account, with the deploy key as its git ssh command | never |
 
 - **The installer sets up the services; everything after is configuration that can change later.** A missing checkout, key, integration, permission, credential or setting is a warning that names the problem, and the deploy goes on. A fragment ending early on a warning exits 0: it stops itself, never the deploy.
 - **A fragment stops the deploy only where the services cannot be installed.** The base variables are guarded in every fragment; the stops are the ones in the table.

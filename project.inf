@@ -40,6 +40,7 @@ Provides: \
 	image-install:exec-update-before:host/install/common-mdci.8.ownership.txt \
 	image-install:exec-update-before:host/install/common-mdci.9.team-data.txt \
 	image-install:exec-update-before:host/install/common-mdci.10.daemon.txt \
+	image-install:exec-update-before:host/install/common-mdci.11.workspaces.txt \
 
 Keywords: \
 	mdci \

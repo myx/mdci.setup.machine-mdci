@@ -22,7 +22,14 @@ case "$rigName" in
 		exec "$@"
 	;;
 	mkdir) exec /bin/mkdir "$@" ;;
-	git) case "$*" in *"remote get-url origin"*) [ -z "${RIG_GIT_ORIGIN:-}" ] || echo "$RIG_GIT_ORIGIN" ;; esac ;;
+	git)
+		case "$*" in
+			*"remote get-url origin"*) [ -z "${RIG_GIT_ORIGIN:-}" ] || echo "$RIG_GIT_ORIGIN" ;;
+			clone\ *) rigUrl= rigDst= ; for rigWord ; do rigUrl="$rigDst" ; rigDst="$rigWord" ; done
+				[ -z "${RIG_CLONE_FAIL:-}" ] || exit 1
+				/bin/mkdir -p "${rigDst%/}/.git" ;;
+		esac
+	;;
 	id) case "$*" in -u) echo "${RIG_UID:-0}" ;; -Gn) echo "${RIG_GROUPS:-}" ;; -un) echo "${RIG_USERNAME:-}" ;; esac ;;
 	sysrc) case "$*" in "-n mdcid_user") [ -z "${RIG_RC_USER:-}" ] || echo "$RIG_RC_USER" ;; "-n mdcid_enable") [ -n "${RIG_RC_ENABLE:-}" ] || exit 1 ; echo "$RIG_RC_ENABLE" ;; esac ;;
 	service) case "$*" in *status) [ -z "${RIG_STATUS_FAIL:-}" ] || exit 1 ;; esac ;;
