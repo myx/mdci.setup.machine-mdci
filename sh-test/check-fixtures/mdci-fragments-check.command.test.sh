@@ -25,6 +25,7 @@ case "$rigName" in
 	git)
 		case "$*" in
 			*"remote get-url origin"*) [ -z "${RIG_GIT_ORIGIN:-}" ] || echo "$RIG_GIT_ORIGIN" ;;
+			*ls-remote*) [ -z "${RIG_GIT_CWD_UNDER:-}" ] || case "$PWD" in "$RIG_GIT_CWD_UNDER"*) ;; *) exit 128 ;; esac ;;
 			clone\ *) rigUrl= rigDst= ; for rigWord ; do rigUrl="$rigDst" ; rigDst="$rigWord" ; done
 				[ -z "${RIG_CLONE_FAIL:-}" ] || exit 1
 				/bin/mkdir -p "${rigDst%/}/.git" ;;

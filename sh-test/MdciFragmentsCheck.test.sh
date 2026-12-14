@@ -456,6 +456,8 @@ rigBehaviour(){ ## shell -- each fragment in the cases that matter
 	rigAssert "[$sn] an installer that fails: it stops, saying so"          "$( rigStopped "$rigRc" ) $( rigOut "$sn-ag3" 'the workspace installer failed' )" "stopped 1"
 	rigNew "$sn-ag4" ; rm -f "$rigWs/.local/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" ; rigRun "$sn-ag4" "$1" "$( rigFile 4 agents )" RIG_FETCH_OUT='true'
 	rigAssert "[$sn] an installer that produces nothing: it stops, naming it"    "$( rigStopped "$rigRc" ) $( rigOut "$sn-ag4" 'the installer did not produce' )" "stopped 1"
+	rigNew "$sn-ag5" ; rm -f "$rigWs/.local/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" ; rigRun "$sn-ag5" "$1" "$( rigFile 4 agents )" RIG_FETCH_OUT='cat > "$TGT_APP_PATH/rig-config.txt" ; mkdir -p "$TGT_APP_PATH/.local/myx/myx.distro-agents/sh-scripts" ; : > "$TGT_APP_PATH/.local/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"'
+	rigAssert "[$sn] the installer config has an agents line that runs nothing: no agents exec, which would start a model session" "$rigRc $( LC_ALL=C grep -c '^agents exec' "$rigWs/rig-config.txt" || : ) $( LC_ALL=C grep -c '^agents install tooling$' "$rigWs/rig-config.txt" || : )" "0 0 1"
 	rigNew "$sn-ag5" ; rm -f "$rigWs/.local/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 	rigRun "$sn-ag5" "$1" "$( rigFile 4 agents )" RIG_FETCH_OUT='mkdir -p "$TGT_APP_PATH/.local/myx/myx.distro-agents/sh-scripts" ; : > "$TGT_APP_PATH/.local/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"'
 	rigAssert "control: an installer that produces the tooling: exit 0"      "$rigRc" 0
@@ -481,6 +483,13 @@ rigBehaviour(){ ## shell -- each fragment in the cases that matter
 	rigNew "$sn-s2" ; mkdir -p "$rigWs/source/proj-here/.git" ; mkdir -p "$rigHome/deploy-keys" ; : > "$rigHome/deploy-keys/acct"
 	rigRun "$sn-s2" "$1" "$( rigFile 3 sources )" $( rigSets )
 	rigAssert "[$sn] the repository is present: exit 0 and no output at all" "$rigRc $( rigLines "$rigTmp/$sn-s2/out" )" "0 0"
+	rigAssert "[$sn] a plain project is declared: no registry unroll" "$( rigHas "$sn-s2" 'mdci-workspace-rows' )" 0
+	rigNew "$sn-s12" ; mkdir -p "$rigWs/source/proj-here/.git" ; mkdir -p "$rigHome/deploy-keys" ; : > "$rigHome/deploy-keys/acct"
+	rigRun "$sn-s12" "$1" "$( rigFile 3 sources )" RIG_GIT_CWD_UNDER="$rigWs" $( rigSets )
+	rigAssert "[$sn] the readable check runs inside the workspace, since the account cannot read the installer directory" "$rigRc $( LC_ALL=C grep -c 'cannot read the repository' "$rigTmp/$sn-s12/out" || : )" "0 0"
+	rigNew "$sn-s11" ; mkdir -p "$rigWs/source/rig/util.repository-rig/.git" ; mkdir -p "$rigHome/deploy-keys" ; : > "$rigHome/deploy-keys/acct"
+	rigRun "$sn-s11" "$1" "$( rigFile 3 sources )" MDCI_SOURCE_ROOTS=rootA 'MDCI_SOURCE_REPOS=rig/util.repository-rig,git@rig:rig.git'
+	rigAssert "[$sn] a seed repository is declared and cloned: its registry rows are pulled, then the index is ingested" "$rigRc $( rigHas "$sn-s11" 'mdci-workspace-rows rig util.repository-rig | Distro DistroImageSync --execute-from-stdin-repo-list' ) $( rigHas "$sn-s11" 'ingest-distro-index-from-source' )" "0 1 1"
 	rigNew "$sn-s3" ; mkdir -p "$rigWs/source/proj-here/.git" ; mkdir -p "$rigHome/deploy-keys" ; : > "$rigHome/deploy-keys/acct"
 	rigRun "$sn-s3" "$1" "$( rigFile 3 sources )" RIG_PREPARE_RC=3 $( rigSets )
 	rigAssert "[$sn] the prepare-and-pull fails: exit 0 and a warning saying so, with its exit status" "$rigRc $( rigOut "$sn-s3" 'source prepare and pull did not complete for every root (exit 3)' )" "0 1"
@@ -498,6 +507,8 @@ rigBehaviour(){ ## shell -- each fragment in the cases that matter
 	echo "   [$sn] 5.team-config"
 	rigT "$sn-t0" "$1" "$( rigFile 5 team-config )" MDCI_TEAM_DATA_GIT_REMOTE=git@rig:td.git MDCI_TEAM_MEMBERS=magic-coordinator MDCI_MAGIC_COORDINATOR_SLACK_USER_TOKEN=tok-1
 	rigAssert "[$sn] a team and a member setting written: exit 0, no warning" "$rigRc $( rigWarn "$sn-t0" ) $( rigHas "$sn-t0" 'TEAM_DATA_GIT_REMOTE value=git@rig:td.git' ) $( rigHas "$sn-t0" 'magic-coordinator --upsert-from-stdin SLACK_USER_TOKEN value=tok-1' )" "0 0 1 1"
+	rigT "$sn-t0w" "$1" "$( rigFile 5 team-config )" MDCI_TEAM_DATA_GIT_REMOTE=git@rig:td.git MDCI_SCHEDULE_WORKTIME=08:00+19:00+workdays MDCI_TEAM_DATA_GIT_USER_NAME=Given+Family
+	rigAssert "[$sn] a plus in the worktime and in the author name is written as a space" "$rigRc $( rigHas "$sn-t0w" 'MDAT_SCHEDULE_WORKTIME value=08:00 19:00 workdays' ) $( rigHas "$sn-t0w" 'TEAM_DATA_GIT_USER_NAME value=Given Family' )" "0 1 1"
 	rigNew "$sn-t1" ; rm -f "$rigWs/.local/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" ; rigRun "$sn-t1" "$1" "$( rigFile 5 team-config )" MDCI_TEAM_DATA_GIT_REMOTE=git@rig:td.git
 	rigAssert "[$sn] the tooling is missing: exit 0, one warning, nothing written" "$rigRc $( rigWarn "$sn-t1" ) $( rigHas "$sn-t1" 'tools' )" "0 1 0"
 	rigT "$sn-t2" "$1" "$( rigFile 5 team-config )" MDCI_TEAM_DATA_GIT_REMOTE=git@rig:td.git
@@ -590,13 +601,26 @@ rigBehaviour(){ ## shell -- each fragment in the cases that matter
 	rigAssert "[$sn] the restart fails: it stops with its own ERROR line, and the status was never asked" "$( rigStopped "$rigRc" ) $( rigErr "$sn-y4" ) $( rigHas "$sn-y4" 'service mdcid restart' ) $( rigHas "$sn-y4" 'service mdcid status' )" "stopped 1 1 0"
 	echo "   [$sn] 11.workspaces"
 	rigT "$sn-w0" "$1" "$( rigFile 11 workspaces )"
-	rigAssert "[$sn] no further workspace declared: exit 0, one warning, no clone" "$rigRc $( rigWarn "$sn-w0" ) $( rigHas "$sn-w0" 'git clone' )" "0 1 0"
-	rigNew "$sn-w1" ; rigRun "$sn-w1" "$1" "$( rigFile 11 workspaces )" MDCI_EXTRA_WORKSPACES="mdvw,ssh://git@rig.example/mdv/ws-mvd.git"
-	rigAssert "[$sn] one entry: the clone, its origin, its pull, then the chown of the folder" "$( LC_ALL=C grep -v '^sudo ' "$rigTmp/$sn-w1/log" | LC_ALL=C grep -v '^mkdir ' | LC_ALL=C cut -d' ' -f1-3 | LC_ALL=C tr '\n' '|' )" "git clone ssh://git@rig.example/mdv/ws-mvd.git|git -C $rigHome/Workspaces/mdvw|git -C $rigHome/Workspaces/mdvw|chown -R acct:acct|"
-	rigAssert "[$sn] and it runs with the deploy key: nothing of it warns" "$rigRc $( rigWarn "$sn-w1" ) $( rigOut "$sn-w1" 'cannot clone' )" "0 0 0"
-	rigNew "$sn-w2" ; rigRun "$sn-w2" "$1" "$( rigFile 11 workspaces )" MDCI_EXTRA_WORKSPACES="bad/name,ssh://x noname, okname,ssh://y" RIG_CLONE_FAIL=1
-	rigAssert "[$sn] a name that is none, an entry with no repository, a clone that fails: exit 0, one warning each" "$rigRc $( rigWarn "$sn-w2" ) $( rigOut "$sn-w2" 'is not a workspace name' ) $( rigOut "$sn-w2" 'names no repository' ) $( rigOut "$sn-w2" 'cannot clone:' )" "0 4 1 1 1"
-	rigAssert "[$sn] the folder that never cloned is never chowned"      "$( rigHas "$sn-w2" 'chown' )" 0
+	rigAssert "[$sn] no further workspace declared: exit 0, one warning, no installer download" "$rigRc $( rigWarn "$sn-w0" ) $( rigHas "$sn-w0" 'fetch' )" "0 1 0"
+	rigNew "$sn-w1" ; rigRun "$sn-w1" "$1" "$( rigFile 11 workspaces )" MDCI_EXTRA_WORKSPACES="util.repository-rigns,ssh://git@rig.example/rigns/util.repository-rigns.git,master" RIG_FETCH_OUT='printf "%s\n" "$TGT_APP_PATH" > "$RIG_TMP/$RIG_NAME/tgt" ; cat > "$RIG_TMP/$RIG_NAME/cfg"'
+	rigTgt= ; { IFS= read -r rigTgt ; } 2> /dev/null < "$rigTmp/$sn-w1/tgt" || :
+	rigAssert "[$sn] one entry: the installer runs once, in the workspace folder named for the entry" "$( rigHas "$sn-w1" 'fetch' ) $rigTgt" "1 $rigHome/Workspaces/util.repository-rigns"
+	rigAssert "[$sn] its config names the root, pulls the seed on its branch, then unrolls every repository" "$( LC_ALL=C awk 'NF { sub(/^[[:space:]]+/, ""); printf "%s|", $0; }' "$rigTmp/$sn-w1/cfg" 2> /dev/null )" "source root rigns|source pull rigns/util.repository-rigns:master:ssh://git@rig.example/rigns/util.repository-rigns.git|source exec mdci-workspace-rows rigns util.repository-rigns | Distro DistroImageSync --execute-from-stdin-repo-list|source exec Distro DistroSourcePrepare --ingest-distro-index-from-source|source exec Source BuildCachedFromSource|agents install tooling|"
+	rigAssert "[$sn] and it runs as the account with the deploy key: nothing of it warns" "$rigRc $( rigWarn "$sn-w1" ) $( rigHas "$sn-w1" 'git clone' )" "0 0 0"
+	rigNew "$sn-w5" ; rigRun "$sn-w5" "$1" "$( rigFile 11 workspaces )" MDCI_EXTRA_WORKSPACES="util.repository-rigns,ssh://x/y.git,main,lib+ndm" RIG_FETCH_OUT='cat > "$RIG_TMP/$RIG_NAME/cfg"'
+	rigAssert "[$sn] roots joined by a plus: one root line each, the namespace first" "$( LC_ALL=C awk '/^source root /{ printf "%s|", $3; }' "$rigTmp/$sn-w5/cfg" 2> /dev/null )" "rigns|lib|ndm|"
+	rigNew "$sn-r1" ; mkdir -p "$rigTmp/$sn-r1/ws/source/rigns/util.repository-rigns/sh-data/repository" ; printf '# a comment\nrigns/a/\thttps://x/a.git\nrigns/b\thttps://x/b.git\n\n' > "$rigTmp/$sn-r1/ws/source/rigns/util.repository-rigns/sh-data/repository/remotes-list-rigns.txt"
+	rigRun "$sn-r1" /bin/sh "$rigFeature/data/os-commands/mdci-workspace-rows" MMDAPP="$rigTmp/$sn-r1/ws" RIG_ARGS="rigns util.repository-rigns"
+	rigAssert "[$sn] mdci-workspace-rows lists each readable row once, the trailing slash cut, the comment left out" "$rigRc $( LC_ALL=C awk -F'\t' '/^rigns/{ printf "%s=%s|", $1, $2; }' "$rigTmp/$sn-r1/out" )" "0 rigns/a=https://x/a.git|rigns/b=https://x/b.git|"
+	rigNew "$sn-r2" ; mkdir -p "$rigTmp/$sn-r2/ws/source/rigns/util.repository-rigns/data/repository" ; printf 'rigns/a\thttps://x/a.git\nrigns/b\thttps://x/b.git\n' > "$rigTmp/$sn-r2/ws/source/rigns/util.repository-rigns/data/repository/remotes-list-rigns.txt"
+	rigRun "$sn-r2" /bin/sh "$rigFeature/data/os-commands/mdci-workspace-rows" MMDAPP="$rigTmp/$sn-r2/ws" RIG_ARGS="rigns util.repository-rigns" RIG_FAIL=git
+	rigAssert "[$sn] mdci-workspace-rows with no readable repository: exit 0, none listed, one warning each" "$rigRc $( LC_ALL=C awk '/^rigns/{ n++; } END{ print n + 0; }' "$rigTmp/$sn-r2/out" ) $( rigOut "$sn-r2" 'cannot be read' )" "0 0 2"
+	rigNew "$sn-w2" ; rigRun "$sn-w2" "$1" "$( rigFile 11 workspaces )" MDCI_EXTRA_WORKSPACES="bad/name,ssh://x noname util.repository-nourl, other-name,ssh://y"
+	rigAssert "[$sn] a name that is none, an entry with no repository, a name that is no util.repository-<namespace>: exit 0, one warning each, no installer" "$rigRc $( rigWarn "$sn-w2" ) $( rigOut "$sn-w2" 'is not a workspace name' ) $( rigOut "$sn-w2" 'names no repository' ) $( rigOut "$sn-w2" 'is not util.repository-' ) $( rigHas "$sn-w2" 'fetch' )" "0 4 1 2 1 0"
+	rigNew "$sn-w3" ; rigRun "$sn-w3" "$1" "$( rigFile 11 workspaces )" MDCI_EXTRA_WORKSPACES="util.repository-rigns,ssh://x/y.git" RIG_FAIL=fetch
+	rigAssert "[$sn] the installer download fails: exit 0, one warning, the installer never ran" "$rigRc $( rigWarn "$sn-w3" ) $( rigOut "$sn-w3" 'could not be downloaded' ) $( rigHas "$sn-w3" 'bash' )" "0 1 1 0"
+	rigNew "$sn-w4" ; rigRun "$sn-w4" "$1" "$( rigFile 11 workspaces )" MDCI_EXTRA_WORKSPACES="util.repository-rigns,ssh://x/y.git" RIG_FETCH_OUT='exit 3'
+	rigAssert "[$sn] the installer fails: exit 0 and one warning naming the workspace" "$rigRc $( rigWarn "$sn-w4" ) $( rigOut "$sn-w4" 'installer failed for util.repository-rigns' )" "0 1 1"
 }
 
 echo "-- 9b. mdci-settings-apply, run: no argument and a domain --"

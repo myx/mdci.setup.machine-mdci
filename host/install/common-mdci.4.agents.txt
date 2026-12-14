@@ -17,7 +17,8 @@ mdciWorkspaceInstaller="$( fetch -q -o - https://raw.githubusercontent.com/myx/m
 	exit 1
 }
 [ -n "$mdciWorkspaceInstaller" ] || { echo "⛔ ERROR: mdci:agents: the workspace installer download is empty" >&2 ; exit 1 ; }
-printf "agents exec true\n" | ( cd "$mdciWorkspace" && sudo -u "$MDCI_ACCOUNT" -H env TGT_APP_PATH="$mdciWorkspace" \
+# An agents line that is not an exec line installs the agents tooling, and runs nothing: an agents exec line starts a model session on a rig.
+printf "agents install tooling\n" | ( cd "$mdciWorkspace" && sudo -u "$MDCI_ACCOUNT" -H env TGT_APP_PATH="$mdciWorkspace" \
 	bash -c "$mdciWorkspaceInstaller" -- --force --git-clone --config-stdin ) || {
 	mdciInstallerStatus="$?"
 	# The installer can end late, in the skillset discovery that needs a source repository, after the tooling is in place.

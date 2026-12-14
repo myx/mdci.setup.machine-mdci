@@ -25,7 +25,7 @@ MdciUpsertSetting() {
 MdciUpsertSetting magic-team TEAM_DATA_GIT_REMOTE "${MDCI_TEAM_DATA_GIT_REMOTE:-}"
 MdciUpsertSetting magic-team TEAM_DATA_BRANCH "${MDCI_TEAM_DATA_BRANCH:-}"
 # The author of the team-data commits, written into that repository only: a store with no author fails every commit the tooling makes.
-MdciUpsertSetting magic-team TEAM_DATA_GIT_USER_NAME "${MDCI_TEAM_DATA_GIT_USER_NAME:-}"
+MdciUpsertSetting magic-team TEAM_DATA_GIT_USER_NAME "$( printf '%s' "${MDCI_TEAM_DATA_GIT_USER_NAME:-}" | tr '+' ' ' )"
 MdciUpsertSetting magic-team TEAM_DATA_GIT_USER_EMAIL "${MDCI_TEAM_DATA_GIT_USER_EMAIL:-}"
 MdciUpsertSetting magic-team SLACK_APP_TOKEN "${MDCI_SLACK_APP_TOKEN:-}"
 MdciUpsertSetting magic-team SLACK_CHANNEL_MAGIC_TEAM "${MDCI_SLACK_CHANNEL_MAGIC_TEAM:-}"
@@ -34,10 +34,13 @@ MdciUpsertSetting magic-team SLACK_CHANNEL_EVENT_TRACK "${MDCI_SLACK_CHANNEL_EVE
 MdciUpsertSetting magic-team SLACK_CHANNEL_EVENT_ALERT "${MDCI_SLACK_CHANNEL_EVENT_ALERT:-}"
 MdciUpsertSetting magic-team CONFLUENCE_SPACE "${MDCI_CONFLUENCE_SPACE:-}"
 MdciUpsertSetting magic-team MDAT_WORKSPACE_MODE "${MDCI_MDAT_WORKSPACE_MODE:-}"
+# This machine is the rig server: a team rig runs its process flow by itself only where this setting names the local host.
+MdciUpsertSetting magic-team MDAT_RIG_HOST "$( hostname )"
 # The schedule, where the instance declares it; unset, the tooling's defaults stand (the host's zone, sat,sun, 09:00 18:00 mon-fri).
 MdciUpsertSetting magic-team MDAT_SCHEDULE_TIMEZONE "${MDCI_SCHEDULE_TIMEZONE:-}"
 MdciUpsertSetting magic-team MDAT_SCHEDULE_WEEKEND "${MDCI_SCHEDULE_WEEKEND:-}"
-MdciUpsertSetting magic-team MDAT_SCHEDULE_WORKTIME "${MDCI_SCHEDULE_WORKTIME:-}"
+# A plus stands for a space in this value and in the author name, since the generator splits a value at its first space.
+MdciUpsertSetting magic-team MDAT_SCHEDULE_WORKTIME "$( printf '%s' "${MDCI_SCHEDULE_WORKTIME:-}" | tr '+' ' ' )"
 MdciUpsertSetting magic-team MDAT_SCHEDULE_COUNTRY "${MDCI_SCHEDULE_COUNTRY:-}"
 
 # The human-owner scope holds one setting, its mail address; the owner is no team member of the loop below.

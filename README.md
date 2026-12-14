@@ -21,15 +21,15 @@ Twelve install steps, in this order (`host/install/common-mdci.<n>.<step>.txt`):
 | 0 | `prepare` | packages (`git`, `python3`), `myx.common setup/server`, the shell setup of root, the `MDCI_ACCOUNT` account, the `workspace.mdci` folder, no `MMDAPP` export in `/etc/profile`, the shell setup and the console line of the account and each `USER_LIST` user, the authorised key, group passage through the home, the github https rewrite |
 | 1 | `deploy-keys` | moves the deploy key to `$MDCI_HOME/deploy-keys` and sets the git ssh command |
 | 2 | `install` | runs the workspace installer when the source console is missing |
-| 3 | `sources` | registers source roots, syncs repositories, prepares and pulls |
-| 4 | `agents` | runs the workspace installer again, adding the agents tooling to the existing workspace when it is missing |
-| 5 | `team-config` | writes team and member settings |
+| 3 | `sources` | registers source roots, syncs repositories, pulls the registry of each cloned seed repository, prepares and pulls |
+| 4 | `agents` | runs the workspace installer again with the config line `agents install tooling`, adding the agents tooling to the existing workspace when it is missing |
+| 5 | `team-config` | writes team and member settings; a plus in the author name and the worktime is written as a space |
 | 6 | `workspace` | seeds claude settings, installs workspace integrations and restrictions |
 | 7 | `spawn` | sets up the spawn credential for `MDCI_SPAWN_CLI_SERVICE` |
 | 8 | `ownership` | ownership of the home, the group-shared mode of the workspace |
 | 9 | `team-data` | team data storage, Slack |
 | 10 | `daemon` | sets `mdcid_user`/`mdcid_group`; enables and starts `mdcid` where no enable state exists yet, else leaves the enable state as it is and restarts `mdcid` unless it was disabled |
-| 11 | `workspaces` | clones each `MDCI_EXTRA_WORKSPACES` entry into `Workspaces/<name>` in the account home, and pulls it |
+| 11 | `workspaces` | installs each `MDCI_EXTRA_WORKSPACES` entry as a workspace at `Workspaces/<name>` in the account home, with the workspace installer, and pulls its seed repository and every repository the seed lists |
 
 Deployed files:
 
@@ -61,7 +61,7 @@ Required, with no default:
 Optional:
 
 - Sources: `MDCI_SOURCE_ROOTS` (space separated), `MDCI_SOURCE_REPOS` (`project,url` entries).
-- Further workspaces: `MDCI_EXTRA_WORKSPACES` (`name,url` entries), each cloned into `Workspaces/<name>` in the account home.
+- Further workspaces: `MDCI_EXTRA_WORKSPACES`, entries `util.repository-<namespace>,<seed-url>[,<branch>[,<roots>]]`. The branch defaults to `main`, and the roots are joined by a plus. Each is installed at `Workspaces/<name>` in the account home. It keeps no team data.
 - Team data: `MDCI_TEAM_DATA_GIT_REMOTE`, `MDCI_TEAM_DATA_BRANCH`, `MDCI_TEAM_DATA_DIRECTORY`, and the author of its commits, `MDCI_TEAM_DATA_GIT_USER_NAME` and `MDCI_TEAM_DATA_GIT_USER_EMAIL`.
 - Slack: `MDCI_SLACK_CHANNEL_MAGIC_TEAM` and `MDCI_SLACK_CHANNEL_HUMAN_OWNER` (both needed for the Slack setup), `MDCI_SLACK_CHANNEL_EVENT_TRACK`, `MDCI_SLACK_CHANNEL_EVENT_ALERT`, `MDCI_SLACK_APP_TOKEN`, `MDCI_SLACK_BOT_TOKEN`, `MDCI_SLACK_WORKSPACE_DOMAIN`.
 - Spawn credentials: `MDCI_SCALEWAY_DEEPSEEK`, `MDCI_SCALEWAY_GEMMA` (scaleway); `MDCI_ANTHROPIC_API_KEY`, `MDCI_CLAUDE_CODE_OAUTH_TOKEN` (claude); `MDCI_COPILOT_GITHUB_TOKEN` (copilot). `MDCI_XAI_API_KEY` is stored for the team; no `MDCI_SPAWN_CLI_SERVICE` value selects it.
@@ -83,6 +83,7 @@ On the host, in `/usr/local/sbin`:
 | `mdci-daemon-progress` | fails when the main loop made no progress in 70 minutes (used by monit) |
 | `mdci-main-loop-once` | runs one main-loop iteration |
 | `mdci-update` | upgrades the installed tooling (deploy, source, remote and agents toolsets, pulled to the latest `master`) in the workspace `.local`; the account runs it itself, root is run as the account, nobody else may |
+| `mdci-workspace-rows <namespace> <seed>` | prints the project and url of each readable repository a workspace seed lists in its remotes list, for `DistroImageSync --execute-from-stdin-repo-list` |
 | `mdci-console` | a console session of the workspace: as the account for root, as themself for a `USER_LIST` user |
 | `mdci-settings-apply <domain>` | applies settings from stdin (`KEY=VALUE` lines) on a running host |
 | `mdci-public-keys` | prints the public deploy key of the rig with the repositories it is meant for and whether each can be read now, the ssh host keys of the rig for `known_hosts`, and the git servers the account trusts; root runs it as the account |

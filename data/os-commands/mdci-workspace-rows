@@ -1,0 +1,32 @@
+#!/bin/sh
+
+##
+## Prints the repositories a workspace seed lists, one project and url a line,
+## from the remotes list the seed keeps in data/repository or sh-data/repository.
+## A row whose repository cannot be read is named on stderr and left out, so the
+## rest still pull. The workspace installer pipes it into DistroImageSync.
+##
+
+set -e
+
+[ -n "${MMDAPP:-}" ] || { echo "⛔ ERROR: mdci-workspace-rows: MMDAPP is not set" >&2 ; exit 1 ; }
+[ 2 -eq $# ] || { echo "⛔ ERROR: mdci-workspace-rows: takes a namespace and a seed name" >&2 ; exit 1 ; }
+
+mdciList=
+for mdciFile in "$MMDAPP/source/$1/$2/data/repository/remotes-list-$1.txt" "$MMDAPP/source/$1/$2/sh-data/repository/remotes-list-$1.txt" ; do
+	if [ -z "$mdciList" ] && [ -s "$mdciFile" ] ; then mdciList="$mdciFile" ; fi
+done
+if [ -z "$mdciList" ] ; then
+	echo "🙋 WARNING: mdci-workspace-rows: $2 keeps no remotes list for $1, no repository is listed" >&2
+	exit 0
+fi
+
+while read -r mdciPath mdciUrl mdciBranch ; do
+	[ -n "$mdciPath" ] || continue
+	[ "${mdciPath#\#}" = "$mdciPath" ] || continue
+	if GIT_TERMINAL_PROMPT=0 git ls-remote "$mdciUrl" HEAD > /dev/null 2>&1 ; then
+		printf '%s\t%s\n' "${mdciPath%/}" "$mdciUrl"
+	else
+		echo "🙋 WARNING: mdci-workspace-rows: the repository of $mdciPath cannot be read, left out" >&2
+	fi
+done < "$mdciList"

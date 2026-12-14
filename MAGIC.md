@@ -20,6 +20,7 @@ Team-owned rules for `mdci`, the universal team rig installer: it gives a FreeBS
 ## Fragments
 
 
+
 `project.inf` lists twelve `exec-update-before` fragments in `host/install/`, numbered in the order they run. The number in a file name is the position in `project.inf`. Each fragment holds either server-floor work (the account, the home, the workspace, its consoles, ownership) or team work (the agents tooling, team and member settings, the workspaces beside the main one, team data, Slack, the daemon), never both.
 
 | # | step | does | stops the deploy |
@@ -27,20 +28,22 @@ Team-owned rules for `mdci`, the universal team rig installer: it gives a FreeBS
 | 0 | `prepare` | packages, `setup/server`, the shell setup of root, the account, the `workspace.mdci` folder, `MMDAPP` retired from `/etc/profile`, the shell setup and the console line of the account and each `USER_LIST` user, the authorised key, ownership, group passage through the home, the github https rewrite | every step |
 | 1 | `deploy-keys` | second hop of the deploy key, the git ssh command, and the managed block of the account's ssh config that gives a plain ssh the same key for `github.com`, `bitbucket.org` and `ssh.bitbucket.org` | never |
 | 2 | `install` | the workspace installer on every deploy, reinstalling the console idempotently: installed where missing, brought up to date where present | download or installer failure, missing source artifacts |
-| 3 | `sources` | source roots, repository sync, prepare and pull | never |
-| 4 | `agents` | the workspace installer again on every deploy, reinstalling the agents tooling idempotently: installed where missing, brought up to date where present | download failure, an installer failure with no agents tooling after it, missing agents artifact (an installer that ends late with the tooling in place is a warning) |
-| 5 | `team-config` | team and member settings into the config scopes | never |
+| 3 | `sources` | source roots, repository sync, the registry of each cloned seed repository, prepare and pull | never |
+| 4 | `agents` | the workspace installer again on every deploy, with the config line `agents install tooling`, reinstalling the agents tooling idempotently: installed where missing, brought up to date where present | download failure, an installer failure with no agents tooling after it, missing agents artifact (an installer that ends late with the tooling in place is a warning) |
+| 5 | `team-config` | team and member settings into the config scopes, a plus in the author name and the worktime written as a space | never |
 | 6 | `workspace` | claude settings seed, workspace integrations and restrictions | never |
 | 7 | `spawn` | the presets of `MDCI_SPAWN_PRESETS` (base presets first, then the extending ones), each base preset's `MDCI_PRESET_<NAME>_<KEY>` credentials moved into it and out of `magic-team`, the three `MDCI_SPAWN_TIER_*`, and the workspace integrations; no `SPAWN_CLI_SERVICE` | never |
 | 8 | `ownership` | ownership of the home, the group-shared mode of the workspace | `chown`, `chmod` |
 | 9 | `team-data` | team data storage, Slack | never |
 | 10 | `daemon` | `sysrc` for `mdcid_user`/`mdcid_group` always, and for `mdcid_enable` only where no state is stored yet; `service mdcid restart` and its status, skipped where the stored state is disabled | toolchain missing, `sysrc`, `service restart` |
-| 11 | `workspaces` | each `MDCI_EXTRA_WORKSPACES` entry cloned into `Workspaces/<name>` in the account home, its origin set and pulled, its ownership given to the account, with the deploy key as its git ssh command | never |
+| 11 | `workspaces` | each `MDCI_EXTRA_WORKSPACES` entry installed as a workspace at `Workspaces/<name>` in the account home by the workspace installer, on a config of its roots, its seed with its branch and the pull that unrolls the seed registry, with the deploy key as its git ssh command | never |
 
 - **The installer sets up the services; everything after is configuration that can change later.** A missing checkout, key, integration, permission, credential or setting is a warning that names the problem, and the deploy goes on. A fragment ending early on a warning exits 0: it stops itself, never the deploy.
 - **A fragment stops the deploy only where the services cannot be installed.** The base variables are guarded in every fragment; the stops are the ones in the table.
 - Tolerated non-final failures: `chflags -R nouchg ... || :` in `0.prepare` (the flag clear is optional and the `chown -R` after it fails loudly) and `ls ... || :` in `2.install` and `4.agents` (a listing in a path that exits 1 anyway).
 - A host-name and root guard that keeps one host's keys from reaching another is not in this package; it belongs to the dependent project.
+- `3.sources` runs `git ls-remote` as the account from the workspace folder. From the installer's own directory, root's home, git fails on `.git` for every repository, public ones included, and each is reported as unreadable.
+- A cloned `util.repository-<namespace>` seed lists the rest of its namespace in its registry. `3.sources` pulls those rows with `mdci-workspace-rows`, and `11.workspaces` does the same for each extra workspace.
 
 ### Message grammar
 
@@ -110,7 +113,8 @@ Team-owned rules for `mdci`, the universal team rig installer: it gives a FreeBS
 
 ## The workspace bootstrap is captured, never piped
 
-- `2.install` and `4.agents` each fetch the workspace installer into a variable, then run `bash -c "$var" -- --force --git-clone --config-stdin` as the account, one with `source exec true` on its stdin and the other with `agents exec true`. A pipeline `fetch | sh` reports the status of its last element, so a failed download would install nothing and report success; the assignment is what `set -e` sees, and an empty capture stops the fragment.
+- `2.install` and `4.agents` each fetch the workspace installer into a variable, then run `bash -c "$var" -- --force --git-clone --config-stdin` as the account, one with `source exec true` on its stdin and the other with `agents install tooling`. A pipeline `fetch | sh` reports the status of its last element, so a failed download would install nothing and report success; the assignment is what `set -e` sees, and an empty capture stops the fragment.
+- An `agents exec` line in an installer config is piped into `DistroAgentsConsole.sh`, which is the model harness on a rig, so each such line starts a paid session. Any agents line of three or more fields installs the agents tooling, and only an `exec` line runs, so the configs use `agents install tooling`.
 - It is bash, not `sh`: the installer begins `set -euo pipefail`, which FreeBSD `sh` rejects, and capturing the body discards its shebang.
 - `--` is not removable: it becomes `$0`, which puts `--force` at `$1`. `env` carries `TGT_APP_PATH` through `sudo`.
 - A process substitution `<( )` is not used: stock FreeBSD devfs offers only `/dev/fd/0,1,2` and `fdescfs` is not mounted.

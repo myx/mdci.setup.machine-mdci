@@ -65,6 +65,8 @@ fi
 mdciReadable="$mdciRepoList.readable"
 : > "$mdciReadable"
 mdciUnreadable=
+# The account cannot read the installer directory, so git runs from the workspace.
+cd "$mdciWorkspace"
 while IFS="$( printf '\t' )" read -r mdciRepoProject mdciRepoUrl ; do
 	if sudo -u "$MDCI_ACCOUNT" -H env GIT_TERMINAL_PROMPT=0 git ls-remote "$mdciRepoUrl" HEAD > /dev/null 2>&1 ; then
 		printf '%s\t%s\n' "$mdciRepoProject" "$mdciRepoUrl" >> "$mdciReadable"
@@ -84,6 +86,14 @@ if [ -s "$mdciReadable" ] ; then
 		[ -d "$mdciWorkspace/source/$mdciRepoProject/.git" ] || mdciUncloned="$mdciUncloned $mdciRepoProject"
 	done < "$mdciReadable"
 fi
+# A cloned seed repository util.repository-<ns> lists the rest of its namespace in its registry, and those rows are pulled the way the seed installer pulls them.
+while IFS="$( printf '\t' )" read -r mdciRepoProject mdciRepoUrl ; do
+	case "${mdciRepoProject##*/}" in (util.repository-?*) ;; (*) continue ;; esac
+	[ -d "$mdciWorkspace/source/$mdciRepoProject/.git" ] || continue
+	printf '%s\n' "mdci-workspace-rows ${mdciRepoProject%%/*} ${mdciRepoProject##*/} | Distro DistroImageSync --execute-from-stdin-repo-list" "Distro DistroSourcePrepare --ingest-distro-index-from-source" \
+		| sudo -u "$MDCI_ACCOUNT" -H "$mdciSourceConsole" --non-interactive || \
+		MdciKeyWarning "the registry of $mdciRepoProject did not unroll completely (exit $?)"
+done < "$mdciReadable"
 rm -f "$mdciRepoList" "$mdciReadable"
 [ -z "$mdciSyncFailed$mdciUncloned" ] || MdciKeyWarning "the repository sync did not complete, not in the workspace:${mdciUncloned:- none}"
 
