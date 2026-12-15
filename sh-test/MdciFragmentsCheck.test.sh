@@ -439,6 +439,8 @@ rigBehaviour(){ ## shell -- each fragment in the cases that matter
 	rigAssert "[$sn] an empty download: it stops, saying so"                "$( rigStopped "$rigRc" ) $( rigOut "$sn-i2" 'download is empty' )" "stopped 1"
 	rigNew "$sn-i3" ; rm -f "$rigWs/DistroSourceConsole.sh" ; rigRun "$sn-i3" "$1" "$( rigFile 2 install )" RIG_FETCH_OUT='exit 3'
 	rigAssert "[$sn] an installer that fails: it stops, saying so"          "$( rigStopped "$rigRc" ) $( rigOut "$sn-i3" 'the workspace installer failed' )" "stopped 1"
+	rigNew "$sn-i4" ; rm -f "$rigWs/DistroSourceConsole.sh" ; rigRun "$sn-i4" "$1" "$( rigFile 2 install )" RIG_FETCH_OUT='cat > "$TGT_APP_PATH/rig-config.txt" ; : > "$TGT_APP_PATH/DistroSourceConsole.sh"'
+	rigAssert "[$sn] the installer config runs nothing in the agents console: no agents exec, which would start a model session" "$( LC_ALL=C grep -c '^agents exec' "$rigWs/rig-config.txt" || : ) $( LC_ALL=C grep -c '^agents install tooling$' "$rigWs/rig-config.txt" || : )" "0 1"
 	rigNew "$sn-i4" ; rm -f "$rigWs/DistroSourceConsole.sh" ; rigRun "$sn-i4" "$1" "$( rigFile 2 install )" RIG_FETCH_OUT='true'
 	rigAssert "[$sn] an installer that produces nothing: it stops, naming the 3 missing" "$( rigStopped "$rigRc" ) $( rigOut "$sn-i4" 'the installer did not produce' )" "stopped 3"
 	rigNew "$sn-i5" ; rm -f "$rigWs/DistroSourceConsole.sh"
@@ -532,6 +534,7 @@ rigBehaviour(){ ## shell -- each fragment in the cases that matter
 	rigAssert "[$sn] restrictions fail: exit 0, a warning, the op's own error shown" "$rigRc $( rigOut "$sn-w3" '--install-workspace-restrictions did not reconcile (exit 7)' ) $( rigOut "$sn-w3" 'rig tools op failed' )" "0 1 1"
 	rigNew "$sn-w4" ; printf 'not a directory\n' > "$rigHome/.claude" ; rigRun "$sn-w4" "$1" "$( rigFile 6 workspace )"
 	rigAssert "[$sn] the settings seeding fails: exit 0, a warning, both ops still ran" "$rigRc $( rigOut "$sn-w4" 'settings file was not seeded' ) $( rigHas "$sn-w4" 'install-workspace' )" "0 1 2"
+	rigAssert "[$sn] the integrations op is told its workspace, as the restrictions op is: called with none it resolves no members" "$( LC_ALL=C grep -c '^tools --install-workspace-integrations --scope workspace --workspace /.*workspace.mdci value=' "$rigTmp/$sn-w0/log" || : )" "1"
 
 	echo "   [$sn] 7.spawn"
 	rigT "$sn-v0" "$1" "$( rigFile 7 spawn )" MDCI_SCALEWAY_DEEPSEEK=key-1
@@ -546,6 +549,8 @@ rigBehaviour(){ ## shell -- each fragment in the cases that matter
 	rigAssert "[$sn] the integrations fail: exit 0 and one warning"          "$rigRc $( rigWarn "$sn-v4" )" "0 1"
 	rigT "$sn-v5" "$1" "$( rigFile 7 spawn )" MDCI_SPAWN_CLI_SERVICE=claude MDCI_ANTHROPIC_API_KEY=ak-1
 	rigAssert "[$sn] the claude service takes its own key table"             "$rigRc $( rigHas "$sn-v5" '--owner-setup-claude' ) $( rigHas "$sn-v5" 'value=ANTHROPIC_API_KEY=ak-1' )" "0 1 1"
+	rigT "$sn-v6" "$1" "$( rigFile 7 spawn )" MDCI_SPAWN_TIER_NORMAL=mel-claude
+	rigAssert "[$sn] the integrations op runs with MMDAPP set to the workspace: with none it resolves no members" "$( LC_ALL=C grep -c '^tools --make-workspace-integrations value= mmdapp=/.*workspace.mdci$' "$rigTmp/$sn-v6/log" || : )" "1"
 
 	echo "   [$sn] 8.ownership"
 	rigT "$sn-o0" "$1" "$( rigFile 8 ownership )"

@@ -17,7 +17,8 @@ mdciWorkspaceInstaller="$( fetch -q -o - https://raw.githubusercontent.com/myx/m
 	exit 1
 }
 [ -n "$mdciWorkspaceInstaller" ] || { echo "⛔ ERROR: mdci:install: the workspace installer download is empty" >&2 ; exit 1 ; }
-printf "source exec true\nagents exec true\n" | ( cd "$mdciWorkspace" && sudo -u "$MDCI_ACCOUNT" -H env TGT_APP_PATH="$mdciWorkspace" \
+# An agents line that is not an exec line installs the agents tooling, and runs nothing: an agents exec line starts a model session on a rig.
+printf "source exec true\nagents install tooling\n" | ( cd "$mdciWorkspace" && sudo -u "$MDCI_ACCOUNT" -H env TGT_APP_PATH="$mdciWorkspace" \
 	bash -c "$mdciWorkspaceInstaller" -- --force --git-clone --config-stdin ) || {
 	echo "⛔ ERROR: mdci:install: the workspace installer failed (exit $?)" >&2
 	exit 1

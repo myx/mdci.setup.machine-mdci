@@ -21,7 +21,7 @@ mdciTools="$mdciWorkspace/.local/myx/myx.distro-agents/sh-scripts/DistroAgentsTo
 } || echo "🙋 WARNING: mdci:workspace: the claude settings file was not seeded under $MDCI_HOME/.claude (exit $?)" >&2
 
 # -H names the account home, where the user settings and the trust record are written; the links and the project files go into the workspace.
-sudo -u "$MDCI_ACCOUNT" -H -s "$mdciTools" --install-workspace-integrations --scope workspace || \
+sudo -u "$MDCI_ACCOUNT" -H -s "$mdciTools" --install-workspace-integrations --scope workspace --workspace "$mdciWorkspace" || \
 	echo "🙋 WARNING: mdci:workspace: --install-workspace-integrations did not reconcile (exit $?)" >&2
 
 # The restrictions are the hooks and the project settings of the workspace.

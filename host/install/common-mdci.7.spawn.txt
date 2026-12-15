@@ -64,6 +64,6 @@ MdciUpsertSetting magic-team SPAWN_TIER_NORMAL "${MDCI_SPAWN_TIER_NORMAL:-}"
 MdciUpsertSetting magic-team SPAWN_TIER_HIGH "${MDCI_SPAWN_TIER_HIGH:-}"
 [ -n "${MDCI_SPAWN_TIER_NORMAL:-}" ] || echo "🙋 WARNING: mdci:spawn: this instance declares no MDCI_SPAWN_TIER_NORMAL, the team has no default preset" >&2
 
-# Explicit, because the main loop refuses to run without the console this writes.
-sudo -u "$MDCI_ACCOUNT" -H -s "$mdciTools" --make-workspace-integrations || \
+# Explicit, because the main loop refuses to run without the console this writes. MMDAPP is given, since the tool reads its member set from it.
+sudo -u "$MDCI_ACCOUNT" -H -s env MMDAPP="$MDCI_HOME/workspace.mdci" "$mdciTools" --make-workspace-integrations || \
 	echo "🙋 WARNING: mdci:spawn: --make-workspace-integrations did not complete (exit $?)" >&2
