@@ -20,7 +20,7 @@ if [ ! -d "$mdciKeysStaged" ] ; then
 fi
 
 # A key the landing already holds is the one the forge lists: it enters the staging folder first, so this run keeps it.
-for mdciKeyName in "$MDCI_ACCOUNT" "$MDCI_ACCOUNT.pub" known_hosts known_hosts.servers ; do
+for mdciKeyName in "$MDCI_ACCOUNT" "$MDCI_ACCOUNT.pub" known_hosts ; do
 	if [ ! -f "$mdciKeysStaged/$mdciKeyName" ] && [ -f "$mdciKeysHome/$mdciKeyName" ] ; then
 		cp -p "$mdciKeysHome/$mdciKeyName" "$mdciKeysStaged/$mdciKeyName" || \
 			echo "🙋 WARNING: mdci:deploy-keys: could not keep $mdciKeysHome/$mdciKeyName (exit $?)" >&2
@@ -66,24 +66,6 @@ if [ ! -f "$mdciKeysStaged/known_hosts" ] ; then
 	fi
 fi
 
-# The servers the rig reaches take the rig's one key, and their host keys are pinned, so a connection meets a host key this machine already holds. Only where targets are declared, as host:port.
-mdciServerHosts=
-if [ -n "${MDCI_SSH_TARGETS:-}" ] ; then
-	for mdciTarget in $MDCI_SSH_TARGETS ; do
-		mdciHost="${mdciTarget%%:*}" ; mdciPort="${mdciTarget#*:}"
-		[ "$mdciPort" != "$mdciTarget" ] || mdciPort=22
-		case " $mdciServerHosts " in *" $mdciHost "*) ;; *) mdciServerHosts="$mdciServerHosts $mdciHost" ;; esac
-		mdciPinName="$mdciHost" ; [ "$mdciPort" = 22 ] || mdciPinName="[$mdciHost]:$mdciPort"
-		awk -v pin="$mdciPinName" '$1 == pin { found = 1 } END { exit ! found }' "$mdciKeysStaged/known_hosts.servers" 2> /dev/null && continue
-		if mdciScan="$( ssh-keyscan -p "$mdciPort" "$mdciHost" 2> /dev/null )" && [ -n "$mdciScan" ] ; then
-			printf '%s\n' "$mdciScan" >> "$mdciKeysStaged/known_hosts.servers" || \
-				echo "🙋 WARNING: mdci:deploy-keys: could not pin the host keys of $mdciTarget (exit $?)" >&2
-		else
-			echo "🙋 WARNING: mdci:deploy-keys: the host keys of $mdciTarget could not be pinned, a connection to it will be refused" >&2
-		fi
-	done
-fi
-
 # Printed before the sync, so it reaches the reader even when the sync fails: naming the key on the forge is a step of the human-owner.
 if [ -f "$mdciKeysStaged/$MDCI_ACCOUNT.pub" ] ; then
 	echo "mdci:deploy-keys: public key of $mdciKeysStaged/$MDCI_ACCOUNT: $( cat "$mdciKeysStaged/$MDCI_ACCOUNT.pub" )" >&2
@@ -122,27 +104,13 @@ fi
 
 # The same key for a plain ssh, which a tool that sets GIT_SSH_COMMAND itself uses instead of core.sshCommand: one managed block of the account's ssh config, replaced on every run.
 mdciSshConfig="$MDCI_HOME/.ssh/config"
-mdciSshServers=
-if [ -n "$mdciServerHosts" ] ; then
-	# The user on the servers is a setting of the deploy client, never of a server's own legacy account.
-	mdciSshUser=
-	[ -z "${MDCI_SSH_USER:-}" ] || mdciSshUser="
-	User $MDCI_SSH_USER"
-	mdciSshServers="
-Host${mdciServerHosts}${mdciSshUser}
-	IdentityFile $mdciKeysHome/$MDCI_ACCOUNT
-	IdentitiesOnly yes
-	UserKnownHostsFile $mdciKeysHome/known_hosts.servers
-	GlobalKnownHostsFile /dev/null
-	StrictHostKeyChecking yes"
-fi
 mdciSshBlock="# mdci:deploy-keys managed block, rewritten by every deploy
 Host github.com bitbucket.org ssh.bitbucket.org
 	IdentityFile $mdciKeysHome/$MDCI_ACCOUNT
 	IdentitiesOnly yes
 	UserKnownHostsFile $mdciKeysHome/known_hosts
 	GlobalKnownHostsFile /dev/null
-	StrictHostKeyChecking yes${mdciSshServers}
+	StrictHostKeyChecking yes
 # mdci:deploy-keys managed block end"
 if {
 	mkdir -p "$MDCI_HOME/.ssh" && \
