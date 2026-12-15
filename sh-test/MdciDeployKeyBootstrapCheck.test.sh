@@ -186,33 +186,26 @@ printf '%s\n' 'list it as a deploy key' >> "$rigTmp/out.control"
 rigAssert "control: the print reader finds a line that a run did write"    "$( rigSaid control 'GENERATED-KEY magic-team-board-' )" 1
 rigAssert "control: and reports none for a line it did not write"          "$( rigSaid control 'NOT-PRINTED' )" 0
 
-echo "-- 5. the servers the rig reaches: a key of its own, and their host keys pinned --"
-rigAssert "control: with no server declared, case 1 made no server key and no pinned servers" \
-	"$( rigPresent "$rigHome/deploy-keys/mdci-servers" ) $( rigPresent "$rigHome/deploy-keys/known_hosts.servers" )" "absent absent"
+echo "-- 5. the servers the rig reaches: the rig's one key, and their host keys pinned --"
+rigAssert "control: with no server declared, case 1 pinned no servers" "$( rigPresent "$rigHome/deploy-keys/known_hosts.servers" )" absent
 rigNewCase servers
-rigRun servers MDCI_SSH_TARGETS='5.9.7.8:27 5.9.7.8:14022 5.9.100.67:27'
+rigRun servers MDCI_SSH_TARGETS='5.9.7.8:27 5.9.7.8:14022 5.9.100.67:27' MDCI_SSH_USER=mdci
 rigAssert "the run does not stop: exit 0"                                 "$rigRc" 0
-rigAssert "the rig's own server key is made, both halves"                 "$( rigPresent "$rigLanding/mdci-servers" ) $( rigPresent "$rigLanding/mdci-servers.pub" )" "present present"
-rigAssert "its comment names the servers and the namespace, after the git key's own" "$( rigKeygenComments )" "magic-team-board-mel magic-team-servers-mel"
+rigAssert "no second key is made: the git deploy key is the rig's one key" "$( rigPresent "$rigLanding/mdci-servers" ) $( rigKeygenComments )" "absent magic-team-board-mel"
 rigAssert "the host keys of each target are pinned, a port other than 22 as [host]:port" \
 	"$( rigPinned "$rigLanding/known_hosts.servers" )" "[5.9.100.67]:27 [5.9.7.8]:14022 [5.9.7.8]:27"
 rigAssert "the git host keys are not touched by it"                       "$( rigPinned "$rigLanding/known_hosts" )" "bitbucket.org github.com ssh.bitbucket.org"
-rigAssert "the ssh config gives the server key and the pinned file to the hosts, once each" \
+rigAssert "the ssh config gives the hosts the rig's key and the pinned file, once each" \
 	"$( LC_ALL=C awk '/^Host / && /5\.9\.7\.8/ { $1 = "" ; sub( /^ /, "" ) ; print ; }' "$rigHome/.ssh/config" 2> /dev/null )" "5.9.7.8 5.9.100.67"
-rigAssert "and the block names the key and the file" \
-	"$( LC_ALL=C grep -c -e "IdentityFile $rigLanding/mdci-servers" -e "UserKnownHostsFile $rigLanding/known_hosts.servers" "$rigHome/.ssh/config" || : )" 2
-rigAssert "the public half is printed, so it can be authorized on the servers" "$( rigSaid servers 'GENERATED-KEY magic-team-servers-' )" 1
+rigAssert "and the servers block names the rig's key and the pinned file" \
+	"$( LC_ALL=C grep -c -e "IdentityFile $rigLanding/mdci\$" -e "UserKnownHostsFile $rigLanding/known_hosts.servers" "$rigHome/.ssh/config" || : )" 3
+rigAssert "the user on the servers is the one the variable names, in the servers block only" "$( LC_ALL=C grep -c '^[[:space:]]User mdci$' "$rigHome/.ssh/config" || : )" 1
 
-echo "-- 6. a server key already held is never overwritten, and a new target is pinned beside the kept ones --"
+echo "-- 6. a pinned host that is held is kept, and a new target is pinned beside it --"
 rigNewCase serversheld
-rigStage mdci-servers 'EXISTING SERVER KEY'
-printf '%s\n' 'ssh-ed25519 EXISTING-SERVER-PUBLIC magic-team-servers-mel' > "$rigStaged/mdci-servers.pub"
 printf '%s\n' '[5.9.7.8]:27 ssh-ed25519 EXISTING-PIN' > "$rigStaged/known_hosts.servers"
-printf '%s\n' 'EXISTING SERVER KEY' > "$rigRef.serverkey"
-printf '%s\n' '[5.9.7.8]:27 ssh-ed25519 EXISTING-PIN' | cat > "$rigRef.firstpin"
 rigRun serversheld MDCI_SSH_TARGETS='5.9.7.8:27 5.9.100.67:27'
-rigAssert "the key is byte-identical"                                     "$( rigIdentical "$rigLanding/mdci-servers" "$rigRef.serverkey" )" identical
-rigAssert "no server key is generated over it (only the git key's own call, if any)" "$( rigKeygenComments | LC_ALL=C grep -c 'magic-team-servers-' || : )" 0
+rigAssert "control: with no user named, the servers block names none"      "$( LC_ALL=C grep -c '^[[:space:]]User ' "$rigHome/.ssh/config" || : )" 0
 rigAssert "the pinned host that was held is kept as it was, and the new target is added" \
 	"$( LC_ALL=C grep -c -x '\[5.9.7.8\]:27 ssh-ed25519 EXISTING-PIN' "$rigLanding/known_hosts.servers" || : ) $( rigPinned "$rigLanding/known_hosts.servers" )" "1 [5.9.100.67]:27 [5.9.7.8]:27"
 

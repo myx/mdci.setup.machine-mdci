@@ -20,7 +20,7 @@ if [ ! -d "$mdciKeysStaged" ] ; then
 fi
 
 # A key the landing already holds is the one the forge lists: it enters the staging folder first, so this run keeps it.
-for mdciKeyName in "$MDCI_ACCOUNT" "$MDCI_ACCOUNT.pub" known_hosts mdci-servers mdci-servers.pub known_hosts.servers ; do
+for mdciKeyName in "$MDCI_ACCOUNT" "$MDCI_ACCOUNT.pub" known_hosts known_hosts.servers ; do
 	if [ ! -f "$mdciKeysStaged/$mdciKeyName" ] && [ -f "$mdciKeysHome/$mdciKeyName" ] ; then
 		cp -p "$mdciKeysHome/$mdciKeyName" "$mdciKeysStaged/$mdciKeyName" || \
 			echo "🙋 WARNING: mdci:deploy-keys: could not keep $mdciKeysHome/$mdciKeyName (exit $?)" >&2
@@ -66,14 +66,9 @@ if [ ! -f "$mdciKeysStaged/known_hosts" ] ; then
 	fi
 fi
 
-# The servers the rig reaches have a key of their own and their host keys pinned, so a connection meets a host key this machine already holds. Only where targets are declared, as host:port.
+# The servers the rig reaches take the rig's one key, and their host keys are pinned, so a connection meets a host key this machine already holds. Only where targets are declared, as host:port.
 mdciServerHosts=
 if [ -n "${MDCI_SSH_TARGETS:-}" ] ; then
-	if [ ! -f "$mdciKeysStaged/mdci-servers" ] ; then
-		echo "mdci:deploy-keys: making the key $mdciKeysStaged/mdci-servers" >&2
-		ssh-keygen -t ed25519 -N '' -C "magic-team-servers-$mdciNamespace" -f "$mdciKeysStaged/mdci-servers" > /dev/null || \
-			echo "🙋 WARNING: mdci:deploy-keys: could not make the server key $mdciKeysStaged/mdci-servers (exit $?)" >&2
-	fi
 	for mdciTarget in $MDCI_SSH_TARGETS ; do
 		mdciHost="${mdciTarget%%:*}" ; mdciPort="${mdciTarget#*:}"
 		[ "$mdciPort" != "$mdciTarget" ] || mdciPort=22
@@ -93,11 +88,6 @@ fi
 if [ -f "$mdciKeysStaged/$MDCI_ACCOUNT.pub" ] ; then
 	echo "mdci:deploy-keys: public key of $mdciKeysStaged/$MDCI_ACCOUNT: $( cat "$mdciKeysStaged/$MDCI_ACCOUNT.pub" )" >&2
 	echo "mdci:deploy-keys: this public key must be listed as a deploy key with write access on the team-data repository and read access on every source repository: the deploy does not list it" >&2
-fi
-
-if [ -f "$mdciKeysStaged/mdci-servers.pub" ] ; then
-	echo "mdci:deploy-keys: public key of $mdciKeysStaged/mdci-servers: $( cat "$mdciKeysStaged/mdci-servers.pub" )" >&2
-	echo "mdci:deploy-keys: this public key must be authorized for the rig on each server of MDCI_SSH_TARGETS: the deploy does not authorize it" >&2
 fi
 
 echo "mdci:deploy-keys: syncing $mdciKeysStaged" >&2
@@ -133,10 +123,14 @@ fi
 # The same key for a plain ssh, which a tool that sets GIT_SSH_COMMAND itself uses instead of core.sshCommand: one managed block of the account's ssh config, replaced on every run.
 mdciSshConfig="$MDCI_HOME/.ssh/config"
 mdciSshServers=
-if [ -n "$mdciServerHosts" ] && [ -f "$mdciKeysHome/mdci-servers" ] ; then
+if [ -n "$mdciServerHosts" ] ; then
+	# The user on the servers is a setting of the deploy client, never of a server's own legacy account.
+	mdciSshUser=
+	[ -z "${MDCI_SSH_USER:-}" ] || mdciSshUser="
+	User $MDCI_SSH_USER"
 	mdciSshServers="
-Host${mdciServerHosts}
-	IdentityFile $mdciKeysHome/mdci-servers
+Host${mdciServerHosts}${mdciSshUser}
+	IdentityFile $mdciKeysHome/$MDCI_ACCOUNT
 	IdentitiesOnly yes
 	UserKnownHostsFile $mdciKeysHome/known_hosts.servers
 	GlobalKnownHostsFile /dev/null
