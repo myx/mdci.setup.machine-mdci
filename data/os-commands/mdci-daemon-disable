@@ -1,5 +1,8 @@
 #!/bin/sh
 
+# The agents tooling stands down while the marker stands, so it is written first. The account clears it, as the folder is its own. A marker that cannot be written is said, and the stop still runs.
+MDCI_FLAG="${MDCI_HOME:-/usr/local/mdci}/workspace.mdci/.local/agents/mdci-daemon-disabled.flag"
+: > "$MDCI_FLAG" || echo "🙋 WARNING: mdci-daemon-disable: the disabled marker $MDCI_FLAG could not be written, the agents tooling may still start work" >&2
 # A failed unmonitor leaves monit restarting the daemon after the stop, so it says so; the stop still runs.
 monit unmonitor mdcid || echo "🙋 WARNING: mdci-daemon-disable: monit unmonitor mdcid failed, monit may restart the daemon" >&2
 monit unmonitor mdcid-progress || echo "🙋 WARNING: mdci-daemon-disable: monit unmonitor mdcid-progress failed, monit still watches it" >&2

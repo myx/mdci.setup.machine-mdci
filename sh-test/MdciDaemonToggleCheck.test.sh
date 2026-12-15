@@ -38,7 +38,8 @@ rigAssert(){ ## what is asserted, got, want
 
 ## Each stub logs its name and argv, one line per call. `service … start` exits
 ## $RIG_START_RC; `monit` exits 1 when its argv equals $RIG_MONIT_FAIL.
-mkdir -p "$rigTmp/stubs" "$rigTmp/tmp"
+mkdir -p "$rigTmp/stubs" "$rigTmp/tmp" "$rigTmp/home/workspace.mdci/.local/agents"
+rigFlag="$rigTmp/home/workspace.mdci/.local/agents/mdci-daemon-disabled.flag"
 for rigTool in monit sysrc service ; do
 	printf '#!/bin/sh\nprintf "%%s %%s\\n" "%s" "$*" >> "$RIG_LOG"\n' "$rigTool" > "$rigTmp/stubs/$rigTool"
 done
@@ -46,10 +47,10 @@ printf 'case "$*" in *" start") exit "${RIG_START_RC:-0}" ;; esac\n' >> "$rigTmp
 printf '[ "$*" != "${RIG_MONIT_FAIL:-}" ] || exit 1\n' >> "$rigTmp/stubs/monit"
 chmod +x "$rigTmp/stubs"/*
 
-rigRun(){ ## script, log name, start rc, failing monit argv -> rc in rigRc, calls in $rigTmp/<log name>
+rigRun(){ ## script, log name, start rc, failing monit argv, home (optional) -> rc in rigRc, calls in $rigTmp/<log name>
 	rigRc=0
 	: > "$rigTmp/$2"
-	env -i PATH="$rigTmp/stubs:/bin" TMPDIR="$rigTmp/tmp" HOME="$rigTmp" RIG_LOG="$rigTmp/$2" RIG_TMP="$rigTmp" \
+	env -i PATH="$rigTmp/stubs:/bin" TMPDIR="$rigTmp/tmp" HOME="$rigTmp" MDCI_HOME="${5:-$rigTmp/home}" RIG_LOG="$rigTmp/$2" RIG_TMP="$rigTmp" \
 		RIG_START_RC="$3" RIG_MONIT_FAIL="$4" \
 		/bin/sh -c '
 			for t in monit sysrc service ; do case "$( command -v $t )" in "$RIG_TMP"/*) ;; *) exit 99 ;; esac ; done
@@ -70,6 +71,12 @@ rigRun mdci-daemon-disable disable.log 0 ""
 rigAssert "it runs, rc 0"                                 "$rigRc" 0
 rigAssert "unmonitor both, then sysrc NO, then onestop, and nothing else" "$( rigCalls disable.log )" "$rigDisableCalls"
 rigAssert "and no warning is said"                      "$( LC_ALL=C grep -c -F WARNING "$rigTmp/disable.log.out" )" 0
+rigAssert "the disabled marker the agents tooling reads is written" "$( [ -e "$rigFlag" ] && echo yes || echo no )" yes
+
+echo "-- disable, the marker cannot be written --"
+rigRun mdci-daemon-disable disable-nomark.log 0 "" "$rigTmp/absent"
+rigAssert "the stop still runs: every call, in order, rc 0" "$( rigCalls disable-nomark.log ) $rigRc" "$rigDisableCalls 0"
+rigAssert "one warning, naming the marker" "$( LC_ALL=C grep -c -F "WARNING: mdci-daemon-disable: the disabled marker" "$rigTmp/disable-nomark.log.out" ) $( LC_ALL=C grep -c -F WARNING "$rigTmp/disable-nomark.log.out" )" "1 1"
 
 echo "-- disable, unmonitor mdcid fails --"
 rigRun mdci-daemon-disable disable-fail1.log 0 "unmonitor mdcid"
@@ -84,7 +91,9 @@ rigAssert "and its status is the stop's, rc 0"            "$rigRc" 0
 rigAssert "one warning, naming mdcid-progress"         "$( LC_ALL=C grep -c -F "WARNING: mdci-daemon-disable: monit unmonitor mdcid-progress failed" "$rigTmp/disable-fail2.log.out" ) $( LC_ALL=C grep -c -F WARNING "$rigTmp/disable-fail2.log.out" )" "1 1"
 
 echo "-- enable --"
+: > "$rigFlag"
 rigRun mdci-daemon-enable enable.log 0 ""
+rigAssert "the marker the disable wrote is removed" "$( [ -e "$rigFlag" ] && echo yes || echo no )" no
 rigAssert "it runs, rc 0"                                 "$rigRc" 0
 rigAssert "sysrc YES, then start, then monitor both, and nothing else" "$( rigCalls enable.log )" \
 	"sysrc mdcid_enable=YES | service mdcid start | monit monitor mdcid | monit monitor mdcid-progress"

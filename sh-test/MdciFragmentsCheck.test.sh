@@ -601,6 +601,18 @@ rigBehaviour(){ ## shell -- each fragment in the cases that matter
 	rigAssert "[$sn] and it is not started: no service call, user and group still set" "$( rigHas "$sn-d3" 'service' ) $( rigHas "$sn-d3" 'mdcid_user=' ) $( rigHas "$sn-d3" 'mdcid_group=' )" "0 1 1"
 	rigT "$sn-d4" "$1" "$( rigFile 10 daemon )" RIG_RC_ENABLE=no
 	rigAssert "[$sn] disabled, stored lower case: exit 0, no warning, no error, no service call" "$rigRc $( rigWarn "$sn-d4" ) $( rigErr "$sn-d4" ) $( rigHas "$sn-d4" 'service' )" "0 0 0 0"
+	echo "   [$sn] 10.daemon: the disabled marker follows the stored state"
+	rigFlag(){ [ -e "$rigWs/.local/agents/mdci-daemon-disabled.flag" ] && printf yes || printf no ; }
+	rigAssert "[$sn] disabled (NO): the marker the tooling reads is written" "$( rigT "$sn-f1" "$1" "$( rigFile 10 daemon )" RIG_RC_ENABLE=NO ; rigFlag )" yes
+	rigAssert "[$sn] disabled, stored lower case: the marker is written" "$( rigT "$sn-f2" "$1" "$( rigFile 10 daemon )" RIG_RC_ENABLE=no ; rigFlag )" yes
+	rigNew "$sn-f3" ; mkdir -p "$rigWs/.local/agents" ; : > "$rigWs/.local/agents/mdci-daemon-disabled.flag"
+	rigRun "$sn-f3" "$1" "$( rigFile 10 daemon )" RIG_RC_ENABLE=YES
+	rigAssert "[$sn] enabled, a marker left from an earlier disable: it is removed" "$( rigFlag )" no
+	rigNew "$sn-f4" ; mkdir -p "$rigWs/.local/agents" ; : > "$rigWs/.local/agents/mdci-daemon-disabled.flag"
+	rigRun "$sn-f4" "$1" "$( rigFile 10 daemon )"
+	rigAssert "[$sn] first install, no state stored: the marker is removed, as the daemon is enabled" "$( rigFlag )" no
+	rigT "$sn-f5" "$1" "$( rigFile 10 daemon )" RIG_RC_ENABLE=NO RIG_FAIL=chown
+	rigAssert "[$sn] disabled, and the marker cannot be written for the account: it stops with its own ERROR line" "$( rigStopped "$rigRc" ) $( rigErr "$sn-f5" )" "stopped 1"
 	echo "   [$sn] the kept stops of 10.daemon"
 	rigNew "$sn-y1" ; chmod -x "$rigWs/.local/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" ; rigRun "$sn-y1" "$1" "$( rigFile 10 daemon )"
 	rigAssert "[$sn] the toolchain is not executable: it stops with its own ERROR line, nothing after it ran" "$( rigStopped "$rigRc" ) $( rigErr "$sn-y1" ) $( rigHas "$sn-y1" 'sysrc' ) $( rigHas "$sn-y1" 'service' )" "stopped 1 0 0"

@@ -24,6 +24,14 @@ fi
 sysrc mdcid_user="$MDCI_ACCOUNT" || MdciStop "sysrc mdcid_user" "$?"
 sysrc mdcid_group="$MDCI_ACCOUNT" || MdciStop "sysrc mdcid_group" "$?"
 
+# The agents tooling stands down while the daemon is disabled: its marker follows the stored state, written for the account, which clears it when the daemon runs.
+mdciFlag="$mdciWorkspace/.local/agents/mdci-daemon-disabled.flag"
+if [ "$mdciSkipRestart" = 1 ] ; then
+	mkdir -p "${mdciFlag%/*}" && : > "$mdciFlag" && chown "${MDCI_ACCOUNT}:${MDCI_ACCOUNT}" "$mdciFlag" || MdciStop "the disabled marker $mdciFlag" "$?"
+else
+	rm -f "$mdciFlag" || MdciStop "removing the disabled marker $mdciFlag" "$?"
+fi
+
 if [ "$mdciSkipRestart" = 1 ] ; then
 	echo "mdci:daemon: mdcid is disabled, leaving it stopped" >&2
 else

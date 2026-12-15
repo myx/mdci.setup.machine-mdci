@@ -1,6 +1,8 @@
 #!/bin/sh
 
 sysrc mdcid_enable=YES
+# The stored state is now enabled, so the marker the agents tooling stands down on goes with it.
+rm -f "${MDCI_HOME:-/usr/local/mdci}/workspace.mdci/.local/agents/mdci-daemon-disabled.flag"
 service mdcid start || exit
 monit monitor mdcid
 monit monitor mdcid-progress

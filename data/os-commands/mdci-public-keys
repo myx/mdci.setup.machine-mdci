@@ -126,11 +126,12 @@ done
 
 echo
 echo "== git servers this account trusts, by fingerprint"
+## The deploy keys file is the one the git ssh command uses; the account's own .ssh file exists only on the fallback path, so one missing is no fault while the other is read.
+mdciKnownFound=
 for mdciKnown in "$MDCI_HOME/deploy-keys/known_hosts" "$MDCI_HOME/.ssh/known_hosts" ; do
-	if [ -r "$mdciKnown" ] ; then
-		echo "$mdciKnown"
-		ssh-keygen -l -f "$mdciKnown" 2> /dev/null | sed 's/^/  /' || :
-	else
-		echo "🙋 WARNING: mdci-public-keys: $mdciKnown is not readable or missing" >&2
-	fi
+	[ -r "$mdciKnown" ] || continue
+	echo "$mdciKnown"
+	ssh-keygen -l -f "$mdciKnown" 2> /dev/null | sed 's/^/  /' || :
+	mdciKnownFound=1
 done
+[ -n "$mdciKnownFound" ] || echo "🙋 WARNING: mdci-public-keys: no known_hosts file is readable, in $MDCI_HOME/deploy-keys or in $MDCI_HOME/.ssh" >&2
