@@ -113,7 +113,10 @@ if [ -d "$mdciWorkspace/source/myx" ] ; then
 	for mdciFamilyDir in "$mdciWorkspace/source/myx"/mdci.* ; do
 		[ -d "$mdciFamilyDir" ] || continue
 		mdciFamilyName="${mdciFamilyDir##*/}"
-		cp -R "$mdciFamilyDir" "$mdciFeatures/${mdciFamilyName#mdci.}" || \
+		# A name that is only the prefix would make the mirror below the whole folder.
+		[ -n "${mdciFamilyName#mdci.}" ] || continue
+		# An exact mirror: a copy placed by an earlier deploy is replaced in place, never nested inside.
+		rsync -rtLO --delete "$mdciFamilyDir/" "$mdciFeatures/${mdciFamilyName#mdci.}/" || \
 			echo "🙋 WARNING: mdci:sources: could not place $mdciFamilyName in $mdciFeatures (exit $?)" >&2
 	done
 	[ -d "$mdciFeatures" ] && chown -R "${MDCI_ACCOUNT}:${MDCI_ACCOUNT}" "$mdciFeatures" 2> /dev/null || \

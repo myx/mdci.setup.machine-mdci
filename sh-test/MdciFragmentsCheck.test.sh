@@ -486,6 +486,10 @@ rigBehaviour(){ ## shell -- each fragment in the cases that matter
 	rigRun "$sn-s2" "$1" "$( rigFile 3 sources )" $( rigSets )
 	rigAssert "[$sn] the repository is present: exit 0 and no output at all" "$rigRc $( rigLines "$rigTmp/$sn-s2/out" )" "0 0"
 	rigAssert "[$sn] a plain project is declared: no registry unroll" "$( rigHas "$sn-s2" 'mdci-workspace-rows' )" 0
+	rigNew "$sn-s13" ; mkdir -p "$rigWs/source/proj-here/.git" "$rigWs/source/myx/mdci.setup.feature-demo/host" "$rigWs/.local/myx/mdci-packages-myx/setup.feature-demo/host" "$rigHome/deploy-keys" ; : > "$rigHome/deploy-keys/acct"
+	printf 'new\n' > "$rigWs/source/myx/mdci.setup.feature-demo/host/marker" ; printf 'old\n' > "$rigWs/.local/myx/mdci-packages-myx/setup.feature-demo/host/marker"
+	rigRun "$sn-s13" "$1" "$( rigFile 3 sources )" $( rigSets )
+	rigAssert "[$sn] a feature placed by an earlier deploy is replaced in place: the source's content, and no copy of the source inside it" "$rigRc $( cat "$rigWs/.local/myx/mdci-packages-myx/setup.feature-demo/host/marker" ) $( ls "$rigWs/.local/myx/mdci-packages-myx/setup.feature-demo" | LC_ALL=C grep -c 'mdci.setup' || : )" "0 new 0"
 	rigNew "$sn-s12" ; mkdir -p "$rigWs/source/proj-here/.git" ; mkdir -p "$rigHome/deploy-keys" ; : > "$rigHome/deploy-keys/acct"
 	rigRun "$sn-s12" "$1" "$( rigFile 3 sources )" RIG_GIT_CWD_UNDER="$rigWs" $( rigSets )
 	rigAssert "[$sn] the readable check runs inside the workspace, since the account cannot read the installer directory" "$rigRc $( LC_ALL=C grep -c 'cannot read the repository' "$rigTmp/$sn-s12/out" || : )" "0 0"
