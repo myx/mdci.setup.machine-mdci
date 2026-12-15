@@ -60,11 +60,18 @@ case "$rigName" in
 		fi
 	;;
 	ssh-keyscan)
-		for rigHost ; do
-			case "$rigHost" in -*) continue ;; esac
+		## A port other than 22 names the host as a real scan does: [host]:port.
+		rigPort=22
+		while [ $# -gt 0 ] ; do
+			case "$1" in
+				-p) rigPort="$2" ; shift 2 ; continue ;;
+				-*) shift ; continue ;;
+			esac
+			rigHost="$1" ; [ "$rigPort" = 22 ] || rigHost="[$1]:$rigPort"
 			printf '%s ssh-rsa RIGRSA%s\n' "$rigHost" 'AAAA'
 			printf '%s ecdsa-sha2-nistp256 RIGECDSA%s\n' "$rigHost" 'AAAA'
 			printf '%s ssh-ed25519 RIGED25519%s\n' "$rigHost" 'AAAA'
+			shift
 		done
 	;;
 esac
