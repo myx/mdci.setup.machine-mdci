@@ -2,7 +2,6 @@ Name: setup.machine-mdci
 Info: mdci -- the team work-server machine: a configurable main workspace with empty sources, an installed magic-team, and a daemon running the unattended main loop
 Requires: \
 	standard/setup.machine-freebsd \
-	standard/setup.feature-myx.common \
 	standard/setup.feature-monit \
 	standard/setup.feature-local-ai \
 	standard/setup.feature-lancedb \
