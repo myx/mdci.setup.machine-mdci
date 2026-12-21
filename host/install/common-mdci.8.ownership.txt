@@ -9,6 +9,8 @@ mdciWorkspace="$MDCI_HOME/workspace.mdci"
 
 # So the team-data, Slack and daemon steps after it can write as the account.
 MdciStop() { echo "⛔ ERROR: mdci:ownership: $1 failed (exit $2)" >&2 ; exit 1 ; }
-chown -R "${MDCI_ACCOUNT}:${MDCI_ACCOUNT}" "$MDCI_HOME" || MdciStop "chown of $MDCI_HOME" "$?"
+# The daemon removes its temp files while these walk: a file gone before its turn is no failure, anything else is.
+MdciWalk() { mdciStep="$1" ; shift ; if mdciSaid="$( "$@" 2>&1 )" ; then return 0 ; fi ; if printf '%s\n' "$mdciSaid" | grep -v ': No such file or directory$' | grep . >&2 ; then MdciStop "$mdciStep" 1 ; fi ; }
+MdciWalk "chown of $MDCI_HOME" chown -R "${MDCI_ACCOUNT}:${MDCI_ACCOUNT}" "$MDCI_HOME"
 # The workspace is shared by the account group, except the files the workspace installer made immutable, which chmod cannot change.
-find "$mdciWorkspace" ! -type l ! -flags +uchg -exec chmod ug=rwX {} + || MdciStop "chmod of $mdciWorkspace" "$?"
+MdciWalk "chmod of $mdciWorkspace" find "$mdciWorkspace" ! -type l ! -flags +uchg -exec chmod ug=rwX {} +
