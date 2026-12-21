@@ -104,8 +104,10 @@ fi
 
 # The same key for a plain ssh, which a tool that sets GIT_SSH_COMMAND itself uses instead of core.sshCommand: one managed block of the account's ssh config, replaced on every run.
 mdciSshConfig="$MDCI_HOME/.ssh/config"
+# Every forge this machine pins a host key for gets the key too: a tool with its own GIT_SSH_COMMAND reads only this file.
+mdciSshHosts="$( { printf '%s\n' github.com bitbucket.org ssh.bitbucket.org ; [ ! -f "$mdciKeysHome/known_hosts" ] || awk '$1 !~ /^[#|@]/ && NF { print $1 }' "$mdciKeysHome/known_hosts" | tr ',' '\n' | sed 's/^\[//; s/\]:[0-9]*$//' ; } | sort -u | tr '\n' ' ' )"
 mdciSshBlock="# mdci:deploy-keys managed block, rewritten by every deploy
-Host github.com bitbucket.org ssh.bitbucket.org
+Host ${mdciSshHosts% }
 	IdentityFile $mdciKeysHome/$MDCI_ACCOUNT
 	IdentitiesOnly yes
 	UserKnownHostsFile $mdciKeysHome/known_hosts
