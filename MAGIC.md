@@ -59,7 +59,7 @@ Team-owned rules for `mdci`, the universal team rig installer: it gives a FreeBS
 ### Comments and prose
 
 - A comment states a rule or a fact that holds at any time. It carries no date, no account of a change, no member name and no tenant name.
-- A comment holds no apostrophe: a generated installer passes through `bash 3.2` on the operator machine, which mis-parses an odd count inside the wrapped heredoc.
+- A comment holds no straight apostrophe: a generated installer passes through `bash 3.2` on the operator machine, which mis-parses an odd count inside the wrapped heredoc. An apostrophe in a comment is written ’ (U+2019), which the shell reads as text.
 
 ## Secrets are chosen by shape
 

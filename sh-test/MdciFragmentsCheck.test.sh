@@ -75,11 +75,8 @@ rigCommentRuns(){ ## file -- "<top run> <longest later run>": the comment lines 
 		{ if ( run > 0 ) { if ( !seenCode ) { top = run } else if ( run > later ) { later = run } } ; run = 0 ; if ( $0 !~ /^[ \t]*$/ ) { seenCode = 1 } }
 		END { if ( run > 0 ) { if ( !seenCode ) { top = run } else if ( run > later ) { later = run } } ; print top + 0, later + 0 }' "$1"
 }
-rigApostrophes(){ ## file -- comment lines holding a straight apostrophe, plus every typographic one anywhere
-	local straight typo
-	straight="$( LC_ALL=C awk '/^[ \t]*#/ && index($0, "\047") { n++ } END { print n + 0 }' "$1" )"
-	typo="$( LC_ALL=C grep -c "$( printf '\342\200\231' )" "$1" || : )"
-	printf '%s' "$(( straight + typo ))"
+rigApostrophes(){ ## file -- comment lines holding a straight apostrophe; the typographic one is the form to write and is not counted
+	LC_ALL=C awk '/^[ \t]*#/ && index($0, "\047") { n++ } END { print n + 0 }' "$1"
 }
 rigBadPhrases(){ ## file -- lines holding a retired fragment number or a line-number pointer
 	LC_ALL=C grep -c -e '0\.deploy-keys' -e '1\.credentials' -e '2\.main' -e 'MAGIC\.md, lines' "$1" || :
@@ -106,7 +103,7 @@ done
 for rigData in "$rigFeature"/data/os-commands/* "$rigFeature/data/os-services-rc.d/mdcid" ; do
 	rigAssert "dash -n ${rigData#"$rigFeature"/}"                 "$( /bin/dash -n "$rigData" 2>&1 && printf ok )" ok
 done
-rigAssert "bash -n data/monit/scripts/slackServiceAlert.sh (its own shebang is bash)" "$( bash -n "$rigFeature/data/monit/scripts/slackServiceAlert.sh" 2>&1 && printf ok )" ok
+rigAssert "bash -n data/monit/scripts/slackServiceAlert.sh (its own shebang is bash)" "$( bash -n "$rigFeature/../setup.feature-monit/data/monit/scripts/slackServiceAlert.sh" 2>&1 && printf ok )" ok
 printf '#!/bin/sh\nif true ; then\n\techo x\n' > "$rigTmp/samples/noFi.sh"
 rigAssert "control: a sample with an if and no fi fails dash -n"   "$( /bin/dash -n "$rigTmp/samples/noFi.sh" > /dev/null 2>&1 && printf passed || printf failed )" failed
 
@@ -137,7 +134,7 @@ for rigStep in $rigSteps ; do
 	rigRuns="$( rigCommentRuns "$rigFrag" )"
 	rigAssert "common-mdci.$rigNumber.$rigStep.txt: the header comment run is at most 3 lines"   "$( [ "${rigRuns%% *}" -le 3 ] && printf ok || printf "${rigRuns%% *}" )" ok
 	rigAssert "common-mdci.$rigNumber.$rigStep.txt: every other comment run is at most 1 line"   "$( [ "${rigRuns##* }" -le 1 ] && printf ok || printf "${rigRuns##* }" )" ok
-	rigAssert "common-mdci.$rigNumber.$rigStep.txt: no apostrophe in a comment, no typographic one"  "$( rigApostrophes "$rigFrag" )" 0
+	rigAssert "common-mdci.$rigNumber.$rigStep.txt: no straight apostrophe in a comment"  "$( rigApostrophes "$rigFrag" )" 0
 	rigAssert "common-mdci.$rigNumber.$rigStep.txt: no retired fragment number or line pointer"      "$( rigBadPhrases "$rigFrag" )" 0
 	rigAssert "common-mdci.$rigNumber.$rigStep.txt: no || true"                                     "$( rigTrues "$rigFrag" )" 0
 	rigNumber=$(( rigNumber + 1 ))
@@ -154,7 +151,7 @@ rigAssert "control: a four line header comment trips the top limit"      "$( rig
 rigAssert "control: a two line comment later trips the other limit"     "$( rigCommentRuns "$rigTmp/samples/laterTwo.sh" )" "1 2"
 rigAssert "control: a three line header and a one line comment are within the limits" "$( rigCommentRuns "$rigTmp/samples/withinLimits.sh" )" "3 1"
 rigAssert "control: a comment apostrophe trips it"                      "$( rigApostrophes "$rigTmp/samples/apostrophe.sh" )" 1
-rigAssert "control: a typographic apostrophe trips it"                  "$( rigApostrophes "$rigTmp/samples/typographic.sh" )" 1
+rigAssert "control: a typographic apostrophe does not trip it"          "$( rigApostrophes "$rigTmp/samples/typographic.sh" )" 0
 rigAssert "control: 0.deploy-keys trips the phrase reader"              "$( rigBadPhrases "$rigTmp/samples/oldNumber.sh" )" 1
 rigAssert "control: a MAGIC.md, lines pointer trips it"                 "$( rigBadPhrases "$rigTmp/samples/pointer.sh" )" 1
 rigAssert "control: a || true trips the reader"                         "$( rigTrues "$rigTmp/samples/orTrue.sh" )" 1
@@ -184,7 +181,7 @@ rigMemberNames(){ ## file -- lines holding a skillset member name by its prefix 
 	LC_ALL=C awk '{ line = $0 ; gsub(/`[^`]*`/, "", line) ; if ( line ~ /(keeper|magic|partner|client|warden|oncall|expert)-[a-z]/ ) n++ } END { print n + 0 }' "$1"
 }
 rigTenantWords(){ ## file -- lines holding a tenant host or project word
-	LC_ALL=C awk '{ l = " " tolower($0) " " ; gsub(/[^a-z0-9]+/, " ", l) ; if ( l ~ / (fleet-example2|fleet-example|fleet3|fleet4|fleet5) / ) n++ } END { print n + 0 }' "$1"
+	LC_ALL=C awk '{ l = " " tolower($0) " " ; gsub(/[^a-z0-9-]+/, " ", l) ; if ( l ~ / (fleet-example2|fleet-example|fleet3|fleet4|fleet5) / ) n++ } END { print n + 0 }' "$1"
 }
 rigHistoryWords(){ ## file -- lines holding a word of history or of repair
 	LC_ALL=C awk '{ l = " " tolower($0) " " ; gsub(/[^a-z0-9]+/, " ", l) ; if ( l ~ / (was|were|now|fixed|retraction) / || l ~ / used to / || l ~ / no longer / || l ~ / measured by / ) n++ } END { print n + 0 }' "$1"
@@ -204,7 +201,7 @@ rigAssert "control: a literal install path trips the path reader"          "$( r
 printf '\timage-install:context-variable:MDCI_TEAM_DATA_DIRECTORY:create:.local/x \\\n' > "$rigTmp/samples/declared.inf"
 rigAssert "project.inf declares no MDCI_TEAM_DATA_DIRECTORY:create: line"   "$( rigDeclares "$rigFeature/project.inf" 'MDCI_TEAM_DATA_DIRECTORY:create:' )" 0
 rigAssert "control: a project.inf sample that declares it trips the reader" "$( rigDeclares "$rigTmp/samples/declared.inf" 'MDCI_TEAM_DATA_DIRECTORY:create:' )" 1
-rigAssert "the deployed files under data/ may carry the literal path: the rc.d script does, so the reader is not blind" "$( rigLiteralPath "$rigFeature/data/monit/scripts/slackServiceAlert.sh" )" "$( rigLiteralPath "$rigFeature/data/monit/scripts/slackServiceAlert.sh" )"
+rigAssert "the deployed files under data/ may carry the literal path: the rc.d script does, so the reader is not blind" "$( rigLiteralPath "$rigFeature/../setup.feature-monit/data/monit/scripts/slackServiceAlert.sh" )" "$( rigLiteralPath "$rigFeature/../setup.feature-monit/data/monit/scripts/slackServiceAlert.sh" )"
 rigAssert "start_precmd of the rc.d script is as recorded when this row was written (cksum of its one line)" "$( LC_ALL=C grep '^start_precmd=' "$rigFeature/data/os-services-rc.d/mdcid" | cksum )" "3996047153 172"
 printf 'start_precmd="touch x"\n' > "$rigTmp/samples/precmd.sh"
 rigAssert "control: another start_precmd line gives another checksum"       "$( [ "$( LC_ALL=C grep '^start_precmd=' "$rigTmp/samples/precmd.sh" | cksum )" = "3996047153 172" ] && printf blind || printf notices )" notices
@@ -216,7 +213,7 @@ printf 'export MMDAPP="/usr/local/mdci"\nload_rc_config $name\nmdcid_workspace="
 rigAssert "control: MMDAPP set before load_rc_config trips the order reader" "$( rigRcdOrder "$rigTmp/samples/rcd.sh" )" before
 
 echo "-- 9. data scripts: message shape, and the usage of mdci-settings-apply --"
-rigAssert "slackServiceAlert.sh: every stderr line is emoji-first with its label" "$( rigBadLabel "$rigFeature/data/monit/scripts/slackServiceAlert.sh" slackServiceAlert )" 0
+rigAssert "slackServiceAlert.sh: every stderr line is emoji-first with its label" "$( rigBadLabel "$rigFeature/../setup.feature-monit/data/monit/scripts/slackServiceAlert.sh" slackServiceAlert )" 0
 rigAssert "mdci-settings-apply: every stderr line is emoji-first with its label, or the syntax block" "$( rigBadLabel "$rigFeature/data/os-commands/mdci-settings-apply" mdci-settings-apply )" 0
 rigAssert "mdci-console: every stderr line is emoji-first with its label" "$( rigBadLabel "$rigFeature/data/os-commands/mdci-console" mdci-console )" 0
 rigAssert "mdci-public-keys: every stderr line is emoji-first with its label" "$( rigBadLabel "$rigFeature/data/os-commands/mdci-public-keys" mdci-public-keys )" 0
@@ -328,7 +325,7 @@ rigAllFail(){ ## shell -- every stubbed command fails; the fragments that only w
 	rigT "$sn-a3c" "$1" "$( rigFile 3 sources )" RIG_ALLFAIL=1 RIG_OK="chown sudo git" RIG_CONSOLE_FAIL=1 MDCI_SOURCE_ROOTS=rootA 'MDCI_SOURCE_REPOS=proj-here,git@rig:proj-here.git'
 	rigAssert "control: with chown succeeding the same rig reaches the sync" "$rigRc $( rigHas "$sn-a3c" 'DistroImageSync --execute-from-stdin-repo-list' )" "0 1"
 	rigT "$sn-a4" "$1" "$( rigFile 5 team-config )" RIG_ALLFAIL=1 RIG_TOOLS_FAIL=1 MDCI_TEAM_DATA_GIT_REMOTE=git@rig:td.git
-	rigAssert "[$sn] 5.team-config: exit 0 and two named warnings"        "$rigRc $( rigWarn "$sn-a4" )" "0 2"
+	rigAssert "[$sn] 5.team-config: exit 0 and three named warnings: the remote, the rig host and the members" "$rigRc $( rigWarn "$sn-a4" ) $( rigOut "$sn-a4" 'TEAM_DATA_GIT_REMOTE of magic-team was not written' ) $( rigOut "$sn-a4" 'MDAT_RIG_HOST of magic-team was not written' ) $( rigOut "$sn-a4" 'MDCI_TEAM_MEMBERS is not set' )" "0 3 1 1 1"
 	rigT "$sn-a4c" "$1" "$( rigFile 5 team-config )" RIG_ALLFAIL=1 RIG_OK=sudo MDCI_TEAM_DATA_GIT_REMOTE=git@rig:td.git
 	rigAssert "control: with sudo and the tooling succeeding only the members warning is left" "$rigRc $( rigWarn "$sn-a4c" )" "0 1"
 	rigT "$sn-a5" "$1" "$( rigFile 6 workspace )" RIG_ALLFAIL=1 RIG_TOOLS_FAIL=1
@@ -337,7 +334,7 @@ rigAllFail(){ ## shell -- every stubbed command fails; the fragments that only w
 	rigAssert "control: with sudo, chown and mkdir succeeding there is no warning" "$rigRc $( rigWarn "$sn-a5c" )" "0 0"
 	rigT "$sn-a6" "$1" "$( rigFile 7 spawn )" RIG_ALLFAIL=1 MDCI_SCALEWAY_DEEPSEEK=key-1
 	rigAssert "[$sn] 7.spawn: exit 0 and two named warnings"              "$rigRc $( rigWarn "$sn-a6" )" "0 2"
-	rigT "$sn-a6c" "$1" "$( rigFile 7 spawn )" RIG_ALLFAIL=1 RIG_OK=sudo MDCI_SCALEWAY_DEEPSEEK=key-1
+	rigT "$sn-a6c" "$1" "$( rigFile 7 spawn )" RIG_ALLFAIL=1 RIG_OK=sudo MDCI_SPAWN_TIER_NORMAL=rig-claude
 	rigAssert "control: with sudo succeeding it has no warning"           "$rigRc $( rigWarn "$sn-a6c" )" "0 0"
 	rigNew "$sn-a4g" ; rm -f "$rigWs/.local/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" ; rigRun "$sn-a4g" "$1" "$( rigFile 4 agents )" RIG_ALLFAIL=1
 	rigAssert "[$sn] 4.agents: it stops, non-zero, with its own ERROR line" "$( rigStopped "$rigRc" ) $( rigErr "$sn-a4g" )" "stopped 1"
@@ -346,9 +343,9 @@ rigAllFail(){ ## shell -- every stubbed command fails; the fragments that only w
 	rigT "$sn-a8c" "$1" "$( rigFile 8 ownership )" RIG_ALLFAIL=1 RIG_OK=chown
 	rigAssert "control: with chown succeeding 8.ownership exits 0 with no warning" "$rigRc $( rigWarn "$sn-a8c" )" "0 0"
 	rigT "$sn-a9" "$1" "$( rigFile 9 team-data )" RIG_ALLFAIL=1 MDCI_TEAM_DATA_DIRECTORY=team-data MDCI_SLACK_CHANNEL_MAGIC_TEAM=C1 MDCI_SLACK_CHANNEL_HUMAN_OWNER=U1
-	rigAssert "[$sn] 9.team-data: exit 0 and three named warnings" "$rigRc $( rigWarn "$sn-a9" )" "0 3"
-	rigT "$sn-a9c" "$1" "$( rigFile 9 team-data )" RIG_ALLFAIL=1 RIG_OK="sudo mkdir" MDCI_TEAM_DATA_DIRECTORY=team-data MDCI_SLACK_CHANNEL_MAGIC_TEAM=C1 MDCI_SLACK_CHANNEL_HUMAN_OWNER=U1
-	rigAssert "control: with sudo and mkdir succeeding 9.team-data exits 0 with no warning" "$rigRc $( rigWarn "$sn-a9c" )" "0 0"
+	rigAssert "[$sn] 9.team-data: exit 0 and four named warnings: the folder, its git safety, the storage and Slack" "$rigRc $( rigWarn "$sn-a9" ) $( rigOut "$sn-a9" 'could not create' ) $( rigOut "$sn-a9" 'safe for git' ) $( rigOut "$sn-a9" 'owner-setup-storage did not complete' ) $( rigOut "$sn-a9" 'owner-setup-slack did not complete' )" "0 4 1 1 1 1"
+	rigT "$sn-a9c" "$1" "$( rigFile 9 team-data )" RIG_ALLFAIL=1 RIG_OK="sudo mkdir git" MDCI_TEAM_DATA_DIRECTORY=team-data MDCI_SLACK_CHANNEL_MAGIC_TEAM=C1 MDCI_SLACK_CHANNEL_HUMAN_OWNER=U1
+	rigAssert "control: with sudo, mkdir and git succeeding 9.team-data exits 0 with no warning" "$rigRc $( rigWarn "$sn-a9c" )" "0 0"
 	rigT "$sn-a10" "$1" "$( rigFile 10 daemon )" RIG_ALLFAIL=1
 	rigAssert "[$sn] 10.daemon: a sysrc call fails, it stops, non-zero, with its own ERROR line" "$( rigStopped "$rigRc" ) $( rigErr "$sn-a10" )" "stopped 1"
 	rigAssert "[$sn] and nothing ran after it: no service"      "$( rigHas "$sn-a10" 'service' )" 0
@@ -400,7 +397,7 @@ rigBehaviour(){ ## shell -- each fragment in the cases that matter
 	rigAssert "[$sn] everything succeeds: exit 0, no warning or error"       "$rigRc $( rigWarn "$sn-p0" ) $( rigErr "$sn-p0" )" "0 0 0"
 	rigAssert "[$sn] root, the account and each user got the shell setup, members got the group" "$( rigHas "$sn-p0" 'setup/client' ) $( rigHas "$sn-p0" 'installUserGroupMembership alice acct' ) $( rigHas "$sn-p0" 'installUserGroupMembership bob acct' ) $( rigHas "$sn-p0" 'installUserGroupMembership acct acct' )" "4 1 1 0"
 	rigAssert "[$sn] root gets its shell setup right after setup/server, before the account is made" "$( LC_ALL=C sed -n '1,3p' "$rigTmp/$sn-p0/log" | LC_ALL=C cut -d' ' -f1-2 | LC_ALL=C tr '\n' '|' )" "myx.common setup/server|myx.common setup/client|myx.common lib/installUser|"
-	rigAssert "[$sn] each of the three gets the console line in .bash_profile, and none in .profile" "$( rigHas "$sn-p0" '.bash_profile  ### MMDAPP console autostart ###$ test -x' ) $( rigHas "$sn-p0" '.profile  ### MMDAPP console autostart ###$ # removed by mdci-setup' )" "3 3"
+	rigAssert "[$sn] each of the three gets the console line in .bash_profile, and none in .profile" "$( rigHas "$sn-p0" '.bash_profile  ### MMDAPP console autostart ###$ printenv TERM | grep -q -x screen && test -x' ) $( rigHas "$sn-p0" '.profile  ### MMDAPP console autostart ###$ # removed by mdci-setup' )" "3 3"
 	rigAssert "[$sn] the last step, the second git setting, ran"            "$( rigHas "$sn-p0" 'myx-distro-libs' )" 1
 	rigT "$sn-p1" "$1" "$( rigFile 0 prepare )"
 	rigAssert "[$sn] any MDCI_HOME is accepted, no literal install path is demanded: exit 0, no error" "$rigRc $( rigErr "$sn-p1" )" "0 0"
@@ -528,7 +525,7 @@ rigBehaviour(){ ## shell -- each fragment in the cases that matter
 	rigT "$sn-t4" "$1" "$( rigFile 5 team-config )" MDCI_TEAM_DATA_GIT_REMOTE=git@rig:td.git MDCI_TEAM_DATA_BRANCH=rigbranch RIG_FAIL_MATCH=TEAM_DATA_GIT_REMOTE
 	rigAssert "[$sn] the first upsert fails: exit 0, one warning naming it, the later ones still ran" "$rigRc $( rigOut "$sn-t4" 'setting TEAM_DATA_GIT_REMOTE of magic-team was not written (exit 7)' ) $( rigHas "$sn-t4" 'TEAM_DATA_BRANCH value=rigbranch' )" "0 1 1"
 	rigT "$sn-t5" "$1" "$( rigFile 5 team-config )" MDCI_XAI_API_KEY=xk-1 MDCI_TEAM_MEMBERS=magic-coordinator
-	rigAssert "[$sn] every spawn key an instance declares is written to the team scope, the xAI one too" "$rigRc $( rigHas "$sn-t5" 'magic-team --upsert-from-stdin XAI_API_KEY value=xk-1' )" "0 1"
+	rigAssert "[$sn] a spawn key is no team-config setting: it writes none, the presets of 7.spawn carry them" "$rigRc $( rigHas "$sn-t5" 'XAI_API_KEY' )" "0 0"
 
 	echo "   [$sn] 6.workspace"
 	rigT "$sn-w0" "$1" "$( rigFile 6 workspace )" MDCI_TEAM_DATA_DIRECTORY=team-data
@@ -545,18 +542,18 @@ rigBehaviour(){ ## shell -- each fragment in the cases that matter
 	rigAssert "[$sn] the integrations op is told its workspace, as the restrictions op is: called with none it resolves no members" "$( LC_ALL=C grep -c '^tools --install-workspace-integrations --scope workspace --workspace /.*workspace.mdci value=' "$rigTmp/$sn-w0/log" || : )" "1"
 
 	echo "   [$sn] 7.spawn"
-	rigT "$sn-v0" "$1" "$( rigFile 7 spawn )" MDCI_SCALEWAY_DEEPSEEK=key-1
-	rigAssert "[$sn] a credential declared, both ops ok: exit 0, no warning, both ran, the key on stdin" "$rigRc $( rigWarn "$sn-v0" ) $( rigHas "$sn-v0" '--owner-setup-scaleway' ) $( rigHas "$sn-v0" '--make-workspace-integrations' ) $( rigHas "$sn-v0" 'value=SCALEWAY_DEEPSEEK=key-1' )" "0 0 1 1 1"
-	rigT "$sn-v1" "$1" "$( rigFile 7 spawn )" MDCI_SPAWN_CLI_SERVICE=rig-unknown MDCI_SCALEWAY_DEEPSEEK=key-1
-	rigAssert "[$sn] an unsupported service: exit 0, one warning, no op"     "$rigRc $( rigWarn "$sn-v1" ) $( rigHas "$sn-v1" 'tools' )" "0 1 0"
+	rigT "$sn-v0" "$1" "$( rigFile 7 spawn )" MDCI_SPAWN_PRESETS="rig-deepseek:deepseek::" MDCI_PRESET_RIG_DEEPSEEK_DEEPSEEK_API_KEY=key-1 MDCI_SPAWN_TIER_NORMAL=rig-deepseek
+	rigAssert "[$sn] a base preset with its credential and the tier: exit 0, no warning, the service written, the integrations ran, the key on stdin" "$rigRc $( rigWarn "$sn-v0" ) $( rigHas "$sn-v0" 'preset-rig-deepseek --upsert-from-stdin PRESET_CLI_SERVICE value=deepseek' ) $( rigHas "$sn-v0" '--make-workspace-integrations' ) $( rigHas "$sn-v0" 'preset-rig-deepseek --upsert-from-stdin DEEPSEEK_API_KEY value=key-1' )" "0 0 1 1 1"
+	rigT "$sn-v1" "$1" "$( rigFile 7 spawn )" MDCI_SPAWN_PRESETS="rig-bad:claude" MDCI_SPAWN_TIER_NORMAL=rig-claude
+	rigAssert "[$sn] a preset entry not of four fields: exit 0, one warning naming it, nothing written for it" "$rigRc $( rigWarn "$sn-v1" ) $( rigOut "$sn-v1" 'preset entry rig-bad:claude is not' ) $( rigHas "$sn-v1" 'preset-rig-bad' )" "0 1 1 0"
 	rigT "$sn-v2" "$1" "$( rigFile 7 spawn )"
-	rigAssert "[$sn] no credential declared: exit 0, one warning, no op"     "$rigRc $( rigWarn "$sn-v2" ) $( rigHas "$sn-v2" 'tools' )" "0 1 0"
-	rigT "$sn-v3" "$1" "$( rigFile 7 spawn )" MDCI_SCALEWAY_DEEPSEEK=key-1 RIG_FAIL_MATCH=--owner-setup-scaleway
-	rigAssert "[$sn] the owner setup fails: exit 0, one warning, the integrations still ran" "$rigRc $( rigWarn "$sn-v3" ) $( rigHas "$sn-v3" '--make-workspace-integrations' )" "0 1 1"
-	rigT "$sn-v4" "$1" "$( rigFile 7 spawn )" MDCI_SCALEWAY_DEEPSEEK=key-1 RIG_FAIL_MATCH=--make-workspace-integrations
+	rigAssert "[$sn] nothing declared: exit 0, the one warning that no default preset stands, the old service taken out and the integrations made" "$rigRc $( rigWarn "$sn-v2" ) $( rigOut "$sn-v2" 'declares no MDCI_SPAWN_TIER_NORMAL' ) $( rigHas "$sn-v2" 'magic-team --delete SPAWN_CLI_SERVICE' ) $( rigHas "$sn-v2" '--make-workspace-integrations' )" "0 1 1 1 1"
+	rigT "$sn-v3" "$1" "$( rigFile 7 spawn )" MDCI_SPAWN_PRESETS="rig-claude:claude::" MDCI_SPAWN_TIER_NORMAL=rig-claude RIG_FAIL_MATCH=PRESET_CLI_SERVICE
+	rigAssert "[$sn] a preset setting cannot be written: exit 0, one warning naming it, the integrations still ran" "$rigRc $( rigWarn "$sn-v3" ) $( rigOut "$sn-v3" 'setting PRESET_CLI_SERVICE of preset-rig-claude was not written (exit 7)' ) $( rigHas "$sn-v3" '--make-workspace-integrations' )" "0 1 1 1"
+	rigT "$sn-v4" "$1" "$( rigFile 7 spawn )" MDCI_SPAWN_TIER_NORMAL=rig-claude RIG_FAIL_MATCH=--make-workspace-integrations
 	rigAssert "[$sn] the integrations fail: exit 0 and one warning"          "$rigRc $( rigWarn "$sn-v4" )" "0 1"
-	rigT "$sn-v5" "$1" "$( rigFile 7 spawn )" MDCI_SPAWN_CLI_SERVICE=claude MDCI_ANTHROPIC_API_KEY=ak-1
-	rigAssert "[$sn] the claude service takes its own key table"             "$rigRc $( rigHas "$sn-v5" '--owner-setup-claude' ) $( rigHas "$sn-v5" 'value=ANTHROPIC_API_KEY=ak-1' )" "0 1 1"
+	rigT "$sn-v5" "$1" "$( rigFile 7 spawn )" MDCI_SPAWN_PRESETS="rig-claude-opus:rig-claude:claude-opus:high rig-claude:claude::" MDCI_PRESET_RIG_CLAUDE_ANTHROPIC_API_KEY=ak-1 MDCI_SPAWN_TIER_NORMAL=rig-claude
+	rigAssert "[$sn] a credential goes to its base preset and leaves the team scope, and an extending preset names its parent with its model and effort" "$rigRc $( rigHas "$sn-v5" 'preset-rig-claude --upsert-from-stdin ANTHROPIC_API_KEY value=ak-1' ) $( rigHas "$sn-v5" 'magic-team --delete ANTHROPIC_API_KEY' ) $( rigHas "$sn-v5" 'preset-rig-claude-opus --upsert-from-stdin PRESET_EXTEND value=rig-claude' ) $( rigHas "$sn-v5" 'preset-rig-claude-opus --upsert-from-stdin PRESET_MODEL_OR_MACRO value=claude-opus' ) $( rigHas "$sn-v5" 'preset-rig-claude-opus --upsert-from-stdin PRESET_EFFORT value=high' )" "0 1 1 1 1 1"
 	rigT "$sn-v6" "$1" "$( rigFile 7 spawn )" MDCI_SPAWN_TIER_NORMAL=mel-claude
 	rigAssert "[$sn] the integrations op runs with MMDAPP set to the workspace: with none it resolves no members" "$( LC_ALL=C grep -c '^tools --make-workspace-integrations value= mmdapp=/.*workspace.mdci$' "$rigTmp/$sn-v6/log" || : )" "1"
 
@@ -682,9 +679,9 @@ else
 	printf 'printf "login-include\\n" >> "$RIG_SESSIONS"\n' > "$rigTmp/order0/login-include"
 	printf '#!/bin/sh\nprintf "console MMDAPP=%%s\\n" "$MMDAPP" >> "$RIG_SESSIONS"\n' > "$rigWs/DistroSourceConsole.sh" ; chmod +x "$rigWs/DistroSourceConsole.sh"
 	printf '%s\n' "test -x $rigWs/DistroSourceConsole.sh && MMDAPP=$rigWs && . $rigWs/DistroSourceConsole.sh ### MMDAPP console autostart ###" "source $rigTmp/order0/login-include  ### myx.common setup/console ###" > "$rigUserHome/.bash_profile"
-	rigLogin(){ ## -- that profile sourced by a fresh bash, as a login outside screen; prints what ran, in order
+	rigLogin(){ ## TERM (optional) -- that profile sourced by a fresh bash, outside screen, or in a screen window where TERM is screen; prints what ran, in order
 		: > "$rigTmp/order0/sessions"
-		env -i PATH=/usr/bin:/bin HOME="$rigUserHome" RIG_SESSIONS="$rigTmp/order0/sessions" bash -c '. "$HOME/.bash_profile"' > /dev/null 2>&1
+		env -i PATH=/usr/bin:/bin HOME="$rigUserHome" ${1:+TERM=$1} RIG_SESSIONS="$rigTmp/order0/sessions" bash -c '. "$HOME/.bash_profile"' > /dev/null 2>&1
 		LC_ALL=C tr '\n' '|' < "$rigTmp/order0/sessions"
 	}
 	rigProfileOrder(){ ## -- last, when the profile holds one console line, as its last line, below the login line of setup/console
@@ -693,10 +690,11 @@ else
 	rigAssert "control: the profile starts with the console line above the login line, and a login starts the console first" "$( rigProfileOrder ) $( rigLogin )" "not-last console MMDAPP=$rigWs|login-include|"
 	rigRun "order0" /bin/sh "$( rigFile 0 prepare )" PATH="$rigTmp/stubs-profile:/bin:/usr/bin" HOME="$rigUserHome" RIG_REPLACELINE="$rigReplaceLine" RIG_LOGIN_INCLUDE="$rigTmp/order0/login-include"
 	rigAssert "one deploy leaves that profile with one console line, the last line, below the login line of setup/console" "$rigRc $( rigProfileOrder )" "0 last"
-	rigAssert "a login outside screen then reaches the login include, which starts screen, before any console start" "$( rigLogin )" "login-include|console MMDAPP=$rigWs|"
+	rigAssert "a login outside screen then reaches the login include, which starts screen, and starts no console itself" "$( rigLogin )" "login-include|"
+	rigAssert "a screen window reads the same profile and starts the console after the login include" "$( rigLogin screen )" "login-include|console MMDAPP=$rigWs|"
 	rigAssert "the console line holds no dollar sign, which sudo -s would leave for its own shell to expand" "$( LC_ALL=C tail -n 1 "$rigUserHome/.bash_profile" | LC_ALL=C grep -c -F '$' )" 0
 	rigRun "order0" /bin/sh "$( rigFile 0 prepare )" PATH="$rigTmp/stubs-profile:/bin:/usr/bin" HOME="$rigUserHome" RIG_REPLACELINE="$rigReplaceLine" RIG_LOGIN_INCLUDE="$rigTmp/order0/login-include"
-	rigAssert "a second deploy keeps it so" "$rigRc $( rigProfileOrder ) $( rigLogin )" "0 last login-include|console MMDAPP=$rigWs|"
+	rigAssert "a second deploy keeps it so" "$rigRc $( rigProfileOrder ) $( rigLogin ) $( rigLogin screen )" "0 last login-include| login-include|console MMDAPP=$rigWs|"
 fi
 
 echo "-- 9d. mdci-console: installed with the other commands; run by root, by a member of the account group, and by anyone else --"
