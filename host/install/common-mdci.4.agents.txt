@@ -8,8 +8,7 @@ set -e
 # The workspace is workspace.mdci in the home, never the home itself.
 mdciWorkspace="$MDCI_HOME/workspace.mdci"
 
-# Every deploy reinstalls the agents tooling idempotently, as every installer does: a missing one is installed, an existing one is brought up to date.
-# Stops the deploy where the agents tooling cannot be installed: every later team fragment needs it.
+# Every deploy reinstalls the agents tooling idempotently, missing or present, and stops the deploy where it cannot: every later team fragment needs it.
 echo "mdci:agents: running the workspace installer for the agents tooling under $mdciWorkspace" >&2
 # Captured before it runs, because a failed download piped into a shell reports success.
 mdciWorkspaceInstaller="$( fetch -q -o - https://raw.githubusercontent.com/myx/myx.distro-.local/refs/heads/main/sh-scripts/workspace-install.sh )" || {
@@ -34,8 +33,7 @@ printf "agents install tooling\n" | ( cd "$mdciWorkspace" && sudo -u "$MDCI_ACCO
 	exit 1
 }
 
-# LanceDB and its embedding model live in the workspace, not on the host: the environment is the one the knowledge tool reads, in
-# $mdciWorkspace/.local/lancedb. Ran as the account, so the environment belongs to it. A failure leaves the team working without a store.
+# LanceDB and its embedding model live in the workspace, in $mdciWorkspace/.local/lancedb, made as the account: a failure leaves the team working without a store.
 if [ -f "$mdciWorkspace/.local/myx/mdci-packages-myx/setup.feature-lancedb/host/install/feature-lancedb.install.txt" ] ; then
 	echo "mdci:agents: installing LanceDB and its embedding model" >&2
 	sudo -u "$MDCI_ACCOUNT" -H -s "$mdciWorkspace/.local/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --install-knowledge-store || \

@@ -8,8 +8,7 @@ set -e
 # The workspace is workspace.mdci in the home, never the home itself.
 mdciWorkspace="$MDCI_HOME/workspace.mdci"
 
-# Every deploy reinstalls the console idempotently, as every installer does: a missing one is installed, an existing one is brought up to date.
-# Stops the deploy where the console cannot be installed: every later fragment needs it.
+# Every deploy reinstalls the console idempotently, missing or present, and stops the deploy where it cannot: every later fragment needs it.
 echo "mdci:install: running the workspace installer under $mdciWorkspace" >&2
 # Captured before it runs, because a failed download piped into a shell reports success.
 mdciWorkspaceInstaller="$( fetch -q -o - https://raw.githubusercontent.com/myx/myx.distro-.local/refs/heads/main/sh-scripts/workspace-install.sh )" || {

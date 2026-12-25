@@ -435,8 +435,8 @@ rigBehaviour(){ ## shell -- each fragment in the cases that matter
 	rigAssert "[$sn] the git setting fails: exit 0 and one warning naming it" "$rigRc $( rigOut "$sn-d6" 'setting the git ssh command' )" "0 1"
 
 	echo "   [$sn] 2.install"
-	rigT "$sn-i0" "$1" "$( rigFile 2 install )"
-	rigAssert "[$sn] the console and tooling are there: exit 0, no download"  "$rigRc $( rigHas "$sn-i0" 'fetch' )" "0 0"
+	rigNew "$sn-i0" ; mkdir -p "$rigWs/.local/myx/myx.distro-source/sh-lib" "$rigWs/.local/myx/myx.common/os-myx.common" ; rigRun "$sn-i0" "$1" "$( rigFile 2 install )" RIG_FETCH_OUT=':'
+	rigAssert "[$sn] the console and tooling are there: exit 0, and the installer still runs, on one download"  "$rigRc $( rigHas "$sn-i0" 'fetch' )" "0 1"
 	rigNew "$sn-i1" ; rm -f "$rigWs/DistroSourceConsole.sh" ; rigRun "$sn-i1" "$1" "$( rigFile 2 install )" RIG_FAIL=fetch
 	rigAssert "[$sn] the download fails: it stops with its own ERROR line"  "$( rigStopped "$rigRc" ) $( rigOut "$sn-i1" 'downloading the workspace installer failed' )" "stopped 1"
 	rigNew "$sn-i2" ; rm -f "$rigWs/DistroSourceConsole.sh" ; rigRun "$sn-i2" "$1" "$( rigFile 2 install )" RIG_FETCH_OUT=
@@ -452,8 +452,8 @@ rigBehaviour(){ ## shell -- each fragment in the cases that matter
 	rigAssert "control: an installer that produces everything: exit 0"      "$rigRc" 0
 
 	echo "   [$sn] 4.agents"
-	rigT "$sn-ag0" "$1" "$( rigFile 4 agents )"
-	rigAssert "[$sn] the agents tooling is there: exit 0, no download"  "$rigRc $( rigHas "$sn-ag0" 'fetch' )" "0 0"
+	rigT "$sn-ag0" "$1" "$( rigFile 4 agents )" RIG_FETCH_OUT=':'
+	rigAssert "[$sn] the agents tooling is there: exit 0, and the installer still runs, on one download"  "$rigRc $( rigHas "$sn-ag0" 'fetch' )" "0 1"
 	rigNew "$sn-ag1" ; rm -f "$rigWs/.local/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" ; rigRun "$sn-ag1" "$1" "$( rigFile 4 agents )" RIG_FAIL=fetch
 	rigAssert "[$sn] the download fails: it stops with its own ERROR line"  "$( rigStopped "$rigRc" ) $( rigOut "$sn-ag1" 'downloading the workspace installer failed' )" "stopped 1"
 	rigNew "$sn-ag2" ; rm -f "$rigWs/.local/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" ; rigRun "$sn-ag2" "$1" "$( rigFile 4 agents )" RIG_FETCH_OUT=

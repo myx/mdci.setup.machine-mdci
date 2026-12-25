@@ -20,7 +20,7 @@ else
 fi
 # As the account, so the storage call below can write into it.
 sudo -u "$MDCI_ACCOUNT" -H mkdir -p "$mdciTeamDataPath" || echo "🙋 WARNING: mdci:team-data: could not create $mdciTeamDataPath (exit $?)" >&2
-# The store is the account's, and the users of the host sync it from their consoles too: git refuses a repository another user owns, so the system config names it safe, once.
+# The store belongs to the account, and the users of the host sync it from their consoles too: git refuses a repository another user owns, so the system config names it safe, once.
 git config --system --get-all safe.directory 2>/dev/null | grep -qxF "$mdciTeamDataPath" || \
 	git config --system --add safe.directory "$mdciTeamDataPath" || echo "🙋 WARNING: mdci:team-data: could not mark $mdciTeamDataPath safe for git (exit $?)" >&2
 set -- --workspace-root "$mdciWorkspace"

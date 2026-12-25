@@ -21,7 +21,7 @@ MdciUpsertSetting() {
 	return 0
 }
 
-# The team scope. The spawn service, the presets with their credentials and the tiers are 7.spawn's.
+# The team scope. The spawn service, the presets with their credentials and the tiers belong to 7.spawn.
 MdciUpsertSetting magic-team TEAM_DATA_GIT_REMOTE "${MDCI_TEAM_DATA_GIT_REMOTE:-}"
 MdciUpsertSetting magic-team TEAM_DATA_BRANCH "${MDCI_TEAM_DATA_BRANCH:-}"
 # The author of the team-data commits, written into that repository only: a store with no author fails every commit the tooling makes.
@@ -36,7 +36,7 @@ MdciUpsertSetting magic-team CONFLUENCE_SPACE "${MDCI_CONFLUENCE_SPACE:-}"
 MdciUpsertSetting magic-team MDAT_WORKSPACE_MODE "${MDCI_MDAT_WORKSPACE_MODE:-}"
 # This machine is the rig server: a team rig runs its process flow by itself only where this setting names the local host.
 MdciUpsertSetting magic-team MDAT_RIG_HOST "$( hostname )"
-# The schedule, where the instance declares it; unset, the tooling's defaults stand (the host's zone, sat,sun, 09:00 18:00 mon-fri).
+# The schedule, where the instance declares it; unset, the defaults of the tooling stand (the zone of the host, sat,sun, 09:00 18:00 mon-fri).
 MdciUpsertSetting magic-team MDAT_SCHEDULE_TIMEZONE "${MDCI_SCHEDULE_TIMEZONE:-}"
 MdciUpsertSetting magic-team MDAT_SCHEDULE_WEEKEND "${MDCI_SCHEDULE_WEEKEND:-}"
 # A plus stands for a space in this value and in the author name, since the generator splits a value at its first space.

@@ -45,7 +45,7 @@ for mdciPass in base extending ; do
 		MdciUpsertSetting "preset-$mdciName" PRESET_MODEL_OR_MACRO "$mdciModel"
 		MdciUpsertSetting "preset-$mdciName" PRESET_EFFORT "$mdciEffort"
 		[ "$mdciPass" = base ] || continue
-		# A base preset's credentials are MDCI_PRESET_<NAME>_<KEY>, the name upper case with dashes as underscores; only the names are listed here.
+		# The credentials of a base preset are MDCI_PRESET_<NAME>_<KEY>, the name upper case with dashes as underscores; only the names are listed here.
 		mdciVar="$( printf '%s' "$mdciName" | tr 'a-z-' 'A-Z_' )"
 		for mdciKey in $( env | sed -n "s/^MDCI_PRESET_${mdciVar}_\([A-Z][A-Z0-9_]*\)=.*/\1/p" ) ; do
 			eval "mdciValue=\"\${MDCI_PRESET_${mdciVar}_${mdciKey}:-}\""
@@ -57,7 +57,7 @@ for mdciPass in base extending ; do
 	done
 done
 
-# The team's three tiers, each `<preset>[:<effort>]`. No SPAWN_CLI_SERVICE: the presets carry the service, and an old one is taken out.
+# The three tiers of the team, each `<preset>[:<effort>]`. No SPAWN_CLI_SERVICE: the presets carry the service, and an old one is taken out.
 MdciDeleteSetting magic-team SPAWN_CLI_SERVICE
 MdciUpsertSetting magic-team SPAWN_TIER_LOW "${MDCI_SPAWN_TIER_LOW:-}"
 MdciUpsertSetting magic-team SPAWN_TIER_NORMAL "${MDCI_SPAWN_TIER_NORMAL:-}"
