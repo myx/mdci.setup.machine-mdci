@@ -135,7 +135,7 @@ rigAssert "its comment is magic-team-board-<ns> with a namespace after the dash"
 rigAssert "the host keys are pinned: the three hosts known_hosts must reach" \
 	"$( rigPinned "$rigLanding/known_hosts" )" "bitbucket.org github.com ssh.bitbucket.org"
 rigAssert "the account's ssh config gives the key to the three hosts known_hosts pins" \
-	"$( LC_ALL=C awk '/^Host / { $1 = "" ; sub( /^ /, "" ) ; print ; }' "$rigHome/.ssh/config" 2> /dev/null )" "github.com bitbucket.org ssh.bitbucket.org"
+	"$( LC_ALL=C awk '/^Host / { $1 = "" ; sub( /^ /, "" ) ; print ; }' "$rigHome/.ssh/config" 2> /dev/null )" "bitbucket.org github.com ssh.bitbucket.org"
 rigAssert "the public half is printed, so it can be listed as a deploy key" \
 	"$( rigSaid absent 'GENERATED-KEY magic-team-board-' )" 1
 rigAssert "and the output says it must be listed as a deploy key"          "$( rigSaid absent 'deploy key' )" 1
@@ -193,7 +193,7 @@ rigAssert "the run does not stop: exit 0"                                 "$rigR
 rigAssert "no server host key is pinned"                                  "$( rigPresent "$rigLanding/known_hosts.servers" )" absent
 rigAssert "the git host keys are as in case 1"                            "$( rigPinned "$rigLanding/known_hosts" )" "bitbucket.org github.com ssh.bitbucket.org"
 rigAssert "the ssh config names no server host and no user"               "$( LC_ALL=C grep -c -e '5\.9\.7\.8' -e '^[[:space:]]User ' "$rigHome/.ssh/config" || : )" 0
-rigAssert "control: the ssh config still holds the git forge block"       "$( LC_ALL=C grep -c '^Host github.com bitbucket.org ssh.bitbucket.org$' "$rigHome/.ssh/config" || : )" 1
+rigAssert "control: the ssh config still holds the git forge block"       "$( LC_ALL=C grep -c '^Host bitbucket.org github.com ssh.bitbucket.org$' "$rigHome/.ssh/config" || : )" 1
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ DEPLOY KEY BOOTSTRAP CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

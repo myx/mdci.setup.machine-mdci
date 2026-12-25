@@ -12,6 +12,16 @@ Provides: \
 	\
 	image-install:context-variable:OS_PACKAGES:insert:git \
 	image-install:context-variable:OS_PACKAGES:insert:python3 \
+	image-install:context-variable:OS_PACKAGES:insert:python312 \
+	image-install:context-variable:OS_PACKAGES:insert:py312-pip \
+	image-install:context-variable:OS_PACKAGES:insert:py312-lancedb \
+	image-install:context-variable:OS_PACKAGES:insert:py312-numpy \
+	image-install:context-variable:OS_PACKAGES:insert:py312-tokenizers \
+	image-install:context-variable:OS_PACKAGES:insert:py312-huggingface-hub \
+	image-install:context-variable:OS_PACKAGES:insert:py312-tqdm \
+	image-install:context-variable:OS_PACKAGES:insert:py312-Jinja2 \
+	image-install:context-variable:OS_PACKAGES:insert:py312-joblib \
+	image-install:context-variable:OS_PACKAGES:insert:rust \
 	\
 	image-install:context-variable:MDCI_HOME:create:/usr/local/mdci \
 	image-install:context-variable:MDCI_ACCOUNT:create:mdci \
