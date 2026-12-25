@@ -29,7 +29,7 @@ Twelve install steps, in this order (`host/install/common-mdci.<n>.<step>.txt`):
 | 8 | `ownership` | ownership of the home, the group-shared mode of the workspace |
 | 9 | `team-data` | team data storage, Slack |
 | 10 | `daemon` | sets `mdcid_user`/`mdcid_group`; enables and starts `mdcid` where no enable state exists yet, else leaves the enable state as it is and restarts `mdcid` unless it was disabled |
-| 11 | `workspaces` | installs each `MDCI_EXTRA_WORKSPACES` entry as a workspace at `Workspaces/<name>` in the account home, with the workspace installer, and pulls its seed repository and every repository the seed lists |
+| 11 | `workspaces` | installs each `MDCI_EXTRA_WORKSPACES` entry as a workspace at `Workspaces/<name>` in the account home: the workspace installer pulls its seed repository and the agents tooling, then the installer the seed carries, `sh-scripts/<name>.workspace-install.sh`, sets its roots, its toolsets and its repositories |
 
 Deployed files:
 

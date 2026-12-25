@@ -14,6 +14,7 @@ fi
 mdciKeysHome="$MDCI_HOME/deploy-keys"
 mdciKeyFile="$mdciKeysHome/$MDCI_ACCOUNT"
 [ -f "$mdciKeyFile" ] || mdciKeyFile="$MDCI_HOME/.ssh/id_ed25519"
+mdciGitSsh="ssh -i $mdciKeyFile -o UserKnownHostsFile=$mdciKeysHome/known_hosts -o GlobalKnownHostsFile=/dev/null -o StrictHostKeyChecking=yes"
 
 # The installer is captured before it runs, because a failed download piped into a shell reports success.
 mdciInstaller=
@@ -56,7 +57,7 @@ for mdciEntry in $MDCI_EXTRA_WORKSPACES ; do
 	[ -n "$mdciInstaller" ] || {
 		echo "🙋 WARNING: mdci:workspaces: the workspace installer could not be downloaded, $mdciName was left out" >&2 ; continue
 	}
-	# The config is the namespace root, the extra roots, the seed, then the pull that unrolls every repository the seed lists.
+	# The config is the namespace root, the extra roots, the seed and the agents tooling: the installer the seed carries does the rest.
 	{
 		printf 'source root %s\n' "$mdciNs"
 		mdciRootsLeft="$mdciRoots"
@@ -65,12 +66,20 @@ for mdciEntry in $MDCI_EXTRA_WORKSPACES ; do
 			case "$mdciRootsLeft" in *+*) mdciRootsLeft="${mdciRootsLeft#*+}" ;; *) mdciRootsLeft= ;; esac
 		done
 		printf 'source pull %s/%s:%s:%s\n' "$mdciNs" "$mdciName" "${mdciBranch:-main}" "$mdciUrl"
-		printf 'source exec mdci-workspace-rows %s %s | Distro DistroImageSync --execute-from-stdin-repo-list\n' "$mdciNs" "$mdciName"
-		printf 'source exec Distro DistroSourcePrepare --ingest-distro-index-from-source\n'
-		printf 'source exec Source BuildCachedFromSource\n'
 		printf 'agents install tooling\n'
-	} | ( cd "$mdciRoot" && sudo -u "$MDCI_ACCOUNT" -H env TGT_APP_PATH="$mdciRoot" GIT_TERMINAL_PROMPT=0 \
-		GIT_SSH_COMMAND="ssh -i $mdciKeyFile -o UserKnownHostsFile=$mdciKeysHome/known_hosts -o GlobalKnownHostsFile=/dev/null -o StrictHostKeyChecking=yes" \
-		bash -c "$mdciInstaller" -- --force --git-clone --config-stdin ) || \
-		echo "🙋 WARNING: mdci:workspaces: the workspace installer failed for $mdciName (exit $?)" >&2
+	} | ( cd "$mdciRoot" && sudo -u "$MDCI_ACCOUNT" -H env TGT_APP_PATH="$mdciRoot" GIT_TERMINAL_PROMPT=0 GIT_SSH_COMMAND="$mdciGitSsh" \
+		bash -c "$mdciInstaller" -- --force --git-clone --config-stdin ) || {
+		echo "🙋 WARNING: mdci:workspaces: the workspace installer failed for $mdciName (exit $?)" >&2 ; continue
+	}
+	mdciSeedInstaller="$mdciRoot/source/$mdciNs/$mdciName/sh-scripts/$mdciName.workspace-install.sh"
+	[ -f "$mdciSeedInstaller" ] || {
+		echo "🙋 WARNING: mdci:workspaces: $mdciName carries no installer of its own, only its seed was pulled" >&2 ; continue
+	}
+	# An agents exec line of an installer config starts a model session on a rig.
+	if grep -Eq '^[[:space:]]*agents[[:space:]]+exec[[:space:]]' "$mdciSeedInstaller" ; then
+		echo "🙋 WARNING: mdci:workspaces: the installer the seed carries holds an agents exec line, $mdciName was left as seeded" >&2 ; continue
+	fi
+	( cd "$mdciRoot" && sudo -u "$MDCI_ACCOUNT" -H env TGT_APP_PATH="$mdciRoot" GIT_TERMINAL_PROMPT=0 GIT_SSH_COMMAND="$mdciGitSsh" \
+		sh "$mdciSeedInstaller" ) || \
+		echo "🙋 WARNING: mdci:workspaces: the installer the seed carries failed for $mdciName (exit $?)" >&2
 done

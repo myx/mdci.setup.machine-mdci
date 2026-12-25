@@ -291,6 +291,10 @@ rigRun(){ ## name, shell, fragment, NAME=value... -- rc in rigRc, output (stdout
 rigT(){ ## name, shell, fragment, NAME=value... -- a fresh home, one run
 	local tName="$1" ; rigNew "$tName" ; rigRun "$@"
 }
+rigSeedInstaller(){ ## body -- the installer the seed of util.repository-rigns carries in the current rig, with that body
+	mkdir -p "$rigHome/Workspaces/util.repository-rigns/source/rigns/util.repository-rigns/sh-scripts"
+	printf '%s\n' "$1" > "$rigHome/Workspaces/util.repository-rigns/source/rigns/util.repository-rigns/sh-scripts/util.repository-rigns.workspace-install.sh"
+}
 rigWarn(){ ## name -- the WARNING lines of a fragment's own
 	LC_ALL=C grep -c '🙋 WARNING: mdci:' "$rigTmp/$1/out" || :
 }
@@ -623,10 +627,13 @@ rigBehaviour(){ ## shell -- each fragment in the cases that matter
 	echo "   [$sn] 11.workspaces"
 	rigT "$sn-w0" "$1" "$( rigFile 11 workspaces )"
 	rigAssert "[$sn] no further workspace declared: exit 0, one warning, no installer download" "$rigRc $( rigWarn "$sn-w0" ) $( rigHas "$sn-w0" 'fetch' )" "0 1 0"
-	rigNew "$sn-w1" ; rigRun "$sn-w1" "$1" "$( rigFile 11 workspaces )" MDCI_EXTRA_WORKSPACES="util.repository-rigns,ssh://git@rig.example/rigns/util.repository-rigns.git,master" RIG_FETCH_OUT='printf "%s\n" "$TGT_APP_PATH" > "$RIG_TMP/$RIG_NAME/tgt" ; cat > "$RIG_TMP/$RIG_NAME/cfg"'
+	rigNew "$sn-w1" ; rigSeedInstaller 'printf "%s|%s\n" "$TGT_APP_PATH" "$GIT_TERMINAL_PROMPT" >> "$RIG_TMP/$RIG_NAME/seed"'
+	rigRun "$sn-w1" "$1" "$( rigFile 11 workspaces )" MDCI_EXTRA_WORKSPACES="util.repository-rigns,ssh://git@rig.example/rigns/util.repository-rigns.git,master" RIG_FETCH_OUT='printf "%s\n" "$TGT_APP_PATH" > "$RIG_TMP/$RIG_NAME/tgt" ; cat > "$RIG_TMP/$RIG_NAME/cfg"'
 	rigTgt= ; { IFS= read -r rigTgt ; } 2> /dev/null < "$rigTmp/$sn-w1/tgt" || :
 	rigAssert "[$sn] one entry: the installer runs once, in the workspace folder named for the entry" "$( rigHas "$sn-w1" 'fetch' ) $rigTgt" "1 $rigHome/Workspaces/util.repository-rigns"
-	rigAssert "[$sn] its config names the root, pulls the seed on its branch, then unrolls every repository" "$( LC_ALL=C awk 'NF { sub(/^[[:space:]]+/, ""); printf "%s|", $0; }' "$rigTmp/$sn-w1/cfg" 2> /dev/null )" "source root rigns|source pull rigns/util.repository-rigns:master:ssh://git@rig.example/rigns/util.repository-rigns.git|source exec mdci-workspace-rows rigns util.repository-rigns | Distro DistroImageSync --execute-from-stdin-repo-list|source exec Distro DistroSourcePrepare --ingest-distro-index-from-source|source exec Source BuildCachedFromSource|agents install tooling|"
+	rigAssert "[$sn] its config names the root, pulls the seed on its branch and installs the agents tooling, nothing more" "$( LC_ALL=C awk 'NF { sub(/^[[:space:]]+/, ""); printf "%s|", $0; }' "$rigTmp/$sn-w1/cfg" 2> /dev/null )" "source root rigns|source pull rigns/util.repository-rigns:master:ssh://git@rig.example/rigns/util.repository-rigns.git|agents install tooling|"
+	rigSeedSaw= ; { IFS= read -r rigSeedSaw ; } 2> /dev/null < "$rigTmp/$sn-w1/seed" || :
+	rigAssert "[$sn] then the installer the seed carries runs once, on that workspace folder, with no git prompt" "$( rigLines "$rigTmp/$sn-w1/seed" ) $rigSeedSaw" "1 $rigHome/Workspaces/util.repository-rigns|0"
 	rigAssert "[$sn] and it runs as the account with the deploy key: nothing of it warns" "$rigRc $( rigWarn "$sn-w1" ) $( rigHas "$sn-w1" 'git clone' )" "0 0 0"
 	rigNew "$sn-w5" ; rigRun "$sn-w5" "$1" "$( rigFile 11 workspaces )" MDCI_EXTRA_WORKSPACES="util.repository-rigns,ssh://x/y.git,main,lib+ndm" RIG_FETCH_OUT='cat > "$RIG_TMP/$RIG_NAME/cfg"'
 	rigAssert "[$sn] roots joined by a plus: one root line each, the namespace first" "$( LC_ALL=C awk '/^source root /{ printf "%s|", $3; }' "$rigTmp/$sn-w5/cfg" 2> /dev/null )" "rigns|lib|ndm|"
@@ -640,8 +647,14 @@ rigBehaviour(){ ## shell -- each fragment in the cases that matter
 	rigAssert "[$sn] a name that is none, an entry with no repository, a name that is no util.repository-<namespace>: exit 0, one warning each, no installer" "$rigRc $( rigWarn "$sn-w2" ) $( rigOut "$sn-w2" 'is not a workspace name' ) $( rigOut "$sn-w2" 'names no repository' ) $( rigOut "$sn-w2" 'is not util.repository-' ) $( rigHas "$sn-w2" 'fetch' )" "0 4 1 2 1 0"
 	rigNew "$sn-w3" ; rigRun "$sn-w3" "$1" "$( rigFile 11 workspaces )" MDCI_EXTRA_WORKSPACES="util.repository-rigns,ssh://x/y.git" RIG_FAIL=fetch
 	rigAssert "[$sn] the installer download fails: exit 0, one warning, the installer never ran" "$rigRc $( rigWarn "$sn-w3" ) $( rigOut "$sn-w3" 'could not be downloaded' ) $( rigHas "$sn-w3" 'bash' )" "0 1 1 0"
-	rigNew "$sn-w4" ; rigRun "$sn-w4" "$1" "$( rigFile 11 workspaces )" MDCI_EXTRA_WORKSPACES="util.repository-rigns,ssh://x/y.git" RIG_FETCH_OUT='exit 3'
-	rigAssert "[$sn] the installer fails: exit 0 and one warning naming the workspace" "$rigRc $( rigWarn "$sn-w4" ) $( rigOut "$sn-w4" 'installer failed for util.repository-rigns' )" "0 1 1"
+	rigNew "$sn-w4" ; rigSeedInstaller ': > "$RIG_TMP/$RIG_NAME/seed"' ; rigRun "$sn-w4" "$1" "$( rigFile 11 workspaces )" MDCI_EXTRA_WORKSPACES="util.repository-rigns,ssh://x/y.git" RIG_FETCH_OUT='exit 3'
+	rigAssert "[$sn] the installer fails: exit 0, one warning naming the workspace, and the installer the seed carries never ran" "$rigRc $( rigWarn "$sn-w4" ) $( rigOut "$sn-w4" 'installer failed for util.repository-rigns' ) $( [ -e "$rigTmp/$sn-w4/seed" ] && printf ran || printf none )" "0 1 1 none"
+	rigNew "$sn-w6" ; rigRun "$sn-w6" "$1" "$( rigFile 11 workspaces )" MDCI_EXTRA_WORKSPACES="util.repository-rigns,ssh://x/y.git" RIG_FETCH_OUT='cat > /dev/null'
+	rigAssert "[$sn] the seed carries no installer: exit 0 and one warning that says so" "$rigRc $( rigWarn "$sn-w6" ) $( rigOut "$sn-w6" 'carries no installer of its own' )" "0 1 1"
+	rigNew "$sn-w7" ; rigSeedInstaller "$( printf '%s\n' ': > "$RIG_TMP/$RIG_NAME/seed"' '        agents exec env' )" ; rigRun "$sn-w7" "$1" "$( rigFile 11 workspaces )" MDCI_EXTRA_WORKSPACES="util.repository-rigns,ssh://x/y.git" RIG_FETCH_OUT='cat > /dev/null'
+	rigAssert "[$sn] the installer the seed carries holds an agents exec line: exit 0, one warning, it never ran" "$rigRc $( rigWarn "$sn-w7" ) $( rigOut "$sn-w7" 'holds an agents exec line' ) $( [ -e "$rigTmp/$sn-w7/seed" ] && printf ran || printf none )" "0 1 1 none"
+	rigNew "$sn-w8" ; rigSeedInstaller 'exit 3' ; rigRun "$sn-w8" "$1" "$( rigFile 11 workspaces )" MDCI_EXTRA_WORKSPACES="util.repository-rigns,ssh://x/y.git" RIG_FETCH_OUT='cat > /dev/null'
+	rigAssert "[$sn] the installer the seed carries fails: exit 0 and one warning naming the workspace" "$rigRc $( rigWarn "$sn-w8" ) $( rigOut "$sn-w8" 'the seed carries failed for util.repository-rigns' )" "0 1 1"
 }
 
 echo "-- 9b. mdci-settings-apply, run: no argument and a domain --"
