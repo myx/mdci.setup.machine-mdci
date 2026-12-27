@@ -28,6 +28,7 @@ export function createSampleRig(hubModel, isVisitor = false) {
 		"account-keys": () => ({ keys: [
 			{ id: "owner-laptop", name: "Laptop", state: "active", fingerprint: "SHA256:7dGq0fV3mXyT1uKc", isUsed: true }, { id: "owner-old-phone", name: "Old phone", state: "revoked", fingerprint: "SHA256:Qb9rL2sWnE8aZp4H", isUsed: false }] }),
 		"group-invite-member": () => {},
+		"dispatch-ask": () => {},
 		"try-link": () => {}
 	};
 	return {
@@ -38,7 +39,9 @@ export function createSampleRig(hubModel, isVisitor = false) {
 		readSetup: async () => isVisitor ? null : JSON.parse(localStorage.getItem("sample.setup") ?? "{}"),
 		async saveSetup(newSetup) { localStorage.setItem("sample.setup", JSON.stringify(newSetup)); },
 		async search() { return null; },
+		async questionWords() { return []; },
 		async searchTalk() { return null; },
+		async searchOutside() { return []; },
 		async board() {
 			const stateCounts = {};
 			for (const { state: itemState } of hubModel.all("board")) { stateCounts[itemState] = (stateCounts[itemState] ?? 0) + 1; }

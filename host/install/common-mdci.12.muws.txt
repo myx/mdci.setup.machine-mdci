@@ -18,7 +18,6 @@ case "$muwsPort" in *[!0-9]*) MdciStop "MDCI_MUWS_HTTP_PORT is not a port number
 case "${MDCI_MUWS_TRUSTED_PROXIES:-}" in *[!0-9A-Fa-f.:/,]*) MdciStop "MDCI_MUWS_TRUSTED_PROXIES is addresses joined by commas" ;; esac
 case "${MDCI_MUWS_KEYCLOAK_ISSUER:+1}${MDCI_MUWS_KEYCLOAK_CLIENT_ID:+2}${MDCI_MUWS_KEYCLOAK_CLIENT_SECRET:+3}" in "" | 123) ;; *) MdciStop "Keycloak needs all three: MDCI_MUWS_KEYCLOAK_ISSUER, MDCI_MUWS_KEYCLOAK_CLIENT_ID and MDCI_MUWS_KEYCLOAK_CLIENT_SECRET" ;; esac
 case "${MDCI_MUWS_KEYCLOAK_ISSUER:-https://}" in https://*) ;; *) MdciStop "MDCI_MUWS_KEYCLOAK_ISSUER is not an https address" ;; esac
-case "${MDCI_MUWS_EMAIL_MEMBER:-}" in *[!a-z0-9-]*) MdciStop "MDCI_MUWS_EMAIL_MEMBER is not the name of a member" ;; esac
 muwsMail="${MDCI_MUWS_ACME_EMAIL:-${MDCI_MAGIC_COORDINATOR_EMAIL_USER:-${MDCI_EMAIL_USER:-}}}"
 case "${MDCI_MUWS_MODE:-}" in
 	front) ;;
@@ -44,11 +43,9 @@ MuwsProvider() { ## name, issuer, client id, client secret
 [ -z "${MDCI_MUWS_KEYCLOAK_ISSUER:-}" ] || MuwsProvider keycloak "$MDCI_MUWS_KEYCLOAK_ISSUER" "$MDCI_MUWS_KEYCLOAK_CLIENT_ID" "$MDCI_MUWS_KEYCLOAK_CLIENT_SECRET"
 if [ -n "${MDCI_MUWS_GOOGLE_CLIENT_ID:-}" ] && [ -n "${MDCI_MUWS_GOOGLE_CLIENT_SECRET:-}" ] ; then
 	MuwsProvider google https://accounts.google.com "$MDCI_MUWS_GOOGLE_CLIENT_ID" "$MDCI_MUWS_GOOGLE_CLIENT_SECRET"
-elif [ -z "${MDCI_MUWS_KEYCLOAK_ISSUER:-}${MDCI_MUWS_EMAIL_MEMBER:-}" ] ; then
-	echo "🙋 WARNING: mdci:muws: no Google client is set, so only a key signs in" >&2
+elif [ -z "${MDCI_MUWS_KEYCLOAK_ISSUER:-}" ] ; then
+	echo "🙋 WARNING: mdci:muws: no Google client is set, so a key or a code by e-mail signs in" >&2
 fi
-rm -f "$muwsState/providers/email.conf"
-[ -z "${MDCI_MUWS_EMAIL_MEMBER:-}" ] || printf '%s\n' "from-member: $MDCI_MUWS_EMAIL_MEMBER" > "$muwsState/providers/email.conf" || MdciStop "writing the settings of the codes by e-mail failed"
 if [ -n "${MDCI_MUWS_SETUP:-}" ] ; then
 	if ! printf '%s\n' "$MDCI_MUWS_SETUP" | python3 -m json.tool > /dev/null 2>&1 ; then
 		echo "🙋 WARNING: mdci:muws: MDCI_MUWS_SETUP is not JSON, so the Hub keeps the setup it has" >&2

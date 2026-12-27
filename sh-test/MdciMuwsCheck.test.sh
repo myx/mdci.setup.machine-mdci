@@ -78,13 +78,8 @@ for rigShell in /bin/sh /bin/dash ; do
 	rigAssert "[$rigWord] and a service its owner disabled stays stopped" "$( rigHas "$rigRoot/log" 'service muwsd restart' ) $( rigHas "$rigRoot/log" 'muwsd_enable=YES' )" "1 1"
 	rigNew "$rigWord-keycloak" ; rigRun "$rigShell" MDCI_MUWS_DOMAIN=rig.example MDCI_MUWS_MODE=front MDCI_MUWS_KEYCLOAK_ISSUER=https://id.example/realms/one MDCI_MUWS_KEYCLOAK_CLIENT_ID=client-two MDCI_MUWS_KEYCLOAK_CLIENT_SECRET=secret-two
 	rigKeycloak="$rigRoot/home/workspace.mdci/.local/agents/rig-portal/providers/keycloak.conf"
-	rigAssert "[$rigWord] Keycloak signs in with the realm and the client the host names, and no warning says otherwise" "$rigRc $( cat "$rigKeycloak" 2> /dev/null | tr '\n' '|' ) $( rigHas "$rigRoot/out" 'only a key signs in' )" "0 issuer: https://id.example/realms/one|client-id: client-two|client-secret: secret-two|return-url: https://rig.example/sign-in-return| 0"
+	rigAssert "[$rigWord] Keycloak signs in with the realm and the client the host names, and no warning says otherwise" "$rigRc $( cat "$rigKeycloak" 2> /dev/null | tr '\n' '|' ) $( rigHas "$rigRoot/out" 'no Google client is set' )" "0 issuer: https://id.example/realms/one|client-id: client-two|client-secret: secret-two|return-url: https://rig.example/sign-in-return| 0"
 	rigAssert "[$rigWord] the secret of Keycloak is for the account alone, and is not printed" "$( ls -l "$rigKeycloak" 2> /dev/null | cut -c1-10 ) $( rigHas "$rigRoot/out" secret-two ) $( rigHas "$rigRoot/log" secret-two )" "-rw------- 0 0"
-	rigNew "$rigWord-email" ; rigEmail="$rigRoot/home/workspace.mdci/.local/agents/rig-portal/providers/email.conf"
-	rigRun "$rigShell" MDCI_MUWS_DOMAIN=rig.example MDCI_MUWS_MODE=front MDCI_MUWS_EMAIL_MEMBER=keeper-one
-	rigAssert "[$rigWord] codes by e-mail go from the member the host names, and no warning says that only a key signs in" "$rigRc $( cat "$rigEmail" 2> /dev/null ) $( rigHas "$rigRoot/out" 'only a key signs in' )" "0 from-member: keeper-one 0"
-	rigRun "$rigShell" MDCI_MUWS_DOMAIN=rig.example MDCI_MUWS_MODE=front
-	rigAssert "[$rigWord] a second deploy with no member ends the codes by e-mail" "$rigRc $( ls "$rigEmail" 2> /dev/null ) $( rigHas "$rigRoot/out" 'only a key signs in' )" "0  1"
 
 	rigNew "$rigWord-own" ; rigRun "$rigShell" MDCI_MUWS_DOMAIN=rig.example MDCI_MUWS_MODE=front MDCI_MAGIC_COORDINATOR_GOOGLE_CLIENT_ID=client-one MDCI_MAGIC_COORDINATOR_GOOGLE_CLIENT_SECRET=secret-one
 	rigAssert "[$rigWord] the mail client of the coordinator signs nobody in: no Google settings, and a warning" "$rigRc $( [ -e "$rigRoot/home/workspace.mdci/.local/agents/rig-portal/providers/google.conf" ] && echo there || echo none ) $( rigHas "$rigRoot/out" '🙋 WARNING: mdci:muws: no Google client' )" "0 none 1"
@@ -123,7 +118,7 @@ for rigShell in /bin/sh /bin/dash ; do
 	rigNew "$rigWord-foreign" ; printf 'events { worker_connections 7; }\n' > "$rigEtc/nginx/nginx.conf"
 	rigRun "$rigShell" MDCI_MUWS_DOMAIN=rig.example MDCI_MUWS_MODE=front
 	rigAssert "[$rigWord] an nginx.conf of somebody else stops the step and stays as it is" "$rigRc $( rigHas "$rigRoot/out" '⛔ ERROR: mdci:muws: ' ) $( cat "$rigEtc/nginx/nginx.conf" )" "1 1 events { worker_connections 7; }"
-	for rigWrong in "MDCI_MUWS_MODE=front MDCI_MUWS_EMAIL_MEMBER=a/b" "MDCI_MUWS_MODE=" "MDCI_MUWS_MODE=other" "MDCI_MUWS_MODE=standalone" "MDCI_MUWS_MODE=front MDCI_MUWS_DOMAIN=a;b" "MDCI_MUWS_MODE=front MDCI_MUWS_HTTP_PORT=8x" "MDCI_MUWS_MODE=front MDCI_MUWS_TRUSTED_PROXIES=1.2.3.4;x" "MDCI_MUWS_MODE=front MDCI_MUWS_PAGE_ROOT=/a;b" \
+	for rigWrong in "MDCI_MUWS_MODE=" "MDCI_MUWS_MODE=other" "MDCI_MUWS_MODE=standalone" "MDCI_MUWS_MODE=front MDCI_MUWS_DOMAIN=a;b" "MDCI_MUWS_MODE=front MDCI_MUWS_HTTP_PORT=8x" "MDCI_MUWS_MODE=front MDCI_MUWS_TRUSTED_PROXIES=1.2.3.4;x" "MDCI_MUWS_MODE=front MDCI_MUWS_PAGE_ROOT=/a;b" \
 		"MDCI_MUWS_MODE=front MDCI_MUWS_KEYCLOAK_ISSUER=https://id.example/realms/one" "MDCI_MUWS_MODE=front MDCI_MUWS_KEYCLOAK_CLIENT_ID=a MDCI_MUWS_KEYCLOAK_CLIENT_SECRET=b" \
 		"MDCI_MUWS_MODE=front MDCI_MUWS_KEYCLOAK_ISSUER=http://id.example/realms/one MDCI_MUWS_KEYCLOAK_CLIENT_ID=a MDCI_MUWS_KEYCLOAK_CLIENT_SECRET=b" ; do
 		rigNew "$rigWord-wrong" ; rm -rf -- "$rigTmp/$rigWord-wrong" ; rigNew "$rigWord-wrong"

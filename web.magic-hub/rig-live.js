@@ -131,10 +131,17 @@ export function createLiveRig(hubModel, apiAddress) {
 			const searchWords = questionWords.length ? questionWords : queryText.trim().split(/\s+/);
 			return { setName: questionWords.length ? "answers" : "documents", more: hasMore, rows: foundEntries.map((foundEntry) => ({ id: `${foundEntry.source}#${foundEntry.section}`.replaceAll("/", ":"), name: foundEntry.section || foundEntry.source.split("/").at(-1), note: foundEntry.source, member: pieceAround(foundEntry.snippet, searchWords), text: foundEntry.snippet })) };
 		},
+		/** Words to search by for a question, of the local model of the rig: none where it has no model. */
+		async questionWords(queryText, roleId) { return (await frameTransport.ask("question-words", { query: queryText, role: roleId })).arguments.words; },
 		/** What was said in the sessions of the rig, as rows of the portal, the newest first. */
 		async searchTalk(queryText, roleId) {
 			const { entries: foundEntries, more: hasMore } = (await frameTransport.ask("talk-search", { query: queryText, role: roleId })).arguments;
 			return { setName: "talk", more: hasMore, rows: foundEntries.map((foundEntry) => ({ id: `${foundEntry.device}:${foundEntry.since}:${foundEntry.member}:${foundEntry.text.length}`.replaceAll("/", ":"), name: foundEntry.member, note: hubModel.get("sessions", foundEntry.device)?.name ?? foundEntry.device, member: pieceAround(foundEntry.text, queryText.trim().split(/\s+/)), device: foundEntry.device, since: Date.parse(foundEntry.since) / 1000, text: foundEntry.text })) };
+		},
+		/** What Jira or Confluence holds, as rows of the portal: none where the rig has no such source. */
+		async searchOutside(sourceName, queryText, roleId) {
+			const foundEntries = (await frameTransport.ask("outside-search", { source: sourceName, query: queryText, role: roleId })).arguments.entries;
+			return foundEntries.filter((foundEntry) => foundEntry.link.startsWith("https://")).map((foundEntry) => ({ id: foundEntry.id, name: foundEntry.name, note: foundEntry.note, link: foundEntry.link }));
 		},
 		/** The tasks, for a person whose tier may read them. The service pushes each change from then on. */
 		async readTasks(signedUser) {
