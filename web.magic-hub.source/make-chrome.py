@@ -283,6 +283,11 @@ s-no-access|Nothing stands here yet.|Здесь пока ничего нет.
 who-has|Who has it|У кого это есть
 who-has-what|Who has what|У кого что есть
 s-nobody-has|Nobody has it.|Этого ни у кого нет.
+look-as|See the Hub their way|Увидеть Хаб их глазами
+look-end|Back to my own view|Вернуться к своему виду
+s-looking|You see the Hub as|Вы видите Хаб от лица
+q-look|This window shows what this person or role sees. Nothing can be sent from it, and the log says that you looked. What you could not give yourself stays closed.|Это окно покажет то, что видит этот участник или эта роль. Отправить из него ничего нельзя, а в журнале останется запись о просмотре. То, что вы сами не можете дать, останется закрытым.
+q-looking|You only look here. To send or change anything, go back to your own view.|Здесь вы только смотрите. Чтобы что-то отправить или изменить, вернитесь к своему виду.
 another-keyword|Another keyword|Другое ключевое слово
 keyword-text|Keyword|Ключевое слово
 feature-open|open|открыта
@@ -371,6 +376,7 @@ ICON = {
  "settings": "M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4", "language": "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M3 12h18M12 3c-5 5-5 13 0 18 5-5 5-13 0-18",
  "key": "M8 15a4 4 0 1 0 0-8 4 4 0 0 0 0 8M12 11h9v4M17 11v3", "reset": "M12 3v9M7 6.5a8 8 0 1 0 10 0", "retry": "M19 12a7 7 0 1 1-2-5M20 4v5h-5", "connect": "M12 3a9 9 0 0 1 9 9M12 21a9 9 0 0 1-9-9M12 8a4 4 0 0 0-4 4M12 16a4 4 0 0 0 4-4", "debug": "M8 8h8v8a4 4 0 0 1-8 0zM9 8a3 3 0 0 1 6 0M4 11h4M16 11h4M4 18h4M16 18h4",
  "search": "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14M16 16l5 5", "check": "M4 12l6 6L20 6", "trash": "M5 7h14M10 7V4h4v3M7 7l1 14h8l1-14", "link": "M9 15l6-6M8 11l-3 3a4 4 0 0 0 5 5l3-3M16 13l3-3a4 4 0 0 0-5-5l-3 3",
+ "look": "M2 12c5-9 15-9 20 0-5 9-15 9-20 0M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6",
  "info": "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 11v6M12 7v.5", "line": "M4 6h6M4 12h10M4 18h16", "offline": "M4 4l16 16M7 17h10a4 4 0 0 0 1-7M6 10a4 4 0 0 0 0 7", "warn": "M12 3 2 20h20zM12 10v4M12 17v.5",
  "tools": "M5 3l3.5 3.5-2 2L3 5a4.5 4.5 0 0 0 6 6l8.5 8.5a2.1 2.1 0 0 0 3-3L12 8a4.5 4.5 0 0 0-7-5M14.5 7.5l3-3L21 3l-1.5 3.5-3 3M7.5 13.5l-4 4a2.1 2.1 0 0 0 3 3l4-4"}
 for name, path in ICON.items():

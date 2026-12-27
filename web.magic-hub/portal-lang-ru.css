@@ -282,6 +282,11 @@
 	:is([data-t="who-has"], button.button-who-has, label.label-who-has, .menu-who-has)::after { content: "У кого это есть"; }
 	:is([data-t="who-has-what"], button.button-who-has-what, label.label-who-has-what, .menu-who-has-what)::after { content: "У кого что есть"; }
 	:is([data-t="s-nobody-has"], button.button-s-nobody-has, label.label-s-nobody-has, .menu-s-nobody-has)::after { content: "Этого ни у кого нет."; }
+	:is([data-t="look-as"], button.button-look-as, label.label-look-as, .menu-look-as)::after { content: "Увидеть Хаб их глазами"; }
+	:is([data-t="look-end"], button.button-look-end, label.label-look-end, .menu-look-end)::after { content: "Вернуться к своему виду"; }
+	:is([data-t="s-looking"], button.button-s-looking, label.label-s-looking, .menu-s-looking)::after { content: "Вы видите Хаб от лица"; }
+	:is([data-t="q-look"], button.button-q-look, label.label-q-look, .menu-q-look)::after { content: "Это окно покажет то, что видит этот участник или эта роль. Отправить из него ничего нельзя, а в журнале останется запись о просмотре. То, что вы сами не можете дать, останется закрытым."; }
+	:is([data-t="q-looking"], button.button-q-looking, label.label-q-looking, .menu-q-looking)::after { content: "Здесь вы только смотрите. Чтобы что-то отправить или изменить, вернитесь к своему виду."; }
 	:is([data-t="another-keyword"], button.button-another-keyword, label.label-another-keyword, .menu-another-keyword)::after { content: "Другое ключевое слово"; }
 	:is([data-t="keyword-text"], button.button-keyword-text, label.label-keyword-text, .menu-keyword-text)::after { content: "Ключевое слово"; }
 	:is([data-t="feature-open"], button.button-feature-open, label.label-feature-open, .menu-feature-open)::after { content: "открыта"; }

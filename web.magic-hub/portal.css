@@ -61,10 +61,10 @@
 	menu-section:is([data-menu=this-rig], [data-menu=status]) { --menu-tone: var(--tone-head-setup); }
 
 	net-line { position: absolute; inset: 0 0 auto; z-index: 900; padding: .3em .8em; text-align: center; display: none; }
-	plane:is([data-net=offline], [data-net=connecting]) > net-line:not(.version, .demo) { display: block; }
+	plane:is([data-net=offline], [data-net=connecting]) > net-line:not(.version, .demo, .look) { display: block; }
 	/* above the line to write in, which stands at the bottom of a session */
-	net-line:is(.version, .demo) { inset: auto 0 5em; margin-inline: auto; inline-size: fit-content; max-inline-size: 94%; align-items: center; gap: .8em; border-radius: .4em; }
-	plane[data-version=new] > net-line.version, plane[data-demo=open] > net-line.demo { display: flex; } net-line.demo { inset-block-end: .6em; }
+	net-line:is(.version, .demo, .look) { inset: auto 0 5em; margin-inline: auto; inline-size: fit-content; max-inline-size: 94%; align-items: center; gap: .8em; border-radius: .4em; }
+	plane[data-version=new] > net-line.version, plane[data-demo=open] > net-line.demo, plane[data-look=open] > net-line.look { display: flex; } net-line:is(.demo, .look) { inset-block-end: .6em; }
 
 	index-menu > button::after { white-space: nowrap; }
 	index-menu > button { flex: none; }

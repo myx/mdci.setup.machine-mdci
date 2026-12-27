@@ -706,7 +706,8 @@ await runCases({
 		const hubService = createService({
 			"restore-session": () => ["session-data", createSession({ type: "tier-admin", account: "bob" })],
 			"person-access": ({ id: personId }) => ["person-access", { id: personId || "bob", name: personId || "Bob", mayChange: false, asksOthers: false, tiers: [], meta: [], roles: [], features: [], words: [], offers: rigOffers }],
-			"access-holders": ({ keyword: keywordText }) => ["access-holders", { keyword: keywordText, people: rigHolders[keywordText] }]
+			"access-holders": ({ keyword: keywordText }) => ["access-holders", { keyword: keywordText, people: rigHolders[keywordText] }],
+			"look-at": () => ["command-done", {}]
 		});
 		const wayTexts = () => hubStage.findAll("[data-menu=who-has] .access-way").map((wayNode) => wayNode.textContent || wayNode.querySelector("[data-t]").dataset.t);
 		await hubStage.open(hubService.openOptions);
@@ -715,7 +716,7 @@ await runCases({
 		assertEqual(hubStage.entryKeys("who-has-what"), ["show-holders:role:light", "show-holders:feature:lamps-dim", "show-holders:x:lamp-id:", "another-keyword"], "what may be asked for");
 		await hubStage.pressEntry("who-has-what/show-holders:role:light");
 		await hubStage.find("[data-menu=who-has]");
-		assertEqual([hubStage.entryKeys("who-has"), wayTexts()], [["show-access:ada", "show-access:cyd"], ["way-own", "team:east [farm/lamp]"]], "who has the role, and the way it came");
+		assertEqual([hubStage.entryKeys("who-has"), wayTexts()], [["show-access:ada", "show-access:cyd", "look-as:role:light"], ["way-own", "team:east [farm/lamp]"]], "who has the role, and the way it came");
 		await hubStage.pressEntry("who-has/show-access:cyd");
 		await hubStage.find("[data-menu=person-access]");
 		await hubStage.press("[data-menu=person-access] .button-back");
@@ -732,7 +733,54 @@ await runCases({
 		await hubStage.press("modal-screen button.button-who-has");
 		await hubStage.absent("modal-screen");
 		await hubStage.find("[data-menu=who-has]");
-		assertEqual([hubStage.entryKeys("who-has"), hubService.asked("access-holders").map(({ keyword }) => keyword), hubService.asked("person-access").map(({ id }) => id)], [["show-access:ada", "show-access:cyd"], ["role:light", "x:lamp-id:", "feature:lamps-dim", "role:light"], ["", "cyd"]], "what was asked");
+		assertEqual([hubStage.entryKeys("who-has"), hubService.asked("access-holders").map(({ keyword }) => keyword), hubService.asked("person-access").map(({ id }) => id)], [["show-access:ada", "show-access:cyd", "look-as:role:light"], ["role:light", "x:lamp-id:", "feature:lamps-dim", "role:light"], ["", "cyd"]], "what was asked");
+		await hubStage.pressEntry("who-has/look-as:role:light");
+		await hubStage.find("modal-screen view-text[data-t=q-look]");
+		await hubStage.press("modal-screen button.button-look-as");
+		await hubStage.absent("modal-screen");
+		assertEqual(hubService.asked("look-at").map(({ person }) => person), ["role:light"], "the role looked as");
+	},
+
+	async "an admin looks at the Hub as a person of a lower tier, sends nothing there, and comes back to what was chosen"(hubStage) {
+		const bobUser = { ...createSession().user, type: "tier-admin", account: "bob", name: "Bob" }, adaUser = { ...createSession().user, type: "tier-client", looker: { account: "bob", name: "Bob" } };
+		const teamMembers = [["ada", "tier-client"], ["bob", "tier-admin"], ["cyd", "tier-admin"]].map(([accountName, tierName]) => ({ group: "team", account: accountName, name: accountName, kind: "contact", tier: tierName }));
+		const hubService = createService({
+			"restore-session": () => ["session-data", { ...createSession(bobUser), members: teamMembers }],
+			"look-at": () => { hubService.push("notify-user", { user: adaUser }); return ["command-done", {}]; },
+			"look-end": () => { hubService.push("notify-user", { user: bobUser }); return ["command-done", {}]; }
+		});
+		const readOnlyBox = async () => { await hubStage.find("modal-screen view-text[data-t=q-looking]"); await hubStage.press("modal-screen view-commands > button"); await hubStage.absent("modal-screen"); };
+		await hubStage.open({ ...hubService.openOptions, keptValues: { "portal.mode": "people", "portal.only": "team" } });
+		await pressTile(hubStage, "people/cyd");
+		await hubStage.find("[data-menu=person] .menu-person-access");
+		assertEqual(hubStage.entryKeys("person").includes("look-as:cyd"), false, "one of the same tier is not looked as");
+		await pressTile(hubStage, "people/ada");
+		await hubStage.pressEntry("person/look-as:ada");
+		await hubStage.find("modal-screen view-text[data-t=q-look]");
+		await hubStage.press("modal-screen button.button-look-as");
+		await hubStage.showTexts("#app[data-look=open] net-line.look > b", ["Ada"]);
+		await hubStage.absent("modal-screen");
+		await hubStage.absent("[data-menu=this-rig], [data-menu=group]");
+		assertEqual(localStorage.getItem("portal.only"), "team", "what the one who looks had chosen is kept");
+		await hubStage.pressEntry("account/profile");
+		await readOnlyBox();
+		await pressMode(hubStage, "sessions");
+		await pressTile(hubStage, "sessions/s1");
+		await hubStage.pressEntry("session/message:s1");
+		await readOnlyBox();
+		await hubStage.pressEntry("session/open:s1");
+		await hubStage.find("screen.session");
+		assertEqual(hubStage.findAll("screen.session [name=say]").length, 0, "the line to write in");
+		await hubStage.press("net-line.look button[data-t=look-end]");
+		await hubStage.absent("#app[data-look=open]");
+		await hubStage.find("screen.index");
+		await hubStage.find("[data-menu=group] .menu-group-unfocus");
+		assertEqual([hubService.asked("look-at").map(({ person }) => person), hubService.asked("look-end").length, hubService.asked("execute-action").length], [["ada"], 1, 0], "what was sent");
+		hubService.push("notify-user", { user: adaUser });
+		await hubStage.find("#app[data-look=open]");
+		hubService.push("account-expected", { message: "signed out", providers: ["key"] });
+		await hubStage.find("screen.login");
+		await hubStage.absent("#app[data-look=open]");
 	},
 
 	async "everyone reads the own access, and nothing in it can be changed"(hubStage) {

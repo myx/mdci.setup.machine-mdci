@@ -31,6 +31,7 @@
 	:is([data-i="check"], [data-icon="check"])::before { mask-image: url(i/check.svg); }
 	:is([data-i="trash"], [data-icon="trash"])::before { mask-image: url(i/trash.svg); }
 	:is([data-i="link"], [data-icon="link"])::before { mask-image: url(i/link.svg); }
+	:is([data-i="look"], [data-icon="look"])::before { mask-image: url(i/look.svg); }
 	:is([data-i="info"], [data-icon="info"])::before { mask-image: url(i/info.svg); }
 	:is([data-i="line"], [data-icon="line"])::before { mask-image: url(i/line.svg); }
 	:is([data-i="offline"], [data-icon="offline"])::before { mask-image: url(i/offline.svg); }
