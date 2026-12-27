@@ -1,7 +1,8 @@
 // The rig made up: it takes the wire commands of the service, and changes the model itself.
 import { SAMPLE_ROWS, SAMPLE_PARTS } from "./sample.js";
 
-export function createSampleRig(hubModel) {
+/** `isVisitor`: a guest of a real rig looks round, so nobody is the owner and the setup of that rig stays. */
+export function createSampleRig(hubModel, isVisitor = false) {
 	const patchSession = (sessionId, changeRow) => hubModel.put("sessions", { id: sessionId, ...changeRow(hubModel.get("sessions", sessionId)) });
 	const SESSION_ACTIONS = {
 		message: ({ device: sessionId, text: saidText }) => patchSession(sessionId, (sessionRow) => ({ said: [...sessionRow.said, ["Rig owner", saidText]] })),
@@ -31,10 +32,10 @@ export function createSampleRig(hubModel) {
 	};
 	return {
 		isLive: false,
-		open({ onConnect, onSession }) { onConnect(); hubModel.load(SAMPLE_ROWS); onSession({ type: "tier-owner", name: "Rig owner", email: "owner@example.org" }); },
-		roles: () => [{ id: "", tier: "tier-owner" }, { id: "g1", name: "Operator", tier: "tier-client", group: "g1" }, { id: "g2", name: "Reviewer", tier: "tier-contact", group: "g2" }],
+		open({ onConnect, onSession }) { onConnect(); hubModel.load(SAMPLE_ROWS); onSession(isVisitor ? { type: "tier-contact", name: "Guest", email: "guest@example.org" } : { type: "tier-owner", name: "Rig owner", email: "owner@example.org" }); },
+		roles: () => isVisitor ? [{ id: "", tier: "tier-contact" }] : [{ id: "", tier: "tier-owner" }, { id: "g1", name: "Operator", tier: "tier-client", group: "g1" }, { id: "g2", name: "Reviewer", tier: "tier-contact", group: "g2" }],
 		/** The setup outlives a page here, as it does on a rig. */
-		readSetup: async () => JSON.parse(localStorage.getItem("sample.setup") ?? "{}"),
+		readSetup: async () => isVisitor ? null : JSON.parse(localStorage.getItem("sample.setup") ?? "{}"),
 		async saveSetup(newSetup) { localStorage.setItem("sample.setup", JSON.stringify(newSetup)); },
 		async search() { return null; },
 		async searchTalk() { return null; },

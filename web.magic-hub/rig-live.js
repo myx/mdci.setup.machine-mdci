@@ -186,6 +186,12 @@ export function createLiveRig(hubModel, apiAddress) {
 			await frameTransport.keepSession("visit");
 			return "";
 		},
+		/** A code goes to the address by e-mail, where a contact holds it. Answers the token of this ask, and the same for an address nobody holds. */
+		askCode: async (emailAddress) => (await frameTransport.ask("sign-in-challenge", { provider: "email", email: emailAddress })).arguments.request,
+		async signInByCode(codeRequest, typedCode) {
+			await frameTransport.ask("sign-in-verify", { provider: "email", ...codeRequest, code: typedCode });
+			await frameTransport.keepSession("visit");
+		},
 		async signOut() { await frameTransport.keepSession("none"); await frameTransport.ask("invalidate-session"); },
 		send: async (commandName, commandValues, roleId) => (await frameTransport.ask(commandName, { ...commandValues, role: roleId })).arguments
 	};

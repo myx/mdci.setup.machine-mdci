@@ -62,10 +62,10 @@
 	menu-section:is([data-menu=this-rig], [data-menu=status]) { --menu-tone: var(--tone-head-setup); }
 
 	net-line { position: absolute; inset: 0 0 auto; z-index: 900; padding: .3em .8em; text-align: center; display: none; }
-	plane:is([data-net=offline], [data-net=connecting]) > net-line:not(.version) { display: block; }
+	plane:is([data-net=offline], [data-net=connecting]) > net-line:not(.version, .demo) { display: block; }
 	/* above the line to write in, which stands at the bottom of a session */
-	net-line.version { inset: auto 0 5em; margin-inline: auto; inline-size: fit-content; max-inline-size: 94%; align-items: center; gap: .8em; border-radius: .4em; }
-	plane[data-version=new] > net-line.version { display: flex; }
+	net-line:is(.version, .demo) { inset: auto 0 5em; margin-inline: auto; inline-size: fit-content; max-inline-size: 94%; align-items: center; gap: .8em; border-radius: .4em; }
+	plane[data-version=new] > net-line.version, plane[data-demo=open] > net-line.demo { display: flex; } net-line.demo { inset-block-end: .6em; }
 
 	index-menu > button::after { white-space: nowrap; }
 	index-menu > button { flex: none; }
@@ -106,6 +106,7 @@
 	menu-head > button.button-back, menu-head > button.button-clear { flex: none; min-inline-size: 2.4em; justify-content: center; }
 	menu-head > :is(.button-back, .button-clear)::after { font-size: 0; }
 	menu-head > :is(.button-back, .button-clear)::before { content: ""; flex: none; inline-size: 1.25em; block-size: 1.25em; background: currentColor; mask: url(i/close.svg) center / contain no-repeat; } menu-head > .button-back::before { mask-image: url(i/back.svg); } menu-heading { overflow-wrap: anywhere; opacity: .8; padding-block-start: .2em; }
+	menu-heading[class*="menu-source-"] { font-size: .85em; font-weight: 400; opacity: .8; }
 	menu-section[data-menu=top] button { justify-content: flex-start; }
 	menu-block button { border: 1px solid transparent; font-weight: 500; }
 	pane-block { display: grid; grid-template-columns: 2em minmax(0, 1fr); column-gap: .6em; margin: .6em; padding: .6em; }
@@ -157,7 +158,7 @@
 	login-body > h1 { font-size: 1.5em; text-align: center; } :is(login-body, login-enter) > p { text-align: center; opacity: .85; }
 	login-body:has(> login-about) { inline-size: min(100%, 25em); } login-about { display: grid; gap: 1em; text-align: center; } login-about > h1 { font-size: 1.5em; } login-enter { display: grid; gap: 1em; }
 	@container plane (inline-size > 64em) { login-body:has(> login-about) { grid-template-columns: 1fr 1fr; inline-size: min(100%, 50em); } login-about { align-content: center; padding-inline-end: 1em; border-inline-end: 1px dotted; text-align: start; } }
-	login-ways { display: grid; gap: .45em; }
+	:is(login-ways, login-demo) { display: grid; gap: .45em; } plane:not([data-demo=offered]) login-demo { display: none; }
 	modal-screen { display: flex; inset: 0; block-size: fit-content; }
 	modal-body { padding: .9em; display: grid; gap: .6em; } modal-head { padding: .4em .8em; }
 	modal-body > view-text { inline-size: 100%; margin: 0; }
