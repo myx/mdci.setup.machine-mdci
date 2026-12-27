@@ -1,0 +1,159 @@
+// The context pane as a stack of menus, all shown at once, each described as plain data. See README, "The menu stack".
+
+import { el } from "./markup.js";
+
+/** The words of an entry: a text of the application's data, or a class the stylesheet of the language gives words to. */
+const labelProps = (entryData) => ({ class: entryData.label ? null : `menu-word menu-${entryData.id}` });
+
+export class MenuStack {
+	#hostNode;
+	#openKeys;
+	#keepOpen;
+	#readMenus = () => [];
+	#cardReaders = [];
+	#drawnText = null;
+
+	/**
+	 * `hostNode` is the element that holds the menus, as the `contextBody` of a Plane.
+	 * `openKeys` are the entries changed from how they start, as `keepOpen(openKeys)` was given them. The application keeps them where it wants.
+	 */
+	constructor(hostNode, { openKeys = [], keepOpen = () => {} } = {}) {
+		this.#hostNode = hostNode;
+		this.#openKeys = new Set(openKeys);
+		this.#keepOpen = keepOpen;
+		hostNode.addEventListener("click", (clickEvent) => {
+			const keyNode = clickEvent.target.closest("[data-menu-toggle]");
+			if (keyNode) {
+				this.#toggleEntry(keyNode.dataset.menuToggle);
+			} else if (clickEvent.target.closest("[data-menu-back]")) {
+				this.back();
+			}
+		});
+		hostNode.addEventListener("keydown", (keyEvent) => this.#onKeyDown(keyEvent));
+	}
+
+	/** How many cards stand over the stack. */
+	get depth() {
+		return this.#cardReaders.length;
+	}
+
+	/** `readMenus` returns the menus as they are now, the nearest first. It is asked again at every `draw`. */
+	show(readMenus) {
+		this.#readMenus = readMenus;
+		this.#cardReaders = [];
+		this.draw();
+	}
+
+	/** One menu over the whole pane, with a way back. `readCard` returns it, or null once it is gone. */
+	openCard(readCard) {
+		this.#cardReaders.push(readCard);
+		this.draw();
+		this.#hostNode.scrollTop = 0;
+	}
+
+	back() {
+		this.#cardReaders.pop();
+		this.draw();
+	}
+
+	/** Open an entry by its key, as `account/language`. */
+	open(entryKey) {
+		this.#openKeys.has(entryKey) || this.#toggleEntry(entryKey);
+	}
+
+	/** Bring the pane up to date. Nothing is touched where nothing changed, and the focus and the scroll stay. */
+	draw() {
+		let cardMenu = null;
+		while (this.#cardReaders.length > 0 && !cardMenu) {
+			cardMenu = this.#cardReaders.at(-1)();
+			cardMenu || this.#cardReaders.pop();
+		}
+		const menuNodes = (cardMenu ? [cardMenu] : this.#readMenus().filter(Boolean)).map((menuData) => this.#buildMenu(menuData, cardMenu !== null));
+		const drawnText = menuNodes.map((menuNode) => menuNode.outerHTML).join("");
+		if (drawnText === this.#drawnText) {
+			return;
+		}
+		this.#drawnText = drawnText;
+		const focusedKey = this.#hostNode.contains(document.activeElement) ? document.activeElement.dataset.menuKey : undefined;
+		this.#hostNode.replaceChildren(...menuNodes);
+		if (focusedKey !== undefined) {
+			this.#findKey(focusedKey)?.focus({ preventScroll: true });
+		}
+	}
+
+	#findKey(entryKey) {
+		return this.#hostNode.querySelector(`[data-menu-key="${CSS.escape(entryKey)}"]`);
+	}
+
+	#toggleEntry(entryKey) {
+		this.#openKeys.delete(entryKey) || this.#openKeys.add(entryKey);
+		this.#keepOpen([...this.#openKeys]);
+		this.draw();
+	}
+
+	/** A menu starts unfolded, so its key in the set says that it is folded. */
+	#buildMenu(menuData, isCard) {
+		const isFolded = !isCard && this.#openKeys.has(menuData.id);
+		const titleNode = isCard
+			? el("menu-title", labelProps(menuData), menuData.label)
+			: el("button", { type: "button", ...labelProps(menuData), "data-icon": menuData.icon, "data-menu-key": menuData.id, "data-menu-toggle": menuData.id, "aria-expanded": String(!isFolded) }, menuData.label, el("menu-arrow"));
+		return el("menu-section", { "data-menu": menuData.id },
+			menuData.hasNoHead ? null : el("menu-head", null,
+				isCard ? el("button", { type: "button", class: "button-back", "data-menu-key": "back", "data-menu-back": true }) : null,
+				titleNode,
+				menuData.clearCommand && !isCard ? el("button", { type: "button", class: "button-clear", "data-menu-key": `${menuData.id}/clear`, "mlt-click": menuData.clearCommand }) : null),
+			...(isFolded ? [] : [
+				menuData.about,
+				...(menuData.blocks ?? []).map((blockEntries) => blockEntries.filter(Boolean)).filter((blockEntries) => blockEntries.length > 0)
+					.map((blockEntries) => el("menu-block", null, ...blockEntries.map((entryData) => this.#buildEntry(entryData, menuData.id))))
+			]));
+	}
+
+	#buildEntry(entryData, parentKey) {
+		if (entryData.isHeading) {
+			return el("menu-heading", labelProps(entryData), entryData.label);
+		}
+		const entryKey = `${parentKey}/${entryData.id}${entryData.argument === undefined ? "" : `:${entryData.argument}`}`;
+		const isOpen = entryData.entries !== undefined && this.#openKeys.has(entryKey);
+		const buttonNode = el("button", {
+			type: "button",
+			class: [entryData.label ? "" : `menu-word menu-${entryData.id}`, entryData.isDanger ? "danger" : ""].filter(Boolean).join(" ") || null,
+			"data-menu-key": entryKey,
+			"data-icon": entryData.icon,
+			"data-arg": entryData.argument,
+			"mlt-click": entryData.entries === undefined ? entryData.command ?? entryData.id : null,
+			"data-menu-toggle": entryData.entries === undefined ? null : entryKey,
+			"aria-expanded": entryData.entries === undefined ? null : String(isOpen),
+			"aria-pressed": entryData.isPressed === undefined ? null : String(entryData.isPressed),
+			"aria-haspopup": entryData.isAsking ? "dialog" : null,
+			role: entryData.isChosen === undefined ? null : "radio",
+			"aria-checked": entryData.isChosen === undefined ? null : String(entryData.isChosen)
+		}, entryData.label ? el("menu-label", null, entryData.label) : null, entryData.isAsking ? el("menu-asks", null, "…") : null, entryData.value ? el("menu-value", null, entryData.value) : null, entryData.entries === undefined ? null : el("menu-arrow"));
+		if (entryData.entries === undefined) {
+			return buttonNode;
+		}
+		// what is not open is not asked for, so a long branch costs nothing until then
+		return el("menu-branch", null, buttonNode, isOpen ? el("menu-entries", null, ...entryData.entries().filter(Boolean).map((innerData) => this.#buildEntry(innerData, entryKey))) : null);
+	}
+
+	/** Up and down go through what is shown, right opens, left closes or goes to the entry above. */
+	#onKeyDown(keyEvent) {
+		const focusedNode = keyEvent.target.closest("[data-menu-key]");
+		if (!focusedNode || keyEvent.altKey || keyEvent.ctrlKey || keyEvent.metaKey) {
+			return;
+		}
+		const stepSize = { ArrowDown: 1, ArrowUp: -1 }[keyEvent.key];
+		const isOpen = focusedNode.getAttribute("aria-expanded");
+		if (stepSize) {
+			const keyNodes = [...this.#hostNode.querySelectorAll("[data-menu-key]")];
+			keyNodes[keyNodes.indexOf(focusedNode) + stepSize]?.focus();
+		} else if ((keyEvent.key === "ArrowRight" && isOpen === "false") || (keyEvent.key === "ArrowLeft" && isOpen === "true")) {
+			this.#toggleEntry(focusedNode.dataset.menuToggle);
+		} else if (keyEvent.key === "ArrowLeft") {
+			focusedNode.closest("menu-entries")?.parentNode.firstElementChild.focus();
+		} else {
+			return;
+		}
+		keyEvent.preventDefault();
+	}
+}

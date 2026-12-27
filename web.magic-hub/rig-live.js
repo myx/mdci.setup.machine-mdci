@@ -1,0 +1,192 @@
+// The rig of the service, over the transport library. It keeps the lists as the wire has them, and gives the portal its own collections.
+import { BrowserKey, FrameError, FrameTransport, Passkey, signInWithKey } from "./mlt261-transport/index.js";
+
+const LIST_OF_ROW = { member: ["members", "account"], link: ["links", "device"] };
+/** The last lines of an output that stay in the page. */
+const OUTPUT_KEPT = 2000;
+/** The piece of a found text a row shows, on one line: from a little before the first word looked for. */
+const pieceAround = (foundText, searchWords) => {
+	const lowText = foundText.toLowerCase();
+	const shownFrom = Math.max((searchWords.map((searchWord) => lowText.indexOf(searchWord.toLowerCase())).find((wordStart) => wordStart >= 0) ?? 0) - 40, 0);
+	return foundText.slice(shownFrom, shownFrom + 140).replace(/\s+/g, " ");
+};
+
+export function createLiveRig(hubModel, apiAddress) {
+	const frameTransport = new FrameTransport({ url: apiAddress });
+	let wireLists = { groups: [], members: [], links: [], status: [], inbox: [], notices: [] };
+	/** What an opened session holds, asked for it alone: device to { steps, said }. */
+	const openedSessions = new Map();
+	const openSession = async (sessionId) => {
+		const { steps: stepRows, said: saidRows } = (await frameTransport.ask("try-manage", { device: sessionId })).arguments;
+		openedSessions.set(sessionId, { steps: stepRows, said: saidRows });
+		fillModel();
+	};
+	/** The tasks read so far by their ID, the one that older ones are asked by, and the person they were read for: none where the tier is too low. */
+	const wireTasks = new Map();
+	let olderThan = null, taskReader = null;
+	/** The task on screen, or the last one that was: its last lines, the number of those left out before them, and the position after them. */
+	let openedTask = null;
+	const outputOf = (taskId) => {
+		if (openedTask?.id !== taskId) { return { log: [], logStart: 0 }; }
+		const { lines: outputLines, start: logStart } = openedTask;
+		return { log: outputLines.at(-1) === "" ? outputLines.slice(0, -1) : outputLines, logStart };
+	};
+	const takeTasks = ({ lines: lineRows, tasks: taskRows, gone: goneIds = [] }) => {
+		taskRows.forEach((taskData) => wireTasks.set(taskData.id, taskData));
+		goneIds.forEach((taskId) => wireTasks.delete(taskId));
+		hubModel.fill("taskLines", lineRows.map(({ name: lineName, way: lineWay }) => ({ id: lineName, way: lineWay })));
+		// the newest first; a task that waits is `queued` here, as `waiting` is said of what waits for a person
+		hubModel.fill("tasks", [...wireTasks.values()].sort((oneTask, otherTask) => (oneTask.asked > otherTask.asked ? -1 : 1)).map((taskData) => ({
+			id: taskData.id, line: taskData.line, action: taskData.action, name: taskData.name ?? taskData.action ?? taskData.id, state: taskData.state === "waiting" ? "queued" : taskData.state,
+			note: [taskData.by ?? taskData.account ?? taskData.trigger, taskData.reason ?? (taskData.status === undefined ? "" : `exit status ${taskData.status}`)].filter(Boolean).join(", "), ...outputOf(taskData.id)
+		})));
+	};
+	/** Takes the piece that follows what is here. One of another task, or for another position, is dropped. */
+	const takeOutput = ({ task: taskId, position: startPosition, text: pieceText, next: nextPosition, isMore: hasMore }) => {
+		if (openedTask?.id !== taskId || openedTask.next !== startPosition) { return; }
+		const [lineEnd, ...newLines] = pieceText.split("\n"), allLines = [...openedTask.lines.slice(0, -1), openedTask.lines.at(-1) + lineEnd, ...newLines], leftOut = Math.max(allLines.length - OUTPUT_KEPT - 1, 0);
+		openedTask = { ...openedTask, next: nextPosition, isMore: hasMore, lines: allLines.slice(leftOut), start: openedTask.start + leftOut };
+		wireTasks.has(taskId) && hubModel.put("tasks", { id: taskId, ...outputOf(taskId) });
+	};
+	/** The service pushes the pieces that follow, until another task is asked for. */
+	const followTask = async () => takeOutput((await frameTransport.ask("task-output", { task: openedTask.id, position: openedTask.next })).arguments);
+	/** Each fill compares, so only the records that differ are drawn again. */
+	const fillModel = () => {
+		const gatherRows = (wireRows, keyName) => { const rowsByKey = new Map(); for (const wireRow of wireRows) { rowsByKey.has(wireRow[keyName]) ? rowsByKey.get(wireRow[keyName]).push(wireRow) : rowsByKey.set(wireRow[keyName], [wireRow]); } return [...rowsByKey.values()]; };
+		const statusRows = new Map(wireLists.status.map((statusRow) => [statusRow.device, statusRow]));
+		hubModel.fill("notices", wireLists.notices);
+		hubModel.fill("groups", wireLists.groups);
+		hubModel.fill("people", gatherRows(wireLists.members, "account").map((personRows) => ({ ...personRows[0], id: personRows[0].account, role: personRows[0].kind, note: personRows[0].tier || personRows[0].kind, groups: personRows.map((wireRow) => wireRow.group), tiers: Object.fromEntries(personRows.map((wireRow) => [wireRow.group, wireRow.tier])) })));
+		hubModel.fill("sessions", gatherRows(wireLists.links, "device").map((linkRows) => {
+			const statusRow = statusRows.get(linkRows[0].device) || {};
+			return { ...linkRows[0], ...statusRow, id: linkRows[0].device, note: statusRow.chapter || statusRow.started, groups: linkRows.map((wireRow) => wireRow.group), steps: [], said: [], ...openedSessions.get(linkRows[0].device) };
+		}));
+		// the rig writes a time as `2026-12-26 12:00 +0200`, which not every browser reads
+		const ownQuestions = wireLists.inbox.map((questionRow) => ({ ...questionRow, since: Date.parse((questionRow.since ?? "").replace(/^(\S+) (\S+) ([+-]\d\d)(\d\d)$/, "$1T$2$3:$4")) / 1000 || 0, text: questionRow.name, state: "waiting" }));
+		hubModel.fill("questions", [...ownQuestions, ...hubModel.all("questions").filter((questionRow) => questionRow.part)].sort((oneQuestion, otherQuestion) => oneQuestion.since - otherQuestion.since));
+	};
+	const takeNotice = ({ command: commandName, arguments: noticeData }) => {
+		const [, rowKind, changeKind] = /^notify-(member|link)-(add|del)$/.exec(commandName) || [];
+		if (rowKind) {
+			const [listName, keyName] = LIST_OF_ROW[rowKind], otherRows = wireLists[listName].filter((wireRow) => !(wireRow.group === noticeData[rowKind].group && wireRow[keyName] === noticeData[rowKind][keyName]));
+			wireLists = { ...wireLists, [listName]: changeKind === "add" ? [...otherRows, noticeData[rowKind]] : otherRows };
+		} else if (commandName === "notify-status") {
+			wireLists = { ...wireLists, status: [...wireLists.status.filter((statusRow) => statusRow.device !== noticeData.device), noticeData] };
+			openedSessions.has(noticeData.device) && openSession(noticeData.device).catch(() => {});
+		} else if (["notify-groups", "notify-inbox", "notify-notices"].includes(commandName)) {
+			wireLists = { ...wireLists, ...noticeData };
+		} else if (commandName === "notify-tasks") {
+			return taskReader && takeTasks(noticeData);
+		} else if (commandName === "notify-task-text") {
+			return takeOutput(noticeData);
+		} else {
+			return;
+		}
+		fillModel();
+	};
+	return {
+		isLive: true,
+		open({ onConnect, onSession, onAccount, onState }) {
+			let lastState = "offline";
+			frameTransport.addEventListener("session", ({ detail: { groups: groupRows, members: memberRows, links: linkRows, status: statusRows, inbox: inboxRows, notices: noticeRows = [], user: signedUser } }) => { wireLists = { groups: groupRows, members: memberRows, links: linkRows, status: statusRows, inbox: inboxRows, notices: noticeRows }; fillModel(); openedTask?.isShown && followTask().catch(() => {}); onSession(signedUser); });
+			frameTransport.addEventListener("notice", ({ detail: noticeFrame }) => { noticeFrame.command === "notify-user" ? onSession(noticeFrame.arguments.user) : takeNotice(noticeFrame); });
+			frameTransport.addEventListener("account", ({ detail: accountFrame }) => {
+				// nothing of the person who leaves stays for the next one
+				wireLists = { groups: [], members: [], links: [], status: [], inbox: [], notices: [] };
+				openedSessions.clear();
+				wireTasks.clear(); olderThan = null; taskReader = null; openedTask = null;
+				hubModel.load({});
+				onAccount(accountFrame);
+			});
+			frameTransport.addEventListener("state", ({ detail: netState }) => {
+				onState(netState);
+				if (lastState === "connecting" && netState !== "offline") { onConnect(); }
+				lastState = netState;
+			});
+			frameTransport.open();
+		},
+		/** The role in the team, then one for each product with the tier held for it. */
+		roles(signedUser) {
+			const productIds = new Set(wireLists.groups.filter((groupRow) => groupRow.kind === "product").map((groupRow) => groupRow.id));
+			return [{ id: "", tier: signedUser.type },
+				...wireLists.members.filter((memberRow) => memberRow.account === signedUser.account && productIds.has(memberRow.group)).map((memberRow) => ({ id: memberRow.group, tier: memberRow.tier, group: memberRow.group }))];
+		},
+		/** The board items of one state this person may see, and the number of each state. */
+		async board(wantedState, roleId, afterItem) {
+			const { counts: stateCounts, items: boardItems, more: hasMore, canOpen } = (await frameTransport.ask("dispatch-read", { state: wantedState, after: afterItem, role: roleId })).arguments;
+			return { counts: stateCounts, more: hasMore, canOpen, rows: boardItems.map((boardItem) => ({ ...boardItem, name: boardItem.title, note: boardItem.waits || boardItem.date, member: boardItem.owner, groups: boardItem.products ? boardItem.products.split(",").map((productId) => `product:${productId}`) : undefined })) };
+		},
+		openItem: async (itemId, roleId) => (await frameTransport.ask("dispatch-open", { item: itemId, role: roleId })).arguments,
+		/** The setup of the rig with its stamp, or nothing where it is the one with `keptStamp`. */
+		async readSetup(keptStamp) {
+			const { stamp: setupStamp, setup: rigSetup } = (await frameTransport.ask("setup-read", { stamp: keptStamp })).arguments;
+			return rigSetup && { ...rigSetup, stamp: setupStamp };
+		},
+		/** The parts that projects offer to this person, and one call of a part. */
+		parts: async (roleId) => (await frameTransport.ask("parts-read", { role: roleId })).arguments.parts,
+		callPart: async (partId, callName, callValues, roleId) => (await frameTransport.ask("part-call", { part: partId, call: callName, values: callValues, role: roleId })).arguments,
+		/** The documents the service finds for this person, as rows of the portal. A question it understood gives `answers`, the best first. */
+		async search(queryText, roleId) {
+			const { words: questionWords = [], entries: foundEntries, more: hasMore } = (await frameTransport.ask("knowledge-search", { query: queryText, role: roleId })).arguments;
+			const searchWords = questionWords.length ? questionWords : queryText.trim().split(/\s+/);
+			return { setName: questionWords.length ? "answers" : "documents", more: hasMore, rows: foundEntries.map((foundEntry) => ({ id: `${foundEntry.source}#${foundEntry.section}`.replaceAll("/", ":"), name: foundEntry.section || foundEntry.source.split("/").at(-1), note: foundEntry.source, member: pieceAround(foundEntry.snippet, searchWords), text: foundEntry.snippet })) };
+		},
+		/** What was said in the sessions of the rig, as rows of the portal, the newest first. */
+		async searchTalk(queryText, roleId) {
+			const { entries: foundEntries, more: hasMore } = (await frameTransport.ask("talk-search", { query: queryText, role: roleId })).arguments;
+			return { setName: "talk", more: hasMore, rows: foundEntries.map((foundEntry) => ({ id: `${foundEntry.device}:${foundEntry.since}:${foundEntry.member}:${foundEntry.text.length}`.replaceAll("/", ":"), name: foundEntry.member, note: hubModel.get("sessions", foundEntry.device)?.name ?? foundEntry.device, member: pieceAround(foundEntry.text, queryText.trim().split(/\s+/)), device: foundEntry.device, since: Date.parse(foundEntry.since) / 1000, text: foundEntry.text })) };
+		},
+		/** The tasks, for a person whose tier may read them. The service pushes each change from then on. */
+		async readTasks(signedUser) {
+			if (signedUser.type !== "tier-owner" && signedUser.type !== "tier-admin") {
+				wireTasks.clear(); olderThan = null; taskReader = null; openedTask = null;
+				return takeTasks({ lines: [], tasks: [] });
+			}
+			taskReader = signedUser;
+			// the one on screen may be older than the newest page
+			const { arguments: foundTasks } = await frameTransport.ask("tasks-read", openedTask?.isShown ? { tasks: openedTask.id } : {});
+			// the person may have changed meanwhile
+			if (taskReader !== signedUser) { return undefined; }
+			wireTasks.clear();
+			olderThan = foundTasks.next;
+			return takeTasks(foundTasks);
+		},
+		get hasOlderTasks() { return olderThan !== null; },
+		async readOlderTasks() {
+			const askedBefore = olderThan, { arguments: foundTasks } = await frameTransport.ask("tasks-read", { before: askedBefore });
+			// read anew meanwhile, or asked twice
+			if (olderThan !== askedBefore) { return; }
+			olderThan = foundTasks.next;
+			takeTasks(foundTasks);
+		},
+		/** A task opened again goes on from the position it had. */
+		openTask(taskId) {
+			openedTask = { ...(openedTask?.id === taskId ? openedTask : { id: taskId, lines: [""], start: 0, next: 0, isMore: true }), isShown: true };
+			return followTask();
+		},
+		closeTask() {
+			if (!openedTask) { return; }
+			openedTask = { ...openedTask, isShown: false };
+			// an ask that names no task ends the pushes, and is refused
+			openedTask.isMore && frameTransport.ask("task-output").catch(() => {});
+		},
+		openSession,
+		closeSession: (sessionId) => openedSessions.delete(sessionId),
+		retry: () => frameTransport.open(),
+		/** With a key of this browser. Answers nothing, or the public line of a key the rig refused, which its owner registers. Any other way is an address of the service, which sends the browser on. */
+		async signIn(wayName) {
+			if (wayName !== "key" && wayName !== "passkey") { location.assign(`${apiAddress}/sign-in/${encodeURIComponent(wayName)}`); return ""; }
+			const ownKey = wayName === "key" ? await BrowserKey.load() : await Passkey.load() ?? await Passkey.create(location.hostname);
+			try {
+				await signInWithKey(frameTransport, ownKey);
+			} catch (signError) {
+				if (signError instanceof FrameError && signError.command === "sign-in-verify" && signError.detail === "refused") { return ownKey.publicLine; }
+				throw signError;
+			}
+			await frameTransport.keepSession("visit");
+			return "";
+		},
+		async signOut() { await frameTransport.keepSession("none"); await frameTransport.ask("invalidate-session"); },
+		send: async (commandName, commandValues, roleId) => (await frameTransport.ask(commandName, { ...commandValues, role: roleId })).arguments
+	};
+}

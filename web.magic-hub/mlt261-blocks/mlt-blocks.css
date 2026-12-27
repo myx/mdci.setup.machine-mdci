@@ -1,0 +1,193 @@
+@charset "UTF-8";
+
+/* Where the parts of a block stand. Colours come from the look, sizes from mlt.css. */
+
+@layer mlt.reset, mlt.metrics, mlt.layout, mlt.state, mlt.motion;
+
+@layer mlt.layout {
+	view-block {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: calc(var(--lt-gap) / 2);
+		overflow-wrap: anywhere;
+		user-select: text;
+		-webkit-user-select: text;
+	}
+
+	view-block > p {
+		white-space: pre-line;
+	}
+
+	view-block[data-kind="markdown"] > p {
+		white-space: normal;
+	}
+
+	view-block[data-kind="record"] > dl {
+		display: grid;
+		grid-template-columns: max-content minmax(0, 1fr);
+		gap: calc(var(--lt-gap) / 2) calc(var(--lt-gap) * 2);
+	}
+
+	view-block dt {
+		opacity: .75;
+	}
+
+	view-block block-items, view-block[data-kind="figures"] > dl {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--lt-gap);
+	}
+
+	view-block[data-kind="figures"] > dl > div {
+		display: grid;
+		align-content: start;
+		flex: 1 1 8em;
+		padding: var(--lt-gap);
+		border: 1px solid;
+		border-radius: var(--lt-radius);
+	}
+
+	view-block[data-kind="figures"] dd {
+		order: -1;
+		font-size: 1.8em;
+		line-height: 1.2;
+	}
+
+	view-block[data-kind="figures"] dd.note {
+		order: 1;
+		font-size: .85em;
+	}
+
+	/* a table fills the line, and a wider one scrolls in its own place */
+	block-table {
+		display: block;
+		overflow-x: auto;
+	}
+
+	view-block table {
+		inline-size: 100%;
+		border-collapse: collapse;
+	}
+
+	view-block :is(th, td) {
+		padding: calc(var(--lt-gap) / 2) var(--lt-gap);
+		text-align: start;
+		vertical-align: top;
+		border-block-end: 1px solid;
+	}
+
+	view-block[data-kind="table"] :is(th, td) {
+		white-space: pre;
+	}
+
+	view-block :is(th, td):is([data-kind="number"], [data-kind="bytes"], [data-kind="period"]) {
+		font-variant-numeric: tabular-nums;
+		text-align: end;
+	}
+
+	/* a block inside a cell wraps its texts, though the cell does not */
+	td > view-block {
+		min-inline-size: 12em;
+		white-space: normal;
+	}
+
+	view-block td.row-menu {
+		position: sticky;
+		inset-inline-end: 0;
+	}
+
+	view-block[data-kind="chart"] :is(th, td) {
+		border: 0;
+		font-weight: inherit;
+		vertical-align: middle;
+	}
+
+	view-block[data-kind="chart"] :is(th, td:last-child) {
+		inline-size: 1%;
+		white-space: nowrap;
+	}
+
+	view-block[data-kind="chart"] td:last-child {
+		font-variant-numeric: tabular-nums;
+		text-align: end;
+	}
+
+	chart-bar {
+		display: block;
+		min-inline-size: 1px;
+		block-size: .9em;
+		background: currentColor;
+		border-start-end-radius: 4px;
+		border-end-end-radius: 4px;
+	}
+
+	view-block :is(ul, ol) {
+		display: grid;
+		gap: calc(var(--lt-gap) / 4);
+		padding-inline-start: 1.6em;
+	}
+
+	view-block li.open {
+		list-style-type: "\2610  ";
+	}
+
+	view-block li.done {
+		list-style-type: "\2611  ";
+	}
+
+	view-block blockquote {
+		display: grid;
+		gap: calc(var(--lt-gap) / 2);
+		padding-inline-start: var(--lt-gap);
+		border-inline-start: 3px solid;
+	}
+
+	view-block pre {
+		max-inline-size: 100%;
+		overflow-x: auto;
+		padding: var(--lt-gap);
+		overflow-wrap: normal;
+	}
+
+	view-block summary {
+		padding-block: calc(var(--lt-gap) / 2);
+		cursor: pointer;
+	}
+
+	/* On a narrow plane a row is a small card, each value beside the name of its column, so its menu never leaves the screen. */
+	@container plane (inline-size < 480px) {
+		block-table > table, block-table > table > tbody, block-table > table > tbody > tr {
+			display: block;
+		}
+
+		block-table > table > thead {
+			display: none;
+		}
+
+		block-table > table > tbody > tr {
+			padding-block: calc(var(--lt-gap) / 2);
+			border-block-end: 1px solid;
+		}
+
+		view-block block-table > table > tbody > tr > td {
+			display: flex;
+			justify-content: space-between;
+			gap: var(--lt-gap);
+			padding: calc(var(--lt-gap) / 4) 0;
+			border: 0;
+			white-space: pre-line;
+		}
+
+		td > view-block {
+			flex: 1;
+			min-inline-size: 0;
+		}
+
+		view-block td[data-column]::before {
+			content: attr(data-column);
+			flex: none;
+			max-inline-size: 45%;
+			opacity: .75;
+		}
+	}
+}

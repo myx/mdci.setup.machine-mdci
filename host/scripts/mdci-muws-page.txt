@@ -1,0 +1,4 @@
+## Fills the output folder of the page, its working folder, from the project folder that MDCI_MUWS_PAGE of the host names. Runs at prepare, under bash.
+[ -n "${MDCI_MUWS_PAGE:-}" ] || exit 0
+[ -f "$MDSC_SOURCE/$MDCI_MUWS_PAGE/index.html" ] || { echo "⛔ ERROR: mdci:muws-page: $MDCI_MUWS_PAGE has no index.html, so the Hub gets no page" >&2 ; exit 1 ; }
+rsync -rtO --chmod=ug+rwX "$MDSC_SOURCE/$MDCI_MUWS_PAGE/" ./

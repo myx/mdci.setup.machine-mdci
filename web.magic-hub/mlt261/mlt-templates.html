@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<title>mlt261 templates</title>
+</head>
+<body>
+
+<!--
+	The templates mlt261's own classes instantiate.
+
+	These are meant to be INLINED into the page the server sends, exactly as the working
+	keenetic.click page does: the server emits them, TemplateSet.adopt() picks them up from
+	the live document, and no request is made for them. This file is the copy source and a
+	readable reference; it is not fetched at runtime and mlt261 has no loader that would.
+
+	A consumer adds its own <template id="mlt-..."> blocks to the same page. Later adopt()
+	calls extend the set, so nothing here needs editing to add a screen type.
+-->
+
+<template id="mlt-focus-plane">
+	<focus-plane class="-lt-focus-plane"></focus-plane>
+</template>
+
+<template id="mlt-modal-plane">
+	<modal-plane class="-lt-screen-events" mlt-click="click-button-close"></modal-plane>
+</template>
+
+<template id="mlt-modal-center-box">
+	<modal-screen class="-lt-modal-center-box">
+		<modal-head class="-lt-modal-center-box">
+			<header-logo></header-logo>
+			<header-body></header-body>
+			<header-side>
+				<button class="button-close" mlt-click></button>
+			</header-side>
+		</modal-head>
+		<modal-body class="-lt-modal-center-box -ui-scrollable">
+			<a class="-lt-modal-anchor" href="#"></a>
+			<view-image></view-image>
+			<view-text></view-text>
+			<view-detail></view-detail>
+			<view-commands>
+				<button class="button-confirm" mlt-click></button>
+				<button class="button-cancel" mlt-click></button>
+			</view-commands>
+		</modal-body>
+	</modal-screen>
+</template>
+
+<template id="mlt-context-pane">
+	<context-screen class="-lt-context-pane -lt-screen-events">
+		<context-body class="-lt-context-pane -ui-scrollable">
+			<modal-head class="-lt-context-pane">
+				<header-logo></header-logo>
+				<header-body></header-body>
+				<header-side>
+					<button class="button-close" mlt-click></button>
+				</header-side>
+			</modal-head>
+			<modal-body class="-lt-context-pane -ui-scrollable"></modal-body>
+		</context-body>
+	</context-screen>
+</template>
+
+<template id="mlt-screen-plain">
+	<screen class="-lt-screen-events">
+		<screen-head>
+			<header-logo></header-logo>
+			<header-body></header-body>
+			<header-side></header-side>
+		</screen-head>
+		<screen-body>
+			<view-image></view-image>
+			<view-text></view-text>
+			<view-detail></view-detail>
+			<view-commands></view-commands>
+		</screen-body>
+	</screen>
+</template>
+
+</body>
+</html>

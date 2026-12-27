@@ -1,0 +1,102 @@
+@charset "UTF-8";
+
+/* Reference look: colour and weight only. A look never moves anything --
+   if a rule here changes where a box sits, it belongs in mlt.css instead. */
+
+@layer mlt.look {
+	:root {
+		--ui-back: #eceef2;
+		--ui-back-raised: #ffffff;
+		--ui-back-sunken: #d8dce4;
+		--ui-ink: #1c2230;
+		--ui-ink-muted: #5b6577;
+		--ui-accent: #3366dd;
+		--ui-accent-ink: #ffffff;
+		--ui-line: #c2c8d4;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		:root:not([data-theme="light"]) {
+			--ui-back: #171a21;
+			--ui-back-raised: #222732;
+			--ui-back-sunken: #0e1116;
+			--ui-ink: #e8ecf4;
+			--ui-ink-muted: #9aa4b8;
+			--ui-accent: #6a9bff;
+			--ui-accent-ink: #0e1116;
+			--ui-line: #333b4a;
+		}
+	}
+
+	:root[data-theme="dark"] {
+		--ui-back: #171a21;
+		--ui-back-raised: #222732;
+		--ui-back-sunken: #0e1116;
+		--ui-ink: #e8ecf4;
+		--ui-ink-muted: #9aa4b8;
+		--ui-accent: #6a9bff;
+		--ui-accent-ink: #0e1116;
+		--ui-line: #333b4a;
+	}
+
+	body {
+		color: var(--ui-ink);
+		background-color: var(--ui-back);
+		font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+	}
+
+	screen {
+		color: var(--ui-ink);
+		background-color: var(--ui-back);
+	}
+
+	screen-head, modal-head {
+		color: var(--ui-accent-ink);
+		background-color: var(--ui-accent);
+		font-weight: 700;
+	}
+
+	header-logo {
+		background-image: none;
+	}
+
+	view-text {
+		color: var(--ui-ink);
+	}
+
+	view-detail:not(:empty) {
+		color: var(--ui-ink-muted);
+		border-color: var(--ui-line);
+	}
+
+	view-commands > button {
+		color: var(--ui-ink);
+		background-color: var(--ui-back-raised);
+		border: 1px solid var(--ui-line);
+		font-weight: 600;
+	}
+
+	view-commands > button:hover {
+		border-color: var(--ui-accent);
+	}
+
+	view-commands > button:active {
+		background-color: var(--ui-back-sunken);
+	}
+
+	modal-screen {
+		color: var(--ui-ink);
+		background-color: var(--ui-back-raised);
+		box-shadow: 0 0.5em 2em rgb(0 0 0 / 0.35);
+	}
+
+	context-screen {
+		color: var(--ui-ink);
+		background-color: var(--ui-back-raised);
+		border-inline-start: 1px solid var(--ui-line);
+	}
+
+	.ui-focused, .-lt-focused {
+		outline-color: var(--ui-accent);
+	}
+}

@@ -1,0 +1,107 @@
+// Made-up rows. Nothing here was read from a rig.
+export const SAMPLE_ROWS = {
+	groups: [{ id: "g1", name: "Farm", mine: false }, { id: "g2", name: "Web services", mine: false }, { id: "g3", name: "My watch list", mine: true }],
+	people: [
+		{ id: "p1", name: "Rig owner", note: "owner@example.org", role: "owner", groups: ["g1", "g2", "g3"] },
+		{ id: "p2", name: "Guest reviewer", note: "guest@example.org", role: "contact", groups: ["g2"] },
+		{ id: "p3", name: "magic-coordinator", note: "team member", role: "member", groups: ["g1", "g2"] },
+		{ id: "p4", name: "magic-devops", note: "team member", role: "member", groups: ["g1"] },
+		{ id: "p5", name: "magic-frontender", note: "team member", role: "member", groups: ["g2"] }],
+	sessions: [
+		{ id: "s1", name: "Night build of the farm", member: "magic-devops", note: "opus, 42 min", state: "running", groups: ["g1", "g3"], steps: [["done", "Pull the sources"], ["done", "Prepare the index"], ["now", "Build the images"], ["", "Report the result"]], said: [["magic-devops", "Sources pulled, 3 projects changed."], ["magic-devops", "Building the images now."]] },
+		{ id: "s2", name: "Portal screens", member: "magic-frontender", note: "opus, 8 min", state: "waiting", groups: ["g2", "g3"], steps: [["done", "Read the floor"], ["now", "Draw the index"], ["", "Draw one session"]], said: [["magic-frontender", "I need a choice on the order of the modes."]] },
+		{ id: "s3", name: "Certificate renewal", member: "magic-devops", note: "sonnet, paused 2 h ago", state: "paused", groups: ["g2"], steps: [["now", "Wait for the DNS change"]], said: [["magic-devops", "Paused until the DNS change is out."]] },
+		{ id: "s4", name: "Weekly review", member: "magic-coordinator", note: "opus, closed yesterday", state: "closed", groups: ["g1"], steps: [["done", "Read the board"], ["done", "Post the summary"]], said: [["magic-coordinator", "Done. The summary is posted."]] }],
+	questions: [
+		{ id: "q1", device: "s2", name: "Which mode opens first?", note: "magic-frontender, Portal screens", since: 1766700000, state: "waiting", kind: "choice", options: ["Dashboard", "Sessions", "As I left it"], text: "The index can open on the dashboard, on the sessions, or where the person left it." },
+		{ id: "q2", device: "s3", name: "May I restart the web server?", note: "magic-devops, Certificate renewal", item: "b2", since: 1766703600, state: "waiting", kind: "permission", text: "The new certificate is read only at a restart. It takes about two seconds." }],
+	actions: [
+		{ id: "a1", groups: ["g1"], path: "/source/sync", name: "Sync sources", note: "shared, line source, queue", group: "Sources", line: "source", tier: "client", fields: [] },
+		{ id: "a2", groups: ["g1", "g2"], path: "/build/changed", name: "Build changed projects", note: "shared, line build, keep the latest", group: "Build", line: "build", tier: "client", fields: [] },
+		{ id: "a3", groups: ["g1"], path: "/deploy/host", name: "Deploy to a host", note: "farm, line deploy, one at a time", group: "Deploy", line: "deploy", tier: "owner", fields: [{ name: "host", kind: "choice", label: "Host", options: ["web-1", "web-2"], required: true }, { name: "dry", kind: "flag", label: "Only print the plan" }] },
+		{ id: "a4", groups: ["g2"], path: "/deploy/publish", name: "Publish the library", note: "web-ui, line publish, queue", group: "Deploy", line: "publish", tier: "owner", fields: [{ name: "version", kind: "text", label: "Version", required: true }] },
+		{ id: "a5", groups: ["g1"], path: "/deploy/host/restart", name: "Restart a host", note: "shared, line deploy, one at a time", group: "Deploy", line: "deploy", tier: "owner", fields: [{ name: "host", kind: "choice", label: "Host", options: ["web-1", "web-2"], required: true }] }],
+	tasks: [
+		{ id: "t3", name: "Build changed projects", action: "a2", line: "build", note: "by a change in 3 projects", state: "running", log: ["Pulled 3 changed projects.", "Building farm/images ..."] },
+		{ id: "t4", name: "Build changed projects", action: "a2", line: "build", note: "by a webhook, waits for the one above", state: "queued", log: [] },
+		{ id: "t2", name: "Deploy to a host", action: "a3", line: "deploy", note: "by Rig owner, exit status 1", state: "failed", log: ["Connecting to web-2 ...", "web-2: no space left on the disk.", "Exit status 1."] },
+		{ id: "t1", name: "Sync sources", action: "a1", line: "source", note: "by the schedule, 41 s", state: "done", log: ["12 repositories read, 3 changed.", "Exit status 0."] }],
+	data: [{ id: "d1", name: "Backlog", note: "31 items" }, { id: "d2", name: "Vault", note: "12 epics" }],
+	places: [{ id: "l1", name: "This rig", note: "local" }, { id: "l2", name: "web-1", note: "by SSH" }],
+	consoles: [{ id: "c1", name: "Source console", note: "sync, prepare, ingest" }, { id: "c2", name: "Deploy console", note: "deploy side" }],
+	config: [{ id: "o1", name: "Working hours", note: "09:00 to 18:00" }, { id: "o2", name: "Models", note: "one for each tier" }],
+	manuals: [{ id: "m1", name: "How a session works", note: "manual" }],
+	board: [
+		{ id: "b1", name: "Renew the certificates of the farm", title: "Renew the certificates of the farm", member: "magic-devops", owner: "magic-devops", note: "waits for the DNS change", waits: "waits for the DNS change", state: "blocked", groups: ["g2"], blockedBy: "b2" },
+		{ id: "b2", name: "Change the DNS of the web front", title: "Change the DNS of the web front", member: "magic-devops", owner: "magic-devops", note: "started this morning", state: "running", groups: ["g2"] },
+		{ id: "b3", name: "Draw the inbox", title: "Draw the inbox", member: "magic-frontender", owner: "magic-frontender", note: "handed back, waits for its acceptance", state: "review", groups: ["g2"] },
+		{ id: "b4", name: "Measure the night build", title: "Measure the night build", member: "magic-tester", owner: "magic-tester", note: "groomed yesterday", state: "backlog", groups: ["g1"] }],
+	talk: [
+		{ id: "w1", device: "s3", name: "magic-devops", member: "The certificate of the web server ends in nine days. I renew it tonight.", note: "Certificate renewal", since: 1766700000, text: "The certificate of the web server ends in **nine days**. I renew it tonight." }],
+	answers: [
+		{ id: "r1", name: "Renewal", member: "After a renewal the web server is restarted once, at night.", note: "Web services manual", text: "After a renewal the web server is **restarted once**, at night." }],
+	documents: [
+		{ id: "k1", name: "Certificates: how a renewal runs", note: "Web services manual, section Renewal: the web server is restarted once" },
+		{ id: "k2", name: "Deploy: one host at a time", note: "Farm manual, section Order: web-2 follows web-1" },
+		{ id: "k3", name: "Who answers for the farm", note: "Farm manual, section People: magic-devops" }]
+};
+
+/** A made-up part of a project: what each of its calls answers. */
+const SAMPLE_LAMPS = [["Hall", "on", 5400], ["Office", "off", 120]];
+/** Declared once, for the table, the view and the form. */
+const LAMP_FIELDS = [{ name: "name", kind: "text", label: "Lamp", required: true }, { name: "state", kind: "choice", label: "State", options: ["on", "off"], value: "off" }, { name: "lit", kind: "period", label: "Lit for", value: 0 }];
+const lampRecord = (lampIndex) => {
+	const [lampName, lampState, litSeconds] = SAMPLE_LAMPS[lampIndex];
+	return { kind: "record", title: "One lamp", values: { name: lampName, state: lampState, lit: litSeconds }, fields: LAMP_FIELDS };
+};
+const lampView = (lampIndex) => {
+	const lampBlock = lampRecord(lampIndex);
+	return { ...lampBlock, values: { ...lampBlock.values, act: { kind: "menu", items: [{ name: "Switch", icon: "run", call: "switch", values: { lampIndex }, isDanger: true, text: `Switch ${lampBlock.values.name}?` }] } }, fields: [...LAMP_FIELDS, { name: "act", kind: "text", label: "Act" }] };
+};
+/** The rows keep their menus where a plan shows the table, and the Hub leaves them out there. */
+const lampTable = (shownLamps) => ({ kind: "table", title: "Lamps of the farm", columns: LAMP_FIELDS, rows: shownLamps.map((lampCells) => {
+	const [lampName] = lampCells, lampIndex = SAMPLE_LAMPS.indexOf(lampCells);
+	return { cells: lampCells, menu: [
+		{ name: "Switch", icon: "run", call: "switch", values: { lampIndex }, isDanger: true, text: `Switch ${lampName}?` },
+		{ name: "Rename", icon: "settings", call: "rename", values: { lampIndex }, fields: [{ name: "name", kind: "text", required: true, value: lampName }] },
+		{ name: "Take away", icon: "trash", call: "drop", values: { lampIndex }, isDanger: true, word: lampName, plan: "drop-plan" }] };
+}) });
+export const SAMPLE_PARTS = [{
+	id: "lamps", name: "Lamps", icon: "action", start: "home", inbox: "waiting", dashboard: "today", directory: "known", calls: ["home", "waiting", "today", "known", "show", "switch", "rename", "add", "find", "drop", "drop-plan", "clear", "clear-plan"],
+	described: [
+		{ call: "add", mode: "write", purpose: "Add a lamp", fields: [{ name: "name", kind: "text", label: "Lamp", required: true }, { name: "state", kind: "choice", label: "State", required: true, options: ["on", "off"] }, { name: "lit", kind: "number", label: "Seconds lit", required: false }] },
+		{ call: "find", mode: "read", purpose: "Find a lamp", fields: [{ name: "name", kind: "text", label: "Lamp", required: true }] }],
+	answers: {
+		waiting: () => SAMPLE_LAMPS.flatMap(([lampName, lampState], lampIndex) => lampState === "off" ? [{ id: lampName, name: `Is the lamp of ${lampName} broken?`, note: "dark since noon", since: 1766707200, text: "It was switched on at noon and gives no light.", call: "show", values: { lampIndex } }] : []),
+		known: () => SAMPLE_LAMPS.map(([lampName, lampState], lampIndex) => ({ id: lampName, name: `Lamp of ${lampName}`, note: lampState, call: "show", values: { lampIndex }, edges: [{ name: "Stands in", group: "g1" }, { name: "Kept by", person: "p4" }] })),
+		show: ({ lampIndex }) => [lampView(lampIndex)],
+		today: () => [{ kind: "figures", items: [{ name: "Lamps", value: SAMPLE_LAMPS.length }, { name: "Used today", value: 1840, note: "watt hours" }, { name: "Broken", value: 0, note: "since Monday" }] }],
+		home: () => [
+			...SAMPLE_PARTS[0].answers.today(),
+			{ kind: "chart", title: "Watt hours by day", items: [["Mon", 1210], ["Tue", 1530], ["Wed", 960], ["Thu", 1840]].map(([dayName, usedEnergy]) => ({ name: dayName, value: usedEnergy })) },
+			{ kind: "markdown", title: "How lamps are mended", text: "1. Switch the lamp **off**.\n2. Take a new one from the *store*.\n\n| Hall | Office |\n|---|---|\n| 60 W | 40 W |\n\nThe rules stand in the [house manual](https://example.org/house)." },
+			lampTable(SAMPLE_LAMPS),
+			...SAMPLE_LAMPS.length ? [lampView(SAMPLE_LAMPS.length - 1)] : [],
+			{ kind: "select", title: "More", options: [
+				{ name: "Add a lamp", block: { kind: "form", call: "add", command: "Add", fields: LAMP_FIELDS } },
+				{ name: "Find a lamp", block: { kind: "form", call: "find", command: "Find" } },
+				{ name: "Clear out", block: { kind: "form", call: "clear", command: "Clear out", isDanger: true, plan: "clear-plan", fields: [{ name: "limit", kind: "number", label: "Lit for less than, seconds", required: true, min: 1 }] } }] }],
+		"drop-plan": ({ lampIndex }) => [{ kind: "message", level: "warn", text: "This lamp goes, with its history." }, lampRecord(lampIndex)],
+		drop: ({ lampIndex }) => { SAMPLE_LAMPS.splice(lampIndex, 1); return SAMPLE_PARTS[0].answers.home(); },
+		"clear-plan"({ limit: litLimit }) {
+			const goingLamps = SAMPLE_LAMPS.filter(([, , litSeconds]) => litSeconds < litLimit);
+			return [goingLamps.length ? lampTable(goingLamps) : { kind: "message", level: "info", text: "No lamp goes." }];
+		},
+		clear({ limit: litLimit }) {
+			SAMPLE_LAMPS.splice(0, SAMPLE_LAMPS.length, ...SAMPLE_LAMPS.filter(([, , litSeconds]) => litSeconds >= litLimit));
+			return SAMPLE_PARTS[0].answers.home();
+		},
+		add: ({ name: lampName, state: lampState, lit: litSeconds }) => { SAMPLE_LAMPS.push([lampName, lampState, litSeconds ?? 0]); return SAMPLE_PARTS[0].answers.home(); },
+		find({ name: lampName }) {
+			const foundIndex = SAMPLE_LAMPS.findIndex(([knownName]) => knownName === lampName);
+			return [foundIndex < 0 ? { kind: "message", level: "warn", text: `No lamp is called ${lampName}.` } : lampView(foundIndex)];
+		},
+		switch: ({ lampIndex }) => { SAMPLE_LAMPS[lampIndex][1] = SAMPLE_LAMPS[lampIndex][1] === "on" ? "off" : "on"; return SAMPLE_PARTS[0].answers.home(); },
+		rename: ({ lampIndex, name: lampName }) => { SAMPLE_LAMPS[lampIndex][0] = lampName; return SAMPLE_PARTS[0].answers.home(); }
+	}
+}];

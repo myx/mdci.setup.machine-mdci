@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="hub-service" content="/rig/portal">
+<title>Magic Hub</title>
+<template id="mlt-focus-plane"><focus-plane class="-lt-focus-plane"></focus-plane></template>
+<template id="mlt-modal-plane"><modal-plane class="-lt-screen-events" mlt-click="close"></modal-plane></template>
+<template id="mlt-modal-center-box">
+	<modal-screen class="-lt-modal-center-box" role="dialog" aria-modal="true">
+		<modal-head><header-body></header-body><header-side><button data-t="close" data-i="close" mlt-click="close"></button></header-side></modal-head>
+		<modal-body class="-ui-scrollable"><a class="-lt-modal-anchor" href="#" tabindex="-1"></a><view-image></view-image><view-text></view-text><portal-form></portal-form></modal-body>
+	</modal-screen>
+</template>
+<template id="mlt-context-pane">
+	<context-screen class="-lt-context-pane"><context-body class="-ui-scrollable"></context-body></context-screen>
+</template>
+<template id="mlt-portal-screen">
+	<screen><screen-head><header-logo></header-logo><header-body></header-body><header-side></header-side></screen-head><screen-body class="-ui-scrollable"></screen-body></screen>
+</template>
+<!-- An application's own form, chosen by its form id. -->
+<template id="mlt-form-run-a3"><form-layout class="deploy"><form-field name="host"></form-field><form-field name="dry"></form-field></form-layout></template>
+<template id="mlt-form-hub-setup">
+	<form-layout class="setup-form">
+		<h2 data-t="setup-colours"></h2><form-field name="colour-back"></form-field><form-field name="colour-front"></form-field><form-field name="colour-pane"></form-field><form-field name="colour-ink"></form-field>
+		<h2 data-t="setup-marks"></h2><form-field name="logo"></form-field><form-field name="logo-tint"></form-field><form-field name="drop-logo"></form-field><form-field name="font"></form-field><form-field name="drop-font"></form-field><form-field name="foot-line"></form-field>
+		<h2 data-t="setup-start"></h2><form-field name="default-look"></form-field><form-field name="default-side"></form-field>
+		<h2 data-t="setup-looks"></h2>
+	</form-layout>
+</template>
+<link rel="stylesheet" href="mlt261/mlt.css">
+<link rel="stylesheet" href="mlt261-forms/mlt-forms.css">
+<link rel="stylesheet" href="mlt261-blocks/mlt-blocks.css">
+<link rel="stylesheet" href="portal.css">
+<link rel="stylesheet" href="portal-icons.css">
+<!-- The style stands in the page, so a page whose script never runs has it too. The other styles are taken from the folder of this one, on whatever host it is. -->
+<link rel="stylesheet" id="look" href="mlt261-styles/mlt-style-baseline.css">
+</head>
+<body>
+<plane id="app"><screen class="connecting"><screen-head><header-logo></header-logo></screen-head><screen-body><view-text data-t="s-connecting"></view-text></screen-body></screen>
+<!-- Its words stand here, because the stylesheet of the language is loaded by the script. -->
+<noscript><screen class="javascript"><screen-head><header-logo>Magic Hub</header-logo></screen-head><screen-body><status-body><view-image data-i="warn"></view-image><p>Magic Hub needs JavaScript. Please switch it on in your browser.</p><p lang="ru">Для Magic Hub нужен JavaScript. Пожалуйста, включите его в браузере.</p></status-body></screen-body></screen></noscript></plane>
+<script type="module" src="portal.js"></script>
+</body>
+</html>

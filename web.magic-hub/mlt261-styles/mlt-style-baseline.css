@@ -1,0 +1,127 @@
+@charset "UTF-8";
+/* A style of mlt, one built file: change its parts in `styles/source` and run `styles/build-styles.sh`. */
+@layer mlt.reset, mlt.metrics, mlt.layout, mlt.state, mlt.motion, mlt.app, mlt.look.element, mlt.look.layout, mlt.look.decor, mlt.look.colour, mlt.custom, mlt.lang;
+/* shared: colours and fonts. Each is a property with a light and a dark value, and a brand sets the same properties on the root element. */
+@layer mlt.look.colour {
+	:root {
+		color-scheme: light dark;
+		--ui-back: light-dark(#fff, #14161c); --ui-raised: light-dark(#fff, #20242e); --ui-sunken: light-dark(#e9ebf0, #0d0f14);
+		--ui-ink: light-dark(#23262e, #e9ecf3); --ui-line: light-dark(#a9adb8, #49505f); --ui-title: light-dark(#1f3fb8, #9db4ff);
+		--ui-pane: light-dark(#737392, #2c2c40); --ui-pane-stripe: var(--ui-pane); --ui-pane-ink: #fff;
+		--ui-command: light-dark(#d3d5dc, #3a3d4d); --ui-command-ink: light-dark(#23262e, #f1f2f7);
+		--ui-main: #1f3fb8; --ui-main-ink: #fff;
+		--ui-head: light-dark(#02a, #142f8f); --ui-head-ink: #fff;
+		--ui-pick: light-dark(#cdf6ff, #1f4552);
+		--ui-ok: light-dark(#14663f, #8fe3b8); --ui-ok-back: light-dark(#d3f3e2, #123a27);
+		--ui-ask: light-dark(#6b4700, #ffd772); --ui-ask-back: light-dark(#ffe9a8, #453300);
+		--ui-bad: light-dark(#a01414, #ffb0a9); --ui-bad-back: light-dark(#ffd9d6, #521614);
+		--ui-calm: light-dark(#444a58, #c6cbd8); --ui-calm-back: light-dark(#e3e6ed, #333846);
+	}
+	body { font-family: var(--ui-font, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif); color: var(--ui-ink); background-color: var(--ui-pane); }
+	screen { color: var(--ui-ink); background-color: var(--ui-back); }
+	screen-head, modal-head { color: var(--ui-head-ink); background-color: var(--ui-head); }
+
+	/* a state has its own head whatever the brand is; the screen of a thing takes the brand's where there is one */
+	screen.connecting { --ui-head: #007; --ui-head-ink: #fff; } screen.offline { --ui-head: #eb0; --ui-head-ink: #2b2200; } screen.error { --ui-head: #b71414; --ui-head-ink: #fff; } screen.unknown { --ui-head: #755; --ui-head-ink: #fff; } screen.obsolete { --ui-head: #950; --ui-head-ink: #fff; } screen.javascript { --ui-head: #900; --ui-head-ink: #fee; }
+	screen.account { --ui-head: var(--ui-front, #446); --ui-head-ink: var(--ui-front-ink, #fff); } screen.session { --ui-head: var(--ui-front, #115c46); --ui-head-ink: var(--ui-front-ink, #fff); } screen.task { --ui-head: var(--ui-front, #4a3a8c); --ui-head-ink: var(--ui-front-ink, #fff); }
+
+	net-line { color: var(--ui-ask); background-color: var(--ui-ask-back); }
+	context-screen { color: var(--ui-pane-ink); background-color: var(--ui-pane); }
+	menu-head { background-color: rgb(0 0 0 / .28); }
+	pane-block, .card, .tile, modal-screen { color: var(--ui-ink); background-color: var(--ui-raised); }
+	:is(.command, menu-block button), :is(view-commands, form-commands) > :is(button, a) { color: var(--ui-command-ink); background-color: var(--ui-command); }
+	:is(.command, menu-block button):hover, :is(view-commands, form-commands) > :is(button, a):hover { color: var(--ui-ink); background-color: var(--ui-raised); border-color: var(--ui-line); }
+	:is(.command, menu-block button).danger, :is(view-commands, form-commands) > button.danger { color: var(--ui-bad); background-color: var(--ui-bad-back); }
+	:is(view-commands > .main, form-commands > button[type=submit]:not(.danger)) { color: var(--ui-main-ink); background-color: var(--ui-main); }
+	index-header { color: var(--ui-title); background-color: var(--ui-back); }
+	index-menu > button[aria-pressed=true] { color: var(--ui-main-ink); background-color: var(--ui-main); } index-menu > button:hover:not([aria-pressed=true]) { background-color: var(--ui-sunken); }
+	.tile[aria-pressed=true] { background-color: var(--ui-pick); }
+	.log { background-color: var(--ui-sunken); } view-block p[data-level=error] { color: var(--ui-bad); } view-block p[data-level=warn] { color: var(--ui-ask); } .typed > b { color: var(--ui-ok); }
+	.state { color: var(--ui-calm); background-color: var(--ui-calm-back); } .state[data-state=running], .state[data-state=done] { color: var(--ui-ok); background-color: var(--ui-ok-back); } .state[data-state=waiting], .state[data-state=queued] { color: var(--ui-ask); background-color: var(--ui-ask-back); } .state[data-state=failed] { color: var(--ui-bad); background-color: var(--ui-bad-back); }
+}
+/* shared: the mark of a chosen command */
+@layer mlt.look.decor {
+	:is(.command, menu-block button)[aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--ui-title); }
+}
+/* shared: the weight of texts */
+@layer mlt.look.element {
+	screen-head, modal-head, menu-head, index-header, net-line { font-weight: 600; }
+	:is(.command, menu-block button), :is(view-commands, form-commands) > :is(button, a) { font-weight: 500; }
+	.tile::before { opacity: .55; }
+}
+/* tones: a tint for each kind of command and tile, a colour for the head of each menu. An application gives its things one of these tones as `--tint`, `--tint-ink` and `--menu-tone`. */
+@layer mlt.look.colour {
+	:root {
+		--ui-title: light-dark(#34c, #9db4ff); --ui-command: light-dark(#ccc, #3a3d4d); --ui-pane: light-dark(#6070c4, #336); --ui-pane-stripe: light-dark(#55a, #2a2a55);
+		--tone-speech: #bef; --tone-speech-ink: #057; --tone-setting: #bfd; --tone-setting-ink: #053; --tone-person: #edf; --tone-person-ink: #325; --tone-device: #cdf; --tone-device-ink: #425; --tone-group: #cff; --tone-group-ink: #035;
+		--tone-note: #ffc; --tone-note-ink: #035; --tone-act: #bfb; --tone-act-ink: #060; --tone-record: #efd; --tone-record-ink: #253; --tone-debug: #ffa; --tone-debug-ink: #450; --tone-leave: #ddf; --tone-leave-ink: #007;
+		--tone-add: #efe; --tone-add-ink: #050; --tone-open: #ffe; --tone-open-ink: #035; --tone-link: #eff; --tone-link-ink: #033; --tone-danger: #fcc; --tone-danger-ink: #700; --tone-reset: #fee; --tone-reset-ink: #500;
+		--tone-head-list: #3a7; --tone-head-account: #0bc; --tone-head-person: #d90; --tone-head-group: #09d; --tone-head-device: #0c9; --tone-head-direct: #5ad; --tone-head-note: #eb5; --tone-head-record: #bf7; --tone-head-setup: #78e;
+	}
+	.-ui-scrollable { scrollbar-color: rgb(0 0 0 / .5) rgb(235 235 235 / .5); }
+	:is(screen.session, screen.task) > screen-head { color: var(--ui-pane-ink); background-color: var(--ui-pane); }
+
+	screen.offline { --ui-back: #777; --ui-ink: #fff; } screen.connecting { --ui-back: light-dark(#d9d9ff, #14142c); --ui-ink: light-dark(#007, #ccf); } screen.unknown { --ui-back: light-dark(#fdd, #2c1d1d); --ui-ink: light-dark(#755, #ebb); }
+	screen.obsolete { --ui-back: light-dark(#ffe, #2a2413); --ui-ink: light-dark(#950, #fc6); } screen.error { --ui-back: #b22; --ui-ink: #ffb; --ui-head: #fa0; --ui-head-ink: #500; } screen.javascript { --ui-back: light-dark(#fee, #2c1414); --ui-ink: light-dark(#900, #faa); }
+
+	menu-section > menu-head { color: #111; background-color: var(--menu-tone, #0bc); border-color: #fff; } menu-section[data-menu=top] > menu-head { color: inherit; background-color: transparent; }
+	.command, menu-block button, :is(view-commands, form-commands) > button, .tile, modal-screen[data-tone], pane-block[data-i] { --ui-tint-text: light-dark(var(--tint-ink, #005), #f1f2f7); --ui-tint-fill: light-dark(var(--tint, #e5e5e5), color-mix(in srgb, var(--tint, #e5e5e5) 18%, #1c1f29)); }
+	:is(.command, menu-block button), :is(view-commands, form-commands) > button:where([data-i]:not(.main, .danger)), .tile, modal-screen[data-tone], pane-block[data-i] { color: var(--ui-tint-text); background-color: var(--ui-tint-fill); }
+	:is(.command, menu-block button).danger { color: var(--ui-bad); background-color: var(--ui-bad-back); }
+	:is(.command, menu-block button):hover, :is(view-commands, form-commands) > :is(button, a):hover { color: #000; background-color: #fff; border-color: #fff; }
+	:is(.command, menu-block button):active, :is(view-commands, form-commands) > :is(button, a):active { color: #000; background-color: #aaa; }
+	.tile { border-color: light-dark(#999, #555); } .tile[aria-pressed=true] { color: light-dark(#023, #fff); background-color: light-dark(#fff, #1f4552); border-color: #7ff; }
+	header-side > button:active { color: var(--ui-head); background-color: var(--ui-head-ink); }
+	modal-screen { border-color: #fff; }
+
+	/* the head and the main button of a box take the brand's front where there is one */
+	modal-screen[data-tone] { --ui-head: var(--ui-front, var(--tint-ink, #02a)); --ui-head-ink: var(--ui-front-ink, #fff); }
+	form-commands > button[type=submit][data-icon]:not(.danger, :hover, :active) { color: var(--ui-front-ink, var(--ui-tint-text)); background-color: var(--ui-front, var(--ui-tint-fill)); }
+	modal-body form-row > :is(input:not([type=checkbox]), select, textarea) { color: var(--ui-ink); background-color: light-dark(#fff, #0d0f14); }
+	screen.login { --ui-head: var(--ui-front, #333); --ui-head-ink: var(--ui-front-ink, #fff); --ui-back: var(--ui-login-back, light-dark(#eff, #12242a)); }
+}
+/* baseline: striped pane, glossy buttons that are raised at rest, lifted under the pointer and pressed in */
+@layer mlt.look.decor {
+	:root {
+		--look-raised: inset .1em .1em .5em rgb(255 255 255 / .5), -.075em -.075em .125em rgb(255 255 255 / .5), .1em .1em .1em rgb(0 0 0 / .5), 0 0 .25em currentColor;
+		--look-lifted: inset .1em .1em .1em rgb(255 255 255 / .75), -.075em -.075em .125em rgb(255 255 255 / .5), .15em .15em .2em rgb(0 0 0 / .5), 0 0 .2em currentColor;
+		--look-pressed: inset .1em .1em .1em rgb(0 0 0 / .75), .01em .01em .01em rgb(0 0 0 / .25);
+	}
+	body, context-screen { background-image: repeating-linear-gradient(45deg, var(--ui-pane) 0 10px, var(--ui-pane-stripe) 10px 20px); }
+	:is(screen.session, screen.task) > screen-head { background-image: repeating-linear-gradient(-45deg, var(--ui-pane) 0 10px, var(--ui-pane-stripe) 10px 20px); }
+
+	screen-head, modal-head { box-shadow: .1em .3em .75em rgb(0 0 0 / .5); }
+	screen-body { box-shadow: inset .35rem -.2rem .125rem -.3rem rgb(0 0 0 / .5); }
+	/* a shadow on a masked picture is cut by its mask, so it is given to the element around it */
+	header-side > button, header-logo { filter: drop-shadow(0 0 .75pt currentColor); } view-image[data-i] { filter: drop-shadow(.1em .1em .1em #000) drop-shadow(-.1em -.1em .1em #fff); }
+	screen-head input[type=search] { border-width: .1em; border-radius: 2em; }
+	modal-body form-row > :is(input:not([type=checkbox]), select, textarea) { border-width: .1em; border-radius: 1em; box-shadow: inset .125em .125em .2em rgb(0 0 0 / .5); }
+	index-header { box-shadow: 0 0 .25em .2em var(--ui-back); }
+	menu-section > menu-head { border-style: solid; border-width: .1em 0 0 .1em; border-start-start-radius: .4rem; box-shadow: .1em .3em .75em rgb(0 0 0 / .5); } menu-section[data-menu=top] > menu-head { border-width: 0; box-shadow: none; }
+
+	:is(.command, menu-block button), :is(view-commands, form-commands) > :is(button, a) { border-radius: .4em; box-shadow: var(--look-raised); }
+	:is(.command, menu-block button):hover, :is(view-commands, form-commands) > :is(button, a):hover { box-shadow: var(--look-lifted); }
+	:is(.command, menu-block button):active, :is(view-commands, form-commands) > :is(button, a):active { box-shadow: var(--look-pressed); }
+	:is(.command, menu-block button)[aria-pressed=true] { box-shadow: inset 0 0 .5em .1em #7ff, 0 0 .4em .2em #7ff; }
+
+	.tile { border-width: .05em; border-radius: 1em; box-shadow: -.025em -.025em .05em light-dark(#fff, #444), .2em .2em .3em rgb(0 0 0 / .66); }
+	.tile:hover { box-shadow: -.1em -.1em .15em light-dark(#fff, #444), .25em .25em .4em rgb(0 0 0 / .66); }
+	.tile:active { box-shadow: -.1em -.1em .15em light-dark(#fff, #444), .05em .05em .1em rgb(0 0 0 / .66); }
+	.tile[aria-pressed=true] { box-shadow: inset 0 0 .5em .1em #7ff, 0 0 .5em .3em #7ff; }
+	pane-block, .card { border-radius: .4em; box-shadow: .1em .1em .2em rgb(0 0 0 / .45); }
+	modal-screen { border-style: solid; border-width: .1em; border-radius: .4rem .4rem .075rem .4rem; box-shadow: inset -.25rem -.25rem .5rem -.25rem #fff, inset -.35rem -.35rem .2rem -.3rem rgb(255 255 255 / .5), .25rem .25rem .25rem rgb(0 0 0 / .5); }
+	modal-head { border-start-start-radius: .3rem; border-start-end-radius: .3rem; }
+
+	@media (prefers-reduced-motion: no-preference) {
+		:is(.command, menu-block button):hover, :is(view-commands, form-commands) > :is(button, a):hover, .tile:hover { transform: translate(-.035em, -.035em); }
+		:is(.command, menu-block button):active, :is(view-commands, form-commands) > :is(button, a):active, .tile:active { transform: translate(.065em, .065em); }
+	}
+}
+/* baseline: the picture of a state in full */
+@layer mlt.look.element {
+	view-image::before { opacity: 1; }
+}
+/* baseline: a head stands over the body it throws a shadow on */
+@layer mlt.look.layout {
+	screen-head, modal-head { z-index: 3; }
+}

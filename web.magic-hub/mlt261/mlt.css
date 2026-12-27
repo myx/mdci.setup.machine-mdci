@@ -1,0 +1,519 @@
+@charset "UTF-8";
+
+/* mlt261 -- layout vocabulary. No branding, no copy: a look stylesheet supplies those.
+   A consumer's own rules go in a layer after these and win without specificity fights. */
+
+@layer mlt.reset, mlt.metrics, mlt.layout, mlt.state, mlt.motion;
+
+@layer mlt.reset {
+	/* margin only, never padding: zeroing padding flattens nested-list indentation */
+	* {
+		margin: 0;
+	}
+
+	*, *::before, *::after {
+		box-sizing: border-box;
+	}
+
+	html {
+		color-scheme: light dark;
+		text-size-adjust: 100%;
+		-webkit-text-size-adjust: 100%;
+		text-rendering: optimizeLegibility;
+	}
+
+	html, body {
+		height: 100%;
+		overflow: hidden;
+	}
+
+	img, svg, video {
+		max-width: 100%;
+	}
+
+	svg {
+		fill: currentColor;
+	}
+
+	button, input, select, textarea {
+		font: inherit;
+		color: inherit;
+		background: none;
+		border: none;
+		appearance: none;
+	}
+
+	:focus-visible {
+		outline: 2px solid currentColor;
+		outline-offset: 2px;
+	}
+
+	[hidden] {
+		display: none !important;
+	}
+}
+
+@layer mlt.metrics {
+	/* Sizing follows the input device, in physical units. A tap target is a finger wide
+	   because a finger is that wide -- not because the viewport crossed a breakpoint. */
+
+	@property --lt-clickable-sz {
+		syntax: "<length>";
+		inherits: true;
+		initial-value: 10mm;
+	}
+
+	@property --lt-readable-sz {
+		syntax: "<length>";
+		inherits: true;
+		initial-value: 6mm;
+	}
+
+	:root {
+		--lt-safe-top: env(safe-area-inset-top, 0px);
+		--lt-safe-bottom: env(safe-area-inset-bottom, 0px);
+		--lt-safe-left: env(safe-area-inset-left, 0px);
+		--lt-safe-right: env(safe-area-inset-right, 0px);
+
+		--lt-mode: "other";
+		--lt-clickable-sz: 10mm;
+		--lt-readable-sz: 6mm;
+
+		--lt-head-height: 2.8em;
+		--lt-right-context-sz: 0;
+		/* The side of the context pane, for a skin to set: 0 the end of the line, 1 its start. */
+		--lt-pane-start: 0;
+		--lt-gap: 0.4em;
+		--lt-radius: 0.25em;
+	}
+
+	@media (pointer: coarse) {
+		:root {
+			--lt-mode: "coarse";
+			--lt-clickable-sz: calc(0.8vmin + 7mm);
+			--lt-readable-sz: calc(0.65vmax + 0.9vmin + 1mm + 2pt);
+		}
+	}
+
+	@media (pointer: fine) {
+		:root {
+			--lt-mode: "fine";
+			--lt-clickable-sz: calc(0.25vw + 0.45vmin + 4mm + 6pt);
+			--lt-readable-sz: calc(0.17vmax + 0.6vmin + 1.5mm + 4pt);
+		}
+	}
+
+	@media (pointer: none) {
+		:root {
+			--lt-mode: "none";
+			--lt-clickable-sz: calc(0.75vmin + 8mm);
+			--lt-readable-sz: calc(0.85vh + 0.85vmin + 1mm);
+		}
+	}
+
+	:root {
+		--lt-weighted-sz: calc((0.5 * var(--lt-clickable-sz) + 1.5 * var(--lt-readable-sz)) / 2);
+	}
+
+	html {
+		font-size: var(--lt-clickable-sz);
+	}
+
+	body {
+		font-size: var(--lt-readable-sz);
+		line-height: 1.3;
+	}
+
+	.-lt-clickable-font-size { font-size: var(--lt-clickable-sz); }
+	.-lt-readable-font-size { font-size: var(--lt-readable-sz); }
+	.-lt-weighted-font-size { font-size: var(--lt-weighted-sz); }
+}
+
+@layer mlt.layout {
+	body {
+		position: relative;
+		width: 100%;
+		height: 100dvh;
+	}
+
+	plane {
+		container: plane / inline-size;
+
+		position: absolute;
+		inset: 0;
+		display: block;
+		overflow: hidden;
+
+		user-select: none;
+		-webkit-user-select: none;
+		overscroll-behavior: contain;
+		touch-action: manipulation;
+		-webkit-touch-callout: none;
+	}
+
+	/* The context pane's width is a CSS decision. JS only reads it back. */
+	plane:has(> context-screen.-lt-open) {
+		--lt-right-context-sz: min(22rem, 80cqi);
+	}
+
+	screen, modal-screen {
+		position: absolute;
+		inset: 0;
+		z-index: 2;
+
+		display: flex;
+		flex-flow: column nowrap;
+		align-items: center;
+		justify-content: center;
+
+		overflow: hidden;
+	}
+
+	screen {
+		padding-inline-start: calc(var(--lt-right-context-sz) * var(--lt-pane-start));
+		padding-inline-end: calc(var(--lt-right-context-sz) * (1 - var(--lt-pane-start)));
+		transition: padding-inline 200ms ease;
+	}
+
+	screen-head, modal-head {
+		flex: none;
+		z-index: 5;
+
+		display: flex;
+		align-items: center;
+		gap: var(--lt-gap);
+
+		width: 100%;
+		min-height: var(--lt-head-height);
+		padding: var(--lt-gap);
+		font-size: 0.5rem;
+		white-space: nowrap;
+	}
+
+	screen-head {
+		padding-block-start: calc(var(--lt-gap) + var(--lt-safe-top));
+		padding-inline-start: calc(var(--lt-gap) + var(--lt-safe-left));
+		padding-inline-end: calc(var(--lt-gap) + var(--lt-safe-right));
+	}
+
+	header-logo {
+		flex: none;
+		display: block;
+		block-size: 2em;
+		inline-size: 2em;
+		background: center / contain no-repeat;
+	}
+
+	/* Sized by the plane it sits in, not by the viewport: a plane in a split layout
+	   gets the narrow logo without anything telling it the window is wide. */
+	@container plane (inline-size > 30rem) {
+		header-logo { inline-size: 7em; }
+	}
+
+	@container plane (inline-size > 48rem) {
+		header-logo { inline-size: 9em; }
+	}
+
+	header-body {
+		flex: 1 1 auto;
+		min-inline-size: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	header-side {
+		flex: none;
+		display: flex;
+		align-items: center;
+		gap: var(--lt-gap);
+	}
+
+	screen-body, modal-body {
+		flex: 1 1 auto;
+		display: flex;
+		flex-flow: column nowrap;
+		inline-size: 100%;
+		min-block-size: 0;
+		padding-block-end: var(--lt-safe-bottom);
+	}
+
+	view-image {
+		display: block;
+		margin: auto;
+		inline-size: min(50cqi, 60%);
+		aspect-ratio: 1;
+		background: center / contain no-repeat;
+	}
+
+	view-text {
+		display: block;
+		inline-size: 90%;
+		margin: 0.2em auto auto;
+		min-block-size: 1em;
+		text-align: center;
+	}
+
+	view-detail:not(:empty) {
+		display: block;
+		margin: 0.75em auto auto;
+		padding: 0.3em;
+		text-align: start;
+		border: 1px dotted currentColor;
+		border-radius: var(--lt-radius);
+	}
+
+	view-commands {
+		flex: none;
+		display: flex;
+		flex-flow: row wrap;
+		align-items: center;
+		justify-content: center;
+		gap: var(--lt-gap);
+		inline-size: 100%;
+		padding: var(--lt-gap);
+	}
+
+	view-commands > button {
+		min-block-size: var(--lt-clickable-sz);
+		min-inline-size: var(--lt-clickable-sz);
+		padding: 0 0.6em;
+		border-radius: var(--lt-radius);
+		cursor: pointer;
+	}
+
+	/* A commands row holding nothing visible takes no space and needs no JS to hide it. */
+	view-commands:not(:has(> *:not(.ui-hide):not(spacer))) {
+		display: none;
+	}
+
+	spacer {
+		flex: 1 1 0;
+		display: block;
+	}
+
+	modal-plane {
+		position: absolute;
+		inset: 0;
+		z-index: 900;
+		display: block;
+		background-color: rgb(0 0 0 / 0.45);
+	}
+
+	modal-screen {
+		position: absolute;
+		inset: auto;
+		z-index: 1000;
+
+		inline-size: fit-content;
+		min-inline-size: min(20em, 92cqi);
+		max-inline-size: min(34em, 92cqi);
+		max-block-size: 88dvh;
+		margin: auto;
+		border-radius: var(--lt-radius);
+		overflow: hidden;
+	}
+
+	modal-body {
+		padding: var(--lt-gap);
+		overflow: hidden auto;
+	}
+
+	/* Keyboard entry point for a modal; visually nothing, focusable by design. */
+	a.-lt-modal-anchor {
+		display: block;
+		block-size: 0;
+		overflow: hidden;
+	}
+
+	focus-plane {
+		position: absolute;
+		inset: 0;
+		z-index: 800;
+		display: block;
+	}
+
+	context-screen {
+		position: absolute;
+		inset-block: 0;
+		inset-inline-end: calc(100% * var(--lt-pane-start));
+		translate: calc(100% * var(--lt-pane-start));
+		z-index: 700;
+
+		inline-size: var(--lt-right-context-sz);
+		display: block;
+		overflow: hidden;
+		transition: inline-size 200ms ease;
+	}
+
+	context-screen:dir(rtl) {
+		translate: calc(-100% * var(--lt-pane-start));
+	}
+
+	context-body {
+		display: block;
+		block-size: 100%;
+		padding-block-start: var(--lt-safe-top);
+		padding-block-end: var(--lt-safe-bottom);
+		overflow: hidden auto;
+	}
+
+	/* The menu stack. A skin colours it, and an application gives its icons. */
+	menu-section, menu-title, menu-heading {
+		display: block;
+	}
+
+	menu-head {
+		display: flex;
+		align-items: center;
+		gap: var(--lt-gap);
+		position: sticky;
+		inset-block-start: 0;
+		z-index: 2;
+		min-block-size: var(--lt-head-height);
+		padding: var(--lt-gap);
+	}
+
+	menu-head > :is(menu-title, button[data-menu-toggle]) {
+		flex: 1;
+		min-inline-size: 0;
+		text-align: start;
+	}
+
+	menu-block, menu-branch, menu-entries {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--lt-gap);
+	}
+
+	menu-block {
+		padding: var(--lt-gap);
+	}
+
+	menu-entries {
+		margin-inline-start: 0.5em;
+		padding-inline-start: 0.8em;
+		border-inline-start: 1px solid;
+	}
+
+	menu-section button {
+		display: flex;
+		align-items: center;
+		gap: calc(var(--lt-gap) * 1.5);
+		min-block-size: var(--lt-clickable-sz);
+		padding: var(--lt-gap);
+		text-align: start;
+		border-radius: var(--lt-radius);
+	}
+
+	/* the value stands right after the word, and the arrow at the end */
+	menu-section button::after, menu-label, menu-value {
+		flex: 0 1 auto;
+		overflow-wrap: break-word;
+	}
+
+	menu-asks, menu-value {
+		order: 1;
+	}
+
+	/* the word of an entry may stand in ::after, so its dots come after it by order and close up the gap */
+	menu-asks {
+		flex: none;
+		margin-inline-start: calc(var(--lt-gap) * -1.5);
+	}
+
+	menu-arrow {
+		order: 2;
+		flex: none;
+		margin-inline-start: auto;
+		inline-size: 0.5em;
+		block-size: 0.5em;
+		border: solid;
+		border-width: 0 0.13em 0.13em 0;
+		rotate: -45deg;
+	}
+
+	menu-section [role="radio"]::before {
+		content: "";
+		flex: none;
+		inline-size: 0.7em;
+		block-size: 0.7em;
+		border: 2px solid;
+		border-radius: 50%;
+	}
+
+	.-ui-scrollable {
+		overflow: hidden auto;
+		overscroll-behavior: contain;
+		touch-action: pan-y;
+		-webkit-overflow-scrolling: touch;
+	}
+
+	[aria-expanded="true"] > menu-arrow {
+		rotate: 45deg;
+	}
+
+	menu-section [aria-checked="true"]::before {
+		background: currentColor;
+	}
+
+	.-ui-text-selectable {
+		user-select: text;
+		-webkit-user-select: text;
+	}
+}
+
+@layer mlt.state {
+	.ui-hide {
+		display: none;
+	}
+
+	.ui-inactive {
+		visibility: hidden;
+		pointer-events: none;
+	}
+
+	.ui-focused, .-lt-focused {
+		outline: 2px solid currentColor;
+		outline-offset: -2px;
+	}
+
+	.ui-exclusive {
+		position: relative;
+		z-index: 950;
+	}
+
+	/* A plane holding a modal marks itself, so unrelated rules can react without JS. */
+	plane:has(modal-screen) {
+		--lt-modal-open: 1;
+	}
+}
+
+@layer mlt.motion {
+	@media (prefers-reduced-motion: no-preference) {
+		.ui-appear {
+			animation: mlt-appear 180ms ease-out;
+		}
+
+		.ui-disappear {
+			animation: mlt-disappear 180ms ease-in forwards;
+		}
+
+		modal-screen.ui-disappear {
+			animation-name: mlt-shrink;
+		}
+	}
+
+	@keyframes mlt-appear {
+		from { opacity: 0; }
+		to { opacity: 1; }
+	}
+
+	@keyframes mlt-disappear {
+		from { opacity: 1; }
+		to { opacity: 0; }
+	}
+
+	@keyframes mlt-shrink {
+		to { opacity: 0; transform: scale(.6) rotate(3deg); }
+	}
+}

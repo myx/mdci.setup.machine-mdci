@@ -1,0 +1,19 @@
+@charset "UTF-8";
+
+/* The words of the library itself. A label, a hint and a refusal of the service are data and never stand here. */
+
+@layer mlt.lang {
+	form-error.required::after { content: "This is needed."; }
+	form-error.wrong::after { content: "This is not written right."; }
+	form-error.long::after { content: "This is too long."; }
+	form-error.low::after { content: "This is too small."; }
+	form-error.high::after { content: "This is too large."; }
+	form-error.inside::after { content: "Look at the marked fields."; }
+
+	form-review label.label-word::before { content: "To go on, type:"; }
+
+	button.button-add::before { content: "Add"; }
+	button.button-remove::before { content: "Remove"; }
+	button.button-copy::before { content: "Copy"; }
+	form-copy.copied > button.button-copy::before { content: "Copied"; }
+}

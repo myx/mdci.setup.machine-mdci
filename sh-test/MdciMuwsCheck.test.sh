@@ -118,6 +118,18 @@ for rigShell in /bin/sh /bin/dash ; do
 	done
 done
 
+echo "-- the page is pulled into the output only for a host that names it --"
+rigPull(){ ## run name, NAME=value... -- the prepare script on stdin of bash, in an empty output folder, as prepare runs it: status in rigRc
+	rigOut="$rigTmp/page-$1" ; shift ; rigRc=0 ; mkdir -p "$rigOut"
+	( cd "$rigOut" && env -i PATH="$PATH" MDSC_SOURCE="$rigFeature" "$@" bash < "$rigFeature/host/scripts/mdci-muws-page.txt" ) > "$rigTmp/page-log" 2>&1 || rigRc=$?
+}
+rigPull silent
+rigAssert "no MDCI_MUWS_PAGE: exit 0, the output stays empty" "$rigRc $( find "$rigOut" -type f | wc -l | tr -d ' ' )" "0 0"
+rigPull asks MDCI_MUWS_PAGE=web.magic-hub
+rigAssert "MDCI_MUWS_PAGE: the output is the folder it names" "$rigRc $( diff -r "$rigFeature/web.magic-hub" "$rigOut" > /dev/null 2>&1 && echo same || echo other )" "0 same"
+rigPull wrong MDCI_MUWS_PAGE=web.absent
+rigAssert "a folder with no page is an ERROR line that names it" "$rigRc $( rigHas "$rigTmp/page-log" '⛔ ERROR: mdci:muws-page: web.absent' )" "1 1"
+
 echo "-- nginx reads the settings --"
 if ! command -v nginx > /dev/null 2>&1 ; then
 	echo "   skipped: nginx is not on PATH, so no written file was read by it"

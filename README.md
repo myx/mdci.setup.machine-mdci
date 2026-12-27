@@ -80,7 +80,29 @@ Optional:
     - `footLine`: a line at the foot of the screen.
     - `logo` and `font`: a file as a `data:` address. `isLogoTinted`: `true` gives the logo the colour of the text.
   - Google sign-in takes `MDCI_MUWS_GOOGLE_CLIENT_ID` and `MDCI_MUWS_GOOGLE_CLIENT_SECRET`, else the client of `magic-coordinator`. The client must accept the return address `https://<domain>/rig/portal/sign-in-return`.
-  - The page is served where `MDCI_MUWS_PAGE_ROOT` holds an `index.html`. Another project puts it there.
+  - The page is the folder `web.magic-hub` of this package. A host takes it with a variable of the prepare stage, which names the project and its folder: `image-prepare:context-variable:MDCI_MUWS_PAGE:define:myx/mdci-packages-myx/setup.machine-mdci/web.magic-hub`. Without that variable no file of the page leaves the workspace, and the host gets an empty `/usr/local/www/muws`. The value may name a folder of another project.
+  - A Hub with no page still answers its WebSocket.
+
+    The lines of a host behind a gateway, in its `project.inf`:
+
+    ```
+    image-prepare:context-variable:MDCI_MUWS_PAGE:define:myx/mdci-packages-myx/setup.machine-mdci/web.magic-hub \
+    image-install:context-variable:MDCI_MUWS_DOMAIN:define:rig.example.org \
+    image-install:context-variable:MDCI_MUWS_MODE:define:front \
+    image-install:context-variable:MDCI_MUWS_TRUSTED_PROXIES:define:192.0.2.1 \
+    image-install:context-variable:MDCI_MUWS_SETUP:import:setup.instance-rig.example.org:data/muws-setup.json \
+    ```
+
+    Its `data/muws-setup.json`:
+
+    ```json
+    {
+    	"look": "soft",
+    	"side": "left",
+    	"closedLooks": ["boring"],
+    	"footLine": "Example rig"
+    }
+    ```
 - `USER_LIST` — the users of the host, filled by the account projects it requires. Each joins the account group and gets the console line.
 
 Deployed files, not variables: `data/deploy-keys/mdci` (private key), `mdci.pub`, `known_hosts`. The project that requires this one may supply them. The `deploy-keys` step makes each one it does not supply.

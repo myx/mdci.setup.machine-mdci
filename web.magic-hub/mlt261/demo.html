@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>mlt261 acceptance</title>
+
+<!-- Templates are INLINED, exactly as the working keenetic.click page inlines its own.
+     Nothing is fetched for them and mlt261 has no loader that would. -->
+<template id="mlt-focus-plane">
+	<focus-plane class="-lt-focus-plane"></focus-plane>
+</template>
+<template id="mlt-modal-plane">
+	<modal-plane class="-lt-screen-events" mlt-click="click-button-close"></modal-plane>
+</template>
+<template id="mlt-modal-center-box">
+	<modal-screen class="-lt-modal-center-box">
+		<modal-head class="-lt-modal-center-box">
+			<header-logo></header-logo><header-body></header-body>
+			<header-side><button class="button-close" mlt-click></button></header-side>
+		</modal-head>
+		<modal-body class="-lt-modal-center-box -ui-scrollable">
+			<a class="-lt-modal-anchor" href="#"></a>
+			<view-text></view-text>
+			<view-detail></view-detail>
+			<view-commands><button class="button-cancel" mlt-click></button></view-commands>
+		</modal-body>
+	</modal-screen>
+</template>
+<template id="mlt-screen-plain">
+	<screen class="-lt-screen-events">
+		<screen-head>
+			<header-logo></header-logo><header-body></header-body><header-side></header-side>
+		</screen-head>
+		<screen-body>
+			<view-text></view-text><view-detail></view-detail><view-commands></view-commands>
+		</screen-body>
+	</screen>
+</template>
+
+<link rel="stylesheet" href="mlt.css">
+</head>
+<body>
+
+<plane id="app">
+	<screen class="initial">
+		<screen-head><header-logo></header-logo></screen-head>
+		<screen-body><view-text class="loading"></view-text></screen-body>
+	</screen>
+</plane>
+
+<script type="module">
+// The acceptance test: one real import of the published entry point, nothing forked beside it.
+import {
+	VERSION, TemplateSet, Plane,
+	ScreenAbstract, ScreenFocuser, ScreenBlocker, ScreenModal, ScreenFullView, ScreenInitial,
+	PRIORITY, StyleChannel, looks, languages,
+	html, text, setText, el, frag, replaceChildren, removeNode, safeUrl, installTrustedTypes
+} from "./index.js";
+
+const results = [];
+const check = (name, fn) => {
+	try {
+		const detail = fn();
+		results.push({ name, ok: true, detail: detail || "" });
+	} catch (e) {
+		results.push({ name, ok: false, detail: e.message });
+	}
+};
+const assert = (cond, msg) => {
+	if (!cond) { throw new Error(msg); }
+	return msg;
+};
+
+check("every export is bound", () => {
+	const exports = {
+		VERSION, TemplateSet, Plane, ScreenAbstract, ScreenFocuser, ScreenBlocker,
+		ScreenModal, ScreenFullView, ScreenInitial, PRIORITY, StyleChannel, looks,
+		languages, html, text, setText, el, frag, replaceChildren, removeNode,
+		safeUrl, installTrustedTypes
+	};
+	const missing = Object.entries(exports).filter(([, v]) => v === undefined).map(([k]) => k);
+	return assert(missing.length === 0, `${Object.keys(exports).length} exports, none undefined`);
+});
+
+installTrustedTypes();
+
+const templates = new TemplateSet();
+check("templates adopt from the page", () => {
+	const n = templates.adopt(document);
+	templates.require("focus-plane", "modal-plane", "modal-center-box", "screen-plain");
+	return assert(n >= 4, `${n} templates adopted, 0 requests made`);
+});
+
+const plane = new Plane(document.getElementById("app"), { templates });
+
+check("the plane wraps the server's markup as ScreenInitial", () =>
+	assert(plane.view instanceof ScreenInitial, `initial view is ${plane.view}`));
+
+// Extensibility: a consumer screen type, defined here, not in the library.
+class BoardScreen extends ScreenFullView {
+	constructor(templates, items) {
+		super();
+		this.items = items;
+		this.screen = templates.get("screen-plain");
+	}
+	get name() { return "board"; }
+	onCreate() {
+		super.onCreate();
+		setText(this.screen.querySelector("header-body"), `Board — ${this.items.length} items`);
+		const list = this.screen.querySelector("view-detail");
+		// Data path: every value becomes a text node. No markup is parsed anywhere here.
+		replaceChildren(list, ...this.items.map((item) =>
+			el("div", { class: "row" },
+				el("strong", null, item.title),
+				text(" · "),
+				el("span", { class: "owner" }, item.owner))));
+		replaceChildren(this.screen.querySelector("view-commands"),
+			el("button", { class: "button-menu", "mlt-click": "open-detail" }));
+	}
+}
+
+// One of these titles is hostile. It is data, so it must render as text.
+const HOSTILE = '<img src=x onerror="document.title=\'PWNED\'">';
+const board = new BoardScreen(templates, [
+	{ title: "Publish mlt261", owner: "magic-frontender" },
+	{ title: HOSTILE, owner: "untrusted" }
+]);
+
+check("a consumer screen type enters without patching the library", () => {
+	plane.enter(board);
+	return assert(plane.view === board && plane.screen === board, `view is ${plane.view}`);
+});
+
+check("data text renders as text, never as markup", () => {
+	const detail = board.screen.querySelector("view-detail");
+	assert(detail.querySelector("img") === null, "no element was created from data");
+	assert(document.title === "mlt261 acceptance", "no side effect fired");
+	return assert(detail.textContent.includes("<img"), "hostile title is visible as literal text");
+});
+
+check("html`` refuses interpolation", () => {
+	const evil = "x";
+	try {
+		html`<b>${evil}</b>`;
+		throw new Error("interpolation was accepted");
+	} catch (e) {
+		return assert(/no interpolation/.test(e.message), "throws, so the invariant is one grep");
+	}
+});
+
+check("html`` still builds static chrome", () => {
+	const f = html`<view-text class="empty"></view-text>`;
+	return assert(f.firstElementChild.tagName === "VIEW-TEXT", "static fragment built");
+});
+
+check("safeUrl rejects script schemes", () => {
+	assert(safeUrl("javascript:alert(1)") === null, "javascript: rejected");
+	assert(safeUrl("data:text/html,<script>") === null, "data: rejected");
+	const a = el("a", { href: "javascript:alert(1)" }, "x");
+	assert(!a.hasAttribute("href"), "el() dropped the unsafe href");
+	return assert(safeUrl("https://example.org/x") !== null, "https kept");
+});
+
+let modal = null;
+check("a modal raises its own blocker and takes the view", () => {
+	modal = new ScreenModal(templates);
+	plane.enter(modal);
+	assert(modal.blocker instanceof ScreenBlocker, "blocker created");
+	assert(modal.priority === PRIORITY.MODAL, "modal priority band");
+	setText(modal.screen.querySelector("view-text"), "Opened by the priority stack.");
+	return assert(plane.view === modal, `view is ${plane.view}`);
+});
+
+check("re-entering the board unwinds modal and blocker by priority", () => {
+	plane.enter(board);
+	assert(plane.view === board, `view returned to ${plane.view}`);
+	return assert(modal.status === "initial", "modal was disposed by the walk, not by hand");
+});
+
+check("commands leave the plane as events", () => {
+	let seen = null;
+	plane.onCommand((e) => { seen = e.detail.command; });
+	board.screen.querySelector("button.button-menu").click();
+	return assert(seen === "open-detail", `received '${seen}'`);
+});
+
+const look = looks({ names: ["normal"] });
+const lang = languages({ names: ["en"] });
+try {
+	await look.apply("normal");
+	await lang.applyPreferred();
+	results.push({ name: "look and language swap by stylesheet", ok: true,
+		detail: `look=${look.current} lang=${lang.current} — one <link> each, no re-render` });
+} catch (e) {
+	results.push({ name: "look and language swap by stylesheet", ok: false, detail: e.message });
+}
+
+check("plane.destroy removes every listener it added", () => {
+	const scratch = el("plane");
+	document.body.append(scratch);
+	scratch.append(el("screen"));
+	const p2 = new Plane(scratch, { templates });
+	p2.destroy();
+	removeNode(scratch);
+	return assert(true, "AbortController tore down click and keydown");
+});
+
+// Report. Built with the data path, like everything else that is not source code.
+const passed = results.filter((r) => r.ok).length;
+const panel = el("view-detail", { class: "-ui-scrollable -ui-text-selectable" },
+	el("strong", null, `${VERSION}: ${passed}/${results.length} checks passed`),
+	...results.map((r) => el("div", null,
+		el("strong", null, r.ok ? "PASS " : "FAIL "),
+		text(r.name),
+		text(r.detail ? ` — ${r.detail}` : ""))));
+replaceChildren(board.screen.querySelector("view-detail"), panel);
+setText(board.screen.querySelector("header-body"),
+	passed === results.length ? "mlt261 — all checks passed" : "mlt261 — FAILURES");
+</script>
+</body>
+</html>

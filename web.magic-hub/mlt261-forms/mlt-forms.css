@@ -1,0 +1,161 @@
+@charset "UTF-8";
+
+/* Where the parts of a form stand, and its states. Colours come from the look, sizes from mlt.css. */
+
+@layer mlt.reset, mlt.metrics, mlt.layout, mlt.state, mlt.motion;
+
+@layer mlt.layout {
+	form[data-form] {
+		display: grid;
+		gap: var(--lt-gap);
+	}
+
+	form-row {
+		display: grid;
+		gap: calc(var(--lt-gap) / 2);
+		min-inline-size: 0;
+	}
+
+	form-row[hidden] {
+		display: none;
+	}
+
+	form-review {
+		display: grid;
+		gap: var(--lt-gap);
+	}
+
+	/* the word stands between the request for it and the field */
+	form-review > form-row > :is(input, form-error) {
+		order: 1;
+	}
+
+	form-review > form-row > form-hint {
+		overflow-wrap: anywhere;
+		font-weight: bold;
+	}
+
+	form-row[data-kind="flag"] {
+		grid-template-columns: auto 1fr;
+		align-items: center;
+	}
+
+	form-row[data-kind="flag"] > label {
+		order: 1;
+	}
+
+	form-row[data-kind="flag"] > :is(form-hint, form-error) {
+		order: 2;
+		grid-column: 1 / -1;
+	}
+
+	form-row > :is(input:not([type="checkbox"]), select, textarea) {
+		inline-size: 100%;
+		min-block-size: var(--lt-clickable-sz);
+		padding: var(--lt-gap);
+		border: 1px solid;
+		border-radius: var(--lt-radius);
+		user-select: text;
+		-webkit-user-select: text;
+	}
+
+	form-row > textarea {
+		resize: vertical;
+	}
+
+	form-row input[type="checkbox"] {
+		appearance: auto;
+		inline-size: 1.4em;
+		block-size: 1.4em;
+	}
+
+	form-options, form-rows, form-list, form-item {
+		display: grid;
+		gap: var(--lt-gap);
+	}
+
+	form-options > label {
+		display: flex;
+		align-items: center;
+		gap: var(--lt-gap);
+	}
+
+	form-item {
+		padding: var(--lt-gap);
+		border: 1px solid;
+		border-radius: var(--lt-radius);
+	}
+
+	form-copy {
+		display: flex;
+		gap: var(--lt-gap);
+	}
+
+	form-copy > input {
+		flex: 1;
+		min-inline-size: 0;
+		user-select: text;
+		-webkit-user-select: text;
+	}
+
+	form-value {
+		display: block;
+		padding-block: calc(var(--lt-gap) / 2);
+		overflow-wrap: anywhere;
+	}
+
+	form-colour {
+		display: flex;
+		gap: var(--lt-gap);
+	}
+
+	form-colour > input {
+		min-block-size: var(--lt-clickable-sz);
+		border: 1px solid;
+		border-radius: var(--lt-radius);
+	}
+
+	form-colour > input[type="color"] {
+		inline-size: 3em;
+		cursor: pointer;
+	}
+
+	form-colour > input[type="text"] {
+		flex: 1;
+		min-inline-size: 0;
+		padding: var(--lt-gap);
+		user-select: text;
+		-webkit-user-select: text;
+	}
+
+	form-commands {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: flex-end;
+		gap: var(--lt-gap);
+	}
+
+	form-message {
+		white-space: pre-line;
+	}
+}
+
+@layer mlt.state {
+	/* a picker always shows some colour, so it is faint until one is entered */
+	form-colour:has(> input[type=text]:placeholder-shown) > input[type=color] {
+		opacity: 0.25;
+	}
+
+	form-row [aria-invalid="true"]:is(input, select, textarea) {
+		outline: 2px solid var(--ui-bad, #c22);
+	}
+
+	form-error, form-message {
+		color: var(--ui-bad, #c22);
+	}
+
+	form[data-form] button[aria-disabled="true"] {
+		opacity: 0.5;
+		cursor: default;
+	}
+}

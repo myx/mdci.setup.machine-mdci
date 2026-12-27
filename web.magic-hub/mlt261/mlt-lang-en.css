@@ -1,0 +1,34 @@
+@charset "UTF-8";
+
+/* Chrome text, delivered as a stylesheet: swapping one <link> changes the whole UI
+   language with no re-render and no JS.
+
+   CHROME ONLY. Every string here is authored by the application and fixed at build time.
+   Data text -- anything that came from a server, a file or a user -- never appears in a
+   `content:` property: it goes through setText()/el() in markup.js. A `content:` string
+   cannot be interpolated, so trying to put data here does not work by accident, it simply
+   cannot be done. That is the intended boundary, not a limitation to route around. */
+
+@layer mlt.lang {
+	/* screen states */
+	view-text.connecting::after { content: "Connecting…"; }
+	view-text.offline::after { content: "Offline."; }
+	view-text.error::after { content: "Something went wrong."; }
+	view-text.empty::after { content: "Nothing here yet."; }
+	view-text.loading::after { content: "Loading…"; }
+	view-text.javascript::after { content: "JavaScript is required for this application."; }
+	view-text.unsupported::after { content: "This browser is not supported."; }
+
+	/* commands */
+	button.button-close::before { content: "Close"; }
+	button.button-cancel::before { content: "Cancel"; }
+	button.button-confirm::before { content: "OK"; }
+	button.button-retry::before { content: "Retry"; }
+	button.button-back::before { content: "Back"; }
+	button.button-menu::before { content: "Menu"; }
+	button.button-refresh::before { content: "Refresh"; }
+
+	/* modal chrome */
+	modal-head.modal-alert::before { content: "Notice"; }
+	modal-head.modal-confirm::before { content: "Please confirm"; }
+}
