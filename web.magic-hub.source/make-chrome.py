@@ -236,8 +236,23 @@ tier-client|client|клиент
 tier-contact|contact|контакт
 tier-moot|new|новый
 refused|This was not done|Это не выполнено
-q-profile|Your name, address and tier on this rig. Its administrator changes them.|Ваши имя, адрес и уровень на этом узле. Изменить их может его администратор.
-q-keys|These keys open the Hub under your name. The owner of the rig adds and revokes them.|Эти ключи открывают Hub от вашего имени. Добавляет и отзывает их владелец узла.
+q-profile|You may change your name here. Your address and tier are changed by an administrator of the rig.|Имя можно изменить здесь. Адрес и уровень меняет администратор машины.
+q-keys|These keys open the Hub under your name.|Эти ключи открывают Hub от вашего имени.
+add-key|Add a key|Добавить ключ
+revoke-key|Revoke the key|Отозвать ключ
+q-add-key|The line of this browser’s own key is filled in. Paste another one to add another device.|Здесь уже строка ключа этого браузера. Чтобы добавить другое устройство, вставьте его строку.
+q-revoke-key|Nobody can sign in with this key any more. It cannot be made active again.|С этим ключом больше нельзя будет войти. Снова включить его нельзя.
+add-person|Add a person|Добавить участника
+change-person|Change the person|Изменить участника
+remove-person|Remove the access|Убрать доступ
+save-person|Save|Сохранить
+organisation|Organisation|Организация
+position|Role|Роль
+tier|Tier|Уровень
+scopes|Tiers for products|Уровни для продуктов
+q-person|The person signs in with the address. Several addresses are separated by commas. A tier for a product is written as product=tier-client.|Участник входит по адресу. Несколько адресов разделяются запятыми. Уровень для продукта пишется так: продукт=tier-client.
+q-person-kept|Only the owner of the rig may change this person.|Этого участника может изменить только владелец машины.
+q-remove-person|The person can no longer sign in: the addresses and tiers are removed and the keys are revoked. The contact record stays.|Участник больше не сможет войти: адреса и уровни убираются, ключи отзываются. Запись контакта остаётся.
 q-no-keys|No key is registered for you.|Для вас не зарегистрировано ни одного ключа.
 key-used|You signed in with this key|С этим ключом вы вошли
 key-revoked|Revoked|Отозван
@@ -286,6 +301,8 @@ for n, lang in enumerate(("en", "ru")):
     css = ['@charset "UTF-8";', "/* Written by make-chrome.py. Chrome text only: data never comes from here. */", "@layer mlt.lang {"]
     css += [f'\t:is([data-t="{r[0]}"], button.button-{r[0]}, label.label-{r[0]}, .menu-{r[0]})::after {{ content: "{r[n + 1]}"; }}' for r in rows]
     css += [f'\tform-error.{k}::after {{ content: "{v[n]}"; }}' for k, v in FAULT.items()]
+    css.append('\tform:is([data-form=person], [data-form=profile]) label.label-name::after { content: "%s"; }' % ("Name", "Имя")[n])
+    css.append('\tform[data-form=add-key] label.label-key::after { content: "%s"; }' % ("Public key, one line", "Открытый ключ, одна строка")[n])
     css.append('\tform-review label.label-word::after { content: "%s"; }' % ("To go on, type:", "Чтобы продолжить, напишите:")[n])
     css += [f'\t[data-state="{k}"]::after {{ content: "{v[n]}"; }}' for k, v in STATE.items()]
     css.append("\t[data-hint=search]:placeholder-shown + span::after { content: \"%s\"; }" % ("Search", "Поиск")[n])

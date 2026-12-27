@@ -180,6 +180,7 @@ export function createLiveRig(hubModel, apiAddress) {
 		openSession,
 		closeSession: (sessionId) => openedSessions.delete(sessionId),
 		retry: () => frameTransport.open(),
+		browserKeyLine: async () => (await BrowserKey.load()).publicLine,
 		/** With a key of this browser. Answers nothing, or the public line of a key the rig refused, which its owner registers. Any other way is an address of the service, which sends the browser on. */
 		async signIn(wayName) {
 			if (wayName !== "key" && wayName !== "passkey") { location.assign(`${apiAddress}/sign-in/${encodeURIComponent(wayName)}`); return ""; }

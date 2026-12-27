@@ -235,8 +235,23 @@
 	:is([data-t="tier-contact"], button.button-tier-contact, label.label-tier-contact, .menu-tier-contact)::after { content: "контакт"; }
 	:is([data-t="tier-moot"], button.button-tier-moot, label.label-tier-moot, .menu-tier-moot)::after { content: "новый"; }
 	:is([data-t="refused"], button.button-refused, label.label-refused, .menu-refused)::after { content: "Это не выполнено"; }
-	:is([data-t="q-profile"], button.button-q-profile, label.label-q-profile, .menu-q-profile)::after { content: "Ваши имя, адрес и уровень на этом узле. Изменить их может его администратор."; }
-	:is([data-t="q-keys"], button.button-q-keys, label.label-q-keys, .menu-q-keys)::after { content: "Эти ключи открывают Hub от вашего имени. Добавляет и отзывает их владелец узла."; }
+	:is([data-t="q-profile"], button.button-q-profile, label.label-q-profile, .menu-q-profile)::after { content: "Имя можно изменить здесь. Адрес и уровень меняет администратор машины."; }
+	:is([data-t="q-keys"], button.button-q-keys, label.label-q-keys, .menu-q-keys)::after { content: "Эти ключи открывают Hub от вашего имени."; }
+	:is([data-t="add-key"], button.button-add-key, label.label-add-key, .menu-add-key)::after { content: "Добавить ключ"; }
+	:is([data-t="revoke-key"], button.button-revoke-key, label.label-revoke-key, .menu-revoke-key)::after { content: "Отозвать ключ"; }
+	:is([data-t="q-add-key"], button.button-q-add-key, label.label-q-add-key, .menu-q-add-key)::after { content: "Здесь уже строка ключа этого браузера. Чтобы добавить другое устройство, вставьте его строку."; }
+	:is([data-t="q-revoke-key"], button.button-q-revoke-key, label.label-q-revoke-key, .menu-q-revoke-key)::after { content: "С этим ключом больше нельзя будет войти. Снова включить его нельзя."; }
+	:is([data-t="add-person"], button.button-add-person, label.label-add-person, .menu-add-person)::after { content: "Добавить участника"; }
+	:is([data-t="change-person"], button.button-change-person, label.label-change-person, .menu-change-person)::after { content: "Изменить участника"; }
+	:is([data-t="remove-person"], button.button-remove-person, label.label-remove-person, .menu-remove-person)::after { content: "Убрать доступ"; }
+	:is([data-t="save-person"], button.button-save-person, label.label-save-person, .menu-save-person)::after { content: "Сохранить"; }
+	:is([data-t="organisation"], button.button-organisation, label.label-organisation, .menu-organisation)::after { content: "Организация"; }
+	:is([data-t="position"], button.button-position, label.label-position, .menu-position)::after { content: "Роль"; }
+	:is([data-t="tier"], button.button-tier, label.label-tier, .menu-tier)::after { content: "Уровень"; }
+	:is([data-t="scopes"], button.button-scopes, label.label-scopes, .menu-scopes)::after { content: "Уровни для продуктов"; }
+	:is([data-t="q-person"], button.button-q-person, label.label-q-person, .menu-q-person)::after { content: "Участник входит по адресу. Несколько адресов разделяются запятыми. Уровень для продукта пишется так: продукт=tier-client."; }
+	:is([data-t="q-person-kept"], button.button-q-person-kept, label.label-q-person-kept, .menu-q-person-kept)::after { content: "Этого участника может изменить только владелец машины."; }
+	:is([data-t="q-remove-person"], button.button-q-remove-person, label.label-q-remove-person, .menu-q-remove-person)::after { content: "Участник больше не сможет войти: адреса и уровни убираются, ключи отзываются. Запись контакта остаётся."; }
 	:is([data-t="q-no-keys"], button.button-q-no-keys, label.label-q-no-keys, .menu-q-no-keys)::after { content: "Для вас не зарегистрировано ни одного ключа."; }
 	:is([data-t="key-used"], button.button-key-used, label.label-key-used, .menu-key-used)::after { content: "С этим ключом вы вошли"; }
 	:is([data-t="key-revoked"], button.button-key-revoked, label.label-key-revoked, .menu-key-revoked)::after { content: "Отозван"; }
@@ -279,6 +294,8 @@
 	form-error.high::after { content: "Слишком много."; }
 	form-error.heavy::after { content: "Файл слишком большой."; }
 	form-error.inside::after { content: "Посмотрите на отмеченные поля."; }
+	form:is([data-form=person], [data-form=profile]) label.label-name::after { content: "Имя"; }
+	form[data-form=add-key] label.label-key::after { content: "Открытый ключ, одна строка"; }
 	form-review label.label-word::after { content: "Чтобы продолжить, напишите:"; }
 	[data-state="running"]::after { content: "работает"; }
 	[data-state="unknown"]::after { content: "конец неизвестен"; }

@@ -752,6 +752,8 @@ const debugBranch = () => menuBranch("debug", "debug", () => [
 	!hubRig.isLive && !isDemo && menuBranch("try-as", "person", () => ["owner", "client", "guest"].map((tierName) => menuEntry(`as-${tierName}`, "as", "person", { argument: tierName, isChosen: hubState.roleTier === tierName }))),
 	menuBranch("show-screen", "open", () => Object.keys(stateScreens).map((screenName) => menuEntry(`show-${screenName}`, "show", "open", { argument: screenName }))),
 	menuEntry("login", "login", "logout"), menuEntry("clear-cookies", "ask-logout", "trash"), menuEntry("clear-caches", "clear-caches", "trash")]);
+/** The accounts of the whole rig are the work of an admin of the team, never of one workspace. */
+const mayManagePeople = () => hubRig.isLive && mayAct("admin") && !roleNow()?.group;
 /** A role of the whole rig stands alone, and one of a workspace says which: `client [Remote manager]`. */
 const roleNow = () => hubState.roleList.find((roleRow) => roleRow.id === hubState.roleId);
 const placeOf = (roleRow) => roleRow.group ? ` [${hubModel.get("groups", roleRow.group)?.name ?? roleRow.group}]` : null;
@@ -764,7 +766,7 @@ const MENU_MAKERS = {
 		edgeList("windows", hubState.openWindows.map((sessionId) => hubModel.get("sessions", sessionId)).filter(Boolean).map((sessionRow) => dataEntry(sessionRow.name, "open-session", "session", sessionRow.id))),
 		[...INDEX_MODES.map(modeEntry), menuBranch("more-lists", "record", () => MORE_MODES.map(modeEntry))],
 		edgeList("parts", hubState.partList.map((offeredPart) => dataEntry(offeredPart.name, "open-part", offeredPart.icon, offeredPart.id, { isPressed: currentScreen?.name === "part" && hubState.openPart?.id === offeredPart.id }))),
-		[menuEntry("command-line", "command-line", "debug"), (!hubRig.isLive || hubState.roleId === "") && mayAct("owner") && menuEntry("launch", "ask-launch", "add"), mayAct("admin") && menuEntry("give-work", "ask-give-work", "line"), !hubRig.isLive && mayAct("client") && menuEntry("create-group", "ask-create-group", "group")]] }),
+		[menuEntry("command-line", "command-line", "debug"), (!hubRig.isLive || hubState.roleId === "") && mayAct("owner") && menuEntry("launch", "ask-launch", "add"), mayAct("admin") && menuEntry("give-work", "ask-give-work", "line"), mayManagePeople() && menuEntry("add-person", "ask-person", "person"), !hubRig.isLive && mayAct("client") && menuEntry("create-group", "ask-create-group", "group")]] }),
 	/** What concerns the rig as a whole. Its lists are those of the index, gathered for the owner. */
 	"this-rig": () => ({ blocks: [[!hubRig.isLive && menuEntry("hub-setup", "hub-setup", "settings", { isPressed: currentScreen?.name === "setup" }), menuEntry("operations", "mode", "run", { argument: "actions" }), menuEntry("administration", "mode", "person", { argument: "people" }), menuEntry("configuration", "mode", "record", { argument: "config" }), menuEntry("rig-consoles", "mode", "debug", { argument: "consoles" })]] }),
 	status: () => ({ blocks: [[languageBranch(), looksOf(), sidesOf(), debugBranch(), menuEntry("reset", "ask-reset", "reset")]] }),
@@ -778,7 +780,7 @@ const MENU_MAKERS = {
 	},
 	question: (rowPath) => {
 		const questionRow = rowOf(rowPath), sessionRow = questionRow?.device && hubModel.get("sessions", questionRow.device);
-		const answerEntries = questionRow?.part ? [menuEntry("open", "open-entry", "open", { argument: rowPath })] : questionRow?.kind === "access" ? [{ id: "s-wants-access", isHeading: true }, mayAct("admin") && !roleNow()?.group && menuEntry("dismiss", "ask-dismiss", "remove", { argument: questionRow.id, isDanger: true })] : questionRow?.id.startsWith("review:") ? [{ id: "s-waits-verdict", isHeading: true }] : hubRig.isLive ? [menuEntry("answer", "ask-answer", "message", { argument: questionRow?.id })] : !questionRow || !mayAct("owner") ? [] : questionRow.kind === "permission" ? [menuEntry("allow", "answer", "check", { argument: questionRow.id }), menuEntry("deny", "answer", "close", { argument: questionRow.id, isDanger: true })] : [...questionRow.options.map((optionText, optionIndex) => ({ ...dataEntry(optionText, "answer", "check", questionRow.id), id: `option-${optionIndex}` })), menuEntry("answer", "ask-answer", "message", { argument: questionRow.id })];
+		const answerEntries = questionRow?.part ? [menuEntry("open", "open-entry", "open", { argument: rowPath })] : questionRow?.kind === "access" ? [{ id: "s-wants-access", isHeading: true }, mayManagePeople() && menuEntry("add-person", "ask-person-asked", "person", { argument: questionRow.id }), mayAct("admin") && !roleNow()?.group && menuEntry("dismiss", "ask-dismiss", "remove", { argument: questionRow.id, isDanger: true })] : questionRow?.id.startsWith("review:") ? [{ id: "s-waits-verdict", isHeading: true }] : hubRig.isLive ? [menuEntry("answer", "ask-answer", "message", { argument: questionRow?.id })] : !questionRow || !mayAct("owner") ? [] : questionRow.kind === "permission" ? [menuEntry("allow", "answer", "check", { argument: questionRow.id }), menuEntry("deny", "answer", "close", { argument: questionRow.id, isDanger: true })] : [...questionRow.options.map((optionText, optionIndex) => ({ ...dataEntry(optionText, "answer", "check", questionRow.id), id: `option-${optionIndex}` })), menuEntry("answer", "ask-answer", "message", { argument: questionRow.id })];
 		return { about: aboutBlock("question", questionRow), blocks: [questionRow?.text ? [{ id: "text", isHeading: true, label: questionRow.text }] : [], questionRow?.since ? edgeList("waits-since", [{ id: "moment", isHeading: true, label: valueNode(questionRow.since, { kind: "moment" }) }]) : [], edgeList("holds-up", [sessionRow && nodeEdge("sessions", sessionRow, "session"), ...(hubState.heldItems.get(questionRow?.item) ?? []).map((boardItem) => ({ id: `held-${boardItem.id}`, isHeading: true, label: boardItem.name }))].filter(Boolean)), answerEntries] };
 	},
 	action: (rowPath) => { const actionRow = rowOf(rowPath); return { about: aboutBlock("action", actionRow), blocks: [actionRow?.path ? [{ id: "path", isHeading: true, label: actionRow.path }] : [], [actionRow && mayAct(actionRow.tier) && menuEntry("run", "ask-run", "run", { argument: actionRow.id })]] }; },
@@ -790,7 +792,7 @@ const MENU_MAKERS = {
 		const personRow = rowOf(rowPath);
 		return { about: aboutBlock("person", personRow), blocks: [groupEdges(personRow, personRow?.role === "member" ? "source-member" : "source-contact"),
 			edgeList("works-on", hubModel.all("sessions").filter((sessionRow) => personRow && (sessionRow.members || sessionRow.member || "").split(", ").includes(personRow.name)).map((sessionRow) => nodeEdge("sessions", sessionRow, "session")), "source-session"), partEdges(rowPath),
-			hubRig.isLive ? [] : [mayAct("client") && menuEntry("add-to-group", "soon", "add"), mayAct("admin") && menuEntry("drop-member", "soon", "remove", { isDanger: true })]] };
+			hubRig.isLive ? [...(mayManagePeople() && personRow && personRow.role !== "member" ? [menuEntry("change-person", "ask-person", "settings", { argument: personRow.id }), menuEntry("remove-person", "ask-person-drop", "remove", { argument: personRow.id, isDanger: true })] : [])] : [mayAct("client") && menuEntry("add-to-group", "soon", "add"), mayAct("admin") && menuEntry("drop-member", "soon", "remove", { isDanger: true })]] };
 	},
 	item: (rowPath) => {
 		const boardItem = rowOf(rowPath), itemOwner = boardItem && hubModel.all("people").find((personRow) => personRow.name === boardItem.owner), itemReviewer = boardItem?.reviewBy && hubModel.all("people").find((personRow) => personRow.name === boardItem.reviewBy), itemBlocker = boardItem?.blockedBy && hubModel.get("board", boardItem.blockedBy);
@@ -823,7 +825,7 @@ const MENU_MAKERS = {
 	},
 	account: () => ({ about: aboutBlock("person", signedPerson), blocks: [
 		[menuEntry("logout", "ask-logout", "logout"), menuEntry("profile", "show-profile", "person"),
-			menuBranch("settings", "settings", () => [menuEntry("keys", "show-keys", "key"), menuEntry("tokens", "soon", "key"), menuEntry("reset", "ask-reset", "reset", { isDanger: true })]), languageBranch(), looksOf(), sidesOf(), debugBranch()],
+			menuBranch("settings", "settings", () => [menuEntry("keys", "show-keys", "key"), hubRig.isLive && menuEntry("add-key", "ask-key-add", "add"), menuEntry("tokens", "soon", "key"), menuEntry("reset", "ask-reset", "reset", { isDanger: true })]), languageBranch(), looksOf(), sidesOf(), debugBranch()],
 		[!hubRig.isLive && mayAct("admin") && menuEntry("link", "ask-link", "link")],
 		[menuBranch("about", "info", () => [...[["privacy", "privacyLink", "info"], ["contact", "contactLink", "message"]].filter(([, linkKey]) => new RegExp(`^(?:${SAFE_LINK})$`, "u").test(hubSetup[linkKey] ?? ""))
 			.map(([entryId, linkKey, iconName]) => menuEntry(entryId, "open-setup-link", iconName, { argument: linkKey })), menuEntry("drop-account", "ask-drop-account", "trash", { isDanger: true })])]] })
@@ -978,11 +980,11 @@ const commandActions = {
 		}
 		hubState.roleTier = wayWord; stateScreens.connecting(); setTimeout(showIndex, 500);
 	},
-	"show-profile": () => openBox({ title: "profile", icon: "person", text: "q-profile", extra: el("pane-block", { "data-i": "person" }, el("b", null, signedPerson.name || signedPerson.note), signedPerson.name ? el("span", null, signedPerson.note) : null, el("span", { "data-t": signedPerson.tier })) }),
+	"show-profile": () => openBox({ title: "profile", icon: "person", text: "q-profile", ok: "save-person", fields: hubRig.isLive ? [{ name: "name", kind: "text", required: true }] : [], values: { name: signedPerson.name }, then: hubRig.isLive ? async (formValues) => { await hubRig.send("account-save", formValues); signedPerson = { ...signedPerson, name: formValues.name }; } : undefined, extra: el("pane-block", { "data-i": "person" }, el("b", null, signedPerson.name || signedPerson.note), signedPerson.name ? el("span", null, signedPerson.note) : null, el("span", { "data-t": signedPerson.tier })) }),
 	"show-keys": async () => {
 		const { keys: ownKeys } = await hubRig.send("account-keys", {});
 		openBox({ title: "keys", icon: "key", text: ownKeys.length ? "q-keys" : "q-no-keys", extra: el("div", null, ...ownKeys.map((keyRow) => el("pane-block", { "data-i": "key" }, el("b", null, keyRow.name), el("span", null, keyRow.fingerprint),
-			keyRow.state !== "active" ? el("span", { "data-t": "key-revoked" }) : keyRow.isUsed ? el("span", { "data-t": "key-used" }) : null))) });
+			keyRow.state !== "active" ? el("span", { "data-t": "key-revoked" }) : keyRow.isUsed ? el("span", { "data-t": "key-used" }) : null, hubRig.isLive && keyRow.state === "active" ? newButton("revoke-key", "ask-key-drop", { icon: "remove", arg: keyRow.id }) : null))) });
 	},
 	"open-setup-link": (linkKey) => { window.open(hubSetup[linkKey], "_blank", "noopener"); },
 	soon: () => openBox({ title: "menu", text: "q-soon" }),
@@ -990,7 +992,19 @@ const commandActions = {
 	"ask-reset": () => openBox({ title: "reset", icon: "reset", text: "q-reset", ok: "reset", danger: true, then: async () => { await dropFiles(); keptValues.clear(); location.hash = ""; location.reload(); } }),
 	"clear-caches": async () => { await dropFiles(); location.reload(); },
 	"new-version": () => isTyping() ? openBox({ title: "new-version", icon: "reset", text: "q-new-version", ok: "new-version", then: startVersion }) : startVersion(),
-	"ask-drop-account": () => openBox({ title: "drop-account", icon: "trash", text: "q-drop-account", ok: "drop-account", danger: true, then: async () => { await (hubRig.isLive ? hubRig.send("drop-account", {}) : commandActions.login()); } }),
+	"ask-key-add": async () => {
+		// a browser with no such key leaves the line for the person to paste
+		const keyLine = await hubRig.browserKeyLine().catch(() => "");
+		openBox({ title: "add-key", icon: "key", text: "q-add-key", ok: "add-key", fields: [{ name: "name", kind: "text", required: true }, { name: "key", kind: "long", required: true }], values: { key: keyLine }, then: (formValues) => hubRig.send("account-key-add", formValues) });
+	},
+	"ask-key-drop": (keyId) => openBox({ title: "revoke-key", icon: "remove", text: "q-revoke-key", ok: "revoke-key", danger: true, then: () => hubRig.send("account-key-drop", { key: keyId }) }),
+	"ask-person": async (personId) => {
+		const personData = personId ? await hubRig.send("person-read", { id: personId }) : { mayChange: true };
+		personData.mayChange ? askPerson(personId ?? "", personData) : openBox({ title: "change-person", icon: "person", text: "q-person-kept", extra: aboutBlock("person", hubModel.get("people", personId)) });
+	},
+	"ask-person-asked": (questionId) => askPerson("", { email: hubModel.get("questions", questionId).name }),
+	"ask-person-drop": (personId) => { const personRow = hubModel.get("people", personId); openBox({ title: "remove-person", icon: "remove", text: "q-remove-person", ok: "remove-person", danger: true, word: personRow.name, extra: aboutBlock("person", personRow), then: async () => { await hubRig.send("person-drop", { id: personId }); closePane(); } }); },
+	"ask-drop-account": () => openBox({ title: "drop-account", icon: "trash", text: "q-drop-account", ok: "drop-account", danger: true, then: async () => { if (!hubRig.isLive) { return commandActions.login(); } await hubRig.send("drop-account", {}); await hubRig.signOut(); } }),
 	"ask-stop": (rowPath) => { const [setName, rowId] = rowPath.split("/"); openBox({ title: "stop", icon: "stop", text: "q-stop", ok: "stop", danger: true, extra: aboutBlock(SET_ICON[setName], hubModel.get(setName, rowId)), then: () => setName === "tasks" ? hubRig.send("task-stop", { task: rowId }) : sendAction("stop", rowId) }); },
 	"ask-dismiss": (questionId) => { const accessRow = hubModel.get("questions", questionId); openBox({ title: "dismiss", icon: "remove", text: "q-dismiss", ok: "dismiss", danger: true, extra: aboutBlock("question", accessRow), then: async () => { await hubRig.send("access-request-drop", { address: accessRow.name }); closePane(); } }); },
 	"ask-unlink": (sessionId) => openBox({ title: "unlink", icon: "remove", text: "q-unlink", ok: "unlink", danger: true, extra: aboutBlock("session", hubModel.get("sessions", sessionId)), then: async () => { await hubRig.send("unlink-device", { device: sessionId }); hubState.openWindows = hubState.openWindows.filter((openId) => openId !== sessionId); showIndex(); } }),
@@ -1016,6 +1030,13 @@ const commandActions = {
 	"ask-launch": () => openBox({ title: "launch", icon: "add", text: "q-launch", ok: "launch", fields: [{ name: "member", kind: "choice", options: hubModel.all("people").filter((personRow) => personRow.role === "member").map((personRow) => personRow.name), required: true }, { name: "goal", kind: "long", required: true }], then: async (formValues) => { const { device: sessionId } = await hubRig.send("execute-action", { action: "launch", ...formValues }); await rowAppears("sessions", sessionId); hubModel.get("sessions", sessionId) && showSession(sessionId); } }),
 	"ask-run": (actionId, _, formValues = {}) => { const actionRow = hubModel.get("actions", actionId); openBox({ id: `run-${actionId}`, title: "run", icon: "run", text: actionRow.fields.length ? "q-run" : null, ok: "run", extra: aboutBlock("action", actionRow), fields: actionRow.fields, values: formValues, then: async (sentValues) => (actionRow.part ? showPart(actionRow.part, (await hubRig.callPart(actionRow.part, actionRow.call, sentValues, hubState.roleId)).blocks) : showTask(startTask(actionId, "by Rig owner"))) }); }
 };
+/** One box adds a person and changes one. An admin gives no tier of its own height, and the rig checks that again. */
+const askPerson = (personId, personData) => openBox({ id: "person", title: personId ? "change-person" : "add-person", icon: "person", text: "q-person", ok: "save-person", values: personData, fields: [
+	{ name: "name", kind: "text", required: true }, { name: "email", kind: "text", required: !personId },
+	{ name: "organisation", kind: "choice", options: hubModel.all("groups").filter((groupRow) => groupRow.kind === "organisation").map((groupRow) => ({ id: groupRow.id.replace(/^organisation:/, ""), name: groupRow.name })), required: true },
+	{ name: "position", kind: "text" }, { name: "language", kind: "text" },
+	{ name: "tier", kind: "choice", options: ["tier-moot", "tier-contact", "tier-client", ...(mayAct("owner") ? ["tier-admin", "tier-owner"] : [])], required: true }, { name: "scopes", kind: "text" }],
+	then: (formValues) => hubRig.send("person-save", { id: personId, ...formValues }) });
 /** Planned work is written by the coordinator, so what a person asks of it is left there and the person is told so. */
 const WORK_ASKED = { title: "give-work", icon: "check", text: "s-work-asked" };
 const askAboutItem = (askName, itemId) => openBox({ title: `work-${askName}`, icon: "line", text: `q-work-${askName}`, ok: "send", extra: aboutBlock("record", hubModel.get("board", itemId)), fields: [{ name: "text", kind: "long", required: true }], then: (formValues) => hubRig.send("dispatch-ask", { ask: askName, item: itemId, ...formValues }, hubState.roleId), done: WORK_ASKED });

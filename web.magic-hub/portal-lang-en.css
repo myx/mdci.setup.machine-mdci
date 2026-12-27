@@ -235,8 +235,23 @@
 	:is([data-t="tier-contact"], button.button-tier-contact, label.label-tier-contact, .menu-tier-contact)::after { content: "contact"; }
 	:is([data-t="tier-moot"], button.button-tier-moot, label.label-tier-moot, .menu-tier-moot)::after { content: "new"; }
 	:is([data-t="refused"], button.button-refused, label.label-refused, .menu-refused)::after { content: "This was not done"; }
-	:is([data-t="q-profile"], button.button-q-profile, label.label-q-profile, .menu-q-profile)::after { content: "Your name, address and tier on this rig. Its administrator changes them."; }
-	:is([data-t="q-keys"], button.button-q-keys, label.label-q-keys, .menu-q-keys)::after { content: "These keys open the Hub under your name. The owner of the rig adds and revokes them."; }
+	:is([data-t="q-profile"], button.button-q-profile, label.label-q-profile, .menu-q-profile)::after { content: "You may change your name here. Your address and tier are changed by an administrator of the rig."; }
+	:is([data-t="q-keys"], button.button-q-keys, label.label-q-keys, .menu-q-keys)::after { content: "These keys open the Hub under your name."; }
+	:is([data-t="add-key"], button.button-add-key, label.label-add-key, .menu-add-key)::after { content: "Add a key"; }
+	:is([data-t="revoke-key"], button.button-revoke-key, label.label-revoke-key, .menu-revoke-key)::after { content: "Revoke the key"; }
+	:is([data-t="q-add-key"], button.button-q-add-key, label.label-q-add-key, .menu-q-add-key)::after { content: "The line of this browser’s own key is filled in. Paste another one to add another device."; }
+	:is([data-t="q-revoke-key"], button.button-q-revoke-key, label.label-q-revoke-key, .menu-q-revoke-key)::after { content: "Nobody can sign in with this key any more. It cannot be made active again."; }
+	:is([data-t="add-person"], button.button-add-person, label.label-add-person, .menu-add-person)::after { content: "Add a person"; }
+	:is([data-t="change-person"], button.button-change-person, label.label-change-person, .menu-change-person)::after { content: "Change the person"; }
+	:is([data-t="remove-person"], button.button-remove-person, label.label-remove-person, .menu-remove-person)::after { content: "Remove the access"; }
+	:is([data-t="save-person"], button.button-save-person, label.label-save-person, .menu-save-person)::after { content: "Save"; }
+	:is([data-t="organisation"], button.button-organisation, label.label-organisation, .menu-organisation)::after { content: "Organisation"; }
+	:is([data-t="position"], button.button-position, label.label-position, .menu-position)::after { content: "Role"; }
+	:is([data-t="tier"], button.button-tier, label.label-tier, .menu-tier)::after { content: "Tier"; }
+	:is([data-t="scopes"], button.button-scopes, label.label-scopes, .menu-scopes)::after { content: "Tiers for products"; }
+	:is([data-t="q-person"], button.button-q-person, label.label-q-person, .menu-q-person)::after { content: "The person signs in with the address. Several addresses are separated by commas. A tier for a product is written as product=tier-client."; }
+	:is([data-t="q-person-kept"], button.button-q-person-kept, label.label-q-person-kept, .menu-q-person-kept)::after { content: "Only the owner of the rig may change this person."; }
+	:is([data-t="q-remove-person"], button.button-q-remove-person, label.label-q-remove-person, .menu-q-remove-person)::after { content: "The person can no longer sign in: the addresses and tiers are removed and the keys are revoked. The contact record stays."; }
 	:is([data-t="q-no-keys"], button.button-q-no-keys, label.label-q-no-keys, .menu-q-no-keys)::after { content: "No key is registered for you."; }
 	:is([data-t="key-used"], button.button-key-used, label.label-key-used, .menu-key-used)::after { content: "You signed in with this key"; }
 	:is([data-t="key-revoked"], button.button-key-revoked, label.label-key-revoked, .menu-key-revoked)::after { content: "Revoked"; }
@@ -279,6 +294,8 @@
 	form-error.high::after { content: "This is too large."; }
 	form-error.heavy::after { content: "This file is too large."; }
 	form-error.inside::after { content: "Look at the marked fields."; }
+	form:is([data-form=person], [data-form=profile]) label.label-name::after { content: "Name"; }
+	form[data-form=add-key] label.label-key::after { content: "Public key, one line"; }
 	form-review label.label-word::after { content: "To go on, type:"; }
 	[data-state="running"]::after { content: "running"; }
 	[data-state="unknown"]::after { content: "end unknown"; }

@@ -580,6 +580,77 @@ await runCases({
 		await hubStage.press("modal-screen button.main");
 	},
 
+	async "an admin adds a person, changes one, and takes the access away with the name typed"(hubStage) {
+		const adaRecord = { id: "ada", name: "Ada", organisation: "team", position: "Buyer", language: "", email: "ada@example.org", tier: "tier-client", scopes: "lamps=tier-client", mayChange: true };
+		const hubService = createService({ "person-read": () => ["person-read", adaRecord], "person-save": () => ["command-done", {}], "person-drop": () => ["command-done", {}] });
+		await hubStage.open(hubService.openOptions);
+		await pressMode(hubStage, "people");
+		await hubStage.pressEntry("index-mode/add-person");
+		await hubStage.type("modal-screen label.label-name + *", "Nina Novak");
+		await hubStage.type("modal-screen label.label-email + *", "nina@example.org");
+		await hubStage.type("modal-screen label.label-organisation + *", "team");
+		await hubStage.type("modal-screen label.label-tier + *", "tier-client");
+		await hubStage.confirmBox("save-person");
+		await hubStage.until(() => hubService.asked("person-save").length === 1, "the person added");
+		assertEqual((({ id, name, organisation, email, tier }) => [id, name, organisation, email, tier])(hubService.asked("person-save")[0]), ["", "Nina Novak", "team", "nina@example.org", "tier-client"], "the new person");
+		await pressTile(hubStage, "people/ada");
+		await hubStage.pressEntry("person/change-person:ada");
+		await hubStage.type("modal-screen label.label-position + *", "Seller");
+		await hubStage.confirmBox("save-person");
+		await hubStage.until(() => hubService.asked("person-save").length === 2, "the person changed");
+		assertEqual((({ id, position, email, tier, scopes }) => [id, position, email, tier, scopes])(hubService.asked("person-save")[1]), ["ada", "Seller", "ada@example.org", "tier-client", "lamps=tier-client"], "the changed person");
+		await pressTile(hubStage, "people/ada");
+		await hubStage.pressEntry("person/remove-person:ada");
+		await hubStage.type("modal-screen form-review input", "Ada");
+		await hubStage.confirmBox("remove-person");
+		await hubStage.until(() => hubService.asked("person-drop").length === 1, "the person removed");
+		assertEqual(hubService.asked("person-drop")[0].id, "ada", "who is removed");
+	},
+
+	async "a person is added from a request for access, with the address filled in"(hubStage) {
+		const openSession = { ...createSession(), inbox: [{ id: "access:1", account: "ada", kind: "access", name: "eve@example.org", note: "google", text: "", device: "", since: "2026-12-26T10:00:00Z", item: "" }] };
+		const hubService = createService({ "restore-session": () => ["session-data", openSession] });
+		await hubStage.open({ ...hubService.openOptions, keptValues: { "portal.mode": "questions" } });
+		await pressTile(hubStage, "questions/access:1");
+		await hubStage.press("[data-menu=question] .menu-add-person");
+		assertEqual((await hubStage.find("modal-screen label.label-email + *")).value, "eve@example.org", "the address of the request");
+		await hubStage.press("modal-screen button[data-t=cancel]");
+	},
+
+	async "a person whom only the owner may change is shown, with nothing to fill in"(hubStage) {
+		const hubService = createService({ "person-read": () => ["person-read", { id: "ada", name: "Ada", mayChange: false }] });
+		await hubStage.open(hubService.openOptions);
+		await pressMode(hubStage, "people");
+		await pressTile(hubStage, "people/ada");
+		await hubStage.pressEntry("person/change-person:ada");
+		await hubStage.find("modal-screen view-text[data-t=q-person-kept]");
+		assertEqual(hubStage.findAll("modal-screen form-row").length, 0, "the fields of a kept person");
+		await hubStage.press("modal-screen view-commands > button");
+	},
+
+	async "a person writes the own name, adds a key of this browser and ends one"(hubStage) {
+		const hubService = createService({ "account-save": () => ["command-done", {}], "account-key-add": () => ["command-done", {}], "account-key-drop": () => ["command-done", {}],
+			"account-keys": () => ["account-keys", { keys: [{ id: "me-desk", name: "Desk", state: "active", fingerprint: "SHA256:a", isUsed: false }] }] });
+		await hubStage.open(hubService.openOptions);
+		await hubStage.pressEntry("account/profile");
+		await hubStage.type("modal-screen label.label-name + *", "New Name");
+		await hubStage.confirmBox("save-person");
+		await hubStage.until(() => hubService.asked("account-save").length === 1, "the name saved");
+		assertEqual(hubService.asked("account-save")[0].name, "New Name", "the own name");
+		await hubStage.pressEntry("account/settings");
+		await hubStage.pressEntry("account/settings/add-key");
+		await hubStage.type("modal-screen label.label-name + *", "Phone");
+		await hubStage.type("modal-screen label.label-key + *", "ssh-ed25519 AAAA");
+		await hubStage.confirmBox("add-key");
+		await hubStage.until(() => hubService.asked("account-key-add").length === 1, "the key added");
+		assertEqual((({ name, key }) => [name, key])(hubService.asked("account-key-add")[0]), ["Phone", "ssh-ed25519 AAAA"], "the own key");
+		await hubStage.pressEntry("account/settings/keys");
+		await hubStage.press("modal-screen button[data-t=revoke-key]");
+		await hubStage.confirmBox("revoke-key");
+		await hubStage.until(() => hubService.asked("account-key-drop").length === 1, "the key ended");
+		assertEqual(hubService.asked("account-key-drop")[0].key, "me-desk", "which key is ended");
+	},
+
 	async "an item the person may open is asked for in another order, or asked back"(hubStage) {
 		const hubService = createService({ "dispatch-ask": () => ["command-done", {}] });
 		await hubStage.open(hubService.openOptions);
@@ -1124,11 +1195,11 @@ await runCases({
 		await hubStage.find("modal-screen pane-block span[data-t^=tier-]");
 		const profileTexts = hubStage.texts("modal-screen pane-block > :is(b, span:not([data-t]))");
 		assertEqual(profileTexts.length, new Set(profileTexts).size, "each text of the profile once");
-		await hubStage.press("modal-screen view-commands > button");
+		await hubStage.press("modal-screen form-commands > button");
 		await hubStage.pressEntry("account/settings");
 		await hubStage.pressEntry("account/settings/keys");
 		await hubStage.showTexts("modal-screen pane-block b", ["Phone", "Old"]);
-		assertEqual(hubStage.findAll("modal-screen pane-block").map((keyNode) => Array.from(keyNode.querySelectorAll("[data-t]"), (wordNode) => wordNode.dataset.t)), [["key-used"], ["key-revoked"]], "the state of each key");
+		assertEqual(hubStage.findAll("modal-screen pane-block").map((keyNode) => Array.from(keyNode.querySelectorAll("[data-t]"), (wordNode) => wordNode.dataset.t)), [["key-used", "revoke-key"], ["key-revoked"]], "the state of each key");
 		assertEqual(hubService.asked("account-keys").length, 1, "the asks");
 		await hubStage.press("modal-screen view-commands > button");
 	},
