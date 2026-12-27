@@ -648,6 +648,51 @@ await runCases({
 		await hubStage.press("modal-screen view-commands > button");
 	},
 
+	async "an admin suspends a person, who is then marked and not looked as, and lets them in again"(hubStage) {
+		const adaMember = { group: "team", account: "ada", name: "Ada", kind: "contact", tier: "tier-client" };
+		const hubService = createService({
+			"restore-session": () => ["session-data", { ...createSession({ type: "tier-admin", account: "bob", name: "Bob" }), members: [adaMember, { ...adaMember, account: "bob", name: "Bob", tier: "tier-admin" }] }],
+			"person-suspend": ({ act }) => { hubService.push("notify-member-add", { member: { ...adaMember, note: act === "suspend" ? "suspended" : "" } }); return ["command-done", {}]; }
+		});
+		const shownEntries = () => hubStage.entryKeys("person").filter((entryKey) => /^(?:look-as|suspend-person|admit-person):/.test(entryKey));
+		await hubStage.open({ ...hubService.openOptions, keptValues: { "portal.mode": "people", "portal.only": "team" } });
+		await pressTile(hubStage, "people/bob");
+		await hubStage.find("[data-menu=person] .menu-person-access");
+		assertEqual(shownEntries(), [], "what the own person is offered");
+		await pressTile(hubStage, "people/ada");
+		await hubStage.find("[data-menu=person] .menu-suspend-person");
+		assertEqual(shownEntries(), ["look-as:ada", "suspend-person:ada/suspend"], "what another person is offered");
+		await hubStage.pressEntry("person/suspend-person:ada/suspend");
+		await hubStage.find("modal-screen view-text[data-t=q-suspend-person]");
+		await hubStage.press("modal-screen button.button-suspend-person");
+		await hubStage.find('index-list button.tile[data-arg="people/ada"] i[data-state=suspended]');
+		await hubStage.absent("modal-screen");
+		assertEqual(hubStage.findAll("index-list button.tile").map((tileNode) => tileNode.dataset.arg), ["people/ada", "people/bob"], "a changed person keeps the place in the list");
+		await pressTile(hubStage, "people/ada");
+		await hubStage.find("[data-menu=person] .menu-admit-person");
+		assertEqual(shownEntries(), ["admit-person:ada/admit"], "what a suspended person is offered");
+		await hubStage.pressEntry("person/admit-person:ada/admit");
+		await hubStage.find("modal-screen view-text[data-t=q-admit-person]");
+		await hubStage.press("modal-screen button.button-admit-person");
+		await hubStage.absent('index-list button.tile[data-arg="people/ada"] i[data-state=suspended]');
+		await hubStage.absent("modal-screen");
+		assertEqual(hubService.asked("person-suspend").map(({ id, act }) => [id, act]), [["ada", "suspend"], ["ada", "admit"]], "what was sent");
+	},
+
+	async "a request to suspend an admin, or to let one in again, says which"(hubStage) {
+		const requestRow = { id: "person-request:1", account: "ada", kind: "person-request", name: "bert", note: "bob", text: "", device: "", since: "2026-12-26T10:00:00Z", item: "", action: "person-suspend", state: "open", answer: "", arguments: { id: "bert", act: "suspend" } };
+		const hubService = createService({ "restore-session": () => ["session-data", { ...createSession({ type: "tier-admin" }), inbox: [requestRow, { ...requestRow, id: "person-request:2", arguments: { id: "bert", act: "admit" } }] }], "person-request-answer": () => ["command-done", {}] });
+		await hubStage.open({ ...hubService.openOptions, keptValues: { "portal.mode": "questions" } });
+		for (const [requestId, actName] of [["person-request:1", "suspend"], ["person-request:2", "admit"]]) {
+			await pressTile(hubStage, `questions/${requestId}`);
+			await hubStage.find(`[data-menu=question] .menu-s-wants-${actName}`);
+			await hubStage.press("[data-menu=question] .menu-agree");
+			assertEqual((await hubStage.find("modal-screen p.change")).dataset.t, `${actName}-person`, "what would change");
+			await hubStage.press("modal-screen button.button-agree");
+			await hubStage.absent("modal-screen");
+		}
+	},
+
 	async "the access of a person shows each thing with the way it came, and what may be given is chosen"(hubStage) {
 		const ownWay = { layer: "rig", source: "contact", holders: ["user:ada"], isTaken: false };
 		const lampId = { keyword: "x:lamp-id:7", title: "Lamp number 7", isRecorded: true, ways: [ownWay] };
@@ -771,7 +816,7 @@ await runCases({
 		await hubStage.pressEntry("session/open:s1");
 		await hubStage.find("screen.session");
 		assertEqual(hubStage.findAll("screen.session [name=say]").length, 0, "the line to write in");
-		await hubStage.press("net-line.look button[data-t=look-end]");
+		await hubStage.press("net-line.look button.command[data-t=look-end]");
 		await hubStage.absent("#app[data-look=open]");
 		await hubStage.find("screen.index");
 		await hubStage.find("[data-menu=group] .menu-group-unfocus");
@@ -883,7 +928,7 @@ await runCases({
 		await hubStage.type("input[name=find]", "lamp");
 		await hubStage.until(() => hubStage.texts(TILE_NAMES).includes("lamps.md"), "the documents");
 		assertEqual(hubService.asked("knowledge-search"), [{ query: "lamp", role: "" }], "requests");
-		assertEqual(hubStage.texts("button.tile[data-arg^=\"documents/\"] > *"), ["lamps.md", "rst. The hall is mended first. Then the LAMP of the office.", "docs/lamps.md", "The hall", "lamp", "docs/hall.md"], "what a document says");
+		assertEqual(hubStage.texts("button.tile[data-arg^=\"documents/\"] > *"), ["lamps.md", "… The hall is mended first. Then the LAMP of the office.", "docs/lamps.md", "The hall", "lamp", "docs/hall.md"], "what a document says");
 		await pressTile(hubStage, "documents/docs:hall.md#The hall");
 		await pressTile(hubStage, "documents/docs:hall.md#The hall");
 		await hubStage.showTexts("screen.document view-block", ["lamp"]);
@@ -908,7 +953,7 @@ await runCases({
 		const hubService = createService({ "talk-search": () => ["talk-found", { more: false, entries: [{ device: "s1", member: "Bert", since: "2026-12-26T09:30:00Z", text: `${TEXT_START}Then **the LAMP**\n of the office.` }] }] });
 		await hubStage.open(hubService.openOptions);
 		await hubStage.type("input[name=find]", "lamp");
-		await hubStage.showTexts('button.tile[data-arg^="talk/"] > *', ["Bert", "t. The hall is mended first. Then **the LAMP** of the office.", "Mend the lamp"]);
+		await hubStage.showTexts('button.tile[data-arg^="talk/"] > *', ["Bert", "… The hall is mended first. Then **the LAMP** of the office.", "Mend the lamp"]);
 		assertEqual(hubService.asked("talk-search"), [{ query: "lamp", role: "" }], "requests");
 		await hubStage.press('button.tile[data-arg^="talk/"]');
 		await hubStage.until(() => hubStage.texts("[data-menu=said] menu-block > *").includes("Mend the lamp"), "the session in the pane");
@@ -923,7 +968,7 @@ await runCases({
 		const hubService = createService({ "knowledge-search": () => ["knowledge-found", { words: isQuestion ? ["paint", "lamp"] : [], more: false, entries: [{ source: "docs/lamps.md", section: "Order", snippet: `${TEXT_START}Then the LAMP of the office.` }] }] });
 		await hubStage.open(hubService.openOptions);
 		await hubStage.type("input[name=find]", "who mends lamps?");
-		await hubStage.showTexts('button.tile[data-arg^="answers/"] > *', ["Order", "rst. The hall is mended first. Then the LAMP of the office.", "docs/lamps.md"]);
+		await hubStage.showTexts('button.tile[data-arg^="answers/"] > *', ["Order", "… The hall is mended first. Then the LAMP of the office.", "docs/lamps.md"]);
 		await hubStage.absent('button.tile[data-arg^="documents/"]');
 		await hubStage.find("index-list index-header:first-of-type span[data-t=answers]");
 		await hubStage.press('button.tile[data-arg^="answers/"]');
@@ -941,7 +986,7 @@ await runCases({
 		const hubService = createService({ "talk-search": () => ["talk-found", { more: false, entries: [{ device: "s1", member: "Bert", since: "2026-12-26T09:30:00Z", text: `${TEXT_START}Then the lamp of the office.` }] }] });
 		await hubStage.open(hubService.openOptions);
 		await hubStage.type("input[name=find]", "LAMP mended");
-		await hubStage.showTexts('button.tile[data-arg^="talk/"] > span:first-of-type', ["rst. The hall is mended first. Then the lamp of the office."]);
+		await hubStage.showTexts('button.tile[data-arg^="talk/"] > span:first-of-type', ["… The hall is mended first. Then the lamp of the office."]);
 	},
 
 	async "a find that comes after the role has changed is dropped"(hubStage) {
@@ -984,6 +1029,7 @@ await runCases({
 		answerJira();
 		await hubStage.showTexts('button.tile[data-arg^="jira/"] > :first-child', ["A lamp is out"]);
 		await hubStage.absent("index-list p[data-t=s-searching]");
+		assertEqual(["documents", "jira"].map((headName) => hubStage.findAll(`index-header:has(> span[data-t=${headName}])`)[0].dataset.i), ["record", "record"], "the icon of a heading of finds");
 		assertEqual(hubService.asked("outside-search"), [{ source: "jira", query: "lamp", role: "" }, { source: "confluence", query: "lamp", role: "" }], "requests");
 		await hubStage.press('button.tile[data-arg^="jira/"]');
 		assertEqual(hubStage.entryKeys("outside"), ["open-tab:jira/RMM-7"], "the menu of a find");
@@ -1667,7 +1713,7 @@ await runCases({
 		await hubStage.pressEntry("account/debug");
 		await hubStage.find("context-body [data-menu-key='account/debug/login']");
 		await hubStage.absent("context-body [data-menu-key='account/debug/try-as']");
-		await hubStage.press("net-line.demo button[data-t=login]");
+		await hubStage.press("net-line.demo button.command[data-t=login]");
 		await hubStage.until(() => sessionStorage.getItem("hub-demo") === null, "the end of the look round");
 	},
 
@@ -1714,6 +1760,28 @@ await runCases({
 		await pressTile(hubStage, "questions/review:s1");
 		await hubStage.until(() => hubStage.findAll("[data-menu=question] .menu-s-waits-verdict").length === 1, "that its verdict is given by its reviewer");
 		assertEqual(hubStage.findAll("[data-menu=question] .menu-answer").length, 0, "no answer is offered");
+		assertEqual(hubStage.findAll('index-list button.tile[data-arg="questions/review:s1"] i.state')[0].dataset.state, "awaiting-review", "it is not said to wait for the person");
+		await pressMode(hubStage, "home");
+		await hubStage.find("index-list index-header span[data-t=running]");
+		assertEqual(hubStage.findAll('index-list button.tile[data-arg="questions/review:s1"]').length, 0, "nor does it stand under what waits for the person");
+	},
+
+	async "a kept list that the Hub no longer has opens the first one"(hubStage) {
+		const hubService = createService();
+		await hubStage.open({ ...hubService.openOptions, keptValues: { "portal.mode": "gone-list" } });
+		await hubStage.find("index-menu button[data-arg=home][aria-pressed=true]");
+	},
+
+	async "the list that is open has its tab in sight on a narrow screen"(hubStage) {
+		const hubService = createService(), openOptions = hubService.openOptions;
+		const tabInSight = (modeName) => hubStage.until(() => {
+			const [tabRect, stripRect] = [`index-menu button[data-arg=${modeName}][aria-pressed=true]`, "index-menu"].map((nodeSelector) => hubStage.findAll(nodeSelector)[0]?.getBoundingClientRect());
+			return tabRect && tabRect.left >= stripRect.left && tabRect.right <= stripRect.right;
+		}, `the tab ${modeName} in sight`);
+		await hubStage.open({ ...openOptions, keptValues: { "portal.mode": "tasks" }, prepareWindow: (frameWindow) => { frameWindow.frameElement.style.inlineSize = "390px"; openOptions.prepareWindow(frameWindow); } });
+		await tabInSight("tasks");
+		await hubStage.pressEntry("index-mode/home:home");
+		await tabInSight("home");
 	},
 
 	async "a request for access stands in the inbox of an admin, who may dismiss it"(hubStage) {
@@ -1870,7 +1938,7 @@ await runCases({
 		assertEqual(workerHost.calls[0], ["hub-worker.js", { updateViaCache: "none" }], "what is registered");
 		assertEqual(hubStage.frameWindow.document.getElementById("app").dataset.version, undefined, "with nothing new");
 		const newWorker = bringVersion(workerHost);
-		await hubStage.press("#app[data-version=new] net-line.version button[data-t=new-version]");
+		await hubStage.press("#app[data-version=new] net-line.version button.command[data-t=new-version]");
 		await hubStage.until(() => workerHost.calls.includes("take-over"), "the word to the new version");
 		const oldDocument = hubStage.frameWindow.document;
 		newWorker.state = "activated";
@@ -1894,7 +1962,7 @@ await runCases({
 		await hubStage.pressEntry("session/open:s1");
 		await hubStage.type("input[name=say]", "Half a");
 		bringVersion(workerHost);
-		await hubStage.press("net-line.version button[data-t=new-version]");
+		await hubStage.press("net-line.version button.command[data-t=new-version]");
 		await hubStage.find("modal-screen view-text[data-t=q-new-version]");
 		assertEqual(workerHost.calls.includes("take-over"), false, "the word to the new version before the answer");
 		await hubStage.press("modal-screen button[data-t=cancel]");

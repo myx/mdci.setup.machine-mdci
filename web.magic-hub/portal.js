@@ -37,7 +37,7 @@ const keptValues = {
 	set: (keptKey, keptText) => localStorage.setItem(`portal.${keptKey}`, keptText),
 	clear: () => Object.keys(localStorage).filter((keptKey) => keptKey.startsWith("portal.")).forEach((keptKey) => localStorage.removeItem(keptKey))
 };
-const hubState = { outsideWords: new Map(), indexMode: keptValues.get("mode", "home"), onlyGroup: keptValues.get("only", ""), findText: "", findKind: "", pickedPath: null, openGroup: "", openFolders: new Set(), boardState: "running", boardPage: { counts: {}, more: false }, partList: [], openPart: null, partBrought: new Map(), broughtLoads: new Map(), heldItems: new Map(), loadFaults: new Map(), roleList: [], roleId: "", openWindows: [], roleTier: "owner", loginStep: "initial", loginEmail: "" };
+const hubState = { outsideWords: new Map(), indexMode: [...INDEX_MODES, ...MORE_MODES].find((modeName) => modeName === keptValues.get("mode")) ?? "home", onlyGroup: keptValues.get("only", ""), findText: "", findKind: "", pickedPath: null, openGroup: "", openFolders: new Set(), boardState: "running", boardPage: { counts: {}, more: false }, partList: [], openPart: null, partBrought: new Map(), broughtLoads: new Map(), heldItems: new Map(), loadFaults: new Map(), roleList: [], roleId: "", openWindows: [], roleTier: "owner", loginStep: "initial", loginEmail: "" };
 const mayAct = (neededTier) => TIER_RANK[hubState.roleTier] >= TIER_RANK[neededTier];
 
 const newButton = (labelKey, commandName, buttonOptions = {}) => el("button", { type: "button", "data-t": labelKey, "data-i": buttonOptions.icon, "data-arg": buttonOptions.arg, "mlt-click": commandName, class: buttonOptions.class, "aria-pressed": buttonOptions.pressed === undefined ? null : String(buttonOptions.pressed) });
@@ -360,7 +360,7 @@ function modeItems() {
 	const itemGroup = (labelKey, groupItems, isAlways, failedPlaces = []) => groupItems.length || isAlways ? [headItem(labelKey, { count: groupItems.length }), ...(groupItems.length || failedPlaces.length ? groupItems : [{ key: `none/${labelKey}`, stamp: "", none: true }]), ...failedPlaces] : [];
 	if (openMode === "home") {
 		return [...hubModel.all("notices").map((noticeRow) => ({ key: `notice/${noticeRow.id}`, stamp: "", noticeWord: noticeRow.id })), ...["parts", "tasks"].filter((loadName) => hubState.loadFaults.has(loadName)).map((loadName) => ({ key: `notice/${loadName}`, stamp: hubState.loadFaults.get(loadName), noticeWord: `${loadName}-fault`, faultText: hubState.loadFaults.get(loadName) })),
-			...itemGroup("waiting", rowsOf("questions"), true, placeItems("inbox")), ...itemGroup("running", rowsOf("sessions", (modelRow) => modelRow.state === "running" || modelRow.state === "waiting"), true), ...itemGroup("lines", rowsOf("tasks", (modelRow) => modelRow.state === "running" || modelRow.state === "queued" || modelRow.state === "failed")), ...placeItems("dashboard")];
+			...itemGroup("waiting", rowsOf("questions", (modelRow) => modelRow.state !== "awaiting-review"), true, placeItems("inbox")), ...itemGroup("running", rowsOf("sessions", (modelRow) => modelRow.state === "running" || modelRow.state === "waiting"), true), ...itemGroup("lines", rowsOf("tasks", (modelRow) => modelRow.state === "running" || modelRow.state === "queued" || modelRow.state === "failed")), ...placeItems("dashboard")];
 	}
 	if (openMode === "groups") {
 		const sessionItems = rowsUnder("sessions", (modelRow) => modelRow.groups), personItems = rowsUnder("people", (modelRow) => modelRow.groups);
@@ -435,7 +435,7 @@ function buildItem(indexItem) {
 	if (indexItem.stateWord) { return el("p", { "data-t": indexItem.stateWord }); }
 	if (indexItem.none) { return el("p", { "data-t": "s-empty" }); }
 	if (indexItem.head !== undefined) {
-		return el("index-header", { "data-i": HEAD_ICON[indexItem.head] ?? (indexItem.arg ? "group" : MODE_ICON[hubState.indexMode] ?? "record") }, indexItem.head ? el("span", { "data-t": indexItem.head }) : el("span", null, indexItem.name), el("small", null, indexItem.count), indexItem.way ? el("small", { "data-t": `way-${indexItem.way}` }) : null,
+		return el("index-header", { "data-i": HEAD_ICON[indexItem.head] ?? (indexItem.arg ? "group" : indexItem.kindSet ? "record" : MODE_ICON[hubState.indexMode] ?? "record") }, indexItem.head ? el("span", { "data-t": indexItem.head }) : el("span", null, indexItem.name), el("small", null, indexItem.count), indexItem.way ? el("small", { "data-t": `way-${indexItem.way}` }) : null,
 			indexItem.kindSet ? el("title-side", null, newButton(indexItem.isPressed ? "group-unfocus" : "group-focus", "find-kind", { arg: indexItem.kindSet, icon: indexItem.isPressed ? "close" : "search" })) : null,
 			indexItem.arg ? el("title-side", null, newButton(hubState.onlyGroup === indexItem.arg ? "group-unfocus" : "group-focus", "group-focus", { arg: indexItem.arg, icon: hubState.onlyGroup === indexItem.arg ? "group" : "search" }), newButton("menu", "menu-group", { arg: indexItem.arg, icon: "menu" })) : null);
 	}
@@ -715,6 +715,10 @@ function drawAll() {
 	if (shownScreen?.name === "setup" && (!mayAct("admin") || roleNow()?.group)) { return showIndex(); }
 	if (shownScreen?.name === "index") {
 		drawList(shownScreen.modeList, [...INDEX_MODES, ...(MORE_MODES.includes(hubState.indexMode) ? [hubState.indexMode] : [])].map((modeName) => ({ key: modeName, stamp: String(modeName === hubState.indexMode) })), ({ key: modeName }) => newButton(modeName, "mode", { arg: modeName, icon: MODE_ICON[modeName] || "record", pressed: modeName === hubState.indexMode }));
+		if (shownScreen.shownMode !== hubState.indexMode) {
+			shownScreen.shownMode = hubState.indexMode;
+			shownScreen.modeList.querySelector("[aria-pressed=true]").scrollIntoView({ block: "nearest", inline: "center" });
+		}
 		drawList(shownScreen.itemList, indexItems(), buildItem);
 	}
 	if (shownScreen?.name === "session" || shownScreen?.name === "task") {
@@ -775,8 +779,8 @@ const placeOf = (roleRow) => roleRow.group ? ` [${hubModel.get("groups", roleRow
 const roleBranch = () => menuBranch("acting", "person", () => hubState.roleList.map((roleRow) => menuEntry(roleRow.name ? "role" : roleRow.word, "role", null, { argument: roleRow.id, label: roleRow.name, value: placeOf(roleRow), isChosen: roleRow.id === hubState.roleId })),
 	{ value: roleNow() && el("span", null, roleNow().name ?? el("span", { "data-t": roleNow().word }), placeOf(roleNow())) });
 /** What an admin does with an act on another admin: the last word of each counts while it is open, and the asker takes it back. */
-const personAskEntries = ({ id: requestId, action: actName, answer: ownAnswer, requestState, isOwn }) => requestState === "open" || requestState === "stuck"
-	? [{ id: { "person-drop": "s-wants-drop", "person-keyword": "s-wants-keyword" }[actName] ?? "s-wants-save", isHeading: true }, ownAnswer && { id: `s-said-${ownAnswer}`, isHeading: true }, requestState === "stuck" && { id: "s-person-stuck", isHeading: true },
+const personAskEntries = ({ id: requestId, action: actName, arguments: askedValues, answer: ownAnswer, requestState, isOwn }) => requestState === "open" || requestState === "stuck"
+	? [{ id: { "person-drop": "s-wants-drop", "person-keyword": "s-wants-keyword", "person-suspend": `s-wants-${askedValues.act}` }[actName] ?? "s-wants-save", isHeading: true }, ownAnswer && { id: `s-said-${ownAnswer}`, isHeading: true }, requestState === "stuck" && { id: "s-person-stuck", isHeading: true },
 		mayManagePeople() && ownAnswer !== "yes" && menuEntry("agree", "ask-person-answer", "check", { argument: `${requestId}/yes` }), mayManagePeople() && ownAnswer !== "no" && menuEntry("refuse", "ask-person-answer", "close", { argument: `${requestId}/no`, isDanger: true }),
 		isOwn && menuEntry("withdraw-request", "ask-person-withdraw", "remove", { argument: requestId, isDanger: true })]
 	: [{ id: `s-person-${requestState}`, isHeading: true }, menuEntry("forget-request", "forget-request", "remove", { argument: requestId })];
@@ -813,7 +817,7 @@ const MENU_MAKERS = {
 		const personRow = rowOf(rowPath);
 		return { about: aboutBlock("person", personRow), blocks: [groupEdges(personRow, personRow?.role === "member" ? "source-member" : "source-contact"),
 			edgeList("works-on", hubModel.all("sessions").filter((sessionRow) => personRow && (sessionRow.members || sessionRow.member || "").split(", ").includes(personRow.name)).map((sessionRow) => nodeEdge("sessions", sessionRow, "session")), "source-session"), partEdges(rowPath),
-			hubRig.isLive ? [...(mayManagePeople() && personRow && personRow.role !== "member" ? [menuEntry("person-access", "show-access", "key", { argument: personRow.id }), Object.values(personRow.tiers).every((heldTier) => TIER_RANK[TIER_OF_RECORD[heldTier] ?? "guest"] < TIER_RANK[hubState.roleTier]) && menuEntry("look-as", "ask-look", "look", { argument: personRow.id }), menuEntry("change-person", "ask-person", "settings", { argument: personRow.id }), menuEntry("remove-person", "ask-person-drop", "remove", { argument: personRow.id, isDanger: true })] : [])] : [mayAct("client") && menuEntry("add-to-group", "soon", "add"), mayAct("admin") && menuEntry("drop-member", "soon", "remove", { isDanger: true })]] };
+			hubRig.isLive ? [...(mayManagePeople() && personRow && personRow.role !== "member" ? [menuEntry("person-access", "show-access", "key", { argument: personRow.id }), !personRow.state && Object.values(personRow.tiers).every((heldTier) => TIER_RANK[TIER_OF_RECORD[heldTier] ?? "guest"] < TIER_RANK[hubState.roleTier]) && menuEntry("look-as", "ask-look", "look", { argument: personRow.id }), menuEntry("change-person", "ask-person", "settings", { argument: personRow.id }), personRow.state ? menuEntry("admit-person", "ask-person-suspend", "check", { argument: `${personRow.id}/admit` }) : personRow.id !== signedPerson.account && menuEntry("suspend-person", "ask-person-suspend", "ban", { argument: `${personRow.id}/suspend`, isDanger: true }), menuEntry("remove-person", "ask-person-drop", "remove", { argument: personRow.id, isDanger: true })] : [])] : [mayAct("client") && menuEntry("add-to-group", "soon", "add"), mayAct("admin") && menuEntry("drop-member", "soon", "remove", { isDanger: true })]] };
 	},
 	item: (rowPath) => {
 		const boardItem = rowOf(rowPath), itemOwner = boardItem && hubModel.all("people").find((personRow) => personRow.name === boardItem.owner), itemReviewer = boardItem?.reviewBy && hubModel.all("people").find((personRow) => personRow.name === boardItem.reviewBy), itemBlocker = boardItem?.blockedBy && hubModel.get("board", boardItem.blockedBy);
@@ -874,7 +878,7 @@ const accessItem = (personId, itemName, isFeature) => () => {
 	const shownAccess = accessNow(personId), featureRow = isFeature && shownAccess?.features.find((offeredFeature) => offeredFeature.id === itemName), wordRow = shownAccess?.words.find((heldWord) => heldWord.keyword === (isFeature ? featureRow?.decided : itemName));
 	if (!featureRow && !wordRow) { return null; }
 	const defaultTier = featureRow && featureRow.decided.startsWith("default:") && featureRow.decided.slice(8);
-	return { id: "access-item", icon: "key", about: aboutBlock("key", featureRow ? { name: featureRow.title, note: featureRow.purpose } : { name: wordRow.title, note: wordRow.title === wordRow.keyword ? "" : wordRow.keyword }), blocks: [
+	return { id: "access-item", icon: "key", label: el("span", { "data-t": featureRow ? "feature" : "keyword-text" }), about: aboutBlock("key", featureRow ? { name: featureRow.title, note: featureRow.purpose } : { name: wordRow.title, note: wordRow.title === wordRow.keyword ? "" : wordRow.keyword }), blocks: [
 		featureRow ? [{ id: `feature-${featureRow.state}`, isHeading: true }] : [],
 		defaultTier === "nobody" ? [{ id: "default-closed", isHeading: true }] : defaultTier ? [{ id: "default", isHeading: true, label: el("span", null, el("span", { "data-t": "default-tier" }), " ", el("span", { "data-t": defaultTier })) }] : edgeList("came-by", featureRow ? [wayLine({ holders: featureRow.by })] : wordRow.ways.length ? wordRow.ways.map((wayRow) => wayLine(wayRow)) : [{ id: "way-none", isHeading: true }]),
 		[mayManagePeople() && menuEntry("who-has", "show-holders", "person", { argument: featureRow ? `feature:${featureRow.id}` : wordRow.keyword })],
@@ -1002,7 +1006,7 @@ const commandActions = {
 		const openedPart = hubState.openPart;
 		paneMenus.openCard(() => {
 			const tableRow = hubState.openPart === openedPart && openedPart.entries.get(rowPath);
-			return tableRow && { id: "part-row", about: aboutBlock("record", { name: tableRow.name ?? tableRow.cells[0] }), blocks: [tableRow.menu.map((menuItem, itemIndex) => dataEntry(menuItem.name, "part-item", menuItem.icon ?? "more", `${rowPath}/${itemIndex}`, { id: `part-item-${itemIndex}`, isDanger: menuItem.isDanger }))] };
+			return tableRow && { id: "part-row", label: el("span", { "data-t": "record" }), about: aboutBlock("record", { name: tableRow.name ?? tableRow.cells[0] }), blocks: [tableRow.menu.map((menuItem, itemIndex) => dataEntry(menuItem.name, "part-item", menuItem.icon ?? "more", `${rowPath}/${itemIndex}`, { id: `part-item-${itemIndex}`, isDanger: menuItem.isDanger }))] };
 		});
 		openPane();
 	},
@@ -1098,10 +1102,14 @@ const commandActions = {
 	"ask-take-keyword": (keywordText) => askKeyword(keywordText, "take"),
 	"ask-person-asked": (questionId) => askPerson("", { email: hubModel.get("questions", questionId).name }),
 	"ask-person-drop": (personId) => { const personRow = hubModel.get("people", personId); openBox({ title: "remove-person", icon: "remove", text: "q-remove-person", ok: "remove-person", danger: true, word: personRow.name, extra: aboutBlock("person", personRow), then: async () => { const dropAnswer = await hubRig.send("person-drop", { id: personId }); closePane(); return dropAnswer; }, done: personAsked }); },
+	"ask-person-suspend": (personPath) => {
+		const [personId, actName] = personPath.split("/"), isSuspended = actName === "suspend";
+		openBox({ title: `${actName}-person`, icon: isSuspended ? "ban" : "check", text: `q-${actName}-person`, ok: `${actName}-person`, danger: isSuspended, extra: aboutBlock("person", hubModel.get("people", personId)), then: async () => { const suspendAnswer = await hubRig.send("person-suspend", { id: personId, act: actName }); closePane(); return suspendAnswer; }, done: personAsked });
+	},
 	"ask-person-answer": async (requestPath) => {
 		const [requestId, answerWord] = requestPath.split("/"), requestRow = hubModel.get("questions", requestId), wordName = answerWord === "yes" ? "agree" : "refuse", askedValues = requestRow.arguments;
 		const knownValues = requestRow.action === "person-save" && askedValues.id ? await hubRig.send("person-read", { id: askedValues.id }) : {};
-		const changeLines = requestRow.action === "person-drop" ? [el("p", { class: "change", "data-t": "remove-person" })] : requestRow.action === "person-keyword" ? [el("p", { class: "change" }, el("b", { "data-t": askedValues.act === "take" ? "take-away" : "give-feature" }), " ", askedValues.keyword)] : PERSON_FIELDS.filter((fieldName) => (askedValues[fieldName] ?? "") !== (knownValues[fieldName] ?? "")).map((fieldName) => el("p", { class: "change" }, el("b", { "data-t": fieldName }), " ", ...[knownValues[fieldName], askedValues[fieldName]].flatMap((fieldValue, valueIndex) => [valueIndex ? " → " : null, fieldName === "tier" && fieldValue ? el("span", { "data-t": fieldValue }) : fieldValue || "–"])));
+		const changeLines = ["person-drop", "person-suspend"].includes(requestRow.action) ? [el("p", { class: "change", "data-t": `${askedValues.act ?? "remove"}-person` })] : requestRow.action === "person-keyword" ? [el("p", { class: "change" }, el("b", { "data-t": askedValues.act === "take" ? "take-away" : "give-feature" }), " ", askedValues.keyword)] : PERSON_FIELDS.filter((fieldName) => (askedValues[fieldName] ?? "") !== (knownValues[fieldName] ?? "")).map((fieldName) => el("p", { class: "change" }, el("b", { "data-t": fieldName }), " ", ...[knownValues[fieldName], askedValues[fieldName]].flatMap((fieldValue, valueIndex) => [valueIndex ? " → " : null, fieldName === "tier" && fieldValue ? el("span", { "data-t": fieldValue }) : fieldValue || "–"])));
 		openBox({ title: wordName, icon: answerWord === "yes" ? "check" : "close", text: "q-person-others", ok: wordName, danger: answerWord === "no", extra: el("view-changes", null, aboutBlock("person", requestRow), ...changeLines), then: async () => { const requestAnswer = await hubRig.send("person-request-answer", { request: requestId, answer: answerWord }); closePane(); return requestAnswer; }, done: personAsked });
 	},
 	"ask-person-withdraw": (requestId) => openBox({ title: "withdraw-request", icon: "remove", text: "q-withdraw-request", ok: "withdraw-request", danger: true, extra: aboutBlock("person", hubModel.get("questions", requestId)), then: () => commandActions["forget-request"](requestId) }),
@@ -1189,10 +1197,10 @@ const watchWorker = () => {
 	// the first worker of a browser brings nothing new
 	hubWorker.active && newWorker?.addEventListener("statechange", () => newWorker.state === "installed" && offerVersion());
 };
-hubPlane.element.append(el("net-line", { class: "version", role: "status" }, el("span", { "data-t": "s-new-version" }), newButton("new-version", "new-version", { icon: "reset" })));
+hubPlane.element.append(el("net-line", { class: "version", role: "status" }, el("span", { "data-t": "s-new-version" }), newButton("new-version", "new-version", { icon: "reset", class: "command" })));
 const lookedName = el("b");
-hubPlane.element.append(el("net-line", { class: "look", role: "status" }, el("span", { "data-t": "s-looking" }), lookedName, newButton("look-end", "look-end", { icon: "back" })));
-isDemo && hubPlane.element.append(el("net-line", { class: "demo", role: "status" }, el("span", { "data-t": "s-demo" }), newButton("login", "login", { icon: "logout" })));
+hubPlane.element.append(el("net-line", { class: "look", role: "status" }, el("span", { "data-t": "s-looking" }), lookedName, newButton("look-end", "look-end", { icon: "back", class: "command" })));
+isDemo && hubPlane.element.append(el("net-line", { class: "demo", role: "status" }, el("span", { "data-t": "s-demo" }), newButton("login", "login", { icon: "logout", class: "command" })));
 hubRig.isLive && navigator.serviceWorker?.register("hub-worker.js", { updateViaCache: "none" }).then((registeredWorker) => {
 	hubWorker = registeredWorker;
 	hubWorker.waiting && offerVersion();
@@ -1254,7 +1262,7 @@ hubRig.open({
 			dropBrought([]);
 			[...FOUND_SETS, "board", "actions"].forEach((setName) => hubModel.fill(setName, []));
 		}
-		signedPerson = { id: "me", name: signedUser.name, note: signedUser.email, tier: signedUser.type, lookedId };
+		signedPerson = { id: "me", account: signedUser.account, name: signedUser.name, note: signedUser.email, tier: signedUser.type, lookedId };
 		hubPlane.element.dataset.look = lookedId && "open"; setText(lookedName, signedUser.name);
 		hubState.loadFaults = new Map();
 		hubState.roleList = hubRig.roles(signedUser).map((roleRow) => ({ ...roleRow, word: roleRow.tier, tier: TIER_OF_RECORD[roleRow.tier] || "guest" }));

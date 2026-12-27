@@ -33,6 +33,7 @@
 	:is([data-i="link"], [data-icon="link"])::before { mask-image: url(i/link.svg); }
 	:is([data-i="look"], [data-icon="look"])::before { mask-image: url(i/look.svg); }
 	:is([data-i="info"], [data-icon="info"])::before { mask-image: url(i/info.svg); }
+	:is([data-i="ban"], [data-icon="ban"])::before { mask-image: url(i/ban.svg); }
 	:is([data-i="line"], [data-icon="line"])::before { mask-image: url(i/line.svg); }
 	:is([data-i="offline"], [data-icon="offline"])::before { mask-image: url(i/offline.svg); }
 	:is([data-i="warn"], [data-icon="warn"])::before { mask-image: url(i/warn.svg); }

@@ -110,8 +110,14 @@ class HubStage {
 		});
 	}
 
+	/** Presses a node. Whatever stands on the page at that moment has its words. */
 	async press(nodeSelector) {
-		(await this.find(nodeSelector)).click();
+		const pressedNode = await this.find(nodeSelector);
+		const muteNodes = this.findAll(".menu-word, [data-t]").filter((wordNode) => this.frameWindow.getComputedStyle(wordNode, "::after").content === "none");
+		if (muteNodes.length > 0) {
+			throw new Error(`no text for ${muteNodes.map((wordNode) => wordNode.dataset.t ?? wordNode.className).join(", ")}`);
+		}
+		pressedNode.click();
 	}
 
 	/** An entry of the menu pane by its key, as `account/language`. */

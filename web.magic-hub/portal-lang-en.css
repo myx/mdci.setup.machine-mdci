@@ -249,6 +249,8 @@
 	:is([data-t="add-person"], button.button-add-person, label.label-add-person, .menu-add-person)::after { content: "Add a person"; }
 	:is([data-t="change-person"], button.button-change-person, label.label-change-person, .menu-change-person)::after { content: "Change the person"; }
 	:is([data-t="remove-person"], button.button-remove-person, label.label-remove-person, .menu-remove-person)::after { content: "Remove the access"; }
+	:is([data-t="suspend-person"], button.button-suspend-person, label.label-suspend-person, .menu-suspend-person)::after { content: "Suspend"; }
+	:is([data-t="admit-person"], button.button-admit-person, label.label-admit-person, .menu-admit-person)::after { content: "Let in again"; }
 	:is([data-t="save-person"], button.button-save-person, label.label-save-person, .menu-save-person)::after { content: "Save"; }
 	:is([data-t="organisation"], button.button-organisation, label.label-organisation, .menu-organisation)::after { content: "Organisation"; }
 	:is([data-t="position"], button.button-position, label.label-position, .menu-position)::after { content: "Role"; }
@@ -264,6 +266,8 @@
 	:is([data-t="q-withdraw-request"], button.button-q-withdraw-request, label.label-q-withdraw-request, .menu-q-withdraw-request)::after { content: "Take this request back? Nothing is changed."; }
 	:is([data-t="s-wants-save"], button.button-s-wants-save, label.label-s-wants-save, .menu-s-wants-save)::after { content: "Asks to save the details or the tier of this person."; }
 	:is([data-t="s-wants-drop"], button.button-s-wants-drop, label.label-s-wants-drop, .menu-s-wants-drop)::after { content: "Asks to remove the access of this person."; }
+	:is([data-t="s-wants-suspend"], button.button-s-wants-suspend, label.label-s-wants-suspend, .menu-s-wants-suspend)::after { content: "Asks to suspend this person."; }
+	:is([data-t="s-wants-admit"], button.button-s-wants-admit, label.label-s-wants-admit, .menu-s-wants-admit)::after { content: "Asks to let this person in again."; }
 	:is([data-t="s-wants-keyword"], button.button-s-wants-keyword, label.label-s-wants-keyword, .menu-s-wants-keyword)::after { content: "Asks to change what this person may use."; }
 	:is([data-t="take-away"], button.button-take-away, label.label-take-away, .menu-take-away)::after { content: "Take away"; }
 	:is([data-t="s-wants-feature"], button.button-s-wants-feature, label.label-s-wants-feature, .menu-s-wants-feature)::after { content: "Asks for this feature."; }
@@ -276,6 +280,7 @@
 	:is([data-t="scope-team"], button.button-scope-team, label.label-scope-team, .menu-scope-team)::after { content: "Everywhere"; }
 	:is([data-t="access-roles"], button.button-access-roles, label.label-access-roles, .menu-access-roles)::after { content: "Roles"; }
 	:is([data-t="access-features"], button.button-access-features, label.label-access-features, .menu-access-features)::after { content: "Features"; }
+	:is([data-t="feature"], button.button-feature, label.label-feature, .menu-feature)::after { content: "Feature"; }
 	:is([data-t="access-words"], button.button-access-words, label.label-access-words, .menu-access-words)::after { content: "Keywords"; }
 	:is([data-t="access-meta"], button.button-access-meta, label.label-access-meta, .menu-access-meta)::after { content: "Attributes"; }
 	:is([data-t="s-no-access"], button.button-s-no-access, label.label-s-no-access, .menu-s-no-access)::after { content: "Nothing stands here yet."; }
@@ -311,6 +316,8 @@
 	:is([data-t="s-person-failed"], button.button-s-person-failed, label.label-s-person-failed, .menu-s-person-failed)::after { content: "It could not be done, for the reason given here."; }
 	:is([data-t="q-person-kept"], button.button-q-person-kept, label.label-q-person-kept, .menu-q-person-kept)::after { content: "Only the owner of the rig may change this person."; }
 	:is([data-t="q-remove-person"], button.button-q-remove-person, label.label-q-remove-person, .menu-q-remove-person)::after { content: "The person can no longer sign in: the addresses and tiers are removed and the keys are revoked. The contact record stays."; }
+	:is([data-t="q-suspend-person"], button.button-q-suspend-person, label.label-q-suspend-person, .menu-q-suspend-person)::after { content: "The person is signed out at once and can no longer sign in. The tiers, the access and the keys stay on the record, and count again once the person is let in."; }
+	:is([data-t="q-admit-person"], button.button-q-admit-person, label.label-q-admit-person, .menu-q-admit-person)::after { content: "The person can sign in again, with the tiers, the access and the keys on the record."; }
 	:is([data-t="q-no-keys"], button.button-q-no-keys, label.label-q-no-keys, .menu-q-no-keys)::after { content: "No key is registered for you."; }
 	:is([data-t="key-used"], button.button-key-used, label.label-key-used, .menu-key-used)::after { content: "You signed in with this key"; }
 	:is([data-t="key-revoked"], button.button-key-revoked, label.label-key-revoked, .menu-key-revoked)::after { content: "Revoked"; }
@@ -375,5 +382,6 @@
 	[data-state="parked"]::after { content: "aside"; }
 	[data-state="failed"]::after { content: "failed"; }
 	[data-state="stopped"]::after { content: "stopped"; }
+	[data-state="suspended"]::after { content: "suspended"; }
 	[data-hint=search]:placeholder-shown + span::after { content: "Search"; }
 }

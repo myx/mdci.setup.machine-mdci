@@ -4,11 +4,12 @@ import { BrowserKey, FrameError, FrameTransport, Passkey, signInWithKey } from "
 const LIST_OF_ROW = { member: ["members", "account"], link: ["links", "device"] };
 /** The last lines of an output that stay in the page. */
 const OUTPUT_KEPT = 2000;
-/** The piece of a found text a row shows, on one line: from a little before the first word looked for. */
+/** The piece of a found text a row shows, on one line: from the whole word a little before the first word looked for. */
 const pieceAround = (foundText, searchWords) => {
 	const lowText = foundText.toLowerCase();
 	const shownFrom = Math.max((searchWords.map((searchWord) => lowText.indexOf(searchWord.toLowerCase())).find((wordStart) => wordStart >= 0) ?? 0) - 40, 0);
-	return foundText.slice(shownFrom, shownFrom + 140).replace(/\s+/g, " ");
+	const shownText = foundText.slice(shownFrom, shownFrom + 140).replace(/\s+/g, " ");
+	return shownFrom > 0 ? shownText.replace(/^(?:\S{0,39}\s)?/, "… ") : shownText;
 };
 
 export function createLiveRig(hubModel, apiAddress) {
@@ -56,21 +57,22 @@ export function createLiveRig(hubModel, apiAddress) {
 		const statusRows = new Map(wireLists.status.map((statusRow) => [statusRow.device, statusRow]));
 		hubModel.fill("notices", wireLists.notices);
 		hubModel.fill("groups", wireLists.groups);
-		hubModel.fill("people", gatherRows(wireLists.members, "account").map((personRows) => ({ ...personRows[0], id: personRows[0].account, role: personRows[0].kind, note: personRows[0].tier || personRows[0].kind, groups: personRows.map((wireRow) => wireRow.group), tiers: Object.fromEntries(personRows.map((wireRow) => [wireRow.group, wireRow.tier])) })));
+		hubModel.fill("people", gatherRows(wireLists.members, "account").map((personRows) => ({ ...personRows[0], id: personRows[0].account, role: personRows[0].kind, note: personRows[0].tier || personRows[0].kind, state: personRows[0].note === "suspended" ? "suspended" : "", groups: personRows.map((wireRow) => wireRow.group), tiers: Object.fromEntries(personRows.map((wireRow) => [wireRow.group, wireRow.tier])) })));
 		hubModel.fill("sessions", gatherRows(wireLists.links, "device").map((linkRows) => {
 			const statusRow = statusRows.get(linkRows[0].device) || {};
 			return { ...linkRows[0], ...statusRow, id: linkRows[0].device, note: statusRow.chapter || statusRow.started, groups: linkRows.map((wireRow) => wireRow.group), steps: [], said: [], ...openedSessions.get(linkRows[0].device) };
 		}));
 		// the rig writes a time as `2026-12-26 12:00 +0200`, which not every browser reads
 		const nameOf = (accountName) => wireLists.members.find((memberRow) => memberRow.account === accountName)?.name ?? accountName;
-		const ownQuestions = wireLists.inbox.map((questionRow) => ({ ...questionRow, since: Date.parse((questionRow.since ?? "").replace(/^(\S+) (\S+) ([+-]\d\d)(\d\d)$/, "$1T$2$3:$4")) / 1000 || 0, text: questionRow.text ?? questionRow.name, state: "waiting", ...questionRow.kind === "person-request" && { requestState: questionRow.state, isOwn: questionRow.note === questionRow.account, name: nameOf(questionRow.name), note: nameOf(questionRow.note) } }));
+		const ownQuestions = wireLists.inbox.map((questionRow) => ({ ...questionRow, since: Date.parse((questionRow.since ?? "").replace(/^(\S+) (\S+) ([+-]\d\d)(\d\d)$/, "$1T$2$3:$4")) / 1000 || 0, text: questionRow.text ?? questionRow.name, state: questionRow.id.startsWith("review:") ? "awaiting-review" : "waiting", ...questionRow.kind === "person-request" && { requestState: questionRow.state, isOwn: questionRow.note === questionRow.account, name: nameOf(questionRow.name), note: nameOf(questionRow.note) } }));
 		hubModel.fill("questions", [...ownQuestions, ...hubModel.all("questions").filter((questionRow) => questionRow.part)].sort((oneQuestion, otherQuestion) => oneQuestion.since - otherQuestion.since));
 	};
 	const takeNotice = ({ command: commandName, arguments: noticeData }) => {
 		const [, rowKind, changeKind] = /^notify-(member|link)-(add|del)$/.exec(commandName) || [];
 		if (rowKind) {
-			const [listName, keyName] = LIST_OF_ROW[rowKind], otherRows = wireLists[listName].filter((wireRow) => !(wireRow.group === noticeData[rowKind].group && wireRow[keyName] === noticeData[rowKind][keyName]));
-			wireLists = { ...wireLists, [listName]: changeKind === "add" ? [...otherRows, noticeData[rowKind]] : otherRows };
+			const [listName, keyName] = LIST_OF_ROW[rowKind], changedRow = noticeData[rowKind], listRows = wireLists[listName], rowPlace = listRows.findIndex((wireRow) => wireRow.group === changedRow.group && wireRow[keyName] === changedRow[keyName]);
+			// a changed row keeps its place, and a new one goes to the end
+			wireLists = { ...wireLists, [listName]: listRows.toSpliced(rowPlace < 0 ? listRows.length : rowPlace, 1, ...(changeKind === "add" ? [changedRow] : [])) };
 		} else if (commandName === "notify-status") {
 			wireLists = { ...wireLists, status: [...wireLists.status.filter((statusRow) => statusRow.device !== noticeData.device), noticeData] };
 			openedSessions.has(noticeData.device) && openSession(noticeData.device).catch(() => {});

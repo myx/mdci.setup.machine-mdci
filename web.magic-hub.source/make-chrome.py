@@ -250,6 +250,8 @@ q-revoke-key|Nobody can sign in with this key any more. It cannot be made active
 add-person|Add a person|Добавить участника
 change-person|Change the person|Изменить участника
 remove-person|Remove the access|Убрать доступ
+suspend-person|Suspend|Приостановить доступ
+admit-person|Let in again|Вернуть доступ
 save-person|Save|Сохранить
 organisation|Organisation|Организация
 position|Role|Роль
@@ -265,6 +267,8 @@ forget-request|Take it off the list|Убрать из списка
 q-withdraw-request|Take this request back? Nothing is changed.|Отозвать этот запрос? Ничего не изменится.
 s-wants-save|Asks to save the details or the tier of this person.|Просит сохранить данные или уровень этого участника.
 s-wants-drop|Asks to remove the access of this person.|Просит убрать доступ этого участника.
+s-wants-suspend|Asks to suspend this person.|Просит приостановить доступ этого участника.
+s-wants-admit|Asks to let this person in again.|Просит вернуть доступ этому участнику.
 s-wants-keyword|Asks to change what this person may use.|Просит изменить, чем может пользоваться этот участник.
 take-away|Take away|Забрать
 s-wants-feature|Asks for this feature.|Просит эту функцию.
@@ -277,6 +281,7 @@ access-tiers|Tiers|Уровни
 scope-team|Everywhere|Везде
 access-roles|Roles|Роли
 access-features|Features|Функции
+feature|Feature|Функция
 access-words|Keywords|Ключевые слова
 access-meta|Attributes|Свойства
 s-no-access|Nothing stands here yet.|Здесь пока ничего нет.
@@ -312,6 +317,8 @@ s-person-refused|It was refused. Nothing is changed.|Отказано. Ниче�
 s-person-failed|It could not be done, for the reason given here.|Сделать это не удалось, причина указана здесь.
 q-person-kept|Only the owner of the rig may change this person.|Этого участника может изменить только владелец машины.
 q-remove-person|The person can no longer sign in: the addresses and tiers are removed and the keys are revoked. The contact record stays.|Участник больше не сможет войти: адреса и уровни убираются, ключи отзываются. Запись контакта остаётся.
+q-suspend-person|The person is signed out at once and can no longer sign in. The tiers, the access and the keys stay on the record, and count again once the person is let in.|Участник сразу выйдет из Хаба и не сможет войти. Уровни, доступ и ключи остаются в записи и снова начнут действовать, когда доступ вернут.
+q-admit-person|The person can sign in again, with the tiers, the access and the keys on the record.|Участник снова сможет войти, с уровнями, доступом и ключами из своей записи.
 q-no-keys|No key is registered for you.|Для вас не зарегистрировано ни одного ключа.
 key-used|You signed in with this key|С этим ключом вы вошли
 key-revoked|Revoked|Отозван
@@ -352,7 +359,7 @@ STATE = {"running": ("running", "работает"), "unknown": ("end unknown", 
          "closed": ("closed", "закрыт"), "queued": ("in line", "в очереди"), "done": ("done", "готово"),
          "ready": ("ready", "готов"), "unclosed": ("not closed", "не закрыт"), "awaiting-review": ("to accept", "ждёт приёмки"), "starting": ("starting", "запускается"), "finished": ("finished", "завершён"),
          "blocked": ("blocked", "остановлено"), "review": ("to accept", "ждёт приёмки"), "backlog": ("planned", "в плане"), "pending": ("soon", "скоро"), "parked": ("aside", "отложено"),
-         "failed": ("failed", "ошибка"), "stopped": ("stopped", "остановлена")}
+         "failed": ("failed", "ошибка"), "stopped": ("stopped", "остановлена"), "suspended": ("suspended", "доступ приостановлен")}
 FAULT = {"required": ("This is needed.", "Это нужно заполнить."), "wrong": ("This is not written right.", "Это записано неверно."), "long": ("This is too long.", "Слишком длинно."),
          "low": ("This is too small.", "Слишком мало."), "high": ("This is too large.", "Слишком много."), "heavy": ("This file is too large.", "Файл слишком большой."), "inside": ("Look at the marked fields.", "Посмотрите на отмеченные поля.")}
 for n, lang in enumerate(("en", "ru")):
@@ -377,7 +384,7 @@ ICON = {
  "key": "M8 15a4 4 0 1 0 0-8 4 4 0 0 0 0 8M12 11h9v4M17 11v3", "reset": "M12 3v9M7 6.5a8 8 0 1 0 10 0", "retry": "M19 12a7 7 0 1 1-2-5M20 4v5h-5", "connect": "M12 3a9 9 0 0 1 9 9M12 21a9 9 0 0 1-9-9M12 8a4 4 0 0 0-4 4M12 16a4 4 0 0 0 4-4", "debug": "M8 8h8v8a4 4 0 0 1-8 0zM9 8a3 3 0 0 1 6 0M4 11h4M16 11h4M4 18h4M16 18h4",
  "search": "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14M16 16l5 5", "check": "M4 12l6 6L20 6", "trash": "M5 7h14M10 7V4h4v3M7 7l1 14h8l1-14", "link": "M9 15l6-6M8 11l-3 3a4 4 0 0 0 5 5l3-3M16 13l3-3a4 4 0 0 0-5-5l-3 3",
  "look": "M2 12c5-9 15-9 20 0-5 9-15 9-20 0M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6",
- "info": "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 11v6M12 7v.5", "line": "M4 6h6M4 12h10M4 18h16", "offline": "M4 4l16 16M7 17h10a4 4 0 0 0 1-7M6 10a4 4 0 0 0 0 7", "warn": "M12 3 2 20h20zM12 10v4M12 17v.5",
+ "info": "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 11v6M12 7v.5", "ban": "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M5.6 5.6l12.8 12.8", "line": "M4 6h6M4 12h10M4 18h16", "offline": "M4 4l16 16M7 17h10a4 4 0 0 0 1-7M6 10a4 4 0 0 0 0 7", "warn": "M12 3 2 20h20zM12 10v4M12 17v.5",
  "tools": "M5 3l3.5 3.5-2 2L3 5a4.5 4.5 0 0 0 6 6l8.5 8.5a2.1 2.1 0 0 0 3-3L12 8a4.5 4.5 0 0 0-7-5M14.5 7.5l3-3L21 3l-1.5 3.5-3 3M7.5 13.5l-4 4a2.1 2.1 0 0 0 3 3l4-4"}
 for name, path in ICON.items():
     (here / "i" / f"{name}.svg").write_text(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{path}"/></svg>\n')
