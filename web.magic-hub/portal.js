@@ -48,6 +48,8 @@ const drawList = (listParent, listItems, buildRow) => syncList(listParent, listI
 
 /* ---- the setup of the Hub for everyone, and what a person chose instead ---- */
 let hubSetup = {}, brandFont = null;
+/** An address of the setup is opened from a menu, so nothing that runs a script is one. */
+const SAFE_LINK = "(?:https://|mailto:)[^\\s]+";
 /** A default look is offered whatever its box says, or nobody could have it. */
 const offeredLooks = () => LOOK_NAMES.filter((lookName) => lookName === (hubSetup.look ?? "baseline") || !hubSetup.closedLooks?.includes(lookName));
 const applyChoices = () => {
@@ -122,6 +124,7 @@ function showSetup() {
 			...[["colour-back", "colourBack"], ["colour-front", "colourFront"], ["colour-pane", "colourPane"], ["colour-ink", "colourInk"]].map(([fieldName, setupKey]) => ({ name: fieldName, kind: "colour", value: hubSetup[setupKey] })),
 			{ name: "logo", kind: "file" }, { name: "logo-tint", kind: "flag", value: hubSetup.isLogoTinted }, hubSetup.logo && { name: "drop-logo", kind: "flag" },
 			{ name: "font", kind: "file" }, hubSetup.font && { name: "drop-font", kind: "flag" }, { name: "foot-line", kind: "text", value: hubSetup.footLine },
+			{ name: "privacy-link", kind: "text", pattern: SAFE_LINK, value: hubSetup.privacyLink }, { name: "contact-link", kind: "text", pattern: SAFE_LINK, value: hubSetup.contactLink },
 			{ name: "default-look", kind: "choice", options: LOOK_NAMES, prefix: "look", value: hubSetup.look ?? "baseline" }, { name: "default-side", kind: "choice", options: ["left", "right"], prefix: "side", value: hubSetup.side ?? "right" },
 			...LOOK_NAMES.map((lookName) => ({ name: `look-${lookName}`, kind: "flag", value: !hubSetup.closedLooks?.includes(lookName) }))
 		].filter(Boolean) }, { templates: hubTemplates, controls: SETUP_CONTROLS, send: async (_, formValues) => {
@@ -130,6 +133,7 @@ function showSetup() {
 				colourBack: formValues["colour-back"] ?? undefined, colourFront: formValues["colour-front"] ?? undefined, colourPane: formValues["colour-pane"] ?? undefined, colourInk: formValues["colour-ink"] ?? undefined,
 				logo: formValues.logo ?? (formValues["drop-logo"] ? undefined : hubSetup.logo), isLogoTinted: formValues["logo-tint"] || undefined,
 				font: formValues.font ?? (formValues["drop-font"] ? undefined : hubSetup.font), footLine: formValues["foot-line"] || undefined,
+				privacyLink: formValues["privacy-link"] || undefined, contactLink: formValues["contact-link"] || undefined,
 				look: formValues["default-look"], side: formValues["default-side"], closedLooks: LOOK_NAMES.filter((lookName) => !formValues[`look-${lookName}`])
 			}));
 			await hubRig.saveSetup(newSetup);
@@ -527,12 +531,24 @@ function loadBrought(placeNames) {
 		drawAll();
 	}));
 }
+const FORM_TAGS = new Set(["form-field", "form-message", "form-commands", "section", "h2", "h3", "p", "ul", "ol", "li", "b", "em", "small", "code", "br", "hr"]);
+/** What the Hub takes from a template of a project: places and words, made anew. A script, a link, a picture or a command in it is left out. */
+const safeMarkup = (rawNode) => rawNode.nodeType === Node.TEXT_NODE ? rawNode.data : FORM_TAGS.has(rawNode.localName)
+	? el(rawNode.localName, { name: rawNode.localName === "form-field" && rawNode.getAttribute("name"), class: rawNode.matches("section.columns") && "columns" }, ...Array.from(rawNode.childNodes, safeMarkup)) : null;
 const loadParts = async () => {
 	const wantedRole = hubState.roleId, foundParts = await hubRig.parts(wantedRole);
 	if (wantedRole !== hubState.roleId) { return; }
 	hubState.partList = foundParts; hubState.loadFaults.delete("parts");
 	// every call a project describes is an operation of the Hub, so the lists, the form, the address and the command line know it
 	hubModel.fill("actions", [...hubModel.all("actions").filter((actionRow) => !actionRow.part), ...foundParts.flatMap((offeredPart) => (offeredPart.described ?? []).map((callData) => ({ id: `${offeredPart.id}:${callData.call}`, path: `/${offeredPart.id}/${callData.call}`, name: callData.purpose, note: offeredPart.name, group: offeredPart.name, tier: "guest", fields: callData.fields, part: offeredPart.id, call: callData.call })))]);
+	for (const offeredPart of foundParts) {
+		for (const [callName, formText] of Object.entries(offeredPart.forms ?? {})) {
+			const formTemplate = document.createElement("template");
+			formTemplate.content.append(el("form-layout", null, ...Array.from(new DOMParser().parseFromString(formText, "text/html").body.childNodes, safeMarkup)));
+			// one call has a form in its part, and one in the box that runs it
+			hubTemplates.define(`form-part-${offeredPart.id}-${callName}`, formTemplate).define(`form-run-${offeredPart.id}:${callName}`, formTemplate);
+		}
+	}
 	dropBrought(foundParts);
 	drawAll();
 	loadBrought(PART_PLACES);
@@ -696,7 +712,7 @@ const sidesOf = () => choiceBranch("side", ["left", "right"], keptValues.get("si
 const debugBranch = () => menuBranch("debug", "debug", () => [
 	!hubRig.isLive && menuBranch("try-as", "person", () => ["owner", "client", "guest"].map((tierName) => menuEntry(`as-${tierName}`, "as", "person", { argument: tierName, isChosen: hubState.roleTier === tierName }))),
 	menuBranch("show-screen", "open", () => Object.keys(stateScreens).map((screenName) => menuEntry(`show-${screenName}`, "show", "open", { argument: screenName }))),
-	menuEntry("login", "login", "logout"), menuEntry("clear-cookies", "soon", "trash"), menuEntry("clear-caches", "soon", "trash")]);
+	menuEntry("login", "login", "logout"), menuEntry("clear-cookies", "ask-logout", "trash"), menuEntry("clear-caches", "clear-caches", "trash")]);
 /** A role of the whole rig stands alone, and one of a workspace says which: `client [Remote manager]`. */
 const roleNow = () => hubState.roleList.find((roleRow) => roleRow.id === hubState.roleId);
 const placeOf = (roleRow) => roleRow.group ? ` [${hubModel.get("groups", roleRow.group)?.name ?? roleRow.group}]` : null;
@@ -723,7 +739,7 @@ const MENU_MAKERS = {
 	},
 	question: (rowPath) => {
 		const questionRow = rowOf(rowPath), sessionRow = questionRow?.device && hubModel.get("sessions", questionRow.device);
-		const answerEntries = questionRow?.part ? [menuEntry("open", "open-entry", "open", { argument: rowPath })] : hubRig.isLive ? [{ id: "s-answer-later", isHeading: true }] : !questionRow || !mayAct("owner") ? [] : questionRow.kind === "permission" ? [menuEntry("allow", "answer", "check", { argument: questionRow.id }), menuEntry("deny", "answer", "close", { argument: questionRow.id, isDanger: true })] : [...questionRow.options.map((optionText, optionIndex) => ({ ...dataEntry(optionText, "answer", "check", questionRow.id), id: `option-${optionIndex}` })), menuEntry("answer", "ask-answer", "message", { argument: questionRow.id })];
+		const answerEntries = questionRow?.part ? [menuEntry("open", "open-entry", "open", { argument: rowPath })] : questionRow?.kind === "access" ? [{ id: "s-wants-access", isHeading: true }, mayAct("admin") && !roleNow()?.group && menuEntry("dismiss", "ask-dismiss", "remove", { argument: questionRow.id, isDanger: true })] : hubRig.isLive ? [{ id: "s-answer-later", isHeading: true }] : !questionRow || !mayAct("owner") ? [] : questionRow.kind === "permission" ? [menuEntry("allow", "answer", "check", { argument: questionRow.id }), menuEntry("deny", "answer", "close", { argument: questionRow.id, isDanger: true })] : [...questionRow.options.map((optionText, optionIndex) => ({ ...dataEntry(optionText, "answer", "check", questionRow.id), id: `option-${optionIndex}` })), menuEntry("answer", "ask-answer", "message", { argument: questionRow.id })];
 		return { about: aboutBlock("question", questionRow), blocks: [questionRow?.text ? [{ id: "text", isHeading: true, label: questionRow.text }] : [], questionRow?.since ? edgeList("waits-since", [{ id: "moment", isHeading: true, label: valueNode(questionRow.since, { kind: "moment" }) }]) : [], edgeList("holds-up", [sessionRow && nodeEdge("sessions", sessionRow, "session"), ...(hubState.heldItems.get(questionRow?.item) ?? []).map((boardItem) => ({ id: `held-${boardItem.id}`, isHeading: true, label: boardItem.name }))].filter(Boolean)), answerEntries] };
 	},
 	action: (rowPath) => { const actionRow = rowOf(rowPath); return { about: aboutBlock("action", actionRow), blocks: [actionRow?.path ? [{ id: "path", isHeading: true, label: actionRow.path }] : [], [actionRow && mayAct(actionRow.tier) && menuEntry("run", "ask-run", "run", { argument: actionRow.id })]] }; },
@@ -766,10 +782,11 @@ const MENU_MAKERS = {
 			edgeList("sessions", hubModel.all("sessions").filter((sessionRow) => sessionRow.groups.includes(groupId)).map((sessionRow) => nodeEdge("sessions", sessionRow, "session"))), partEdges(`groups/${groupId}`)] };
 	},
 	account: () => ({ about: aboutBlock("person", signedPerson), blocks: [
-		[menuEntry("logout", "ask-logout", "logout"), menuEntry("profile", "soon", "person"),
-			menuBranch("settings", "settings", () => [menuEntry("keys", "soon", "key"), menuEntry("tokens", "soon", "key"), menuEntry("reset", "ask-reset", "reset", { isDanger: true })]), languageBranch(), looksOf(), sidesOf(), debugBranch()],
+		[menuEntry("logout", "ask-logout", "logout"), menuEntry("profile", "show-profile", "person"),
+			menuBranch("settings", "settings", () => [menuEntry("keys", "show-keys", "key"), menuEntry("tokens", "soon", "key"), menuEntry("reset", "ask-reset", "reset", { isDanger: true })]), languageBranch(), looksOf(), sidesOf(), debugBranch()],
 		[!hubRig.isLive && mayAct("admin") && menuEntry("link", "ask-link", "link")],
-		[menuBranch("about", "info", () => [menuEntry("privacy", "soon", "info"), menuEntry("contact", "soon", "message"), menuEntry("drop-account", "ask-drop-account", "trash", { isDanger: true })])]] })
+		[menuBranch("about", "info", () => [...[["privacy", "privacyLink", "info"], ["contact", "contactLink", "message"]].filter(([, linkKey]) => new RegExp(`^(?:${SAFE_LINK})$`, "u").test(hubSetup[linkKey] ?? ""))
+			.map(([entryId, linkKey, iconName]) => menuEntry(entryId, "open-setup-link", iconName, { argument: linkKey })), menuEntry("drop-account", "ask-drop-account", "trash", { isDanger: true })])]] })
 };
 const SET_MENU = { nodes: "node", sessions: "session", people: "person", questions: "question", actions: "action", tasks: "task", groups: "group", answers: "document", documents: "document", talk: "said", board: "item" };
 const MENU_ICON = { "index-mode": "menu", "this-rig": "settings", status: "settings", account: "person", item: "record", document: "record", node: "record", said: "message" };
@@ -787,7 +804,7 @@ function menusShown() {
 }
 
 /* ---- boxes ---- */
-function openBox({ id: formId = null, title: titleKey, name: titleName = null, text: textKey, fields: formFields = [], values: formValues = {}, extra: extraNode = null, ok: okName = "ok", danger: isDanger = false, icon: iconName = isDanger ? "warn" : "info", word: neededWord, plan: planName, planOf, then: onValues }) {
+function openBox({ id: formId = null, title: titleKey, name: titleName = null, text: textKey, fields: formFields = [], values: formValues = {}, extra: extraNode = null, ok: okName = "ok", danger: isDanger = false, icon: iconName = isDanger ? "warn" : "info", word: neededWord, plan: planName, planOf, then: onValues, done: doneBox }) {
 	const boxScreen = new ScreenModal(hubTemplates);
 	boxScreen.screen.querySelector("header-body").append(titleName ? el("b", null, titleName) : el("b", { "data-t": titleKey }));
 	boxScreen.screen.dataset.tone = isDanger ? "warn" : iconName;
@@ -801,7 +818,7 @@ function openBox({ id: formId = null, title: titleKey, name: titleName = null, t
 		boxScreen.screen.querySelector("view-commands > button").focus();
 		return;
 	}
-	const boxForm = new Form({ id: formId ?? titleKey, fields: formFields, commands: [{ name: okName, icon: iconName, isDanger, word: neededWord, plan: planName }] }, { templates: hubTemplates, controls: formControls, values: formValues, plan: planOf, send: async (_, sentValues) => { await onValues(sentValues); closeBox(); } });
+	const boxForm = new Form({ id: formId ?? titleKey, fields: formFields, commands: [{ name: okName, icon: iconName, isDanger, word: neededWord, plan: planName }] }, { templates: hubTemplates, controls: formControls, values: formValues, plan: planOf, send: async (_, sentValues) => { await onValues(sentValues); closeBox(); doneBox && openBox(doneBox); } });
 	boxForm.node.querySelector("form-commands").prepend(newButton("cancel", "close", { icon: "close" }));
 	formPlace.replaceWith(boxForm.node);
 	hubPlane.enter(boxScreen);
@@ -905,11 +922,21 @@ const commandActions = {
 		}
 		hubState.roleTier = wayWord; stateScreens.connecting(); setTimeout(showIndex, 500);
 	},
+	"show-profile": () => openBox({ title: "profile", icon: "person", text: "q-profile", extra: el("pane-block", { "data-i": "person" }, el("b", null, signedPerson.name || signedPerson.note), el("span", null, signedPerson.note), el("span", { "data-t": signedPerson.tier })) }),
+	"show-keys": async () => {
+		const { keys: ownKeys } = await hubRig.send("account-keys", {});
+		openBox({ title: "keys", icon: "key", text: ownKeys.length ? "q-keys" : "q-no-keys", extra: el("div", null, ...ownKeys.map((keyRow) => el("pane-block", { "data-i": "key" }, el("b", null, keyRow.name), el("span", null, keyRow.fingerprint),
+			keyRow.state !== "active" ? el("span", { "data-t": "key-revoked" }) : keyRow.isUsed ? el("span", { "data-t": "key-used" }) : null))) });
+	},
+	"open-setup-link": (linkKey) => { window.open(hubSetup[linkKey], "_blank", "noopener"); },
 	soon: () => openBox({ title: "menu", text: "q-soon" }),
 	"ask-logout": () => openBox({ title: "logout", icon: "logout", text: "q-logout", ok: "logout", then: async () => { await hubRig.signOut(); hubRig.isLive || commandActions.login(); } }),
-	"ask-reset": () => openBox({ title: "reset", icon: "reset", text: "q-reset", ok: "reset", danger: true, then: () => { keptValues.clear(); location.hash = ""; location.reload(); } }),
+	"ask-reset": () => openBox({ title: "reset", icon: "reset", text: "q-reset", ok: "reset", danger: true, then: async () => { await dropFiles(); keptValues.clear(); location.hash = ""; location.reload(); } }),
+	"clear-caches": async () => { await dropFiles(); location.reload(); },
+	"new-version": () => isTyping() ? openBox({ title: "new-version", icon: "reset", text: "q-new-version", ok: "new-version", then: startVersion }) : startVersion(),
 	"ask-drop-account": () => openBox({ title: "drop-account", icon: "trash", text: "q-drop-account", ok: "drop-account", danger: true, then: async () => { await (hubRig.isLive ? hubRig.send("drop-account", {}) : commandActions.login()); } }),
 	"ask-stop": (rowPath) => { const [setName, rowId] = rowPath.split("/"); openBox({ title: "stop", icon: "stop", text: "q-stop", ok: "stop", danger: true, extra: aboutBlock(SET_ICON[setName], hubModel.get(setName, rowId)), then: () => setName === "tasks" ? hubRig.send("task-stop", { task: rowId }) : sendAction("stop", rowId) }); },
+	"ask-dismiss": (questionId) => { const accessRow = hubModel.get("questions", questionId); openBox({ title: "dismiss", icon: "remove", text: "q-dismiss", ok: "dismiss", danger: true, extra: aboutBlock("question", accessRow), then: async () => { await hubRig.send("access-request-drop", { address: accessRow.name }); closePane(); } }); },
 	"ask-unlink": (sessionId) => openBox({ title: "unlink", icon: "remove", text: "q-unlink", ok: "unlink", danger: true, extra: aboutBlock("session", hubModel.get("sessions", sessionId)), then: async () => { await hubRig.send("unlink-device", { device: sessionId }); hubState.openWindows = hubState.openWindows.filter((openId) => openId !== sessionId); showIndex(); } }),
 	"ask-leave-group": (groupId) => openBox({ title: "leave-group", icon: "logout", text: "q-leave-group", ok: "leave-group", danger: true, extra: aboutBlock("group", { ...hubModel.get("groups", groupId), note: "" }), then: async () => { await hubRig.send("leave-group", { group: groupId }); hubState.onlyGroup = ""; showIndex(); } }),
 	"ask-create-group": () => openBox({ title: "create-group", icon: "group", text: "q-create-group", fields: [{ name: "name", kind: "text", required: true }], then: async (formValues) => { await hubRig.send("create-group", formValues); commandActions.mode("groups"); } }),
@@ -933,6 +960,34 @@ hubPlane.onCommand((commandEvent) => { const { command: commandName, target: pre
 hubModel.addEventListener("change", drawAll);
 // the icon of the installed application: not every browser has the number, and one may refuse it
 hubModel.addEventListener("change", () => navigator.setAppBadge?.(hubModel.all("questions").length).catch(() => {}));
+
+/* ---- the files kept in the browser, and a new version of them ---- */
+let hubWorker = null;
+const isTyping = () => currentScreen && (hubPlane.view !== currentScreen || currentScreen.screen.querySelector("[name=say]")?.value);
+const dropFiles = async () => {
+	const cacheNames = await globalThis.caches?.keys() ?? [];
+	await Promise.all([hubWorker?.unregister(), ...cacheNames.filter((cacheName) => cacheName.startsWith("hub-files:")).map((cacheName) => caches.delete(cacheName))]);
+};
+const startVersion = () => {
+	const waitingWorker = hubWorker.waiting;
+	// another window has started it already
+	if (!waitingWorker) { return location.reload(); }
+	waitingWorker.addEventListener("statechange", () => waitingWorker.state === "activated" && location.reload());
+	waitingWorker.postMessage("take-over");
+};
+const offerVersion = () => { hubPlane.element.dataset.version = "new"; };
+const watchWorker = () => {
+	const newWorker = hubWorker.installing;
+	// the first worker of a browser brings nothing new
+	hubWorker.active && newWorker?.addEventListener("statechange", () => newWorker.state === "installed" && offerVersion());
+};
+hubPlane.element.append(el("net-line", { class: "version", role: "status" }, el("span", { "data-t": "s-new-version" }), newButton("new-version", "new-version", { icon: "reset" })));
+hubRig.isLive && navigator.serviceWorker?.register("hub-worker.js", { updateViaCache: "none" }).then((registeredWorker) => {
+	hubWorker = registeredWorker;
+	hubWorker.waiting && offerVersion();
+	watchWorker();
+	hubWorker.addEventListener("updatefound", watchWorker);
+}, (registerError) => console.warn("the Hub does not open with no connection:", registerError));
 
 /* ---- start ---- */
 const applyLang = async (langChoice) => {
@@ -962,14 +1017,18 @@ if (refusedAddress !== null) { history.replaceState(null, "", location.pathname)
 const showRefusal = () => {
 	if (refusedAddress === null) { return; }
 	const isAddress = /^[^\s@]+@[^\s@]+$/.test(refusedAddress);
-	openBox({ title: "refused", icon: "warn", text: isAddress ? "s-address" : null, extra: isAddress ? el("p", { class: "address" }, refusedAddress) : null });
+	openBox({ title: "refused", icon: "warn", ...isAddress && { text: "s-address", extra: el("p", { class: "address" }, refusedAddress), ok: "ask-access", fields: [{ name: "access-note", kind: "long" }], then: ({ "access-note": noteText }) => hubRig.send("access-request", { note: noteText ?? "" }), done: { title: "ask-access", icon: "check", text: "s-asked" } } });
 	refusedAddress = null;
 };
 hubRig.open({
 	// nobody waits for it: the setup kept from last time is on screen already, and stays where the rig cannot read its own
-	onConnect: () => hubRig.readSetup(hubSetup.stamp ?? null).then(async (rigSetup) => { if (rigSetup) { await applySetup(rigSetup); paneMenus.draw(); } }, () => {}),
+	onConnect: () => {
+		// the files of the Hub are deployed with the service, so its return is the moment to look for a new version
+		hubWorker?.update().catch(() => {});
+		return hubRig.readSetup(hubSetup.stamp ?? null).then(async (rigSetup) => { if (rigSetup) { await applySetup(rigSetup); paneMenus.draw(); } }, () => {});
+	},
 	onSession(signedUser) {
-		signedPerson = { id: "me", name: signedUser.name, note: signedUser.email };
+		signedPerson = { id: "me", name: signedUser.name, note: signedUser.email, tier: signedUser.type };
 		hubState.loadFaults = new Map();
 		hubState.roleList = hubRig.roles(signedUser).map((roleRow) => ({ ...roleRow, word: roleRow.tier, tier: TIER_OF_RECORD[roleRow.tier] || "guest" }));
 		setRole(hubState.roleId || keptValues.get("role", ""));
@@ -989,8 +1048,7 @@ hubRig.open({
 	onState(netState) {
 		hubPlane.element.dataset.net = netState;
 		// a box or a half-typed text stays on screen, with a line that says there is no connection
-		const isTyping = currentScreen && (hubPlane.view !== currentScreen || currentScreen.screen.querySelector("[name=say]")?.value);
-		if (netState === "offline" && !isTyping && currentScreen?.name !== "offline") { stateScreens.offline(); }
+		if (netState === "offline" && !isTyping() && currentScreen?.name !== "offline") { stateScreens.offline(); }
 		if (netState === "connecting" && !currentScreen) { stateScreens.connecting(); }
 	}
 });

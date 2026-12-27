@@ -68,6 +68,7 @@ const lampTable = (shownLamps) => ({ kind: "table", title: "Lamps of the farm", 
 }) });
 export const SAMPLE_PARTS = [{
 	id: "lamps", name: "Lamps", icon: "action", start: "home", inbox: "waiting", dashboard: "today", directory: "known", calls: ["home", "waiting", "today", "known", "show", "switch", "rename", "add", "find", "drop", "drop-plan", "clear", "clear-plan"],
+	forms: { add: "<p>A lamp gets the name of its room.</p><section class=\"columns\"><form-field name=\"name\"></form-field><form-field name=\"state\"></form-field></section>" },
 	described: [
 		{ call: "add", mode: "write", purpose: "Add a lamp", fields: [{ name: "name", kind: "text", label: "Lamp", required: true }, { name: "state", kind: "choice", label: "State", required: true, options: ["on", "off"] }, { name: "lit", kind: "number", label: "Seconds lit", required: false }] },
 		{ call: "find", mode: "read", purpose: "Find a lamp", fields: [{ name: "name", kind: "text", label: "Lamp", required: true }] }],

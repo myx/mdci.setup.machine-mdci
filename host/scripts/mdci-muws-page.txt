@@ -1,5 +1,5 @@
 ## Fills the output folder of the page, its working folder, from the project folder that MDCI_MUWS_PAGE of the host names. Runs at prepare, under bash.
-## In its two pages and the manifest, MDCI_MUWS_DOMAIN and MDCI_MUWS_CDN, a folder address or nothing, go over the example names.
+## In its two pages and the manifest, MDCI_MUWS_DOMAIN and MDCI_MUWS_CDN, a folder address or nothing, go over the example names. Its service worker gets the list of the files.
 [ -n "${MDCI_MUWS_PAGE:-}" ] || exit 0
 MuwsPageStop(){ echo "⛔ ERROR: mdci:muws-page: $1, so the Hub is not ready to deploy" >&2 ; exit 1 ; }
 [ -f "$MDSC_SOURCE/$MDCI_MUWS_PAGE/index.html" ] || MuwsPageStop "$MDCI_MUWS_PAGE has no index.html"
@@ -21,3 +21,17 @@ for pageFile in index.html page-unknown.html manifest.webmanifest ; do
 	pageLeft="$( grep -oE '[A-Za-z0-9.-]*example\.org' "$pageFile" | sort -u | tr '\n' ' ' )"
 	[ -z "$pageLeft" ] || MuwsPageStop "$pageFile still holds an example name: $pageLeft"
 done
+pageList=""
+while IFS= read -r pageFile ; do
+	case "$pageFile" in
+		index.html) pageAddress="/" ;;
+		manifest.webmanifest) pageAddress="/$pageFile" ;;
+		*) pageAddress="${MDCI_MUWS_CDN:-/}$pageFile" ;;
+	esac
+	pageList="$pageList,\"$pageAddress\":\"sha256-$( openssl dgst -sha256 -binary "$pageFile" | openssl base64 -A )\""
+done < <( find . -type f \( -path ./index.html -o ! -name '*.html' \) ! -name hub-worker.js | sed 's|^\./||' | LC_ALL=C sort )
+case "$pageList" in "" | *'"sha256-"'*) MuwsPageStop "openssl gave no hash for a file of the page" ;; esac
+pageVersion="$( printf '%s' "$pageList" | openssl dgst -sha256 -r )"
+HUB_LINE="const HUB_FILES = {\"version\":\"${pageVersion%% *}\",\"files\":{${pageList#,}}};" \
+	awk '/^const HUB_FILES = / { print ENVIRON["HUB_LINE"] ; lineCount++ ; next ; } { print ; } END { exit lineCount != 1 ; }' hub-worker.js > hub-worker.js.new \
+	&& mv -f hub-worker.js.new hub-worker.js || MuwsPageStop "writing the list of files into hub-worker.js failed"

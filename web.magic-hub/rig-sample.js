@@ -24,6 +24,8 @@ export function createSampleRig(hubModel) {
 		"link-device": ({ device: sessionId, group: groupId }) => patchSession(sessionId, (sessionRow) => ({ groups: [...new Set([...sessionRow.groups, groupId])] })),
 		"unlink-device": ({ device: sessionId }) => hubModel.drop("sessions", sessionId),
 		"task-stop": ({ task: taskId }) => { hubModel.put("tasks", { id: taskId, state: "stopped" }); },
+		"account-keys": () => ({ keys: [
+			{ id: "owner-laptop", name: "Laptop", state: "active", fingerprint: "SHA256:7dGq0fV3mXyT1uKc", isUsed: true }, { id: "owner-old-phone", name: "Old phone", state: "revoked", fingerprint: "SHA256:Qb9rL2sWnE8aZp4H", isUsed: false }] }),
 		"group-invite-member": () => {},
 		"try-link": () => {}
 	};

@@ -136,11 +136,29 @@ rigPull(){ ## run name, NAME=value... -- the prepare script on stdin of bash, in
 rigPull silent
 rigAssert "no MDCI_MUWS_PAGE: exit 0, the output stays empty" "$rigRc $( find "$rigOut" -type f | wc -l | tr -d ' ' )" "0 0"
 rigPull beside MDCI_MUWS_PAGE=web.magic-hub MDCI_MUWS_DOMAIN=hub.rig.test
-rigAssert "every file but the pages and the manifest is the one of the folder" "$rigRc $( diff -rq "$rigFeature/web.magic-hub" "$rigOut" 2>&1 | sed 's/.* and .*\/\(.*\) differ/\1/' | tr '\n' ' ' )" "0 index.html manifest.webmanifest page-unknown.html "
+rigAssert "every file but the pages, the manifest and the worker is the one of the folder" "$rigRc $( diff -rq "$rigFeature/web.magic-hub" "$rigOut" 2>&1 | sed 's/.* and .*\/\(.*\) differ/\1/' | tr '\n' ' ' )" "0 hub-worker.js index.html manifest.webmanifest page-unknown.html "
+rigFiles(){ ## output folder -- each file of the worker's list with its hash, one a line
+	sed -n 's/^const HUB_FILES = .*"files":{\(.*\)}};$/\1/p' "$1/hub-worker.js" | tr ',' '\n' | tr -d '"'
+}
+rigHash(){ ## file -- its hash, as the worker's list writes it
+	printf 'sha256-%s' "$( openssl dgst -sha256 -binary "$1" | openssl base64 -A )"
+}
+rigAssert "the worker keeps the filled page and every other file of the application, each once" "$( rigFiles "$rigOut" | sed 's/:sha256-.*//' | sort | tr '\n' ' ' )" "$( cd "$rigFeature/web.magic-hub" && find . -type f ! -name '*.html' ! -name hub-worker.js | sed 's/^\.//' | { cat ; echo / ; } | sort | tr '\n' ' ' )"
+rigAssert "each hash is that of the file as it is served" "$( rigFiles "$rigOut" | grep -E '^/(portal\.js|manifest\.webmanifest)?:' | sort | tr '\n' ' ' )" "$( printf '%s\n' "/:$( rigHash "$rigOut/index.html" )" "/manifest.webmanifest:$( rigHash "$rigOut/manifest.webmanifest" )" "/portal.js:$( rigHash "$rigOut/portal.js" )" | sort | tr '\n' ' ' )"
+rigVersion(){ ## output folder -- the version the worker names
+	sed -n 's/^const HUB_FILES = {"version":"\([^"]*\)".*/\1/p' "$1/hub-worker.js"
+}
+rigFirst="$( rigVersion "$rigOut" )"
+rigPull again MDCI_MUWS_PAGE=web.magic-hub MDCI_MUWS_DOMAIN=hub.rig.test
+rigAgain="$( rigVersion "$rigOut" )"
+rigPull other MDCI_MUWS_PAGE=web.magic-hub MDCI_MUWS_DOMAIN=other.rig.test
+rigAssert "the version stays while the files do, and is another one with another file" "${#rigFirst} $( [ "$rigFirst" = "$rigAgain" ] && echo same ) $( [ "$rigFirst" = "$( rigVersion "$rigOut" )" ] || echo other )" "64 same other"
+rigOut="$rigTmp/page-beside"
 rigAssert "with no CDN the page takes its files from its own host, whatever address it is shown at" "$( rigHas "$rigOut/index.html" 'src="/portal.js"' ) $( rigHas "$rigOut/index.html" "script-src 'self';" ) $( rigHas "$rigOut/manifest.webmanifest" '"src": "/i/' ) $( grep -oE '(src|href)="[^"]*"' "$rigOut/page-unknown.html" | grep -vc '="/' || : )" "1 1 1 0"
 rigAssert "the host stands in the policy and in the name of the application, and no example is left" "$( rigHas "$rigOut/index.html" ' wss://hub.rig.test;' ) $( rigHas "$rigOut/manifest.webmanifest" '"name": "Magic Hub, hub.rig.test"' ) $( grep -rl 'example\.org' "$rigOut" --include='*.html' --include='*.webmanifest' | grep -vc '/mlt261/' || : )" "1 1 0"
 rigPull cdn MDCI_MUWS_PAGE=web.magic-hub MDCI_MUWS_DOMAIN=hub.rig.test MDCI_MUWS_CDN=https://cdn.rig.test/hub-1/
 rigAssert "with a CDN every script, style and icon comes from it, and the policy names it" "$rigRc $( rigHas "$rigOut/index.html" 'src="https://cdn.rig.test/hub-1/portal.js"' ) $( grep -cE '(src|rel="stylesheet".* href)="[^h]' "$rigOut/index.html" || : ) $( rigHas "$rigOut/index.html" "script-src 'self' https://cdn.rig.test/hub-1/;" ) $( rigHas "$rigOut/manifest.webmanifest" '"src": "https://cdn.rig.test/hub-1/i/' )" "0 1 0 1 1"
+rigAssert "with a CDN the worker takes the page and the manifest from the host, and the rest from the CDN" "$( rigFiles "$rigOut" | grep -v '^https://cdn\.rig\.test/hub-1/' | sed 's/:sha256-.*//' | sort | tr '\n' ' ' )$( rigFiles "$rigOut" | grep -c '^https://cdn\.rig\.test/hub-1/portal\.js:sha256-' )" "/ /manifest.webmanifest 1"
 rigAssert "with a CDN the manifest stays with the host, and so does a copy of every file" "$( rigHas "$rigOut/index.html" 'href="manifest.webmanifest"' ) $( [ -f "$rigOut/portal.js" ] && echo there )" "1 there"
 for rigWrong in "MDCI_MUWS_DOMAIN=" "MDCI_MUWS_DOMAIN=a|b" "MDCI_MUWS_DOMAIN=hub.rig.test MDCI_MUWS_CDN=http://cdn.rig.test/" "MDCI_MUWS_DOMAIN=hub.rig.test MDCI_MUWS_CDN=https://cdn.rig.test/hub" "MDCI_MUWS_DOMAIN=hub.rig.test MDCI_MUWS_CDN=https://cdn.rig.test/a&b/" ; do
 	rm -rf -- "$rigTmp/page-refused"

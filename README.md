@@ -78,6 +78,7 @@ Optional:
     - `side`: the side of the menu, `left` or `right`.
     - `colourBack`, `colourFront`, `colourPane`, `colourInk`: the background, the front, the menu and the text, as `#rrggbb`.
     - `footLine`: a line at the foot of the screen.
+    - `privacyLink`, `contactLink`: what the account menu opens for the privacy policy and for a contact, an `https://` or `mailto:` address. An entry with no address is not shown.
     - `logo` and `font`: a file as a `data:` address. `isLogoTinted`: `true` gives the logo the colour of the text.
   - Google sign-in takes `MDCI_MUWS_GOOGLE_CLIENT_ID` and `MDCI_MUWS_GOOGLE_CLIENT_SECRET`, the web client the services of the team share. The client must accept the return address `https://<domain>/sign-in-return`. With no client, Google is not offered.
   - Keycloak sign-in is optional and takes three settings together: `MDCI_MUWS_KEYCLOAK_ISSUER`, the address of the realm such as `https://<host>/realms/<realm>`, `MDCI_MUWS_KEYCLOAK_CLIENT_ID` and `MDCI_MUWS_KEYCLOAK_CLIENT_SECRET`. The client must accept the same return address. The realm must have the mail address of the person verified.
