@@ -984,7 +984,7 @@ const commandActions = {
 	"show-keys": async () => {
 		const { keys: ownKeys } = await hubRig.send("account-keys", {});
 		openBox({ title: "keys", icon: "key", text: ownKeys.length ? "q-keys" : "q-no-keys", extra: el("div", null, ...ownKeys.map((keyRow) => el("pane-block", { "data-i": "key" }, el("b", null, keyRow.name), el("span", null, keyRow.fingerprint),
-			keyRow.state !== "active" ? el("span", { "data-t": "key-revoked" }) : keyRow.isUsed ? el("span", { "data-t": "key-used" }) : null, hubRig.isLive && keyRow.state === "active" ? newButton("revoke-key", "ask-key-drop", { icon: "remove", arg: keyRow.id }) : null))) });
+			keyRow.state !== "active" ? el("span", { "data-t": "key-revoked" }) : keyRow.isUsed ? el("span", { "data-t": "key-used" }) : null, hubRig.isLive && keyRow.state === "active" ? newButton("revoke-key", "ask-key-drop", { icon: "remove", class: "command danger", arg: keyRow.id }) : null))) });
 	},
 	"open-setup-link": (linkKey) => { window.open(hubSetup[linkKey], "_blank", "noopener"); },
 	soon: () => openBox({ title: "menu", text: "q-soon" }),

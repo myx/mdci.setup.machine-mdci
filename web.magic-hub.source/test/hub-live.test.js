@@ -595,6 +595,8 @@ await runCases({
 		assertEqual((({ id, name, organisation, email, tier }) => [id, name, organisation, email, tier])(hubService.asked("person-save")[0]), ["", "Nina Novak", "team", "nina@example.org", "tier-client"], "the new person");
 		await pressTile(hubStage, "people/ada");
 		await hubStage.pressEntry("person/change-person:ada");
+		const boxText = await hubStage.find("modal-screen view-text");
+		assertEqual(boxText.scrollHeight, boxText.clientHeight, "the height of the text in a full box");
 		await hubStage.type("modal-screen label.label-position + *", "Seller");
 		await hubStage.confirmBox("save-person");
 		await hubStage.until(() => hubService.asked("person-save").length === 2, "the person changed");

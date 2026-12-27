@@ -161,7 +161,7 @@
 	:is(login-ways, login-demo) { display: grid; gap: .45em; } plane:not([data-demo=offered]) login-demo { display: none; }
 	modal-screen { display: flex; inset: 0; block-size: fit-content; }
 	modal-body { padding: .9em; display: grid; gap: .6em; } modal-head { padding: .4em .8em; }
-	modal-body > view-text { inline-size: 100%; margin: 0; }
+	modal-body > view-text { inline-size: 100%; min-block-size: auto; margin: 0; }
 	modal-body > view-commands { justify-content: flex-end; padding: 0; }
 	.address { font: .85em ui-monospace, monospace; overflow-wrap: anywhere; user-select: text; }
 	form-layout { display: grid; gap: var(--lt-gap); }
