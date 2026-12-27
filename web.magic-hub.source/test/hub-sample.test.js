@@ -1,0 +1,792 @@
+// Runs in hub-sample.html: every screen, menu and box of the Hub on its made-up rows. A case passes when its function returns, and fails when it throws.
+
+import { assertEqual, runCases } from "./hub-stage.js";
+
+const TILE_NAMES = "index-list button.tile b";
+const HEAD_NAMES = "index-list index-header > :first-child";
+const LOG_LINES = "screen.task .log > div";
+
+const pressMode = (hubStage, modeName) => hubStage.press(`index-menu button[data-arg="${modeName}"]`);
+const pressTile = (hubStage, tileArgument) => hubStage.press(`index-list button.tile[data-arg="${tileArgument}"]`);
+
+/** Opens a list and chooses one row of it, whose menu then stands in the pane. */
+async function pickTile(hubStage, modeName, tileArgument) {
+	await pressMode(hubStage, modeName);
+	await pressTile(hubStage, tileArgument);
+	await hubStage.find(`index-list button.tile[data-arg="${tileArgument}"][aria-pressed=true]`);
+}
+
+async function runLine(hubStage, typedLine) {
+	await hubStage.type("screen.lines input[name=line]", typedLine);
+	await hubStage.pressKey("screen.lines input[name=line]", "Enter");
+}
+
+await runCases({
+	async "it opens on what waits, what runs and the lines"(hubStage) {
+		await hubStage.open();
+		await hubStage.showTexts(TILE_NAMES, ["May I restart the web server?", "Which mode opens first?", "Is the lamp of Office broken?", "Night build of the farm", "Portal screens", "Build changed projects", "Build changed projects", "Deploy to a host"]);
+		assertEqual(hubStage.texts("index-header small"), ["3", "2", "3"], "counts");
+		assertEqual(hubStage.findAll("index-list > index-header > span").map((headNode) => headNode.dataset.t), ["waiting", "running", "lines"], "headings");
+		await hubStage.showTexts("index-list > part-place index-header > span", ["Lamps"]);
+		assertEqual(hubStage.findAll("index-menu button").map((modeNode) => modeNode.dataset.arg), ["home", "groups", "sessions", "people", "questions", "dispatch", "actions", "tasks"], "modes");
+		assertEqual(hubStage.findAll("index-menu button[aria-pressed=true]").map((modeNode) => modeNode.dataset.arg), ["home"], "the mode that is open");
+		assertEqual(hubStage.texts("screen.index header-logo"), ["Magic Hub"], "name");
+		assertEqual(hubStage.texts("index-list button.tile:first-of-type span").slice(0, 1), ["magic-devops, Certificate renewal"], "what a row says under its name");
+	},
+
+	async "each list shows its rows under their headings, and the browser keeps which one is open"(hubStage) {
+		await hubStage.open();
+		const expectedLists = {
+			groups: [["Farm", "Web services", "My watch list"], ["Night build of the farm", "Weekly review", "Rig owner", "magic-coordinator", "magic-devops", "Portal screens", "Certificate renewal", "Rig owner", "Guest reviewer", "magic-coordinator", "magic-frontender", "Night build of the farm", "Portal screens", "Rig owner"]],
+			sessions: [[""], ["Night build of the farm", "Portal screens", "Certificate renewal", "Weekly review"]],
+			people: [["Farm", "Web services", "My watch list"], ["Rig owner", "magic-coordinator", "magic-devops", "Rig owner", "Guest reviewer", "magic-coordinator", "magic-frontender", "Rig owner"]],
+			questions: [[""], ["May I restart the web server?", "Which mode opens first?", "Is the lamp of Office broken?"]],
+			dispatch: [["", "", "", ""], ["Change the DNS of the web front"]],
+			actions: [["Sources", "Build", "Deploy", "Lamps"], ["Sync sources", "Build changed projects", "Deploy to a host", "Publish the library", "Restart a host", "Add a lamp", "Find a lamp"]],
+			tasks: [["build", "deploy", "source"], ["Build changed projects", "Build changed projects", "Deploy to a host", "Sync sources"]]
+		};
+		for (const [modeName, [headNames, tileNames]] of Object.entries(expectedLists)) {
+			await pressMode(hubStage, modeName);
+			await hubStage.showTexts(TILE_NAMES, tileNames);
+			await hubStage.showTexts(HEAD_NAMES, headNames);
+			assertEqual(localStorage.getItem("portal.mode"), modeName, "the mode kept");
+		}
+		await hubStage.pressEntry("index-mode/more-lists");
+		for (const [modeName, tileNames] of Object.entries({ data: ["Backlog", "Vault"], places: ["This rig", "web-1"], consoles: ["Source console", "Deploy console"], config: ["Working hours", "Models"], manuals: ["How a session works"] })) {
+			await hubStage.pressEntry(`index-mode/more-lists/${modeName}:${modeName}`);
+			await hubStage.showTexts(TILE_NAMES, tileNames);
+			await hubStage.find(`index-menu button[data-arg="${modeName}"][aria-pressed=true]`);
+		}
+	},
+
+	async "the tree of all actions: a folder opens, its own actions come before its folders, and it stays open"(hubStage) {
+		const treeRows = () => hubStage.findAll("index-list > *").map((rowNode) => rowNode.textContent);
+		const pressFolder = (folderPath) => hubStage.press(`index-list button.fold[data-arg="${folderPath}"]`);
+		await hubStage.open();
+		await hubStage.pressEntry("index-mode/more-lists");
+		await hubStage.pressEntry("index-mode/more-lists/actions-tree:actions-tree");
+		await hubStage.showTexts("index-list > *", ["/build1", "/deploy3", "/lamps2", "/source1"]);
+		await pressFolder("/deploy");
+		await hubStage.showTexts("index-list > *", ["/build1", "/deploy3", "Deploy to a host/deploy/host", "Publish the library/deploy/publish", "/deploy/host1", "/lamps2", "/source1"]);
+		await pressFolder("/deploy/host");
+		await hubStage.showTexts("index-list > *", ["/build1", "/deploy3", "Deploy to a host/deploy/host", "Publish the library/deploy/publish", "/deploy/host1", "Restart a host/deploy/host/restart", "/lamps2", "/source1"]);
+		assertEqual(hubStage.findAll("index-list button.fold").map((foldNode) => foldNode.getAttribute("aria-expanded")), ["false", "true", "true", "false", "false"], "which folders say that they are open");
+		const folderLefts = ["/deploy", "/deploy/host"].map((folderPath) => hubStage.findAll(`button.fold[data-arg="${folderPath}"]`)[0].getBoundingClientRect().left);
+		assertEqual(folderLefts[0] < folderLefts[1], true, "a folder stands further in than the one it is in");
+		await pressTile(hubStage, "actions/a5");
+		await hubStage.find("context-body [data-menu=action]");
+		await pressMode(hubStage, "home");
+		await hubStage.pressEntry("index-mode/more-lists/actions-tree:actions-tree");
+		await hubStage.find("index-list button.fold[data-arg=\"/deploy/host\"][aria-expanded=true]");
+		await pressFolder("/deploy");
+		await hubStage.showTexts("index-list > *", ["/build1", "/deploy3", "/lamps2", "/source1"]);
+		await pressFolder("/deploy");
+		await hubStage.until(() => treeRows().includes("Restart a host/deploy/host/restart"), "the folder inside is still open");
+	},
+
+	async "a search in the tree of actions opens the folders of its finds"(hubStage) {
+		await hubStage.open({ keptValues: { "portal.mode": "actions-tree" } });
+		await hubStage.type("screen.index input", "ta");
+		await hubStage.showTexts("index-list > *", ["/deploy1", "/deploy/host1", "Restart a host/deploy/host/restart"]);
+		assertEqual(hubStage.findAll("index-list button.fold").map((foldNode) => foldNode.getAttribute("aria-expanded")), ["true", "true"], "both say that they are open");
+	},
+
+	async "it opens where the person left it"(hubStage) {
+		await hubStage.open({ keptValues: { "portal.mode": "sessions", "portal.only": "g1", "portal.look": "boring", "portal.lang": "ru", "portal.open": "[\"account\"]" } });
+		await hubStage.showTexts(TILE_NAMES, ["Night build of the farm", "Weekly review"]);
+		assertEqual(hubStage.frameWindow.document.documentElement.lang, "ru", "language");
+		assertEqual(hubStage.findAll("link#look")[0].getAttribute("href").split("/").pop(), "mlt-style-boring.css", "look");
+		assertEqual(hubStage.entryKeys("account"), [], "the folded menu");
+	},
+
+	async "one session: a click chooses it, the next opens it, and words are sent"(hubStage) {
+		await hubStage.open();
+		await pickTile(hubStage, "sessions", "sessions/s1");
+		await hubStage.showTexts("context-body [data-menu=session] pane-block > *", ["Night build of the farm", "magic-devops", "opus, 42 min", ""]);
+		await pressTile(hubStage, "sessions/s1");
+		await hubStage.showTexts("screen.session header-body b", ["Night build of the farm"]);
+		assertEqual(hubStage.findAll("screen.session header-body .state")[0].dataset.state, "running", "state");
+		assertEqual(hubStage.texts("screen.session .chip"), ["magic-devops"], "who takes part");
+		assertEqual(hubStage.findAll("screen.session .steps li").map((stepNode) => [stepNode.className, stepNode.dataset.i, stepNode.textContent]), [["done", "check", "Pull the sources"], ["done", "check", "Prepare the index"], ["now", "run", "Build the images"], ["", "remove", "Report the result"]], "steps");
+		await hubStage.press("screen.session button.send");
+		assertEqual(hubStage.frameWindow.document.activeElement.name, "say", "the focus with nothing typed");
+		await hubStage.type("screen.session input[name=say]", " Go on ");
+		await hubStage.pressKey("screen.session input[name=say]", "Enter");
+		await hubStage.showTexts("screen.session .said", ["magic-devopsSources pulled, 3 projects changed.", "magic-devopsBuilding the images now.", "Rig ownerGo on"]);
+		await hubStage.showTexts("screen.session .chip", ["magic-devops", "Rig owner"]);
+		await hubStage.until(() => hubStage.findAll("input[name=say]")[0].value === "", "the empty line after it");
+	},
+
+	async "an open session waits among the windows until it is closed"(hubStage) {
+		await hubStage.open();
+		await pickTile(hubStage, "sessions", "sessions/s2");
+		await hubStage.pressEntry("session/open:s2");
+		await hubStage.press("screen.session header-side button[data-t=minimise]");
+		await hubStage.pressEntry("index-mode/open-session:s2");
+		await hubStage.showTexts("screen.session header-body b", ["Portal screens"]);
+		assertEqual(hubStage.entryKeys("session").slice(0, 2), ["minimise", "close:s2"], "entries of an open session");
+		await hubStage.press("screen.session header-side button[data-t=close]");
+		await hubStage.find("screen.index");
+		await hubStage.absent("[data-menu-key=\"index-mode/open-session:s2\"]");
+	},
+
+	async "the menu of a session: pause, resume, message, groups, stop"(hubStage) {
+		await hubStage.open();
+		await pickTile(hubStage, "sessions", "sessions/s1");
+		assertEqual(hubStage.entryKeys("session"), ["open:s1", "open-tab:s1", "message:s1", "pause:s1/pause", "stop:sessions/s1", "node:groups/g1", "node:groups/g3", "add-to-group:s1", "unlink:s1"], "entries");
+		await hubStage.pressEntry("session/pause:s1/pause");
+		await hubStage.find("[data-menu=session] [data-state=paused]");
+		await hubStage.pressEntry("session/resume:s1/resume");
+		await hubStage.find("[data-menu=session] [data-state=running]");
+		await hubStage.pressEntry("session/message:s1");
+		await hubStage.press("modal-screen button.button-send");
+		await hubStage.find("modal-screen form-error.required");
+		await hubStage.type("modal-screen textarea", "By the box");
+		await hubStage.confirmBox("send");
+		await hubStage.pressEntry("session/add-to-group:s1");
+		await hubStage.type("modal-screen select", "g2");
+		await hubStage.confirmBox("ok");
+		await hubStage.find("[data-menu-key=\"session/node:groups/g2\"]");
+		await hubStage.pressEntry("session/stop:sessions/s1");
+		await hubStage.showTexts("modal-screen pane-block b", ["Night build of the farm"]);
+		assertEqual(hubStage.frameWindow.document.activeElement.dataset.t, "cancel", "a box that cannot be undone starts on Cancel");
+		await hubStage.confirmBox("stop");
+		await hubStage.find("[data-menu=session] [data-state=closed]");
+		assertEqual(hubStage.entryKeys("session").includes("message:s1"), false, "no message to a closed session");
+		await hubStage.pressEntry("session/open:s1");
+		await hubStage.until(() => hubStage.texts("screen.session .said").at(-1) === "Rig ownerBy the box", "the message of the box");
+	},
+
+	async "a session is unlinked, and one of its windows goes with it"(hubStage) {
+		await hubStage.open();
+		await pickTile(hubStage, "sessions", "sessions/s3");
+		await hubStage.pressEntry("session/open:s3");
+		await hubStage.pressEntry("session/unlink:s3");
+		await hubStage.confirmBox("unlink");
+		await hubStage.showTexts(TILE_NAMES, ["Night build of the farm", "Portal screens", "Weekly review"]);
+		assertEqual(hubStage.entryKeys("index-mode").includes("open-session:s3"), false, "its window");
+	},
+
+	async "a blocked window gives the address to copy"(hubStage) {
+		const openedAddresses = [];
+		await hubStage.open({ prepareWindow: (frameWindow) => { frameWindow.open = (windowAddress) => { openedAddresses.push(windowAddress); return null; }; } });
+		await pickTile(hubStage, "sessions", "sessions/s1");
+		await hubStage.pressEntry("session/open-tab:s1");
+		await hubStage.showTexts("modal-screen .address", [`${location.origin}/index.html#manage:s1`]);
+		assertEqual(openedAddresses, [`${location.origin}/index.html#manage:s1`], "the address asked for");
+		await hubStage.press("modal-screen view-commands button");
+		await hubStage.absent("modal-screen");
+	},
+
+	async "a question is answered by a choice, by words, or allowed"(hubStage) {
+		await hubStage.open();
+		await pickTile(hubStage, "questions", "questions/q2");
+		assertEqual(hubStage.entryKeys("question"), ["node:sessions/s3", "allow:q2", "deny:q2"], "entries of a permission");
+		await hubStage.pressEntry("question/allow:q2");
+		await hubStage.showTexts(TILE_NAMES, ["Which mode opens first?", "Is the lamp of Office broken?"]);
+		await pressTile(hubStage, "questions/q1");
+		await hubStage.showTexts("[data-menu=question] menu-label", ["Portal screens", "Dashboard", "Sessions", "As I left it"]);
+		await hubStage.pressEntry("question/answer:q1");
+		await hubStage.type("modal-screen textarea", "On the dashboard");
+		await hubStage.confirmBox("send");
+		await hubStage.showTexts(TILE_NAMES, ["Is the lamp of Office broken?"]);
+		await pressTile(hubStage, "questions/lamps:Office");
+		await hubStage.pressEntry("question/open:questions/lamps:Office");
+		await hubStage.press("screen.part block-items button");
+		await hubStage.press("modal-screen button.button-confirm");
+		await hubStage.find("screen.part [data-kind=table]");
+		await hubStage.press("screen.part button[data-t=close]");
+		await hubStage.find("index-list p[data-t=s-empty]");
+	},
+
+	async "an edge leads to the next node, and Back returns"(hubStage) {
+		await hubStage.open();
+		await pickTile(hubStage, "questions", "questions/q1");
+		await hubStage.pressEntry("question/node:sessions/s2");
+		await hubStage.showTexts("context-body menu-section[data-menu] pane-block b", ["Portal screens"]);
+		await hubStage.pressEntry("session/node:groups/g2");
+		await hubStage.showTexts("context-body [data-menu=group] pane-block b", ["Web services"]);
+		await hubStage.pressEntry("group/node:people/p5");
+		await hubStage.showTexts("context-body [data-menu=person] pane-block b", ["magic-frontender"]);
+		assertEqual(hubStage.entryKeys("person"), ["node:groups/g2", "node:sessions/s2", "add-to-group", "drop-member"], "the edges of a person");
+		await hubStage.pressEntry("back");
+		await hubStage.pressEntry("back");
+		await hubStage.pressEntry("back");
+		await hubStage.find("[data-menu=question]");
+		await hubStage.pressEntry("question/clear");
+		await hubStage.absent("[data-menu=question]");
+		await hubStage.absent("index-list button.tile[aria-pressed=true]");
+	},
+
+	async "an action runs, its task writes, ends, and lets the next one start"(hubStage) {
+		await hubStage.open();
+		await pickTile(hubStage, "actions", "actions/a1");
+		await hubStage.pressEntry("action/run:a1");
+		await hubStage.confirmBox("run");
+		await hubStage.showTexts("screen.task header-body b", ["Sync sources"]);
+		await hubStage.showTexts(LOG_LINES, ["Started."]);
+		assertEqual(hubStage.repeatedBodies.length, 1, "what stands in for pushed changes");
+		hubStage.repeatedBodies[0]();
+		await hubStage.showTexts(LOG_LINES, ["Started.", "Step 1 of 14 is done."]);
+		await hubStage.press("screen.task header-side button[data-t=close]");
+		await pressTile(hubStage, "actions/a2");
+		await hubStage.pressEntry("action/run:a2");
+		await hubStage.confirmBox("run");
+		await hubStage.find("screen.task .state[data-state=queued]");
+		await hubStage.press("screen.task header-side button[data-t=close]");
+		await pressMode(hubStage, "tasks");
+		await pressTile(hubStage, "tasks/t4");
+		await hubStage.find("[data-menu=task] [data-state=queued]");
+		for (let stepCount = 0; stepCount < 14; stepCount += 1) {
+			hubStage.repeatedBodies[0]();
+		}
+		await hubStage.find("[data-menu=task] [data-state=running]");
+		await pressTile(hubStage, "tasks/t3");
+		await hubStage.showTexts("[data-menu=task] pane-block > *", ["Build changed projects", "exit status 0", ""]);
+		await hubStage.pressEntry("task/open:t3");
+		await hubStage.until(() => hubStage.texts(LOG_LINES).at(-1) === "Exit status 0.", "the end of the log");
+	},
+
+	async "a task is stopped, and run again on the layout of its own form"(hubStage) {
+		await hubStage.open();
+		await pickTile(hubStage, "tasks", "tasks/t3");
+		await hubStage.pressEntry("task/stop:tasks/t3");
+		await hubStage.confirmBox("stop");
+		await hubStage.find("[data-menu=task] [data-state=stopped]");
+		await pressTile(hubStage, "tasks/t2");
+		await hubStage.pressEntry("task/run-again:a3");
+		await hubStage.find("modal-screen form-layout.deploy select");
+		await hubStage.press("modal-screen button.button-run");
+		await hubStage.find("modal-screen form-error.required");
+		await hubStage.type("modal-screen select", "web-2");
+		await hubStage.confirmBox("run");
+		await hubStage.showTexts("screen.task header-body b", ["Deploy to a host"]);
+	},
+
+	async "the command line: help, what is wrong with a line, a run, the lines before, clear"(hubStage) {
+		await hubStage.open();
+		await hubStage.pressEntry("index-mode/command-line");
+		await runLine(hubStage, "help");
+		await hubStage.showTexts("screen.lines tr", ["/source/syncSync sources", "/build/changedBuild changed projects", "/deploy/hostDeploy to a hosthost= [dry=]", "/deploy/publishPublish the libraryversion=", "/deploy/host/restartRestart a hosthost=", "/lamps/addAdd a lampname= state= [lit=]", "/lamps/findFind a lampname="]);
+		assertEqual(new Set(hubStage.findAll("screen.lines tr").map((rowNode) => rowNode.cells.length)).size, 1, "every line has the same cells");
+		const [optionCell] = hubStage.findAll("screen.lines td:last-child"), cellHeight = optionCell.clientHeight;
+		optionCell.textContent = "[option=] ".repeat(60);
+		assertEqual([optionCell.clientHeight > cellHeight, optionCell.closest("block-table").scrollWidth <= optionCell.closest("block-table").clientWidth], [true, true], "many options stand on several lines");
+		assertEqual(hubStage.findAll("#line-paths option").map((optionNode) => optionNode.value), ["help", "clear", "/source/sync", "/build/changed", "/deploy/host", "/deploy/publish", "/deploy/host/restart", "/lamps/add", "/lamps/find"], "what it offers");
+		await runLine(hubStage, "/no/such");
+		await hubStage.showTexts("screen.lines p[data-level=error]", ["/no/such: there is no such action. Type help for the list."]);
+		await runLine(hubStage, "/deploy/host sort=1");
+		await hubStage.showTexts("screen.lines p[data-level=warn]", ["host= is needed: web-1, web-2\nsort= is not known here"]);
+		await runLine(hubStage, "/deploy/host host=web-9");
+		await hubStage.until(() => hubStage.texts("screen.lines p[data-level=warn]").at(-1) === "host= takes web-1, web-2", "the wrong value");
+		await runLine(hubStage, "/build/changed");
+		await hubStage.showTexts("screen.lines p:not([data-level])", ["Build changed projects: waits in the line build"]);
+		await runLine(hubStage, "/deploy/host host=web-1");
+		await hubStage.until(() => hubStage.texts("screen.lines p:not([data-level])").at(-1) === "Deploy to a host: started deploy", "the run");
+		assertEqual(hubStage.texts("screen.lines .typed b").at(-1), "/deploy/host host=web-1", "the line typed");
+		await hubStage.pressKey("input[name=line]", "ArrowUp");
+		await hubStage.pressKey("input[name=line]", "ArrowUp");
+		assertEqual(hubStage.findAll("input[name=line]")[0].value, "/build/changed", "two lines back");
+		await hubStage.pressKey("input[name=line]", "ArrowDown");
+		assertEqual(hubStage.findAll("input[name=line]")[0].value, "/deploy/host host=web-1", "one line on");
+		await hubStage.press("screen.lines block-items button[data-arg=a3]");
+		await hubStage.press("modal-screen form-commands button[data-t=cancel]");
+		await hubStage.absent("modal-screen");
+		await runLine(hubStage, "clear");
+		await hubStage.absent("screen.lines .log > *");
+		// a line of the same millisecond would count as one before the clear
+		await new Promise((resolve) => setTimeout(resolve, 5));
+		await runLine(hubStage, "/source/sync");
+		await hubStage.press("screen.lines block-items button[mlt-click=open-task]");
+		await hubStage.showTexts("screen.task header-body b", ["Sync sources"]);
+	},
+
+	async "a call its project describes is run from the command line"(hubStage) {
+		await hubStage.open();
+		await hubStage.pressEntry("index-mode/command-line");
+		await runLine(hubStage, "/lamps/add name=Attic state=dim lit=long");
+		await hubStage.showTexts("screen.lines p[data-level=warn]", ["state= takes on, off\nlit= takes a number"]);
+		await runLine(hubStage, "/lamps/add name=\"Back door\" state=on lit=90");
+		await hubStage.showTexts("screen.lines .answer [data-kind=table] td:first-child", ["Hall", "Office", "Back door"]);
+		assertEqual(hubStage.texts("screen.lines .answer [data-kind=table] tr:last-child td").slice(0, 3), ["Back door", "on", "1 min 30 sec"], "the number is a number");
+		assertEqual(hubStage.findAll("screen.lines .answer button, screen.lines .answer form").length, 0, "an answer on the line offers nothing to press");
+		assertEqual([hubStage.texts("screen.lines .answer summary"), hubStage.texts("screen.lines .answer [data-kind=record] dt")], [[], ["Lamp", "State", "Lit for"]], "and names nothing that is not there");
+		const [bodyNode] = hubStage.findAll("screen.lines screen-body"), screenStyle = hubStage.frameWindow.getComputedStyle(bodyNode.parentNode);
+		assertEqual(Math.round(bodyNode.getBoundingClientRect().width), Math.round(bodyNode.parentNode.clientWidth - parseFloat(screenStyle.paddingLeft) - parseFloat(screenStyle.paddingRight)), "the width of the command line");
+		await runLine(hubStage, "/lamps/find name=None");
+		await hubStage.showTexts("screen.lines .answer p[data-level=warn]", ["No lamp is called None."]);
+	},
+
+	async "a call its project describes has a form, in the list of operations and at an address"(hubStage) {
+		await hubStage.open({ addressTail: `#run:${encodeURIComponent("/lamps/find?name=Office")}` });
+		assertEqual((await hubStage.find("modal-screen input")).value, "Office", "the value given");
+		await hubStage.confirmBox("run");
+		await hubStage.showTexts("screen.part [data-kind=record] > dl > dd:first-of-type", ["Office"]);
+		assertEqual(hubStage.texts("screen.part header-body b"), ["Lamps"], "the part it belongs to");
+		await hubStage.press("screen.part header-side button[data-t=close]");
+		await pressMode(hubStage, "actions");
+		await pressTile(hubStage, "actions/lamps:add");
+		await hubStage.pressEntry("action/run:lamps:add");
+		assertEqual(hubStage.texts("modal-screen form label"), ["Lamp", "State", "Seconds lit"], "the fields");
+		await hubStage.type("modal-screen input[type=text]", "Attic");
+		await hubStage.type("modal-screen select", "off");
+		await hubStage.confirmBox("run");
+		await hubStage.showTexts("screen.part [data-kind=table] td:first-child", ["Hall", "Office", "Attic"]);
+	},
+
+	async "a workspace alone on screen, and all of them again"(hubStage) {
+		await hubStage.open();
+		await pressMode(hubStage, "groups");
+		await hubStage.press("index-header button[data-t=group-focus][data-arg=g1]");
+		await hubStage.showTexts(HEAD_NAMES, ["Farm"]);
+		assertEqual(localStorage.getItem("portal.only"), "g1", "the workspace kept");
+		await pressMode(hubStage, "questions");
+		await hubStage.showTexts(TILE_NAMES, ["Is the lamp of Office broken?"]);
+		await pressMode(hubStage, "tasks");
+		await hubStage.showTexts(TILE_NAMES, ["Build changed projects", "Build changed projects", "Deploy to a host", "Sync sources"]);
+		await pressMode(hubStage, "actions");
+		await hubStage.showTexts(TILE_NAMES, ["Sync sources", "Build changed projects", "Deploy to a host", "Restart a host", "Add a lamp", "Find a lamp"]);
+		await hubStage.pressEntry("group/group-unfocus:g1");
+		await hubStage.showTexts(TILE_NAMES, ["Sync sources", "Build changed projects", "Deploy to a host", "Publish the library", "Restart a host", "Add a lamp", "Find a lamp"]);
+	},
+
+	async "the menu of a workspace: its people and sessions, invite, leave"(hubStage) {
+		await hubStage.open();
+		await pressMode(hubStage, "groups");
+		await hubStage.press("index-header button[data-t=menu][data-arg=g3]");
+		await hubStage.find("context-pane, .-lt-context-pane.-lt-open");
+		await hubStage.showTexts("[data-menu=group] menu-label", ["Rig owner", "Night build of the farm", "Portal screens"]);
+		await hubStage.pressEntry("group/invite:g3");
+		await hubStage.type("modal-screen input", "someone@example.org");
+		await hubStage.confirmBox("ok");
+		await hubStage.pressEntry("group/leave-group:g3");
+		await hubStage.confirmBox("leave-group");
+		await hubStage.showTexts(HEAD_NAMES, ["Farm", "Web services"]);
+	},
+
+	async "a workspace is made, and a name twice is refused at its field"(hubStage) {
+		await hubStage.open();
+		await hubStage.pressEntry("index-mode/create-group");
+		await hubStage.type("modal-screen input", "Farm");
+		await hubStage.press("modal-screen button.button-ok");
+		await hubStage.until(() => hubStage.texts("modal-screen form-error").includes("There is a workspace of this name already."), "the refusal");
+		await hubStage.type("modal-screen input", "New farm");
+		await hubStage.confirmBox("ok");
+		await hubStage.showTexts(HEAD_NAMES, ["Farm", "Web services", "My watch list", "New farm"]);
+	},
+
+	async "the board: its states, an item, and what the item leads to"(hubStage) {
+		await hubStage.open();
+		await pressMode(hubStage, "dispatch");
+		await hubStage.showTexts(TILE_NAMES, ["Change the DNS of the web front"]);
+		assertEqual(hubStage.findAll("index-list button.fold").map((foldNode) => [foldNode.dataset.arg, foldNode.getAttribute("aria-expanded")]), [["running", "true"], ["review", "false"], ["blocked", "false"], ["backlog", "false"]], "states");
+		await hubStage.press("button.fold[data-arg=blocked]");
+		await hubStage.showTexts(TILE_NAMES, ["Renew the certificates of the farm"]);
+		await pressTile(hubStage, "board/b1");
+		await hubStage.showTexts("[data-menu=item] menu-block menu-label", ["Change the DNS of the web front", "magic-devops", "Web services"]);
+		assertEqual(hubStage.entryKeys("item"), ["open:b1", "work-order:b1", "work-withdraw:b1", "node:board/b2", "node:people/p4", "node:groups/g2"], "entries");
+		await pressTile(hubStage, "board/b1");
+		await hubStage.showTexts("screen.document header-body b", ["Renew the certificates of the farm"]);
+		await hubStage.showTexts("screen.document .address", ["b1"]);
+		await hubStage.showTexts("screen.document view-block > *", ["Renew the certificates of the farm", "What is to be done, and when it is done:", "the list of hostsone run on web-1", "A run that fails changes nothing."]);
+		await hubStage.press("screen.document header-side button[data-t=close]");
+		await hubStage.find("button.fold[data-arg=blocked][aria-expanded=true]");
+	},
+
+	async "a search goes through every list, and opens a document"(hubStage) {
+		await hubStage.open();
+		await pressMode(hubStage, "sessions");
+		await hubStage.type("screen.index input[name=find]", "farm");
+		await hubStage.showTexts(TILE_NAMES, ["Night build of the farm", "Farm", "Renew the certificates of the farm", "Deploy to a host", "Deploy: one host at a time", "Who answers for the farm"]);
+		await pressTile(hubStage, "documents/k3");
+		await hubStage.find("[data-menu=document]");
+		await pressTile(hubStage, "documents/k3");
+		await hubStage.showTexts("screen.document header-body b", ["Who answers for the farm"]);
+		await hubStage.press("screen.document header-side button[data-t=close]");
+		assertEqual(hubStage.findAll("input[name=find]")[0].value, "farm", "the words after Close");
+		await hubStage.press("header-side button[data-t=clear]");
+		await hubStage.showTexts(TILE_NAMES, ["Night build of the farm", "Portal screens", "Certificate renewal", "Weekly review"]);
+		assertEqual(hubStage.frameWindow.document.activeElement.name, "find", "the focus after Clear");
+		await hubStage.type("screen.index input[name=find]", "zz");
+		await hubStage.showTexts(TILE_NAMES, []);
+	},
+
+	async "a row is found by all of the words, in any order"(hubStage) {
+		await hubStage.open();
+		await pressMode(hubStage, "sessions");
+		await hubStage.type("screen.index input[name=find]", "farm  build");
+		await hubStage.showTexts(TILE_NAMES, ["Night build of the farm"]);
+	},
+
+	async "a search is narrowed to one kind, and widened again"(hubStage) {
+		await hubStage.open();
+		await pressMode(hubStage, "sessions");
+		await hubStage.type("screen.index input[name=find]", "farm");
+		await hubStage.press("index-header button[data-arg=documents]");
+		await hubStage.showTexts(TILE_NAMES, ["Deploy: one host at a time", "Who answers for the farm"]);
+		await hubStage.showTexts("index-list > index-header > small", ["2"]);
+		await hubStage.type("screen.index input[name=find]", "farm zz");
+		await hubStage.find("index-list p[data-t=s-empty]");
+		await hubStage.press("index-header button[data-arg=documents]");
+		await hubStage.type("screen.index input[name=find]", "farm");
+		await hubStage.until(() => hubStage.texts(TILE_NAMES).length === 6, "every kind again");
+		await hubStage.press("index-header button[data-arg=documents]");
+		await hubStage.press("header-side button[data-t=clear]");
+		await hubStage.type("screen.index input[name=find]", "farm");
+		await hubStage.until(() => hubStage.texts(TILE_NAMES).length === 6, "every kind after Clear");
+	},
+
+	async "a search is narrowed to the kind of the open screen"(hubStage) {
+		await hubStage.open();
+		await pressMode(hubStage, "sessions");
+		await hubStage.type("screen.index input[name=find]", "fa");
+		await hubStage.showTexts(TILE_NAMES, ["Night build of the farm"]);
+		await hubStage.type("screen.index input[name=find]", "farm");
+		await hubStage.press("index-header button[data-arg=sessions]");
+		await hubStage.showTexts(TILE_NAMES, ["Night build of the farm"]);
+	},
+
+	async "the search stands on an opened record too"(hubStage) {
+		await hubStage.open();
+		await pressMode(hubStage, "sessions");
+		await hubStage.type("screen.index input[name=find]", "farm");
+		await pressTile(hubStage, "documents/k3");
+		await hubStage.find("[data-menu=document]");
+		await pressTile(hubStage, "documents/k3");
+		await hubStage.press("screen.document header-side button[data-t=find]");
+		await hubStage.find("screen.index");
+		const findInput = hubStage.frameWindow.document.activeElement;
+		assertEqual([findInput.name, findInput.value], ["find", "farm"], "the field in focus, and its words");
+	},
+
+	async "a role shows its own workspace and what it may do"(hubStage) {
+		await hubStage.open();
+		await pressMode(hubStage, "sessions");
+		await hubStage.pressEntry("top/acting");
+		await hubStage.showTexts("[data-menu=top] menu-entries menu-label", ["Operator", "Reviewer"]);
+		await hubStage.showTexts("[data-menu=top] menu-entries menu-value", [" [Farm]", " [Web services]"]);
+		await hubStage.pressEntry("top/acting/role:g1");
+		await hubStage.showTexts(TILE_NAMES, ["Night build of the farm", "Weekly review"]);
+		await hubStage.showTexts("[data-menu-key=\"top/acting\"] menu-value", ["Operator [Farm]"]);
+		await pressMode(hubStage, "actions");
+		await pressTile(hubStage, "actions/a3");
+		await hubStage.find("[data-menu=action]");
+		assertEqual(hubStage.entryKeys("action"), [], "an action of the owner");
+		await pressTile(hubStage, "actions/a1");
+		await hubStage.find("[data-menu-key=\"action/run:a1\"]");
+		await hubStage.pressEntry("top/acting/role:g2");
+		await hubStage.showTexts(TILE_NAMES, ["Build changed projects", "Publish the library", "Add a lamp", "Find a lamp"]);
+		await pressTile(hubStage, "actions/a2");
+		await hubStage.find("[data-menu=action]");
+		assertEqual(hubStage.entryKeys("action"), [], "an action of a client");
+		await hubStage.pressEntry("top/acting/tier-owner:");
+		await hubStage.showTexts(TILE_NAMES, ["Sync sources", "Build changed projects", "Deploy to a host", "Publish the library", "Restart a host", "Add a lamp", "Find a lamp"]);
+	},
+
+	async "the role is the same after the page is opened again"(hubStage) {
+		await hubStage.open({ keptValues: { "portal.role": "g2", "portal.mode": "sessions" } });
+		await hubStage.showTexts(TILE_NAMES, ["Portal screens", "Certificate renewal"]);
+	},
+
+	async "a part: fields declared once stand in a table, a view and a form, and a block stands in the view"(hubStage) {
+		await hubStage.open();
+		await hubStage.pressEntry("index-mode/open-part:lamps");
+		await hubStage.showTexts("screen.part [data-kind=table] th", ["Lamp", "State", "Lit for", ""]);
+		assertEqual([hubStage.texts("screen.part [data-kind=record] > dl > dt"), hubStage.texts("screen.part [data-kind=record] > dl > dd").slice(0, 3)], [["Lamp", "State", "Lit for", "Act"], ["Office", "off", "2 min"]], "the view");
+		await hubStage.press("screen.part [data-kind=record] [data-kind=menu] button");
+		await hubStage.confirmBox("confirm");
+		await hubStage.until(() => hubStage.texts("screen.part [data-kind=record] > dl > dd")[1] === "on", "the lamp switched from the view");
+	},
+
+	async "a part: of two forms a person opens one, and sends it"(hubStage) {
+		await hubStage.open();
+		await hubStage.pressEntry("index-mode/open-part:lamps");
+		await hubStage.showTexts("screen.part [data-kind=select] summary", ["Add a lamp", "Find a lamp", "Clear out"]);
+		assertEqual(hubStage.findAll("screen.part [data-kind=select] details[open]").length, 0, "both closed");
+		await hubStage.press("screen.part [data-kind=select] details:nth-of-type(2) > summary");
+		await hubStage.press("screen.part [data-kind=select] details:nth-of-type(1) > summary");
+		await hubStage.showTexts("screen.part [data-kind=select] details[open] > summary", ["Add a lamp"]);
+		assertEqual(hubStage.texts("form[data-form=part-lamps-add] label"), ["Lamp", "State", "Lit for"], "the fields");
+		await hubStage.type("form[data-form=part-lamps-add] input", "Stairs");
+		await hubStage.press("form[data-form=part-lamps-add] button[type=submit]");
+		await hubStage.showTexts("screen.part [data-kind=table] td:nth-child(1)", ["Hall", "Office", "Stairs"]);
+		assertEqual(hubStage.texts("screen.part [data-kind=table] tr:last-child td").slice(0, 3), ["Stairs", "off", "0 sec"], "the lamp added");
+	},
+
+	async "a part: what takes a lamp away shows its plan and asks for a word"(hubStage) {
+		await hubStage.open();
+		await hubStage.pressEntry("index-mode/open-part:lamps");
+		await hubStage.press("screen.part button[data-arg=\"3/1\"]");
+		await hubStage.pressEntry("part-row/part-item-2:3/1/2");
+		await hubStage.showTexts("modal-screen form-review dd", ["Office", "off", "2 min"]);
+		assertEqual(hubStage.texts("modal-screen form-review form-hint"), ["Office"], "the word");
+		await hubStage.press("modal-screen form-commands button[type=submit]");
+		assertEqual((await hubStage.find("modal-screen form-review input")).getAttribute("aria-invalid"), "true", "with no word");
+		assertEqual(hubStage.texts("screen.part [data-kind=table] td:first-child"), ["Hall", "Office"], "nothing is taken");
+		await hubStage.type("modal-screen form-review input", "Office");
+		await hubStage.confirmBox("confirm");
+		await hubStage.showTexts("screen.part [data-kind=table] td:first-child", ["Hall"]);
+	},
+
+	async "a part: a form shows its plan before it runs, and a new one after a change"(hubStage) {
+		await hubStage.open();
+		await hubStage.pressEntry("index-mode/open-part:lamps");
+		await hubStage.press("screen.part [data-kind=select] details:nth-of-type(3) > summary");
+		await hubStage.type("form[data-form=part-lamps-clear] input", "10");
+		await hubStage.press("form[data-form=part-lamps-clear] button[type=submit]");
+		await hubStage.showTexts("form[data-form=part-lamps-clear] form-review p", ["No lamp goes."]);
+		await hubStage.type("form[data-form=part-lamps-clear] input", "600");
+		assertEqual(hubStage.findAll("form[data-form=part-lamps-clear] form-review").length, 0, "the old plan is gone");
+		await hubStage.press("form[data-form=part-lamps-clear] button[type=submit]");
+		await hubStage.showTexts("form[data-form=part-lamps-clear] form-review td:not(.row-menu)", ["Office", "off", "2 min"]);
+		assertEqual(hubStage.findAll("form[data-form=part-lamps-clear] form-review button").length, 0, "a plan offers nothing to press");
+		await hubStage.press("form[data-form=part-lamps-clear] button[type=submit]");
+		await hubStage.showTexts("screen.part [data-kind=table] td:first-child", ["Hall"]);
+	},
+
+	async "a part: its table, the menu of a row, a box and a form"(hubStage) {
+		await hubStage.open();
+		await hubStage.pressEntry("index-mode/open-part:lamps");
+		await hubStage.showTexts("screen.part [data-kind=table] td:not(:last-child)", ["Hall", "on", "1 hr 30 min", "Office", "off", "2 min"]);
+		assertEqual([hubStage.texts("screen.part [data-kind=figures] dt"), hubStage.texts("screen.part [data-kind=chart] th").length, hubStage.texts("screen.part [data-kind=markdown] li").length], [["Lamps", "Used today", "Broken"], 4, 2], "figures, chart and text");
+		assertEqual(hubStage.findAll("screen.part [data-kind=table] td[data-column]").map((cellNode) => cellNode.dataset.column), ["Lamp", "State", "Lit for", "Lamp", "State", "Lit for"], "the column of each cell");
+		await hubStage.press("screen.part button[data-arg=\"3/1\"]");
+		await hubStage.showTexts("[data-menu=part-row] menu-label", ["Switch", "Rename", "Take away"]);
+		await hubStage.pressEntry("part-row/part-item-0:3/1/0");
+		await hubStage.showTexts("modal-screen header-body b", ["Switch"]);
+		await hubStage.confirmBox("confirm");
+		await hubStage.showTexts("screen.part [data-kind=table] td:not(:last-child)", ["Hall", "on", "1 hr 30 min", "Office", "on", "2 min"]);
+		await hubStage.press("screen.part button[data-arg=\"3/0\"]");
+		await hubStage.pressEntry("part-row/part-item-1:3/0/1");
+		assertEqual((await hubStage.find("modal-screen input")).value, "Hall", "the value it starts with");
+		await hubStage.type("modal-screen input", "Big hall");
+		await hubStage.confirmBox("confirm");
+		await hubStage.showTexts("screen.part [data-kind=table] td:first-child", ["Big hall", "Office"]);
+		await hubStage.press("screen.part header-side button[data-t=reload]");
+		await hubStage.showTexts("screen.part [data-kind=table] td:first-child", ["Big hall", "Office"]);
+		await hubStage.find("[data-menu-key=\"index-mode/open-part:lamps\"][aria-pressed=true]");
+		await hubStage.pressEntry("top/acting");
+		await hubStage.pressEntry("top/acting/role:g1");
+		await hubStage.showTexts("screen.part [data-kind=table] td:first-child", ["Big hall", "Office"]);
+		await hubStage.press("screen.part header-side button[data-t=close]");
+		await hubStage.find("screen.index");
+	},
+
+	async "the first language of the browser that the Hub speaks is taken"(hubStage) {
+		await hubStage.open({ keptValues: { "portal.lang": "browser" }, prepareWindow: (frameWindow) => Object.defineProperty(frameWindow.navigator, "languages", { value: ["mi-NZ", "ru-RU", "en-NZ"] }) });
+		await hubStage.find("html[lang=ru]");
+	},
+
+	async "looks and languages change at once, and the browser keeps them"(hubStage) {
+		await hubStage.open();
+		await hubStage.pressEntry("account/look");
+		for (const lookName of ["simple", "boring", "desktop", "soft", "baseline"]) {
+			await hubStage.pressEntry(`account/look/look-${lookName}:${lookName}`);
+			await hubStage.find(`link#look[href$="mlt261-styles/mlt-style-${lookName}.css"]`);
+			await hubStage.find(`[data-menu-key="account/look/look-${lookName}:${lookName}"][aria-checked=true]`);
+			assertEqual(localStorage.getItem("portal.look"), lookName, "the look kept");
+		}
+		await hubStage.pressEntry("account/language");
+		for (const [languageName, shownLanguage] of [["ru", "ru"], ["en", "en"], ["browser", null], ["system", null]]) {
+			await hubStage.pressEntry(`account/language/lang-${languageName}:${languageName}`);
+			await hubStage.find(`[data-menu-key="account/language/lang-${languageName}:${languageName}"][aria-checked=true]`);
+			shownLanguage && await hubStage.find(`html[lang=${shownLanguage}]`);
+		}
+		assertEqual(JSON.parse(localStorage.getItem("portal.open")), ["account/look", "account/language"], "the open entries kept");
+	},
+
+	async "the head of a menu has its picture, and an entry that asks first says so"(hubStage) {
+		await hubStage.open();
+		await pickTile(hubStage, "sessions", "sessions/s1");
+		assertEqual(["session", "index-mode", "account"].map((menuName) => hubStage.findAll(`[data-menu=${menuName}] > menu-head > button`)[0].dataset.icon), ["session", "menu", "person"], "pictures");
+		assertEqual(["session/stop:sessions/s1", "session/open:s1"].map((entryKey) => Boolean(hubStage.findAll(`[data-menu-key="${entryKey}"] menu-asks`)[0])), [true, false], "what asks");
+	},
+
+	async "a box has the picture and the colours of what it is about"(hubStage) {
+		await hubStage.open();
+		hubStage.frameWindow.document.documentElement.style.colorScheme = "light";
+		await hubStage.pressEntry("index-mode/create-group");
+		const colourOf = (nodeSelector) => hubStage.frameWindow.getComputedStyle(hubStage.findAll(nodeSelector)[0]).backgroundColor;
+		assertEqual([hubStage.findAll("modal-screen")[0].dataset.tone, hubStage.findAll("modal-screen view-image")[0].dataset.i], ["group", "group"], "of a workspace");
+		assertEqual([colourOf("modal-screen"), colourOf("modal-head")], ["rgb(204, 255, 255)", "rgb(0, 51, 85)"], "its colours");
+		await hubStage.press("modal-screen button[data-t=cancel]");
+		await hubStage.pressEntry("account/logout");
+		assertEqual(hubStage.findAll("modal-screen")[0].dataset.tone, "logout", "of leaving");
+		await hubStage.press("modal-screen button[data-t=cancel]");
+		await pickTile(hubStage, "sessions", "sessions/s1");
+		await hubStage.pressEntry("session/stop:sessions/s1");
+		assertEqual([hubStage.findAll("modal-screen")[0].dataset.tone, colourOf("modal-head")], ["warn", "rgb(119, 0, 0)"], "of what cannot be undone");
+		await hubStage.press("modal-screen button[data-t=cancel]");
+	},
+
+	async "a row has an arrow to its menu, and the search field its glass"(hubStage) {
+		await hubStage.open();
+		const { getComputedStyle: styleOf } = hubStage.frameWindow;
+		assertEqual(styleOf(await hubStage.find("index-list button.tile"), "::after").rotate, "-45deg", "the arrow");
+		const [findBox] = hubStage.findAll("screen-head field-box");
+		assertEqual([styleOf(findBox, "::before").maskImage.includes("search.svg"), parseFloat(styleOf(findBox.firstChild).borderRadius) > 10], [true, true], "the glass and the round ends");
+	},
+
+	async "the arrow of a row stands beside its state in the rows of the desktop style too"(hubStage) {
+		await hubStage.open({ keptValues: { "portal.look": "desktop" } });
+		const stateNode = await hubStage.find("index-list button.tile > i");
+		const rowNode = stateNode.parentNode, rowStyle = hubStage.frameWindow.getComputedStyle(rowNode);
+		assertEqual(rowStyle.gridTemplateColumns.split(" ").length, 5, "a column for each part");
+		assertEqual(rowNode.getBoundingClientRect().right - stateNode.getBoundingClientRect().right > parseFloat(rowStyle.fontSize) * 1.5, true, "the room of the arrow");
+	},
+
+	async "beside the sign-in stands what the Hub is for, and its menu has a name"(hubStage) {
+		await hubStage.open();
+		await hubStage.pressEntry("account/logout");
+		await hubStage.confirmBox("logout");
+		await hubStage.find("screen.login login-about p[data-t=s-intro]");
+		assertEqual(hubStage.frameWindow.getComputedStyle(hubStage.findAll("[data-menu=status] > menu-head > button")[0], "::after").content, "\"Settings\"", "the name");
+	},
+
+	async "the picture of a state stands over its text, and its commands have icons"(hubStage) {
+		await hubStage.open();
+		await hubStage.pressEntry("account/debug");
+		await hubStage.pressEntry("account/debug/show-screen");
+		await hubStage.pressEntry("account/debug/show-screen/show-offline:offline");
+		assertEqual((await hubStage.find("screen.offline view-image")).dataset.i, "offline", "the picture");
+		assertEqual(hubStage.findAll("screen.offline view-commands > button").map((commandNode) => commandNode.dataset.i), ["retry", "reset"], "the icons");
+	},
+
+	async "each screen of a state shows, and Home leads back"(hubStage) {
+		await hubStage.open();
+		await hubStage.pressEntry("account/debug");
+		await hubStage.pressEntry("account/debug/show-screen");
+		await hubStage.pressEntry("account/debug/show-screen/show-offline:offline");
+		await hubStage.find("screen.offline p[data-t=s-offline]");
+		await hubStage.pressEntry("status/debug");
+		await hubStage.pressEntry("status/debug/show-screen");
+		for (const stateName of ["connecting", "error", "obsolete", "account", "wait", "unknown"]) {
+			await hubStage.pressEntry(`status/debug/show-screen/show-${stateName}:${stateName}`);
+			await hubStage.find(`screen.${stateName} p[data-t=s-${stateName}]`);
+		}
+		await hubStage.press("screen.unknown view-commands button");
+		await hubStage.find("screen.index");
+		await hubStage.pressEntry("account/debug/show-screen/show-account:account");
+		await hubStage.showTexts("screen.account view-commands b", ["Rig owner"]);
+		await hubStage.press("screen.account button[data-t=language]");
+		await hubStage.find("[data-menu-key=\"status/language\"][aria-expanded=true]");
+		await hubStage.pressEntry("status/debug/show-screen/show-error:error");
+		await hubStage.press("screen.error button[data-t=retry]");
+		await hubStage.find("screen.connecting");
+		await hubStage.find("screen.index");
+	},
+
+	async "a guest is offered no work"(hubStage) {
+		await hubStage.open();
+		await hubStage.pressEntry("account/debug");
+		await hubStage.pressEntry("account/debug/try-as");
+		await hubStage.pressEntry("account/debug/try-as/as-guest:guest");
+		await hubStage.find("[data-menu-key=\"account/debug/try-as/as-guest:guest\"][aria-checked=true]");
+		assertEqual(hubStage.entryKeys("index-mode").slice(-2), ["open-part:lamps", "command-line"], "the entries of the lists");
+		await pickTile(hubStage, "sessions", "sessions/s1");
+		assertEqual(hubStage.entryKeys("session"), ["open:s1", "open-tab:s1", "node:groups/g1", "node:groups/g3"], "the entries of a session");
+		await hubStage.pressEntry("session/open:s1");
+		await hubStage.find("screen.session");
+		assertEqual(hubStage.findAll("input[name=say]").length, 0, "the line to write in");
+		await hubStage.pressEntry("account/debug/try-as/as-client:client");
+		await hubStage.press("screen.session header-side button[data-t=close]");
+		await pickTile(hubStage, "questions", "questions/q2");
+		assertEqual(hubStage.entryKeys("question"), ["node:sessions/s3"], "a client answers no permission");
+	},
+
+	async "sign in by e-mail and code, sign out, and look round as a guest"(hubStage) {
+		await hubStage.open();
+		await hubStage.pressEntry("account/logout");
+		await hubStage.confirmBox("logout");
+		assertEqual((await hubStage.until(() => hubStage.findAll("screen.login login-ways button").length === 6 && hubStage.findAll("screen.login login-ways button"), "the ways to sign in")).map((wayNode) => wayNode.dataset.t), ["key", "passkey", "google", "keycloak", "facebook", "demo"], "ways");
+		await hubStage.type("screen.login input", "no address");
+		await hubStage.press("screen.login button.button-continue");
+		await hubStage.find("screen.login form-error.wrong");
+		assertEqual(hubStage.findAll("screen.login input")[0].type, "email", "the keyboard for an address");
+		await hubStage.type("screen.login input", "ada@example.org");
+		await hubStage.press("screen.login button.button-continue");
+		await hubStage.showTexts("screen.login h1", ["ada@example.org"]);
+		await hubStage.press("screen.login button[data-t=send-code]");
+		await hubStage.until(() => hubStage.findAll("screen.login input")[0] === hubStage.frameWindow.document.activeElement, "the focus in the code");
+		await hubStage.press("screen.login button[data-t=back]");
+		await hubStage.press("screen.login button[data-t=have-code]");
+		await hubStage.type("form-row:nth-of-type(1) input", "123456");
+		await hubStage.type("form-row:nth-of-type(2) input", "secret");
+		await hubStage.press("screen.login button.button-login");
+		await hubStage.find("screen.connecting");
+		await hubStage.find("screen.index");
+		assertEqual(hubStage.entryKeys("index-mode").includes("launch"), false, "a client launches nothing");
+		await hubStage.pressEntry("account/debug");
+		await hubStage.pressEntry("account/debug/login");
+		await hubStage.press("screen.login button[data-t=demo]");
+		await hubStage.find("screen.index");
+	},
+
+	async "a session is launched, and opens"(hubStage) {
+		await hubStage.open();
+		await hubStage.pressEntry("index-mode/launch");
+		assertEqual((await hubStage.find("modal-screen select")).options.length, 4, "the members, and none chosen");
+		await hubStage.type("modal-screen select", "magic-devops");
+		await hubStage.type("modal-screen textarea", "Count the lamps");
+		await hubStage.confirmBox("launch");
+		await hubStage.showTexts("screen.session header-body b", ["Count the lamps"]);
+		await hubStage.showTexts("screen.session .said", ["Rig ownerCount the lamps"]);
+	},
+
+	async "the other boxes of the account open and close"(hubStage) {
+		await hubStage.open();
+		await hubStage.pressEntry("account/link");
+		await hubStage.type("modal-screen input", "rig-2");
+		await hubStage.confirmBox("ok");
+		await hubStage.pressEntry("account/settings");
+		await hubStage.pressEntry("account/settings/tokens");
+		await hubStage.find("modal-screen view-text[data-t=q-soon]");
+		await hubStage.pressKey("modal-screen view-commands button", "Escape");
+		await hubStage.absent("modal-screen");
+		await hubStage.pressEntry("account/about");
+		await hubStage.pressEntry("account/about/drop-account");
+		await hubStage.press("modal-screen button.button-drop-account");
+		await hubStage.find("screen.login");
+		await hubStage.absent("modal-screen");
+	},
+
+	async "a reset forgets what the browser kept, and starts anew"(hubStage) {
+		await hubStage.open({ addressTail: "#manage:s1" });
+		await hubStage.find("screen.session");
+		await hubStage.press("screen.session header-side button[data-t=minimise]");
+		await pressMode(hubStage, "tasks");
+		localStorage.setItem("other", "stays");
+		await hubStage.pressEntry("account/settings");
+		await hubStage.pressEntry("account/settings/reset");
+		const oldDocument = hubStage.frameWindow.document;
+		await hubStage.press("modal-screen button.button-reset");
+		await hubStage.until(() => hubStage.frameWindow.document !== oldDocument && hubStage.findAll("screen.index").length === 1, "the new start");
+		assertEqual([localStorage.getItem("portal.mode"), localStorage.getItem("other"), hubStage.frameWindow.location.hash], [null, "stays", ""], "what is kept");
+	},
+
+	async "an address opens its session, or its action with the values given"(hubStage) {
+		await hubStage.open({ addressTail: "#manage:s2" });
+		await hubStage.showTexts("screen.session header-body b", ["Portal screens"]);
+		hubStage.frameWindow.location.hash = `#run:${encodeURIComponent("/deploy/host?host=web-2")}`;
+		assertEqual((await hubStage.find("modal-screen select")).value, "web-2", "the value given");
+		await hubStage.press("modal-screen form-commands button[data-t=cancel]");
+		await hubStage.find("index-menu button[data-arg=actions][aria-pressed=true]");
+		for (const wrongHash of ["#run:/no/such", "#manage:none", "#other"]) {
+			hubStage.frameWindow.location.hash = "";
+			await hubStage.find("screen.index");
+			hubStage.frameWindow.location.hash = wrongHash;
+			await hubStage.find("screen.unknown");
+		}
+	},
+
+	async "the pane opens and closes"(hubStage) {
+		await hubStage.open();
+		await hubStage.press("screen.index header-side button[data-t=menu]");
+		await hubStage.find(".-lt-context-pane.-lt-open");
+		await hubStage.press("[data-menu=top] menu-head button[data-t=close]");
+		await hubStage.absent(".-lt-context-pane.-lt-open");
+		await hubStage.press("screen.index header-side button[data-t=menu]");
+		await hubStage.press("pane-shade");
+		await hubStage.absent(".-lt-context-pane.-lt-open");
+	}
+});

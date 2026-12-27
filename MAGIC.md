@@ -209,3 +209,6 @@ Team-owned rules for `mdci`, the universal team rig installer: it gives a FreeBS
 
 - The package check lives in `sh-test/` of this project and is not shipped to hosts. It runs the fragments offline against stub commands, under `/bin/sh` and `dash`; FreeBSD `ash`, a real `sudo`, `rc.subr` and monit are out of its reach.
 - The check holds no tenant string. The full-installer row takes its project path from `RIG_MDCI_INSTANCE_PROJECT`, and is skipped when it is unset.
+- The page of the Hub has its makers and its browser tests in `web.magic-hub.source`, beside the page and outside it. A rig serves `web.magic-hub` whole, so nothing that is not served stands there.
+  - `make-chrome.py` writes the icons and the language files of `web.magic-hub`. A text of the page is changed there, never in `portal-lang-*.css`.
+  - `test/run-tests.py [--cdn] [<page>...]` runs the tests in the WebKit of macOS against the page as it stands. `UNFINISHED` is not a pass.

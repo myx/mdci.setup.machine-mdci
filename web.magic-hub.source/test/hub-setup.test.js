@@ -1,0 +1,223 @@
+// Runs in hub-setup.html: the pages that need no script, and the setup of the Hub for everyone. A case passes when its function returns, and fails when it throws.
+
+import { assertEqual, loadFrame, runCases } from "./hub-stage.js";
+
+const SVG_LOGO = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"10\"><path d=\"M0 0h40v10H0z\"/></svg>";
+const styleOf = (hubStage, nodeSelector) => hubStage.frameWindow.getComputedStyle(hubStage.findAll(nodeSelector)[0]);
+const lookNow = (hubStage) => hubStage.findAll("link#look")[0].getAttribute("href").split("/").pop();
+const isPaneLeft = (hubStage) => hubStage.findAll("context-screen")[0].getBoundingClientRect().left < 1;
+
+/** How well a text is read on its background, from 1 to 21. Both are as the browser gives them, `rgb(1, 2, 3)`. */
+function contrastOf(...colourTexts) {
+	const [greaterLight, lesserLight] = colourTexts.map((colourText) => {
+		const [redPart, greenPart, bluePart] = colourText.match(/[\d.]+/g).map((partText) => partText / 255).map((partLevel) => partLevel <= 0.04045 ? partLevel / 12.92 : ((partLevel + 0.055) / 1.055) ** 2.4);
+		return 0.2126 * redPart + 0.7152 * greenPart + 0.0722 * bluePart;
+	}).sort((oneLight, otherLight) => otherLight - oneLight);
+	return (greaterLight + 0.05) / (lesserLight + 0.05);
+}
+
+/** A page in a frame that runs no script, as in a browser with JavaScript switched off. */
+async function openWithoutScript(pageAddress) {
+	const frameNode = document.createElement("iframe");
+	frameNode.setAttribute("sandbox", "allow-same-origin");
+	await loadFrame(frameNode, pageAddress);
+	const { contentDocument: pageDocument, contentWindow: pageWindow } = frameNode;
+	const shownScreen = pageDocument.elementFromPoint(640, 425).closest("screen");
+	return { shownScreen, headStyle: pageWindow.getComputedStyle(shownScreen.querySelector("screen-head")), textOf: (nodeSelector) => [...shownScreen.querySelectorAll(nodeSelector)].map((textNode) => textNode.textContent) };
+}
+
+async function openSetup(hubStage, keptSetup) {
+	await hubStage.open(keptSetup && { keptValues: { "sample.setup": JSON.stringify(keptSetup) } });
+	await hubStage.pressEntry("this-rig/hub-setup");
+	await hubStage.find("screen.setup form");
+}
+const fieldInput = (fieldName, inputPart = "input") => `screen.setup form-row:has(> label.label-${fieldName}) ${inputPart}`;
+
+/** Saves, and gives what the rig then holds. The form is made anew after it. */
+async function saveSetup(hubStage) {
+	const oldForm = await hubStage.find("screen.setup form");
+	await hubStage.press("screen.setup button.button-save");
+	await hubStage.until(() => !oldForm.isConnected && hubStage.findAll("screen.setup form")[0], "the form after it is saved");
+	return JSON.parse(localStorage.getItem("sample.setup"));
+}
+
+async function chooseFile(hubStage, fieldName, fileParts, fileName, fileType) {
+	const { frameWindow } = hubStage, fileList = new frameWindow.DataTransfer();
+	fileList.items.add(new frameWindow.File(fileParts, fileName, { type: fileType }));
+	const inputNode = await hubStage.find(fieldInput(fieldName));
+	inputNode.files = fileList.files;
+	inputNode.dispatchEvent(new frameWindow.Event("input", { bubbles: true }));
+}
+
+await runCases({
+	async "with no JavaScript a whole screen says so"() {
+		const { shownScreen, headStyle, textOf } = await openWithoutScript("../index.html");
+		assertEqual([shownScreen.className, textOf("header-logo")], ["javascript", ["Magic Hub"]], "the screen");
+		assertEqual(textOf("status-body p"), ["Magic Hub needs JavaScript. Please switch it on in your browser.", "Для Magic Hub нужен JavaScript. Пожалуйста, включите его в браузере."], "what it says");
+		assertEqual(headStyle.backgroundColor, "rgb(153, 0, 0)", "its head");
+	},
+
+	async "an address that does not exist has a page of its own, with no script"() {
+		const { shownScreen, headStyle, textOf } = await openWithoutScript("../page-unknown.html");
+		assertEqual([shownScreen.className, textOf("header-logo"), textOf("a")], ["unknown", ["Magic Hub"], ["Open Magic Hub"]], "the screen");
+		assertEqual(headStyle.backgroundColor, "rgb(119, 85, 85)", "its head");
+	},
+
+	async "what concerns the whole rig is a menu of the owner alone"(hubStage) {
+		await hubStage.open();
+		await hubStage.find("[data-menu=this-rig]");
+		assertEqual(hubStage.entryKeys("this-rig"), ["hub-setup", "operations:actions", "administration:people", "configuration:config", "rig-consoles:consoles"], "entries");
+		await hubStage.pressEntry("this-rig/configuration:config");
+		await hubStage.find("index-menu button[data-arg=config][aria-pressed=true]");
+		await hubStage.pressEntry("this-rig/hub-setup");
+		await hubStage.find("screen.setup");
+		await hubStage.pressEntry("top/acting");
+		await hubStage.pressEntry("top/acting/role:g1");
+		await hubStage.find("screen.index");
+		await hubStage.absent("[data-menu=this-rig]");
+	},
+
+	async "what the owner sets is the default of whoever chose nothing"(hubStage) {
+		await openSetup(hubStage);
+		await hubStage.type(fieldInput("colour-back", "input[type=text]"), "#ffffff");
+		await hubStage.type(fieldInput("colour-front", "input[type=text]"), "#0099dd");
+		await hubStage.type(fieldInput("colour-pane", "input[type=text]"), "#003355");
+		await hubStage.press(fieldInput("default-look", "input[value=simple]"));
+		await hubStage.press(fieldInput("default-side", "input[value=left]"));
+		await hubStage.press(fieldInput("look-boring"));
+		const savedSetup = await saveSetup(hubStage);
+		assertEqual(savedSetup, { colourBack: "#ffffff", colourFront: "#0099dd", colourPane: "#003355", look: "simple", side: "left", closedLooks: ["boring"] }, "what the rig holds");
+
+		await hubStage.open({ keptValues: { "sample.setup": JSON.stringify(savedSetup) } });
+		await hubStage.until(() => lookNow(hubStage) === "mlt-style-simple.css" && hubStage.findAll("screen.index").length === 1, "the default look");
+		assertEqual([styleOf(hubStage, "screen.index > screen-head").backgroundColor, styleOf(hubStage, "screen.index").backgroundColor, styleOf(hubStage, "context-screen").backgroundColor], ["rgb(0, 153, 221)", "rgb(255, 255, 255)", "rgb(0, 51, 85)"], "the colours");
+		assertEqual(isPaneLeft(hubStage), true, "the side of the menu");
+		await hubStage.pressEntry("account/look");
+		assertEqual(hubStage.entryKeys("account").filter((entryKey) => entryKey.startsWith("look/")), ["look/look-common:", "look/look-baseline:baseline", "look/look-soft:soft", "look/look-simple:simple", "look/look-desktop:desktop"], "the looks offered");
+	},
+
+	async "a person's own choice goes first, and never brings back a look that is not offered"(hubStage) {
+		const keptSetup = { "sample.setup": JSON.stringify({ look: "simple", side: "left", closedLooks: ["boring", "simple"] }) };
+		await hubStage.open({ keptValues: { ...keptSetup, "portal.look": "desktop", "portal.side": "right" } });
+		await hubStage.find("screen.index");
+		await hubStage.until(() => localStorage.getItem("portal.setup") === keptSetup["sample.setup"], "the setup read");
+		assertEqual([lookNow(hubStage), isPaneLeft(hubStage)], ["mlt-style-desktop.css", false], "own choice");
+		await hubStage.pressEntry("account/look");
+		assertEqual(hubStage.entryKeys("account").filter((entryKey) => /^look\/look-(simple|boring)/.test(entryKey)), ["look/look-simple:simple"], "the default is offered whatever its box says");
+		await hubStage.pressEntry("account/look/look-common:");
+		await hubStage.until(() => lookNow(hubStage) === "mlt-style-simple.css", "the common look again");
+		await hubStage.pressEntry("account/side");
+		await hubStage.pressEntry("account/side/side-common:");
+		await hubStage.until(() => isPaneLeft(hubStage), "the common side again");
+		await hubStage.open({ keptValues: { ...keptSetup, "portal.look": "boring" } });
+		await hubStage.until(() => lookNow(hubStage) === "mlt-style-simple.css", "the default in place of a look taken away");
+	},
+
+	async "a text stays readable on every colour entered"(hubStage) {
+		await hubStage.open();
+		await hubStage.pressEntry("account/look");
+		const lookNames = hubStage.entryKeys("account").filter((entryKey) => /^look\/look-.*:./.test(entryKey)).map((entryKey) => entryKey.split(":")[1]);
+		assertEqual(lookNames.length > 1, true, "the styles were read from the menu");
+		const enteredBrands = [["#ffffff", "#ffee00", "#eeeeee", "#fafafa"], ["#ffffff", "#0099dd"], ["#101418", "#0a1a2a", "#0099dd", "#222222"], [undefined, "#777777", "#808080"]];
+		for (const [lookName, [colourBack, colourFront, colourPane, colourInk]] of lookNames.flatMap((offeredLook) => enteredBrands.map((enteredBrand) => [offeredLook, enteredBrand]))) {
+			await hubStage.open({ keptValues: { "portal.look": lookName, "sample.setup": JSON.stringify({ colourBack, colourFront, colourPane, colourInk }) } });
+			await hubStage.until(() => lookNow(hubStage) === `mlt-style-${lookName}.css` && hubStage.findAll("index-header > span").length > 0, "the list");
+			for (const [textSelector, backSelector, leastContrast = 4.5] of [["screen.index > screen-head", "screen.index > screen-head", 3], ["context-screen", "context-screen"], ["screen.index", "screen.index"], ["index-header", "index-header", 3], ["menu-block button", "menu-block button"], ["index-menu > button[aria-pressed=true]", "index-menu > button[aria-pressed=true]", 3]]) {
+				const readContrast = contrastOf(styleOf(hubStage, textSelector).color, styleOf(hubStage, backSelector).backgroundColor);
+				assertEqual(readContrast >= leastContrast, true, `${textSelector} in ${lookName} with ${colourBack}, ${colourFront}, ${colourPane}, ${colourInk}: ${readContrast.toFixed(2)}`);
+			}
+		}
+	},
+
+	async "a logo stands in the head of every screen, until it is taken away"(hubStage) {
+		await openSetup(hubStage);
+		await chooseFile(hubStage, "logo", ["no picture"], "logo.svg", "image/svg+xml");
+		await new Promise((resolve) => setTimeout(resolve, 100));
+		await hubStage.press("screen.setup button.button-save");
+		await hubStage.find(fieldInput("logo", "form-error.wrong"));
+		await chooseFile(hubStage, "logo", [SVG_LOGO], "logo.svg", "image/svg+xml");
+		await hubStage.press(fieldInput("logo-tint"));
+		await hubStage.until(() => hubStage.findAll(fieldInput("logo", "form-error.wrong")).length === 0, "the mark gone");
+		await new Promise((resolve) => setTimeout(resolve, 100));
+		const savedSetup = await saveSetup(hubStage);
+		assertEqual([savedSetup.logo, savedSetup.isLogoTinted], [`data:image/svg+xml;base64,${btoa(SVG_LOGO)}`, true], "the logo kept");
+		assertEqual(hubStage.findAll("header-logo").filter((logoPlace) => !logoPlace.querySelector("img")).length, 0, "heads left without the logo");
+		await hubStage.press("screen.setup header-side button[data-t=close]");
+		const logoNode = await hubStage.find("screen.index header-logo img");
+		await logoNode.decode();
+		assertEqual([logoNode.alt, logoNode.className, logoNode.naturalWidth, hubStage.texts("screen.index header-logo")], ["Magic Hub", "tinted", 40, [""]], "the logo shown");
+		await hubStage.pressEntry("this-rig/hub-setup");
+		await hubStage.press(fieldInput("drop-logo"));
+		assertEqual((await saveSetup(hubStage)).logo, undefined, "the logo gone");
+		await hubStage.showTexts("screen.setup header-logo", ["Magic Hub"]);
+	},
+
+	async "a line of the organisation stands at the foot of a screen, as text, until it is emptied"(hubStage) {
+		await openSetup(hubStage);
+		assertEqual(styleOf(hubStage, "screen.setup screen-foot").display, "none", "a foot with nothing in it");
+		await hubStage.type(fieldInput("foot-line"), "© House <b>of</b> Lamps");
+		assertEqual((await saveSetup(hubStage)).footLine, "© House <b>of</b> Lamps", "the line kept");
+		await hubStage.showTexts("screen.setup screen-foot", ["© House <b>of</b> Lamps"]);
+		await hubStage.press("screen.setup header-side button[data-t=close]");
+		await hubStage.showTexts("screen.index screen-foot", ["© House <b>of</b> Lamps"]);
+		await hubStage.press("index-menu button[data-arg=questions]");
+		const [footBottom, bodyBottom] = ["screen-foot", "screen-body"].map((partTag) => Math.round(hubStage.findAll(`screen.index ${partTag}`)[0].getBoundingClientRect().bottom));
+		assertEqual(footBottom, bodyBottom, "the end of the foot, on a screen with a short list");
+		await hubStage.pressEntry("this-rig/hub-setup");
+		await hubStage.type(fieldInput("foot-line"), "");
+		assertEqual((await saveSetup(hubStage)).footLine, undefined, "the line gone");
+		assertEqual(hubStage.texts("screen.setup screen-foot"), [""], "the foot after it");
+	},
+
+	async "the look round as a guest is offered, and withdrawn"(hubStage) {
+		await openSetup(hubStage);
+		await hubStage.press(fieldInput("demo-offer"));
+		assertEqual((await saveSetup(hubStage)).isDemoOffered, true, "the offer kept");
+		await hubStage.press(fieldInput("demo-offer"));
+		assertEqual((await saveSetup(hubStage)).isDemoOffered, undefined, "the offer gone");
+	},
+
+	async "the addresses of the privacy page and of the contact are kept, and one that runs a script is not taken"(hubStage) {
+		await openSetup(hubStage);
+		await hubStage.type(fieldInput("privacy-link"), "https://example.org/privacy");
+		const keptSetup = await saveSetup(hubStage);
+		assertEqual([keptSetup.privacyLink, keptSetup.contactLink], ["https://example.org/privacy", undefined], "the addresses kept");
+		await hubStage.type(fieldInput("contact-link"), "javascript:alert(1)");
+		await hubStage.press("screen.setup button.button-save");
+		await hubStage.find(`${fieldInput("contact-link")}[aria-invalid=true]`);
+		assertEqual(JSON.parse(localStorage.getItem("sample.setup")), keptSetup, "the setup after the refusal");
+	},
+
+	async "the foot takes no room from a line to type in or an output, and leaves a status in the middle"(hubStage) {
+		const keptValues = { "sample.setup": JSON.stringify({ footLine: "House of Lamps" }) };
+		await hubStage.open({ keptValues });
+		const shownFeet = {};
+		for (const [modeName, tileArgument, screenName] of [["sessions", "sessions/s1", "session"], ["tasks", "tasks/t2", "task"]]) {
+			await hubStage.press(`index-menu button[data-arg="${modeName}"]`);
+			const tileSelector = `index-list button.tile[data-arg="${tileArgument}"]`;
+			await hubStage.press(tileSelector);
+			if (!hubStage.findAll(`screen.${screenName}`).length) { await hubStage.press(tileSelector); }
+			await hubStage.find(`screen.${screenName}`);
+			shownFeet[screenName] = styleOf(hubStage, `screen.${screenName} screen-foot`).display;
+			await hubStage.press(`screen.${screenName} header-side button[data-t=close]`);
+			await hubStage.find("screen.index");
+		}
+		await hubStage.pressEntry("index-mode/command-line");
+		await hubStage.find("screen.lines");
+		shownFeet.lines = styleOf(hubStage, "screen.lines screen-foot").display;
+		assertEqual(shownFeet, { session: "none", task: "none", lines: "none" }, "the foot of the screens that end with their own line");
+		await hubStage.open({ keptValues, addressTail: "#nothing" });
+		await hubStage.showTexts("screen.unknown screen-foot", ["House of Lamps"]);
+		const [bodyBox, statusBox, footBox] = ["screen-body", "status-body", "screen-foot"].map((partTag) => hubStage.findAll(`screen.unknown ${partTag}`)[0].getBoundingClientRect());
+		assertEqual(Math.abs((statusBox.top - bodyBox.top) - (footBox.top - statusBox.bottom)) < 2, true, "the status is in the middle of the room above the foot");
+	},
+
+	async "a file that is no font is refused, and the setup stays"(hubStage) {
+		await openSetup(hubStage, { side: "left" });
+		await chooseFile(hubStage, "font", ["no font"], "house.woff2", "font/woff2");
+		await new Promise((resolve) => setTimeout(resolve, 100));
+		await hubStage.press("screen.setup button.button-save");
+		await hubStage.find(fieldInput("font", "form-error.wrong"));
+		assertEqual(localStorage.getItem("sample.setup"), "{\"side\":\"left\"}", "what the rig holds");
+	}
+});
