@@ -498,6 +498,10 @@
 			animation: mlt-disappear 180ms ease-in forwards;
 		}
 
+		modal-screen.ui-appear {
+			animation-name: mlt-grow;
+		}
+
 		modal-screen.ui-disappear {
 			animation-name: mlt-shrink;
 		}
@@ -513,7 +517,12 @@
 		to { opacity: 0; }
 	}
 
+	@keyframes mlt-grow {
+		from { opacity: 0; transform: scale(.85) translateY(1.5em); }
+		70% { opacity: 1; transform: scale(1.02); }
+	}
+
 	@keyframes mlt-shrink {
-		to { opacity: 0; transform: scale(.6) rotate(3deg); }
+		to { opacity: 0; transform: scale(.4) rotate(9deg); }
 	}
 }

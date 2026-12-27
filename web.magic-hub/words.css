@@ -1,0 +1,2 @@
+/* The language of the pages that work with no script. */
+status-words:not([lang=en]) { display: none; }

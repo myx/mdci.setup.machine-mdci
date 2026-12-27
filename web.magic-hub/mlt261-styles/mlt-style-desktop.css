@@ -30,7 +30,7 @@
 	menu-head { background-color: rgb(0 0 0 / .28); }
 	pane-block, .card, .tile, modal-screen { color: var(--ui-ink); background-color: var(--ui-raised); }
 	:is(.command, menu-block button), :is(view-commands, form-commands) > :is(button, a) { color: var(--ui-command-ink); background-color: var(--ui-command); }
-	:is(.command, menu-block button):hover, :is(view-commands, form-commands) > :is(button, a):hover { color: var(--ui-ink); background-color: var(--ui-raised); border-color: var(--ui-line); }
+	@media (hover: hover) { :is(.command, menu-block button):hover, :is(view-commands, form-commands) > :is(button, a):hover { color: var(--ui-ink); background-color: var(--ui-raised); border-color: var(--ui-line); } }
 	:is(.command, menu-block button).danger, :is(view-commands, form-commands) > button.danger { color: var(--ui-bad); background-color: var(--ui-bad-back); }
 	:is(view-commands > .main, form-commands > button[type=submit]:not(.danger)) { color: var(--ui-main-ink); background-color: var(--ui-main); }
 	index-header { color: var(--ui-title); background-color: var(--ui-back); }
@@ -68,7 +68,10 @@
 	.command, menu-block button, :is(view-commands, form-commands) > button, .tile, modal-screen[data-tone], pane-block[data-i] { --ui-tint-text: light-dark(var(--tint-ink, #005), #f1f2f7); --ui-tint-fill: light-dark(var(--tint, #e5e5e5), color-mix(in srgb, var(--tint, #e5e5e5) 18%, #1c1f29)); }
 	:is(.command, menu-block button), :is(view-commands, form-commands) > button:where([data-i]:not(.main, .danger)), .tile, modal-screen[data-tone], pane-block[data-i] { color: var(--ui-tint-text); background-color: var(--ui-tint-fill); }
 	:is(.command, menu-block button).danger { color: var(--ui-bad); background-color: var(--ui-bad-back); }
-	:is(.command, menu-block button):hover, :is(view-commands, form-commands) > :is(button, a):hover { color: #000; background-color: #fff; border-color: #fff; }
+	@media (hover: hover) {
+		:is(.command, menu-block button):hover, :is(view-commands, form-commands) > :is(button, a):hover { color: light-dark(var(--tint, #e5e5e5), #fff); background-color: light-dark(var(--tint-ink, #005), color-mix(in srgb, var(--tint, #e5e5e5) 35%, #1c1f29)); border-color: #fff; }
+		:is(.command, menu-block button, form-commands > button).danger:hover { color: var(--ui-bad-back); background-color: var(--ui-bad); }
+	}
 	:is(.command, menu-block button):active, :is(view-commands, form-commands) > :is(button, a):active { color: #000; background-color: #aaa; }
 	.tile { border-color: light-dark(#999, #555); } .tile[aria-pressed=true] { color: light-dark(#023, #fff); background-color: light-dark(#fff, #1f4552); border-color: #7ff; }
 	header-side > button:active { color: var(--ui-head); background-color: var(--ui-head-ink); }

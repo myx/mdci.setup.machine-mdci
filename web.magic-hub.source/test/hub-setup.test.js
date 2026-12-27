@@ -23,7 +23,18 @@ async function openWithoutScript(pageAddress) {
 	await loadFrame(frameNode, pageAddress);
 	const { contentDocument: pageDocument, contentWindow: pageWindow } = frameNode;
 	const shownScreen = pageDocument.elementFromPoint(640, 425).closest("screen");
-	return { shownScreen, headStyle: pageWindow.getComputedStyle(shownScreen.querySelector("screen-head")), textOf: (nodeSelector) => [...shownScreen.querySelectorAll(nodeSelector)].map((textNode) => textNode.textContent) };
+	return {
+		shownScreen, headStyle: pageWindow.getComputedStyle(shownScreen.querySelector("screen-head")), iconStyle: pageWindow.getComputedStyle(shownScreen.querySelector("view-image"), "::before"),
+		textOf: (nodeSelector) => [...shownScreen.querySelectorAll(nodeSelector)].filter((textNode) => textNode.checkVisibility()).map((textNode) => textNode.textContent),
+		/* Says that a language of the page is the one this browser asks for, so each is seen whatever browser runs the test. */
+		/** Loads the words the web server gives a browser that asks for this language first. */
+		askLanguage(hubStage, wordsAddress) {
+			const wordsLink = pageDocument.querySelector("link[href$='words.css']");
+			wordsLink.href = wordsAddress;
+			return hubStage.until(() => wordsLink.sheet?.href.endsWith(wordsAddress), "the words");
+		}
+
+	};
 }
 
 async function openSetup(hubStage, keptSetup) {
@@ -50,16 +61,22 @@ async function chooseFile(hubStage, fieldName, fileParts, fileName, fileType) {
 }
 
 await runCases({
-	async "with no JavaScript a whole screen says so"() {
-		const { shownScreen, headStyle, textOf } = await openWithoutScript("../index.html");
-		assertEqual([shownScreen.className, textOf("header-logo")], ["javascript", ["Magic Hub"]], "the screen");
-		assertEqual(textOf("status-body p"), ["Magic Hub needs JavaScript. Please switch it on in your browser.", "Для Magic Hub нужен JavaScript. Пожалуйста, включите его в браузере."], "what it says");
+	async "with no JavaScript a whole screen says so"(hubStage) {
+		const { shownScreen, headStyle, iconStyle, textOf, askLanguage } = await openWithoutScript("../index.html");
+		assertEqual([shownScreen.className, textOf("header-logo"), textOf("screen-foot")], ["javascript", ["Magic Hub"], [location.hostname]], "the screen");
+		assertEqual(textOf("status-body p"), ["Magic Hub needs JavaScript. Please switch it on in your browser."], "what it says");
+		await askLanguage(hubStage, "words-ru.css");
+		assertEqual(textOf("status-body p"), ["Для Magic Hub нужен JavaScript. Пожалуйста, включите его в браузере."], "what it says in Russian");
 		assertEqual(headStyle.backgroundColor, "rgb(153, 0, 0)", "its head");
+		assertEqual([iconStyle.maskImage.includes("/i/tools.svg"), iconStyle.opacity], [true, "1"], "its icon, in the full colour");
 	},
 
-	async "an address that does not exist has a page of its own, with no script"() {
-		const { shownScreen, headStyle, textOf } = await openWithoutScript("../page-unknown.html");
-		assertEqual([shownScreen.className, textOf("header-logo"), textOf("a")], ["unknown", ["Magic Hub"], ["Open Magic Hub"]], "the screen");
+	async "an address that does not exist has a page of its own, with no script"(hubStage) {
+		const { shownScreen, headStyle, textOf, askLanguage } = await openWithoutScript("../page-unknown.html");
+		assertEqual([shownScreen.className, textOf("header-logo"), textOf("screen-foot")], ["unknown", ["Magic Hub"], [location.hostname]], "the screen");
+		assertEqual(textOf("p, a"), ["There is nothing at this address, or the rig does not answer now.", "Open Magic Hub"], "what it says");
+		await askLanguage(hubStage, "words-ru.css");
+		assertEqual(textOf("p, a"), ["По этому адресу ничего нет, или машина сейчас не отвечает.", "Открыть Magic Hub"], "what it says in Russian");
 		assertEqual(headStyle.backgroundColor, "rgb(119, 85, 85)", "its head");
 	},
 

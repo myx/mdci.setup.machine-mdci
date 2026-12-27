@@ -41,11 +41,13 @@
 <link rel="stylesheet" crossorigin href="https://static.example.org/magic-hub/portal-icons.css">
 <!-- The style stands in the page, so a page whose script never runs has it too. The other styles are taken from the folder of this one, on whatever host it is. -->
 <link rel="stylesheet" id="look" crossorigin href="https://static.example.org/magic-hub/mlt261-styles/mlt-style-baseline.css">
+<!-- One language is shown: the web server picks the file by what the browser asks for first. -->
+<noscript><link rel="stylesheet" href="words.css"></noscript>
 </head>
 <body>
 <plane id="app"><screen class="connecting"><screen-head><header-logo></header-logo></screen-head><screen-body><view-text data-t="s-connecting"></view-text></screen-body></screen>
 <!-- Its words stand here, because the stylesheet of the language is loaded by the script. -->
-<noscript><screen class="javascript"><screen-head><header-logo>Magic Hub</header-logo></screen-head><screen-body><status-body><view-image data-i="warn"></view-image><p>Magic Hub needs JavaScript. Please switch it on in your browser.</p><p lang="ru">Для Magic Hub нужен JavaScript. Пожалуйста, включите его в браузере.</p></status-body></screen-body></screen></noscript></plane>
+<noscript><screen class="javascript"><screen-head><header-logo>Magic Hub</header-logo></screen-head><screen-body><status-body><view-image data-i="tools"></view-image><status-words lang="en"><p>Magic Hub needs JavaScript. Please switch it on in your browser.</p></status-words><status-words lang="ru"><p>Для Magic Hub нужен JavaScript. Пожалуйста, включите его в браузере.</p></status-words></status-body><screen-foot>magic.example.org</screen-foot></screen-body></screen></noscript></plane>
 <script type="module" crossorigin src="https://static.example.org/magic-hub/portal.js"></script>
 </body>
 </html>

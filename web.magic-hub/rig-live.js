@@ -62,7 +62,8 @@ export function createLiveRig(hubModel, apiAddress) {
 			return { ...linkRows[0], ...statusRow, id: linkRows[0].device, note: statusRow.chapter || statusRow.started, groups: linkRows.map((wireRow) => wireRow.group), steps: [], said: [], ...openedSessions.get(linkRows[0].device) };
 		}));
 		// the rig writes a time as `2026-12-26 12:00 +0200`, which not every browser reads
-		const ownQuestions = wireLists.inbox.map((questionRow) => ({ ...questionRow, since: Date.parse((questionRow.since ?? "").replace(/^(\S+) (\S+) ([+-]\d\d)(\d\d)$/, "$1T$2$3:$4")) / 1000 || 0, text: questionRow.text ?? questionRow.name, state: "waiting" }));
+		const nameOf = (accountName) => wireLists.members.find((memberRow) => memberRow.account === accountName)?.name ?? accountName;
+		const ownQuestions = wireLists.inbox.map((questionRow) => ({ ...questionRow, since: Date.parse((questionRow.since ?? "").replace(/^(\S+) (\S+) ([+-]\d\d)(\d\d)$/, "$1T$2$3:$4")) / 1000 || 0, text: questionRow.text ?? questionRow.name, state: "waiting", ...questionRow.kind === "person-request" && { requestState: questionRow.state, isOwn: questionRow.note === questionRow.account, name: nameOf(questionRow.name), note: nameOf(questionRow.note) } }));
 		hubModel.fill("questions", [...ownQuestions, ...hubModel.all("questions").filter((questionRow) => questionRow.part)].sort((oneQuestion, otherQuestion) => oneQuestion.since - otherQuestion.since));
 	};
 	const takeNotice = ({ command: commandName, arguments: noticeData }) => {

@@ -341,12 +341,12 @@ await runCases({
 		assertEqual(logView.scrollTop, 100, "the place of a person who reads above");
 	},
 
-	async "only the owner's role stops a task, and a refusal is shown in the words of the rig"(hubStage) {
+	async "an admin stops a task, and a refusal is shown in the words of the rig"(hubStage) {
 		let isRefused = true;
-		const hubService = createService({ "tasks-read": readTasks, "task-output": readOutput, "task-stop": ({ task }) => (isRefused ? ["notify-error", { message: "refused", detail: "the task has ended" }] : ["task-item", { ...TASK_ROWS[1], id: task, state: "stopped" }]) });
+		const hubService = createService({ "tasks-read": readTasks, "task-output": readOutput, "task-stop": ({ task }) => (isRefused ? ["notify-error", { message: "refused", detail: "the task has ended" }] : ["task-item", { ...TASK_ROWS[1], id: task, state: "stopped" }]), "restore-session": () => ["session-data", createSession({ type: "tier-admin" })] });
 		await hubStage.open(hubService.openOptions);
 		await openTask(hubStage, "task-2");
-		assertEqual(hubStage.entryKeys("task"), ["stop:tasks/task-2"], "what the owner may do with a task at work");
+		assertEqual(hubStage.entryKeys("task"), ["stop:tasks/task-2"], "what an admin may do with a task at work");
 		await hubStage.pressEntry("task/stop:tasks/task-2");
 		await hubStage.press("modal-screen button.button-stop");
 		await hubStage.until(() => hubStage.texts("modal-screen").some((boxText) => boxText.includes("the task has ended")), "the refusal");
@@ -356,10 +356,6 @@ await runCases({
 		await hubStage.press("screen.task header-side button[data-t=close]");
 		await openTask(hubStage, "task-1");
 		assertEqual(hubStage.entryKeys("task"), [], "a task that ended, with an action the Hub does not know");
-		await hubStage.press("screen.task header-side button[data-t=close]");
-		hubService.push("notify-user", { user: { ...createSession().user, type: "tier-admin" } });
-		await openTask(hubStage, "task-2");
-		assertEqual(hubStage.entryKeys("task"), [], "what an admin may do with a task at work");
 	},
 
 	async "tasks that cannot be read are told, and the rest of the Hub stays"(hubStage) {
@@ -479,10 +475,12 @@ await runCases({
 		assertEqual(hubStage.texts("[data-t=s-unknown]").length, 0, "a word of an unknown address");
 	},
 
-	async "a session is started by an owner of the team alone"(hubStage) {
-		await hubStage.open(createService({ "restore-session": () => ["session-data", createSession({ type: "tier-admin" })] }).openOptions);
-		await hubStage.find("index-list");
-		assertEqual(hubStage.entryKeys("index-mode").includes("launch"), false, "an admin");
+	async "a session is started by an admin of the team, and by nobody below"(hubStage) {
+		for (const [tierName, isOffered] of [["tier-admin", true], ["tier-client", false]]) {
+			await hubStage.open(createService({ "restore-session": () => ["session-data", createSession({ type: tierName })] }).openOptions);
+			await hubStage.find("index-list");
+			assertEqual(hubStage.entryKeys("index-mode").includes("launch"), isOffered, tierName);
+		}
 	},
 
 	async "a contact without a tier for it gets no act on a session"(hubStage) {
@@ -628,6 +626,70 @@ await runCases({
 		await hubStage.find("modal-screen view-text[data-t=q-person-kept]");
 		assertEqual(hubStage.findAll("modal-screen form-row").length, 0, "the fields of a kept person");
 		await hubStage.press("modal-screen view-commands > button");
+	},
+
+	async "an admin who changes another admin is told that the others decide, before and after"(hubStage) {
+		const adaRecord = { id: "ada", name: "Ada", organisation: "team", position: "", language: "", email: "ada@example.org", tier: "tier-admin", scopes: "", mayChange: true, asksOthers: true };
+		const hubService = createService({ "restore-session": () => ["session-data", createSession({ type: "tier-admin", account: "bob" })], "person-read": () => ["person-read", adaRecord], "person-save": () => ["person-request", { state: "open" }], "person-drop": () => ["person-request", { state: "open" }] });
+		await hubStage.open(hubService.openOptions);
+		await pressMode(hubStage, "people");
+		await pressTile(hubStage, "people/ada");
+		await hubStage.pressEntry("person/change-person:ada");
+		await hubStage.find("modal-screen view-text[data-t=q-person-others]");
+		assertEqual([...(await hubStage.find("modal-screen label.label-tier + *")).options].map((tierOption) => tierOption.value).filter((tierName) => tierName.startsWith("tier-")), ["tier-moot", "tier-contact", "tier-client", "tier-admin"], "the tiers an admin may ask for");
+		await hubStage.press("modal-screen button.button-save-person");
+		await hubStage.find("modal-screen view-text[data-t=s-person-open]");
+		await hubStage.press("modal-screen view-commands > button");
+		await pressTile(hubStage, "people/ada");
+		await hubStage.pressEntry("person/remove-person:ada");
+		await hubStage.type("modal-screen form-review input", "Ada");
+		await hubStage.press("modal-screen button.button-remove-person");
+		await hubStage.find("modal-screen view-text[data-t=s-person-open]");
+		await hubStage.press("modal-screen view-commands > button");
+	},
+
+	async "a request of an admin shows what it would change, and takes yes and no"(hubStage) {
+		const requestRow = { id: "person-request:1", account: "ada", kind: "person-request", name: "Eve", note: "bob", text: "", device: "", since: "2026-12-26T10:00:00Z", item: "", action: "person-save", state: "open", answer: "", arguments: { id: "eve", name: "Eve", organisation: "team", position: "", language: "", email: "eve@example.org", tier: "tier-admin", scopes: "" } };
+		let answerState = "open";
+		const hubService = createService({ "restore-session": () => ["session-data", { ...createSession({ type: "tier-admin" }), inbox: [requestRow] }], "person-read": () => ["person-read", { ...requestRow.arguments, tier: "tier-client", mayChange: true }], "person-request-answer": () => ["person-request", { state: answerState }] });
+		await hubStage.open({ ...hubService.openOptions, keptValues: { "portal.mode": "questions" } });
+		await pressTile(hubStage, "questions/person-request:1");
+		await hubStage.find("[data-menu=question] .menu-s-wants-save");
+		assertEqual(hubStage.findAll("[data-menu=question] .menu-answer, [data-menu=question] .menu-withdraw-request").length, 0, "what is not for this person");
+		await hubStage.press("[data-menu=question] .menu-agree");
+		await hubStage.find("modal-screen p.change");
+		assertEqual(hubStage.findAll("modal-screen p.change [data-t]").map((wordNode) => wordNode.dataset.t), ["tier", "tier-client", "tier-admin"], "what would change, and nothing else");
+		await hubStage.press("modal-screen button.button-agree");
+		await hubStage.find("modal-screen view-text[data-t=s-person-open]");
+		await hubStage.press("modal-screen view-commands > button");
+		hubService.push("notify-inbox", { inbox: [{ ...requestRow, answer: "yes" }] });
+		await pressTile(hubStage, "questions/person-request:1");
+		await hubStage.find("[data-menu=question] .menu-s-said-yes");
+		assertEqual(hubStage.findAll("[data-menu=question] .menu-agree").length, 0, "a yes said twice");
+		answerState = "refused";
+		await hubStage.press("[data-menu=question] .menu-refuse");
+		await hubStage.press("modal-screen button.button-refuse");
+		await hubStage.find("modal-screen view-text[data-t=s-person-refused]");
+		await hubStage.press("modal-screen view-commands > button");
+		assertEqual(hubService.asked("person-request-answer").map(({ request, answer }) => [request, answer]), [["person-request:1", "yes"], ["person-request:1", "no"]], "the answers");
+	},
+
+	async "the asker takes a request back, and sees how a closed one ended"(hubStage) {
+		const requestRow = { id: "person-request:1", account: "ada", kind: "person-request", name: "bert", note: "ada", text: "", device: "", since: "2026-12-26T10:00:00Z", item: "", action: "person-drop", state: "open", answer: "yes", arguments: { id: "bert" } };
+		const hubService = createService({ "restore-session": () => ["session-data", { ...createSession({ type: "tier-admin" }), inbox: [requestRow] }], "person-request-drop": () => ["command-done", {}] });
+		await hubStage.open({ ...hubService.openOptions, keptValues: { "portal.mode": "questions" } });
+		await pressTile(hubStage, "questions/person-request:1");
+		await hubStage.find("[data-menu=question] .menu-s-wants-drop");
+		await hubStage.press("[data-menu=question] .menu-withdraw-request");
+		await hubStage.confirmBox("withdraw-request");
+		await hubStage.until(() => hubService.asked("person-request-drop").length === 1, "the request taken back");
+		hubService.push("notify-inbox", { inbox: [{ ...requestRow, state: "failed", text: "the address is taken" }] });
+		await pressTile(hubStage, "questions/person-request:1");
+		await hubStage.find("[data-menu=question] .menu-s-person-failed");
+		await hubStage.until(() => hubStage.texts("[data-menu=question]").join().includes("the address is taken"), "the reason");
+		assertEqual(hubStage.findAll("[data-menu=question] .menu-agree, [data-menu=question] .menu-refuse, [data-menu=question] .menu-withdraw-request").length, 0, "what a closed one takes");
+		await hubStage.press("[data-menu=question] .menu-forget-request");
+		await hubStage.until(() => hubService.asked("person-request-drop").length === 2, "the closed one off the list");
 	},
 
 	async "a person writes the own name, adds a key of this browser and ends one"(hubStage) {

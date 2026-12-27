@@ -1,0 +1,2 @@
+/* The language of the pages that work with no script, where the browser asks for Russian first. */
+status-words:not([lang=ru]) { display: none; }

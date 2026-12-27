@@ -49,16 +49,15 @@
 	:is([data-i=retry], [data-icon=retry], [data-tone=retry]) { --tint: var(--tone-add); --tint-ink: var(--tone-add-ink); }
 	:is([data-i=back], :is(view-commands, form-commands) > [data-i=close]) { --tint: var(--tone-leave); --tint-ink: var(--tone-leave-ink); }
 	:is([data-i=remove], [data-icon=remove], [data-tone=remove], [data-tone=warn]) { --tint: var(--tone-danger); --tint-ink: var(--tone-danger-ink); }
-	menu-section[data-menu=index-mode] { --menu-tone: var(--tone-head-list); }
-	menu-section[data-menu=account] { --menu-tone: var(--tone-head-account); }
-	menu-section[data-menu=person] { --menu-tone: var(--tone-head-person); }
-	menu-section[data-menu=group] { --menu-tone: var(--tone-head-group); }
-	menu-section[data-menu=session] { --menu-tone: var(--tone-head-device); }
-	menu-section[data-menu=question] { --menu-tone: var(--tone-head-note); }
-	menu-section[data-menu=task] { --menu-tone: var(--tone-head-direct); }
-	menu-section[data-menu=action] { --menu-tone: var(--tone-head-direct); }
-	menu-section[data-menu=item] { --menu-tone: var(--tone-head-record); }
-	menu-section[data-menu=document] { --menu-tone: var(--tone-head-record); }
+	:is(menu-section[data-menu=index-mode], :is(index-header, h2)[data-i=home]) { --menu-tone: var(--tone-head-list); }
+	:is(menu-section[data-menu=account], :is(index-header, h2)[data-i=message]) { --menu-tone: var(--tone-head-account); }
+	:is(menu-section[data-menu=person], :is(index-header, h2)[data-i=person]) { --menu-tone: var(--tone-head-person); }
+	:is(menu-section[data-menu=group], :is(index-header, h2)[data-i=group]) { --menu-tone: var(--tone-head-group); }
+	view-block[data-kind=markdown] > h2 { --menu-tone: var(--tone-head-note); } view-block[data-kind=table] > h2 { --menu-tone: var(--tone-head-group); } view-block[data-kind=record] > h2 { --menu-tone: var(--tone-head-device); } view-block:is([data-kind=figures], [data-kind=chart]) > h2 { --menu-tone: var(--tone-head-setup); }
+	:is(menu-section[data-menu=session], :is(index-header, h2)[data-i=session]) { --menu-tone: var(--tone-head-device); }
+	:is(menu-section[data-menu=question], :is(index-header, h2):is([data-i=question], [data-i=warn])) { --menu-tone: var(--tone-head-note); }
+	:is(menu-section:is([data-menu=task], [data-menu=action]), :is(index-header, h2):is([data-i=task], [data-i=action])) { --menu-tone: var(--tone-head-direct); }
+	:is(menu-section:is([data-menu=item], [data-menu=document]), :is(index-header, h2):is([data-i=line], [data-i=record])) { --menu-tone: var(--tone-head-record); }
 	menu-section:is([data-menu=this-rig], [data-menu=status]) { --menu-tone: var(--tone-head-setup); }
 
 	net-line { position: absolute; inset: 0 0 auto; z-index: 900; padding: .3em .8em; text-align: center; display: none; }
@@ -150,7 +149,9 @@
 	/* A screen that ends with a line to type in, or with an output, has no room for it. */
 	screen-foot { flex: none; margin-block-start: auto; padding: .5em 1em; font-size: .7em; text-align: center; overflow-wrap: anywhere; } screen-foot:empty, :is(screen.session, screen.task, screen.lines) screen-foot { display: none; } :is(status-body, login-body) + screen-foot { margin-block-start: 0; }
 	status-body { margin: auto; padding: 1.5em; display: grid; gap: 1.2em; justify-items: center; text-align: center; max-inline-size: 30em; }
-	view-image[data-i] { inline-size: 7em; margin: 0 auto; } view-image[data-i]::before { display: block; inline-size: 100%; block-size: 100%; opacity: .5; } modal-body > view-image[data-i] { flex: none; inline-size: 5em; }
+	/* The two pages that work with no script. */
+	status-words { display: grid; gap: 1em; justify-items: center; font-size: 1.1em; }
+	view-image[data-i] { inline-size: 7em; margin: 0 auto; } view-image[data-i]::before { display: block; inline-size: 100%; block-size: 100%; opacity: .5; } view-image:has(+ status-words) { inline-size: 9em; } view-image[data-i]:has(+ status-words)::before { opacity: 1; } modal-body > view-image[data-i] { flex: none; inline-size: 5em; }
 	screen.connecting view-image::before { animation: portal-turn 1.6s linear infinite; }
 	@keyframes portal-turn { to { transform: rotate(360deg); } }
 	@media (prefers-reduced-motion: reduce) { screen.connecting view-image::before { animation: none; } }

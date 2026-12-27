@@ -250,6 +250,22 @@
 	:is([data-t="tier"], button.button-tier, label.label-tier, .menu-tier)::after { content: "Tier"; }
 	:is([data-t="scopes"], button.button-scopes, label.label-scopes, .menu-scopes)::after { content: "Tiers for products"; }
 	:is([data-t="q-person"], button.button-q-person, label.label-q-person, .menu-q-person)::after { content: "The person signs in with the address. Several addresses are separated by commas. A tier for a product is written as product=tier-client."; }
+	:is([data-t="q-person-others"], button.button-q-person-others, label.label-q-person-others, .menu-q-person-others)::after { content: "The admins decide on this together. It is done once more than half of the admins and owners agree, or as soon as one owner does."; }
+	:is([data-t="person-request"], button.button-person-request, label.label-person-request, .menu-person-request)::after { content: "Decision of the admins"; }
+	:is([data-t="agree"], button.button-agree, label.label-agree, .menu-agree)::after { content: "Agree"; }
+	:is([data-t="refuse"], button.button-refuse, label.label-refuse, .menu-refuse)::after { content: "Refuse"; }
+	:is([data-t="withdraw-request"], button.button-withdraw-request, label.label-withdraw-request, .menu-withdraw-request)::after { content: "Withdraw the request"; }
+	:is([data-t="forget-request"], button.button-forget-request, label.label-forget-request, .menu-forget-request)::after { content: "Take it off the list"; }
+	:is([data-t="q-withdraw-request"], button.button-q-withdraw-request, label.label-q-withdraw-request, .menu-q-withdraw-request)::after { content: "Take this request back? Nothing is changed."; }
+	:is([data-t="s-wants-save"], button.button-s-wants-save, label.label-s-wants-save, .menu-s-wants-save)::after { content: "Asks to save the details or the tier of this person."; }
+	:is([data-t="s-wants-drop"], button.button-s-wants-drop, label.label-s-wants-drop, .menu-s-wants-drop)::after { content: "Asks to remove the access of this person."; }
+	:is([data-t="s-said-yes"], button.button-s-said-yes, label.label-s-said-yes, .menu-s-said-yes)::after { content: "You agreed."; }
+	:is([data-t="s-said-no"], button.button-s-said-no, label.label-s-said-no, .menu-s-said-no)::after { content: "You refused."; }
+	:is([data-t="s-person-open"], button.button-s-person-open, label.label-s-person-open, .menu-s-person-open)::after { content: "It waits for the other admins and owners, in their inbox. Nothing is changed yet."; }
+	:is([data-t="s-person-stuck"], button.button-s-person-stuck, label.label-s-person-stuck, .menu-s-person-stuck)::after { content: "The admins are divided, so an owner decides."; }
+	:is([data-t="s-person-agreed"], button.button-s-person-agreed, label.label-s-person-agreed, .menu-s-person-agreed)::after { content: "It was agreed and is done."; }
+	:is([data-t="s-person-refused"], button.button-s-person-refused, label.label-s-person-refused, .menu-s-person-refused)::after { content: "It was refused. Nothing is changed."; }
+	:is([data-t="s-person-failed"], button.button-s-person-failed, label.label-s-person-failed, .menu-s-person-failed)::after { content: "It could not be done, for the reason given here."; }
 	:is([data-t="q-person-kept"], button.button-q-person-kept, label.label-q-person-kept, .menu-q-person-kept)::after { content: "Only the owner of the rig may change this person."; }
 	:is([data-t="q-remove-person"], button.button-q-remove-person, label.label-q-remove-person, .menu-q-remove-person)::after { content: "The person can no longer sign in: the addresses and tiers are removed and the keys are revoked. The contact record stays."; }
 	:is([data-t="q-no-keys"], button.button-q-no-keys, label.label-q-no-keys, .menu-q-no-keys)::after { content: "No key is registered for you."; }

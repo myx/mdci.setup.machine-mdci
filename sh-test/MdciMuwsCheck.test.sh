@@ -157,7 +157,7 @@ rigOut="$rigTmp/page-beside"
 rigAssert "with no CDN the page takes its files from its own host, whatever address it is shown at" "$( rigHas "$rigOut/index.html" 'src="/portal.js"' ) $( rigHas "$rigOut/index.html" "script-src 'self';" ) $( rigHas "$rigOut/manifest.webmanifest" '"src": "/i/' ) $( grep -oE '(src|href)="[^"]*"' "$rigOut/page-unknown.html" | grep -vc '="/' || : )" "1 1 1 0"
 rigAssert "the host stands in the policy and in the name of the application, and no example is left" "$( rigHas "$rigOut/index.html" ' wss://hub.rig.test;' ) $( rigHas "$rigOut/manifest.webmanifest" '"name": "Magic Hub, hub.rig.test"' ) $( grep -rl 'example\.org' "$rigOut" --include='*.html' --include='*.webmanifest' | grep -vc '/mlt261/' || : )" "1 1 0"
 rigPull cdn MDCI_MUWS_PAGE=web.magic-hub MDCI_MUWS_DOMAIN=hub.rig.test MDCI_MUWS_CDN=https://cdn.rig.test/hub-1/
-rigAssert "with a CDN every script, style and icon comes from it, and the policy names it" "$rigRc $( rigHas "$rigOut/index.html" 'src="https://cdn.rig.test/hub-1/portal.js"' ) $( grep -cE '(src|rel="stylesheet".* href)="[^h]' "$rigOut/index.html" || : ) $( rigHas "$rigOut/index.html" "script-src 'self' https://cdn.rig.test/hub-1/;" ) $( rigHas "$rigOut/manifest.webmanifest" '"src": "https://cdn.rig.test/hub-1/i/' )" "0 1 0 1 1"
+rigAssert "with a CDN every script, style and icon comes from it, save the words the host picks, and the policy names it" "$rigRc $( rigHas "$rigOut/index.html" 'src="https://cdn.rig.test/hub-1/portal.js"' ) $( grep -E '(src|rel="stylesheet".* href)="[^h]' "$rigOut/index.html" | grep -cvF 'href="words.css"' || : ) $( rigHas "$rigOut/index.html" "script-src 'self' https://cdn.rig.test/hub-1/;" ) $( rigHas "$rigOut/manifest.webmanifest" '"src": "https://cdn.rig.test/hub-1/i/' )" "0 1 0 1 1"
 rigAssert "with a CDN the worker takes the page and the manifest from the host, and the rest from the CDN" "$( rigFiles "$rigOut" | grep -v '^https://cdn\.rig\.test/hub-1/' | sed 's/:sha256-.*//' | sort | tr '\n' ' ' )$( rigFiles "$rigOut" | grep -c '^https://cdn\.rig\.test/hub-1/portal\.js:sha256-' )" "/ /manifest.webmanifest 1"
 rigAssert "with a CDN the manifest stays with the host, and so does a copy of every file" "$( rigHas "$rigOut/index.html" 'href="manifest.webmanifest"' ) $( [ -f "$rigOut/portal.js" ] && echo there )" "1 there"
 for rigWrong in "MDCI_MUWS_DOMAIN=" "MDCI_MUWS_DOMAIN=a|b" "MDCI_MUWS_DOMAIN=hub.rig.test MDCI_MUWS_CDN=http://cdn.rig.test/" "MDCI_MUWS_DOMAIN=hub.rig.test MDCI_MUWS_CDN=https://cdn.rig.test/hub" "MDCI_MUWS_DOMAIN=hub.rig.test MDCI_MUWS_CDN=https://cdn.rig.test/a&b/" ; do
@@ -193,15 +193,17 @@ else
 	rigAssert "front: a direct connection that claims HTTPS is sent there too" "$( rigServed 192.0.2.1 -H 'X-Forwarded-Proto: https' )" "308 https://rig.example/rig/portal?b=c"
 	rigAssert "front: with no trusted address named, the header alone decides" "$( rigServed '' -H 'X-Forwarded-Proto: https' ) $( rigServed '' )" "502  308 https://rig.example/rig/portal?b=c"
 	rigAssert "the reply of a provider goes on to the service whole" "$( rigAsked='sign-in-return?code=a%2Fb&state=c' rigServed 127.0.0.1 -H 'X-Forwarded-Proto: https' )" "302 https://rig.example/rig/portal/sign-in-return?code=a%2Fb&state=c"
-	rigShown(){ ## asked address -- the status, the file of the page whose text came, its type and its freshness
-		rigAsked="$1" rigServed 127.0.0.1 -H 'X-Forwarded-Proto: https'
-		for rigFile in index.html page-unknown.html portal.js portal.css manifest.webmanifest ; do cmp -s "$rigTmp/served.text" "$rigTmp/page-beside/$rigFile" && printf '%s ' "$rigFile" ; done
+	rigShown(){ ## asked address, curl words... -- the status, the file of the page whose text came, its type and its freshness
+		rigAsked="$1" rigServed 127.0.0.1 -H 'X-Forwarded-Proto: https' "${@:2}"
+		for rigFile in index.html page-unknown.html portal.js portal.css manifest.webmanifest words.css words-ru.css ; do cmp -s "$rigTmp/served.text" "$rigTmp/page-beside/$rigFile" && printf '%s ' "$rigFile" ; done
 		tr -d '\r' < "$rigTmp/served.head" | sed -n -e 's/^[Cc]ontent-[Tt]ype: //p' -e 's/^[Cc]ache-[Cc]ontrol: //p' | tail -n 2 | tr '\n' ' '
 	}
 	rigAssert "the first address shows the Hub, asked anew each time" "$( rigShown '' )" "200 index.html text/html no-cache "
 	rigAssert "a script, a style and the manifest have their types" "$( rigShown portal.js )$( rigShown portal.css )$( rigShown manifest.webmanifest )" "200 portal.js text/javascript no-cache 200 portal.css text/css no-cache 200 manifest.webmanifest application/manifest+json no-cache "
 	rigAssert "an unknown address, at any depth, and a folder show the page for it" "$( rigShown no/such ) $( rigShown i/ )" "404 page-unknown.html text/html no-cache  404 page-unknown.html text/html no-cache "
 	rigAssert "a stopped service shows it too" "$( rigShown rig/portal/sign-in/google )" "502 page-unknown.html text/html no-cache "
+	rigAssert "a browser that asks for Russian first gets the Russian words" "$( rigShown words.css -H 'Accept-Language: ru-RU,ru;q=0.9,en;q=0.8' )$( rigShown words.css -H 'Accept-Language: RU' )" "200 words-ru.css text/css no-cache 200 words-ru.css text/css no-cache "
+	rigAssert "any other browser gets the English ones, one that also reads Russian among them" "$( rigShown words.css -H 'Accept-Language: en-GB,ru-NZ;q=0.9' )$( rigShown words.css -H 'Accept-Language: run' )$( rigShown words.css )" "200 words.css text/css no-cache 200 words.css text/css no-cache 200 words.css text/css no-cache "
 	rigAssert "every kind of file the page has is a kind nginx knows" "$( find "$rigTmp/page-beside" -type f | sed 's/.*\.//' | sort -u | while read -r rigKind ; do grep -qE "^[[:space:]]*(text|image|application)/[^;]*[[:space:]]$rigKind[;[:space:]]" "$rigEtc/nginx/nginx.conf" || printf '%s ' "$rigKind" ; done )" ""
 fi
 

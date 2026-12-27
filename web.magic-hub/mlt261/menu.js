@@ -5,6 +5,48 @@ import { el } from "./markup.js";
 /** The words of an entry: a text of the application's data, or a class the stylesheet of the language gives words to. */
 const labelProps = (entryData) => ({ class: entryData.label ? null : `menu-word menu-${entryData.id}` });
 
+/** What an element of the pane stands for. One with no key of its own, as a block, is known by its place. */
+const standsFor = (menuNode) => `${menuNode.nodeName} ${menuNode.dataset?.menu ?? menuNode.dataset?.menuKey ?? menuNode.firstElementChild?.dataset.menuKey ?? ""}`;
+
+/** Make the nodes in `hostNode` match `wantedNodes`. A node that stands for the same thing stays, so a hover, a focus and a movement go on. */
+function mergeNodes(hostNode, wantedNodes) {
+	let placeNode = hostNode.firstChild;
+	for (const wantedNode of wantedNodes) {
+		let keptNode = placeNode;
+		while (keptNode && standsFor(keptNode) !== standsFor(wantedNode)) {
+			keptNode = keptNode.nextSibling;
+		}
+		if (!keptNode) {
+			hostNode.insertBefore(wantedNode, placeNode);
+			continue;
+		}
+		while (placeNode !== keptNode) {
+			placeNode = placeNode.nextSibling;
+			placeNode.previousSibling.remove();
+		}
+		placeNode = keptNode.nextSibling;
+		if (keptNode.isEqualNode(wantedNode)) {
+			continue;
+		}
+		if (keptNode.nodeType === Node.TEXT_NODE) {
+			keptNode.nodeValue = wantedNode.nodeValue;
+			continue;
+		}
+		for (const attributeName of keptNode.getAttributeNames()) {
+			wantedNode.hasAttribute(attributeName) || keptNode.removeAttribute(attributeName);
+		}
+		for (const attributeName of wantedNode.getAttributeNames()) {
+			keptNode.setAttribute(attributeName, wantedNode.getAttribute(attributeName));
+		}
+		mergeNodes(keptNode, [...wantedNode.childNodes]);
+	}
+	while (placeNode) {
+		const goneNode = placeNode;
+		placeNode = placeNode.nextSibling;
+		goneNode.remove();
+	}
+}
+
 export class MenuStack {
 	#hostNode;
 	#openKeys;
@@ -75,7 +117,7 @@ export class MenuStack {
 		}
 		this.#drawnText = drawnText;
 		const focusedKey = this.#hostNode.contains(document.activeElement) ? document.activeElement.dataset.menuKey : undefined;
-		this.#hostNode.replaceChildren(...menuNodes);
+		mergeNodes(this.#hostNode, menuNodes);
 		if (focusedKey !== undefined) {
 			this.#findKey(focusedKey)?.focus({ preventScroll: true });
 		}

@@ -602,6 +602,23 @@ await runCases({
 		assertEqual(["session/stop:sessions/s1", "session/open:s1"].map((entryKey) => Boolean(hubStage.findAll(`[data-menu-key="${entryKey}"] menu-asks`)[0])), [true, false], "what asks");
 	},
 
+	async "the head of a block has the picture of what stands under it"(hubStage) {
+		await hubStage.open();
+		const headPictures = (headSelector) => hubStage.findAll(headSelector).map((headNode) => headNode.dataset.i);
+		await hubStage.until(() => headPictures("index-list > index-header").length === 3, "the heads of the first screen");
+		assertEqual(headPictures("index-list > index-header"), ["question", "session", "task"], "the first screen");
+		for (const [modeName, headPicture] of [["groups", "group"], ["people", "group"], ["sessions", "session"], ["actions", "action"], ["tasks", "task"], ["dispatch", "line"]]) {
+			await pressMode(hubStage, modeName);
+			await hubStage.until(() => headPictures("index-list > index-header").length > 0, `the heads of ${modeName}`);
+			assertEqual([...new Set(headPictures("index-list > index-header"))], [headPicture], modeName);
+		}
+		await pressMode(hubStage, "sessions");
+		await hubStage.press("button.tile[data-arg=\"sessions/s1\"]");
+		await hubStage.press("button.tile[data-arg=\"sessions/s1\"]");
+		await hubStage.find("screen.session .card > h2");
+		assertEqual(headPictures("screen.session .card > h2"), ["person", "task", "message"], "the cards of a session");
+	},
+
 	async "a box has the picture and the colours of what it is about"(hubStage) {
 		await hubStage.open();
 		hubStage.frameWindow.document.documentElement.style.colorScheme = "light";

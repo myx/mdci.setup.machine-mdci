@@ -35,4 +35,5 @@
 	:is([data-i="line"], [data-icon="line"])::before { mask-image: url(i/line.svg); }
 	:is([data-i="offline"], [data-icon="offline"])::before { mask-image: url(i/offline.svg); }
 	:is([data-i="warn"], [data-icon="warn"])::before { mask-image: url(i/warn.svg); }
+	:is([data-i="tools"], [data-icon="tools"])::before { mask-image: url(i/tools.svg); }
 }
