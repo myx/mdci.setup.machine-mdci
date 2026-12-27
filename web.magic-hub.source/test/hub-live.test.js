@@ -648,6 +648,102 @@ await runCases({
 		await hubStage.press("modal-screen view-commands > button");
 	},
 
+	async "the access of a person shows each thing with the way it came, and what may be given is chosen"(hubStage) {
+		const ownWay = { layer: "rig", source: "contact", holders: ["user:ada"], isTaken: false };
+		const lampId = { keyword: "x:lamp-id:7", title: "Lamp number 7", isRecorded: true, ways: [ownWay] };
+		const adaAccess = {
+			id: "ada", name: "Ada", mayChange: true, asksOthers: false, tiers: [{ scope: "team", tier: "tier-client" }], meta: ["shift=night"], roles: [{ keyword: "role:light", title: "Lighting" }],
+			features: [{ id: "lamps-dim", title: "Dim lamps", purpose: "Makes it darker", project: "farm/lamp", state: "open", decided: "feature:lamps-dim", by: ["user:ada", "role:light"] }, { id: "lamps-sell", title: "Sell lamps", purpose: "", project: "farm/lamp", state: "hidden", decided: "default:nobody", by: ["tier-client"] }],
+			words: [{ keyword: "role:light", title: "Lighting", isRecorded: true, ways: [ownWay] }, lampId, { keyword: "feature:lamps-dim", title: "Dim lamps", isRecorded: false, ways: [{ layer: "projects", source: "farm/lamp", holders: ["user:ada", "role:light"], isTaken: false }] }],
+			offers: [{ keyword: "feature:lamps-dim", kind: "feature", isMany: false, title: "Dim lamps" }, { keyword: "feature:lamps-sell", kind: "feature", isMany: false, title: "Sell lamps" }, { keyword: "role:light", kind: "role", isMany: false, title: "Lighting" }, { keyword: "x:lamp-id:", kind: "text", isMany: false, title: "Lamp number" }]
+		};
+		let rigAccess = adaAccess;
+		const hubService = createService({ "restore-session": () => ["session-data", createSession({ type: "tier-admin", account: "bob" })], "person-access": () => ["person-access", rigAccess], "person-keyword": () => ["command-done", {}] });
+		await hubStage.open(hubService.openOptions);
+		await pressMode(hubStage, "people");
+		await pressTile(hubStage, "people/ada");
+		await hubStage.pressEntry("person/person-access:ada");
+		await hubStage.find("[data-menu=person-access]");
+		assertEqual(hubStage.entryKeys("person-access"), ["access-word:role:light", "access-feature:lamps-dim", "access-feature:lamps-sell", "access-word:x:lamp-id:7", "give-keyword"], "what the person has");
+		assertEqual([...hubStage.findAll("[data-menu=person-access] menu-value [data-t]")].map((stateNode) => stateNode.dataset.t), ["feature-open", "feature-hidden"], "the states of the features");
+		await hubStage.pressEntry("person-access/access-feature:lamps-dim");
+		const wayNode = await hubStage.find("[data-menu=access-item] .access-way");
+		assertEqual([wayNode.textContent, hubStage.entryKeys("access-item")], ["Lighting", ["who-has:feature:lamps-dim"]], "a feature that came by a role is not taken from the person");
+		await hubStage.press("[data-menu=access-item] .button-back");
+		await hubStage.pressEntry("person-access/access-feature:lamps-sell");
+		await hubStage.find("[data-menu=access-item] .menu-default-closed");
+		await hubStage.pressEntry("access-item/give-feature:feature:lamps-sell");
+		await hubStage.press("modal-screen button.button-give-feature");
+		await hubStage.absent("modal-screen");
+		await hubStage.press("[data-menu=access-item] .button-back");
+		await hubStage.pressEntry("person-access/access-word:x:lamp-id:7");
+		await hubStage.find("[data-menu=access-item] [data-t=way-own]");
+		rigAccess = { ...adaAccess, words: adaAccess.words.filter((wordRow) => wordRow !== lampId) };
+		await hubStage.pressEntry("access-item/take-away:x:lamp-id:7");
+		await hubStage.confirmBox("take-away");
+		await hubStage.find("[data-menu=person-access]");
+		assertEqual(hubStage.entryKeys("person-access").includes("access-word:x:lamp-id:7"), false, "what was taken away is gone, and its card with it");
+		await hubStage.pressEntry("person-access/give-keyword");
+		assertEqual((await hubStage.find("[data-menu=give-keyword]")) && hubStage.entryKeys("give-keyword"), ["ask-give-keyword:feature:lamps-dim", "ask-give-keyword:feature:lamps-sell", "ask-give-keyword:x:lamp-id:", "another-keyword:"], "what may be given, without what stands there already");
+		await hubStage.pressEntry("give-keyword/ask-give-keyword:x:lamp-id:");
+		await hubStage.type("modal-screen label.label-keyword-value + *", "8");
+		await hubStage.press("modal-screen button.button-give-feature");
+		await hubStage.absent("modal-screen");
+		await hubStage.pressEntry("give-keyword/another-keyword:");
+		await hubStage.type("modal-screen label.label-keyword-text + *", " hide:feature:lamps-* ");
+		await hubStage.press("modal-screen button.button-give-feature");
+		await hubStage.absent("modal-screen");
+		assertEqual(hubService.asked("person-keyword").map(({ id, keyword, act }) => [id, keyword, act]), [["ada", "feature:lamps-sell", "give"], ["ada", "x:lamp-id:7", "take"], ["ada", "x:lamp-id:8", "give"], ["ada", "hide:feature:lamps-*", "give"]], "what was written");
+	},
+
+	async "an admin sees who has a role or a keyword, how each came by it, and the access of each"(hubStage) {
+		const rigOffers = [{ keyword: "feature:lamps-dim", kind: "feature", isMany: false, title: "Dim lamps" }, { keyword: "role:light", kind: "role", isMany: false, title: "Lighting" }, { keyword: "x:lamp-id:", kind: "text", isMany: false, title: "Lamp number" }];
+		const rigHolders = {
+			"role:light": [{ id: "ada", name: "Ada", ways: [{ keyword: "role:light", layer: "rig", source: "contact", holders: ["user:ada"] }] }, { id: "cyd", name: "Cyd", ways: [{ keyword: "role:light", layer: "projects", source: "farm/lamp", holders: ["user:cyd", "team:east"] }] }],
+			"feature:lamps-dim": [],
+			"x:lamp-id:": [{ id: "ada", name: "Ada", ways: ["7", "8"].map((lampNumber) => ({ keyword: `x:lamp-id:${lampNumber}`, layer: "projects", source: "farm/lamp", holders: ["user:ada", "role:light"] })) }]
+		};
+		const hubService = createService({
+			"restore-session": () => ["session-data", createSession({ type: "tier-admin", account: "bob" })],
+			"person-access": ({ id: personId }) => ["person-access", { id: personId || "bob", name: personId || "Bob", mayChange: false, asksOthers: false, tiers: [], meta: [], roles: [], features: [], words: [], offers: rigOffers }],
+			"access-holders": ({ keyword: keywordText }) => ["access-holders", { keyword: keywordText, people: rigHolders[keywordText] }]
+		});
+		const wayTexts = () => hubStage.findAll("[data-menu=who-has] .access-way").map((wayNode) => wayNode.textContent || wayNode.querySelector("[data-t]").dataset.t);
+		await hubStage.open(hubService.openOptions);
+		await hubStage.pressEntry("this-rig/who-has-what");
+		await hubStage.find("[data-menu=who-has-what]");
+		assertEqual(hubStage.entryKeys("who-has-what"), ["show-holders:role:light", "show-holders:feature:lamps-dim", "show-holders:x:lamp-id:", "another-keyword"], "what may be asked for");
+		await hubStage.pressEntry("who-has-what/show-holders:role:light");
+		await hubStage.find("[data-menu=who-has]");
+		assertEqual([hubStage.entryKeys("who-has"), wayTexts()], [["show-access:ada", "show-access:cyd"], ["way-own", "team:east [farm/lamp]"]], "who has the role, and the way it came");
+		await hubStage.pressEntry("who-has/show-access:cyd");
+		await hubStage.find("[data-menu=person-access]");
+		await hubStage.press("[data-menu=person-access] .button-back");
+		await hubStage.press("[data-menu=who-has] .button-back");
+		await hubStage.pressEntry("who-has-what/show-holders:x:lamp-id:");
+		await hubStage.find("[data-menu=who-has]");
+		assertEqual([hubStage.entryKeys("who-has"), wayTexts()], [["show-access:ada"], ["7: Lighting [farm/lamp]", "8: Lighting [farm/lamp]"]], "of a start of a keyword, each way says what follows the start");
+		await hubStage.press("[data-menu=who-has] .button-back");
+		await hubStage.pressEntry("who-has-what/show-holders:feature:lamps-dim");
+		await hubStage.find("[data-menu=who-has] .menu-s-nobody-has");
+		await hubStage.press("[data-menu=who-has] .button-back");
+		await hubStage.pressEntry("who-has-what/another-keyword");
+		await hubStage.type("modal-screen label.label-keyword-text + *", "role:light");
+		await hubStage.press("modal-screen button.button-who-has");
+		await hubStage.absent("modal-screen");
+		await hubStage.find("[data-menu=who-has]");
+		assertEqual([hubStage.entryKeys("who-has"), hubService.asked("access-holders").map(({ keyword }) => keyword), hubService.asked("person-access").map(({ id }) => id)], [["show-access:ada", "show-access:cyd"], ["role:light", "x:lamp-id:", "feature:lamps-dim", "role:light"], ["", "cyd"]], "what was asked");
+	},
+
+	async "everyone reads the own access, and nothing in it can be changed"(hubStage) {
+		const ownAccess = { id: "ada", name: "Ada", mayChange: false, asksOthers: false, tiers: [], meta: [], roles: [], features: [], words: [], offers: [] };
+		const hubService = createService({ "restore-session": () => ["session-data", createSession({ type: "tier-client" })], "person-access": () => ["person-access", ownAccess] });
+		await hubStage.open(hubService.openOptions);
+		await hubStage.pressEntry("account/own-access");
+		await hubStage.find("[data-menu=person-access] .menu-s-no-access");
+		assertEqual([hubStage.entryKeys("person-access"), hubService.asked("person-access").map(({ id }) => id)], [[], [""]], "the own access");
+	},
+
 	async "a request of an admin shows what it would change, and takes yes and no"(hubStage) {
 		const requestRow = { id: "person-request:1", account: "ada", kind: "person-request", name: "Eve", note: "bob", text: "", device: "", since: "2026-12-26T10:00:00Z", item: "", action: "person-save", state: "open", answer: "", arguments: { id: "eve", name: "Eve", organisation: "team", position: "", language: "", email: "eve@example.org", tier: "tier-admin", scopes: "" } };
 		let answerState = "open";
@@ -1148,6 +1244,27 @@ await runCases({
 		await hubStage.showTexts(TILE_NAMES, []);
 	},
 
+	async "a role by keyword stands in the choice of the role, and opens what the tier of the person opens"(hubStage) {
+		const hubService = createService({ "restore-session": () => ["session-data", createSession({ roles: { "role:reader": "Reader of lamps" } })] });
+		await hubStage.open(hubService.openOptions);
+		await hubStage.pressEntry("top/acting");
+		await hubStage.pressEntry("top/acting/role:role:reader");
+		await hubStage.until(() => hubService.asked("parts-read").some(({ role }) => role === "role:reader"), "the parts of the role are asked for");
+		assertEqual(hubStage.entryKeys("index-mode").includes("launch"), true, "an owner starts a session in it too");
+		await hubStage.type("input[name=find]", "lamp");
+		await hubStage.until(() => hubService.asked("outside-search").length === 2, "Jira and Confluence are asked, as for the whole rig");
+	},
+
+	async "a role by keyword that was taken away ends, and the person acts for the team again"(hubStage) {
+		const hubService = createService({ "restore-session": () => ["session-data", createSession({ roles: { "role:reader": "Reader of lamps" } })] });
+		await hubStage.open({ ...hubService.openOptions, keptValues: { "portal.role": "role:reader" } });
+		await hubStage.until(() => hubService.asked("parts-read").some(({ role }) => role === "role:reader"), "the role of the last time counts");
+		hubService.push("notify-user", { user: createSession().user });
+		await hubStage.until(() => hubService.asked("parts-read").at(-1).role === "", "the parts of the team are asked for");
+		await hubStage.pressEntry("top/acting");
+		await hubStage.absent('context-body [data-menu-key="top/acting/role:role:reader"]');
+	},
+
 	async "an answer for one place does not cut off the answer for another"(hubStage) {
 		const openAnswers = new Map();
 		const hubService = createService({ ...BRINGING_PART, "part-call": ({ call }) => new Promise((answerCall) => { openAnswers.set(call, [...(openAnswers.get(call) ?? []), (answerData) => answerCall(["part-result", answerData])]); }) });
@@ -1177,6 +1294,36 @@ await runCases({
 		await hubStage.until(() => hubService.asked("part-call").length === askedCount + 2, "asked again when the dashboard opens, and not for another list");
 		await hubStage.press("index-list part-place button[data-arg=lamps]");
 		await hubStage.showTexts("screen.part [data-kind=text] > p", ["Call home"]);
+	},
+
+	async "a part lists what may be asked for below its blocks, and a press asks for it"(hubStage) {
+		const lampFeatures = [{ id: "lamps-see", state: "open", title: "See lamps", purpose: "" }, { id: "lamps-dim", state: "shown", title: "Dim lamps", purpose: "Makes them darker" }, { id: "lamps-log", state: "shown", title: "Lamp log", purpose: "", asked: "waiting" }, { id: "lamps-sell", state: "shown", title: "Sell lamps", purpose: "", asked: "dismissed" }, { id: "lamps-none", state: "hidden", title: "None", purpose: "" }];
+		const hubService = createService({ "parts-read": () => ["parts-data", { parts: [{ id: "lamps", name: "Lamps", icon: "action", start: "home", features: lampFeatures }] }], "feature-request": () => ["command-done", { command: "feature-request" }] });
+		await hubStage.open(hubService.openOptions);
+		await openPart(hubStage);
+		await hubStage.showTexts("screen.part .feature b", ["Dim lamps", "Lamp log", "Sell lamps"]);
+		assertEqual(hubStage.findAll("screen.part .feature [data-t]").map((stateNode) => stateNode.dataset.t), ["ask-access", "s-feature-waiting", "s-feature-dismissed"], "what may be done with each");
+		await hubStage.press("screen.part .feature button[data-arg=lamps-dim]");
+		await hubStage.type("modal-screen textarea", "For the hall");
+		await hubStage.press("modal-screen button.button-ask-access");
+		await hubStage.find("modal-screen view-text[data-t=s-feature-asked]");
+		await hubStage.press("modal-screen view-commands > button");
+		await hubStage.absent("modal-screen");
+		assertEqual(hubService.asked("feature-request").map(({ feature, note }) => [feature, note]), [["lamps-dim", "For the hall"]], "what was asked");
+		assertEqual(hubStage.findAll("screen.part .feature [data-t]").map((stateNode) => stateNode.dataset.t), ["s-feature-waiting", "s-feature-waiting", "s-feature-dismissed"], "and it is not offered again");
+	},
+
+	async "a part of which nothing is open calls nothing, and opens as soon as a feature is given"(hubStage) {
+		let lampPart = { id: "lamps", name: "Lamps", icon: "action", start: "", calls: {}, features: [{ id: "lamps-dim", state: "shown", title: "Dim lamps", purpose: "" }] };
+		const hubService = createService({ "parts-read": () => ["parts-data", { parts: [lampPart] }] });
+		await hubStage.open(hubService.openOptions);
+		await hubStage.pressEntry("index-mode/open-part:lamps");
+		await hubStage.showTexts("screen.part .feature b", ["Dim lamps"]);
+		assertEqual([hubStage.findAll("screen.part [data-t=s-part]").length, hubService.asked("part-call").length], [0, 0], "nothing is asked of its program");
+		lampPart = { ...lampPart, start: "home", features: [{ ...lampPart.features[0], state: "open" }] };
+		hubService.push("notify-user", { user: createSession({ name: "Ada B." }).user });
+		await hubStage.find("screen.part [data-kind=table]");
+		assertEqual(hubStage.findAll("screen.part .feature").length, 0, "nothing is left to ask for");
 	},
 
 	async "a part that fails or hangs says so at its own place, and the rest goes on"(hubStage) {
@@ -1535,6 +1682,47 @@ await runCases({
 		assertEqual(hubService.asked("access-request-drop").map(({ address }) => address), ["eve@example.org"], "what was dismissed");
 		hubService.push("notify-inbox", { inbox: [] });
 		await hubStage.showTexts(TILE_NAMES, []);
+	},
+
+	async "a request for a feature is given or dismissed from the inbox, and nobody gives the own one"(hubStage) {
+		const featureRow = { id: "feature-request:1", account: "ada", kind: "feature-request", name: "Bert", note: "Dim lamps", text: "For the hall", device: "", since: "2026-12-26T10:00:00Z", item: "", person: "bert", keyword: "feature:lamps-dim" };
+		let giveAnswer = ["command-done", {}];
+		const hubService = createService({ "restore-session": () => ["session-data", { ...createSession({ type: "tier-admin" }), inbox: [featureRow, { ...featureRow, id: "feature-request:2", name: "Ada", note: "Sell lamps", person: "ada" }] }], "person-keyword": () => giveAnswer, "feature-request-drop": () => ["command-done", {}] });
+		await hubStage.open({ ...hubService.openOptions, keptValues: { "portal.mode": "questions" } });
+		await pressTile(hubStage, "questions/feature-request:2");
+		await hubStage.find("[data-menu=question] .menu-s-wants-feature");
+		assertEqual(hubStage.findAll("[data-menu=question] .menu-give-feature").length, 0, "the own request is given by another");
+		await pressTile(hubStage, "questions/feature-request:1");
+		await hubStage.press("[data-menu=question] .menu-give-feature");
+		await hubStage.press("modal-screen button.button-give-feature");
+		await hubStage.absent("modal-screen");
+		giveAnswer = ["person-request", { state: "open" }];
+		await pressTile(hubStage, "questions/feature-request:1");
+		await hubStage.press("[data-menu=question] .menu-give-feature");
+		await hubStage.press("modal-screen button.button-give-feature");
+		await hubStage.find("modal-screen view-text[data-t=s-person-open]");
+		await hubStage.press("modal-screen view-commands > button");
+		await hubStage.absent("modal-screen");
+		assertEqual(hubService.asked("person-keyword").map(({ id, keyword, act }) => [id, keyword, act]), [["bert", "feature:lamps-dim", "give"], ["bert", "feature:lamps-dim", "give"]], "what was given");
+		await pressTile(hubStage, "questions/feature-request:1");
+		await hubStage.press("[data-menu=question] .menu-dismiss");
+		await hubStage.find("modal-screen view-text[data-t=q-dismiss-feature]");
+		await hubStage.press("modal-screen button.button-dismiss");
+		await hubStage.absent("modal-screen");
+		assertEqual(hubService.asked("feature-request-drop").map(({ request }) => request), ["feature-request:1"], "what was dismissed");
+	},
+
+	async "a request to change a keyword says which one, and whether it is given or taken away"(hubStage) {
+		const requestRow = { id: "person-request:1", account: "ada", kind: "person-request", name: "bert", note: "bob", text: "", device: "", since: "2026-12-26T10:00:00Z", item: "", action: "person-keyword", state: "open", answer: "", arguments: { id: "bert", keyword: "feature:lamps-dim", act: "take" } };
+		const hubService = createService({ "restore-session": () => ["session-data", { ...createSession({ type: "tier-admin" }), inbox: [requestRow] }], "person-request-answer": () => ["command-done", {}] });
+		await hubStage.open({ ...hubService.openOptions, keptValues: { "portal.mode": "questions" } });
+		await pressTile(hubStage, "questions/person-request:1");
+		await hubStage.find("[data-menu=question] .menu-s-wants-keyword");
+		await hubStage.press("[data-menu=question] .menu-agree");
+		const changeNode = await hubStage.find("modal-screen p.change");
+		assertEqual([changeNode.querySelector("[data-t]").dataset.t, changeNode.textContent.trim()], ["take-away", "feature:lamps-dim"], "what would change");
+		await hubStage.press("modal-screen button.button-agree");
+		await hubStage.absent("modal-screen");
 	},
 
 	async "a refused sign-in shows no text that is no address"(hubStage) {

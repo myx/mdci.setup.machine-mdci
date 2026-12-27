@@ -106,11 +106,12 @@ export function createLiveRig(hubModel, apiAddress) {
 			});
 			frameTransport.open();
 		},
-		/** The role in the team, then one for each product with the tier held for it. */
+		/** The role in the team, one for each product with the tier held for it, then the roles by keyword under their titles. */
 		roles(signedUser) {
 			const productIds = new Set(wireLists.groups.filter((groupRow) => groupRow.kind === "product").map((groupRow) => groupRow.id));
 			return [{ id: "", tier: signedUser.type },
-				...wireLists.members.filter((memberRow) => memberRow.account === signedUser.account && productIds.has(memberRow.group)).map((memberRow) => ({ id: memberRow.group, tier: memberRow.tier, group: memberRow.group }))];
+				...wireLists.members.filter((memberRow) => memberRow.account === signedUser.account && productIds.has(memberRow.group)).map((memberRow) => ({ id: memberRow.group, tier: memberRow.tier, group: memberRow.group })),
+				...Object.entries(signedUser.roles ?? {}).map(([roleId, roleTitle]) => ({ id: roleId, tier: signedUser.type, name: roleTitle }))];
 		},
 		/** The board items of one state this person may see, and the number of each state. */
 		async board(wantedState, roleId, afterItem) {

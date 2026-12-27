@@ -188,6 +188,11 @@ s-searching|Searching …|Идёт поиск …
 s-no-answer|It did not answer.|Ответа нет.
 said-at|Said|Сказано
 s-part-failed|This tool did not answer|Инструмент не ответил
+s-features-shown|You may ask for these|Это можно запросить
+feature-note|What you need it for|Для чего это нужно
+s-feature-asked|Your request is sent. The feature opens here once it is given to you.|Запрос отправлен. Функция откроется здесь, когда вам её дадут.
+s-feature-waiting|You asked for it, and an admin decides.|Вы запросили это, решает администратор.
+s-feature-dismissed|Your request was dismissed.|Ваш запрос отклонён.
 s-team-disabled|The team services of this rig are disabled, so nothing new starts here|Службы команды на этой установке отключены, поэтому новая работа здесь не начинается
 s-parts-fault|The tools of the projects could not be read|Не удалось прочитать инструменты проектов
 s-tasks-fault|The tasks could not be read|Не удалось прочитать задачи
@@ -260,6 +265,39 @@ forget-request|Take it off the list|Убрать из списка
 q-withdraw-request|Take this request back? Nothing is changed.|Отозвать этот запрос? Ничего не изменится.
 s-wants-save|Asks to save the details or the tier of this person.|Просит сохранить данные или уровень этого участника.
 s-wants-drop|Asks to remove the access of this person.|Просит убрать доступ этого участника.
+s-wants-keyword|Asks to change what this person may use.|Просит изменить, чем может пользоваться этот участник.
+take-away|Take away|Забрать
+s-wants-feature|Asks for this feature.|Просит эту функцию.
+give-feature|Give|Дать
+q-give-feature|Give this feature to the person? It opens for them at once.|Дать эту функцию участнику? Она откроется у него сразу.
+q-dismiss-feature|Dismiss this request? The person sees that, and cannot ask again for 30 days.|Отклонить этот запрос? Участник это увидит и не сможет просить снова 30 дней.
+person-access|Access|Доступ
+own-access|My access|Мой доступ
+access-tiers|Tiers|Уровни
+scope-team|Everywhere|Везде
+access-roles|Roles|Роли
+access-features|Features|Функции
+access-words|Keywords|Ключевые слова
+access-meta|Attributes|Свойства
+s-no-access|Nothing stands here yet.|Здесь пока ничего нет.
+who-has|Who has it|У кого это есть
+who-has-what|Who has what|У кого что есть
+s-nobody-has|Nobody has it.|Этого ни у кого нет.
+another-keyword|Another keyword|Другое ключевое слово
+keyword-text|Keyword|Ключевое слово
+feature-open|open|открыта
+feature-shown|shown, not open|видна, не открыта
+feature-hidden|hidden|скрыта
+came-by|Came by|Откуда
+way-own|given to this person|дано самому участнику
+way-taken|, and was taken away|, и отнято
+way-none|It counts for nothing while the person has no tier.|Это не действует, пока у участника нет уровня.
+default-closed|Closed until it is given.|Закрыта, пока её не дадут.
+default-tier|By default it opens from the tier|По умолчанию открывается с уровня
+give-keyword|Give access|Дать доступ
+keyword-value|Value|Значение
+q-give-keyword|Give this to the person? It counts at once.|Дать это участнику? Это начнёт действовать сразу.
+q-take-keyword|Take this away from the person? It counts at once.|Забрать это у участника? Это начнёт действовать сразу.
 s-said-yes|You agreed.|Вы согласились.
 s-said-no|You refused.|Вы отказали.
 s-person-open|It waits for the other admins and owners, in their inbox. Nothing is changed yet.|Ждёт остальных администраторов и владельцев: запрос у них во входящих. Пока ничего не изменено.
