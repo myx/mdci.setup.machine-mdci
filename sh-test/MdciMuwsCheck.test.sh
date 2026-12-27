@@ -89,6 +89,24 @@ for rigShell in /bin/sh /bin/dash ; do
 	rigNew "$rigWord-proof" ; rigRun "$rigShell" MDCI_MUWS_DOMAIN=rig.example MDCI_MUWS_MODE=standalone MDCI_MUWS_ACME_EMAIL=owner@rig.example RIG_FAIL=certbot
 	rigAssert "[$rigWord] standalone: a name that is not proved stops the step with its own ERROR line" "$rigRc $( rigHas "$rigRoot/out" '⛔ ERROR: mdci:muws: ' )" "1 1"
 
+	rigNew "$rigWord-mail" ; rigRun "$rigShell" MDCI_MUWS_DOMAIN=rig.example MDCI_MUWS_MODE=standalone MDCI_EMAIL_USER=rig@rig.example
+	rigAssert "[$rigWord] standalone: the certificate takes the mail address the rig has" "$rigRc $( rigHas "$rigRoot/log" ' -m rig@rig.example ' )" "0 1"
+	rigNew "$rigWord-mails" ; rigRun "$rigShell" MDCI_MUWS_DOMAIN=rig.example MDCI_MUWS_MODE=standalone MDCI_EMAIL_USER=rig@rig.example MDCI_MAGIC_COORDINATOR_EMAIL_USER=lead@rig.example
+	rigAssert "[$rigWord] standalone: the address of the coordinator goes before the one of the rig" "$rigRc $( rigHas "$rigRoot/log" ' -m lead@rig.example ' )" "0 1"
+
+	rigNew "$rigWord-setup" ; rigSetup="$rigRoot/home/workspace.mdci/.local/agents/rig-portal/setup.json"
+	rigRun "$rigShell" MDCI_MUWS_DOMAIN=rig.example MDCI_MUWS_MODE=front
+	rigAssert "[$rigWord] with no setup given, none is written" "$rigRc $( [ -e "$rigSetup" ] && echo there || echo none )" "0 none"
+	rigRun "$rigShell" MDCI_MUWS_DOMAIN=rig.example MDCI_MUWS_MODE=front MDCI_MUWS_SETUP='{"look": "soft", "footLine": "A “b” \\ c"}'
+	rigAssert "[$rigWord] the setup of the instance is the first setup of the Hub, character by character" "$rigRc $( cat "$rigSetup" 2> /dev/null )" '0 {"look": "soft", "footLine": "A “b” \\ c"}'
+	rigRun "$rigShell" MDCI_MUWS_DOMAIN=rig.example MDCI_MUWS_MODE=front MDCI_MUWS_SETUP='{"look": "simple"}'
+	rigAssert "[$rigWord] a later setup of the instance replaces the one it gave" "$( cat "$rigSetup" 2> /dev/null )" '{"look": "simple"}'
+	rigRun "$rigShell" MDCI_MUWS_DOMAIN=rig.example MDCI_MUWS_MODE=front MDCI_MUWS_SETUP='{"look": '
+	rigAssert "[$rigWord] a setup that is no JSON is named, and the Hub keeps the one it has" "$rigRc $( rigHas "$rigRoot/out" '🙋 WARNING: mdci:muws: MDCI_MUWS_SETUP' ) $( cat "$rigSetup" 2> /dev/null )" '0 1 {"look": "simple"}'
+	mkdir -p "${rigSetup%/*}" ; printf '%s\n' '{"look": "boring"}' > "$rigSetup"
+	rigRun "$rigShell" MDCI_MUWS_DOMAIN=rig.example MDCI_MUWS_MODE=front MDCI_MUWS_SETUP='{"look": "desktop"}'
+	rigAssert "[$rigWord] a setup saved on the rig stays" "$rigRc $( cat "$rigSetup" )" '0 {"look": "boring"}'
+
 	rigNew "$rigWord-foreign" ; printf 'events { worker_connections 7; }\n' > "$rigEtc/nginx/nginx.conf"
 	rigRun "$rigShell" MDCI_MUWS_DOMAIN=rig.example MDCI_MUWS_MODE=front
 	rigAssert "[$rigWord] an nginx.conf of somebody else stops the step and stays as it is" "$rigRc $( rigHas "$rigRoot/out" '⛔ ERROR: mdci:muws: ' ) $( cat "$rigEtc/nginx/nginx.conf" )" "1 1 events { worker_connections 7; }"
