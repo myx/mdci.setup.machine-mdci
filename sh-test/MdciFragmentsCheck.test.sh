@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## The twelve install fragments of setup.machine-mdci (host/install/common-mdci.0 to 11), run rather than read, offline.
+## The install fragments of setup.machine-mdci (host/install/common-mdci.<n>.<step>.txt), run rather than read, offline.
 ## The rule they carry: the installer sets up the services, so a fragment stops the deploy only where the services cannot
 ## be installed (the kept stops: 0.prepare, 2.install, 4.agents, 8.ownership and 10.daemon);
 ## everything configurable later is a `🙋 WARNING: mdci:<step>:` and the fragment goes on, exit 0.
@@ -17,7 +17,7 @@ rigHere="$( cd "$( dirname "$0" )" && pwd -P )" || exit 1
 rigFeature="${RIG_FEATURE:-${rigHere%/sh-test}}"
 rigFrags="$rigFeature/host/install"
 rigFixtures="$rigHere/check-fixtures"
-rigSteps="prepare deploy-keys install sources agents team-config workspace spawn ownership team-data daemon workspaces"
+rigSteps="prepare deploy-keys install sources agents team-config workspace spawn ownership team-data daemon workspaces muws"
 
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
@@ -71,6 +71,8 @@ rigBadPrefix(){ ## file -- the lines that mention ERROR, WARNING or a :? guard w
 rigCommentRuns(){ ## file -- "<top run> <longest later run>": the comment lines after the shebang, then every other run
 	LC_ALL=C awk '
 		NR == 1 { next }
+		bodyEnd != "" { if ( $0 == bodyEnd ) { bodyEnd = "" ; } ; next ; }
+		/<< \047[A-Z_]+\047$/ { bodyEnd = $NF ; gsub(/\047/, "", bodyEnd) ; }
 		/^[ \t]*#/ { run++ ; next }
 		{ if ( run > 0 ) { if ( !seenCode ) { top = run } else if ( run > later ) { later = run } } ; run = 0 ; if ( $0 !~ /^[ \t]*$/ ) { seenCode = 1 } }
 		END { if ( run > 0 ) { if ( !seenCode ) { top = run } else if ( run > later ) { later = run } } ; print top + 0, later + 0 }' "$1"
@@ -160,8 +162,12 @@ rigAssert "control: a || true trips the reader"                         "$( rigT
 rigGuardColon(){ ## file -- lines holding a :? expansion (the guards are explicit now)
 	LC_ALL=C grep -c -F -e ':?' "$1" || :
 }
-rigLiteralPath(){ ## file -- lines holding a literal install path
-	LC_ALL=C grep -c -F -e '/usr/local' "$1" || :
+rigLiteralPath(){ ## file -- lines holding a literal install path; the body of a heredoc is the text of a file it writes, and is not counted
+	LC_ALL=C awk '
+		bodyEnd != "" { if ( $0 == bodyEnd ) { bodyEnd = "" ; } ; next ; }
+		index($0, "/usr/local") { n++ ; }
+		/<< \047[A-Z_]+\047$/ { bodyEnd = $NF ; gsub(/\047/, "", bodyEnd) ; }
+		END { print n + 0 ; }' "$1"
 }
 rigDeclares(){ ## file, fixed text -- lines holding it
 	LC_ALL=C grep -c -F -e "$2" "$1" || :
@@ -197,6 +203,8 @@ done
 printf '#!/bin/sh\n: "${X:?x}"\n' > "$rigTmp/samples/colon.sh"
 printf '#!/bin/sh\ncd /usr/local/mdci\n' > "$rigTmp/samples/literal.sh"
 rigAssert "control: a :? expansion trips the guard reader"                 "$( rigGuardColon "$rigTmp/samples/colon.sh" )" 1
+printf '#!/bin/sh\ncat << \047EOF_X\047\n/usr/local/a\nEOF_X\ncd /usr/local/b\n' > "$rigTmp/samples/literalBody.sh"
+rigAssert "control: a path in a heredoc body is not counted, and the one after it is" "$( rigLiteralPath "$rigTmp/samples/literalBody.sh" )" 1
 rigAssert "control: a literal install path trips the path reader"          "$( rigLiteralPath "$rigTmp/samples/literal.sh" )" 1
 printf '\timage-install:context-variable:MDCI_TEAM_DATA_DIRECTORY:create:.local/x \\\n' > "$rigTmp/samples/declared.inf"
 rigAssert "project.inf declares no MDCI_TEAM_DATA_DIRECTORY:create: line"   "$( rigDeclares "$rigFeature/project.inf" 'MDCI_TEAM_DATA_DIRECTORY:create:' )" 0
@@ -247,14 +255,14 @@ rigAssert "control: each of used to, was, no longer, measured by, retraction, no
 rigAssert "control: a clean sentence trips none of the four"                "$( rigDates "$rigTmp/samples/clean.md" ) $( rigMemberNames "$rigTmp/samples/clean.md" ) $( rigTenantWords "$rigTmp/samples/clean.md" ) $( rigHistoryWords "$rigTmp/samples/clean.md" )" "0 0 0 0"
 
 echo "-- 7. project.inf lists the fragments on disk, in order, with no gap and no duplicate --"
-rigAssert "exec-update-before lines equal common-mdci.0 to 11 on disk"   "$( rigInfOrder "$rigFeature/project.inf" "$rigFeature" )" ok
+rigAssert "exec-update-before lines equal common-mdci.0 to 12 on disk"   "$( rigInfOrder "$rigFeature/project.inf" "$rigFeature" )" ok
 mkdir -p "$rigTmp/samples/inf/host/install"
 rigSn=0
 for rigStep in $rigSteps ; do : > "$rigTmp/samples/inf/host/install/common-mdci.$rigSn.$rigStep.txt" ; rigSn=$(( rigSn + 1 )) ; done
-printf '\timage-install:exec-update-before:host/install/common-mdci.%s.%s.txt \\\n' 0 prepare 1 deploy-keys 2 install 3 sources 4 agents 5 team-config 6 workspace 7 spawn 8 ownership 9 team-data 10 daemon 11 workspaces > "$rigTmp/samples/inf/good.inf"
+printf '\timage-install:exec-update-before:host/install/common-mdci.%s.%s.txt \\\n' 0 prepare 1 deploy-keys 2 install 3 sources 4 agents 5 team-config 6 workspace 7 spawn 8 ownership 9 team-data 10 daemon 11 workspaces 12 muws > "$rigTmp/samples/inf/good.inf"
 printf '\timage-install:exec-update-before:host/install/common-mdci.%s.%s.txt \\\n' 0 prepare 1 deploy-keys 2 install 3 sources 5 team-config 6 workspace 7 spawn 8 ownership 9 team-data 10 daemon > "$rigTmp/samples/inf/gap.inf"
-printf '\timage-install:exec-update-before:host/install/common-mdci.%s.%s.txt \\\n' 0 prepare 1 deploy-keys 1 deploy-keys 2 install 3 sources 4 agents 5 team-config 6 workspace 7 spawn 8 ownership 9 team-data 10 daemon 11 workspaces > "$rigTmp/samples/inf/dup.inf"
-printf '\timage-install:exec-update-before:host/install/common-mdci.%s.%s.txt \\\n' 1 deploy-keys 0 prepare 2 install 3 sources 4 agents 5 team-config 6 workspace 7 spawn 8 ownership 9 team-data 10 daemon 11 workspaces > "$rigTmp/samples/inf/order.inf"
+printf '\timage-install:exec-update-before:host/install/common-mdci.%s.%s.txt \\\n' 0 prepare 1 deploy-keys 1 deploy-keys 2 install 3 sources 4 agents 5 team-config 6 workspace 7 spawn 8 ownership 9 team-data 10 daemon 11 workspaces 12 muws > "$rigTmp/samples/inf/dup.inf"
+printf '\timage-install:exec-update-before:host/install/common-mdci.%s.%s.txt \\\n' 1 deploy-keys 0 prepare 2 install 3 sources 4 agents 5 team-config 6 workspace 7 spawn 8 ownership 9 team-data 10 daemon 11 workspaces 12 muws > "$rigTmp/samples/inf/order.inf"
 rigAssert "control: a sample list that matches the sample disk passes"   "$( rigInfOrder "$rigTmp/samples/inf/good.inf" "$rigTmp/samples/inf" )" ok
 rigAssert "control: a gap trips it"                                      "$( rigInfOrder "$rigTmp/samples/inf/gap.inf" "$rigTmp/samples/inf" )" differs
 rigAssert "control: a duplicate trips it"                                "$( rigInfOrder "$rigTmp/samples/inf/dup.inf" "$rigTmp/samples/inf" )" differs
@@ -782,8 +790,8 @@ else
 		rigAssert "the generator printed the path of the saved installer, under this workspace's cache" "$( case "$rigSaved" in "$rigCacheFolder"/*) printf yes ;; *) printf no ;; esac )" yes
 		if [ -f "$rigSaved" ] ; then
 			rigAssert "the installer parses under dash"                           "$( /bin/dash -n "$rigSaved" > /dev/null 2>&1 && printf ok )" ok
-			rigAssert "each mdci fragment is in it once, in order 0 to 11"          "$( rigInstallerOrder "$rigSaved" )" "0 1 2 3 4 5 6 7 8 9 10 11 "
-			rigAssert "each of them closes its subshell with the status capture on the next line" "$( rigInstallerCloses "$rigSaved" )" 12
+			rigAssert "each mdci fragment is in it once, in order 0 to 12"          "$( rigInstallerOrder "$rigSaved" )" "0 1 2 3 4 5 6 7 8 9 10 11 12 "
+			rigAssert "each of them closes its subshell with the status capture on the next line" "$( rigInstallerCloses "$rigSaved" )" 13
 		fi
 		## What this row made is removed: the folder did not exist before it ran, so everything in it is its own.
 		rm -rf -- "$rigCacheFolder"

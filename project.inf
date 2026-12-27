@@ -27,6 +27,8 @@ Provides: \
 	image-install:context-variable:MDCI_ACCOUNT:create:mdci \
 	image-install:context-variable:MDCI_ACCOUNT_UID:create:181 \
 	image-install:context-variable:MDCI_SPAWN_CLI_SERVICE:create:scaleway \
+	image-install:context-variable:MDCI_MUWS_ETC:create:/usr/local/etc \
+	image-install:context-variable:MDCI_MUWS_PAGE_ROOT:create:/usr/local/www/muws \
 	\
 	image-install:context-variable:MDCI_SOURCE_REPOS:insert:myx/mdci.setup.feature-lancedb,https://github.com/myx/mdci.setup.feature-lancedb.git \
 	image-install:context-variable:MDCI_SOURCE_REPOS:insert:myx/mdci.setup.feature-local-ai,https://github.com/myx/mdci.setup.feature-local-ai.git \
@@ -51,6 +53,7 @@ Provides: \
 	image-install:exec-update-before:host/install/common-mdci.9.team-data.txt \
 	image-install:exec-update-before:host/install/common-mdci.10.daemon.txt \
 	image-install:exec-update-before:host/install/common-mdci.11.workspaces.txt \
+	image-install:exec-update-before:host/install/common-mdci.12.muws.txt \
 
 Keywords: \
 	mdci \

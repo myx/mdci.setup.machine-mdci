@@ -1,0 +1,160 @@
+#!/bin/sh
+
+# The Hub of a team rig: its service muwsd, its monit watch, its Google settings and nginx in front of it.
+# A host that sets no MDCI_MUWS_DOMAIN gets nothing. MDCI_MUWS_MODE is front (TLS ends on the gateway) or standalone (a certificate of its own).
+
+set -e
+
+MdciStop() { echo "⛔ ERROR: mdci:muws: $1" >&2 ; exit 1 ; }
+
+[ -n "${MDCI_HOME:-}" ] || MdciStop "MDCI_HOME is not set"
+[ -n "${MDCI_ACCOUNT:-}" ] || MdciStop "MDCI_ACCOUNT is not set"
+[ -n "${MDCI_MUWS_DOMAIN:-}" ] || { echo "mdci:muws: MDCI_MUWS_DOMAIN is not set, this host gets no Hub" >&2 ; exit 0 ; }
+[ -n "${MDCI_MUWS_ETC:-}" ] || MdciStop "MDCI_MUWS_ETC is not set"
+[ -n "${MDCI_MUWS_PAGE_ROOT:-}" ] || MdciStop "MDCI_MUWS_PAGE_ROOT is not set"
+case "$MDCI_MUWS_DOMAIN" in *[!A-Za-z0-9.-]*) MdciStop "MDCI_MUWS_DOMAIN is not a host name" ;; esac
+muwsPort="${MDCI_MUWS_HTTP_PORT:-24080}"
+case "$muwsPort" in *[!0-9]*) MdciStop "MDCI_MUWS_HTTP_PORT is not a port number" ;; esac
+case "${MDCI_MUWS_TRUSTED_PROXIES:-}" in *[!0-9A-Fa-f.:/,]*) MdciStop "MDCI_MUWS_TRUSTED_PROXIES is addresses joined by commas" ;; esac
+case "${MDCI_MUWS_MODE:-}" in
+	front) ;;
+	standalone) [ -n "${MDCI_MUWS_ACME_EMAIL:-}" ] || MdciStop "the standalone mode needs MDCI_MUWS_ACME_EMAIL" ;;
+	*) MdciStop "MDCI_MUWS_MODE is front or standalone" ;;
+esac
+
+mdciWorkspace="$MDCI_HOME/workspace.mdci"
+[ -x "$mdciWorkspace/.local/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" ] || MdciStop "the agents toolchain is not installed in $mdciWorkspace"
+
+pkg install -y nginx || MdciStop "pkg install nginx failed"
+muwsConf="$MDCI_MUWS_ETC/nginx/nginx.conf"
+if [ -f "$muwsConf" ] && ! grep -q '^# written by mdci:muws' "$muwsConf" && ! cmp -s "$muwsConf" "$muwsConf-dist" ; then
+	MdciStop "$muwsConf is not of this step, so it is left as it is"
+fi
+
+if [ -z "${MDCI_MUWS_GOOGLE_CLIENT_ID:-}" ] ; then
+	MDCI_MUWS_GOOGLE_CLIENT_ID="${MDCI_MAGIC_COORDINATOR_GOOGLE_CLIENT_ID:-}"
+	MDCI_MUWS_GOOGLE_CLIENT_SECRET="${MDCI_MAGIC_COORDINATOR_GOOGLE_CLIENT_SECRET:-}"
+fi
+muwsState="$mdciWorkspace/.local/agents/rig-portal"
+( umask 077 && mkdir -p "$muwsState/providers" ) || MdciStop "making $muwsState failed"
+if [ -n "$MDCI_MUWS_GOOGLE_CLIENT_ID" ] && [ -n "${MDCI_MUWS_GOOGLE_CLIENT_SECRET:-}" ] ; then
+	( umask 077 && printf '%s\n' "issuer: https://accounts.google.com" "client-id: $MDCI_MUWS_GOOGLE_CLIENT_ID" "client-secret: $MDCI_MUWS_GOOGLE_CLIENT_SECRET" \
+		"return-url: https://$MDCI_MUWS_DOMAIN/rig/portal/sign-in-return" > "$muwsState/providers/google.conf.new" ) || MdciStop "writing the Google settings failed"
+	mv -f "$muwsState/providers/google.conf.new" "$muwsState/providers/google.conf"
+else
+	echo "🙋 WARNING: mdci:muws: no Google client is set, so only a key signs in" >&2
+fi
+chown -R "${MDCI_ACCOUNT}:${MDCI_ACCOUNT}" "$muwsState" || MdciStop "chown of $muwsState failed"
+
+cat > "$MDCI_MUWS_ETC/rc.d/muwsd" << 'EOF_MUWS_SERVICE'
+#!/bin/sh
+#
+# PROVIDE: muwsd
+# REQUIRE: LOGIN DAEMON FILESYSTEMS
+# KEYWORD: shutdown
+
+. /etc/rc.subr
+
+name="muwsd"
+rcvar="muwsd_enable"
+load_rc_config $name
+
+muwsd_enable="${muwsd_enable:-"NO"}"
+muwsd_user="${muwsd_user:-"mdci"}"
+muwsd_group="${muwsd_group:-"mdci"}"
+muwsd_home="${muwsd_home:-"/usr/local/mdci"}"
+muwsd_chdir="$muwsd_home/workspace.mdci"
+muwsd_command="$muwsd_chdir/.local/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
+
+export HOME="$muwsd_home"
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin:/usr/local/bin:/usr/local/sbin
+export MMDAPP="$muwsd_chdir"
+
+pidfile="$muwsd_home/.muwsd.pid"
+command="/usr/sbin/daemon"
+command_args="-P ${pidfile} -r -f -S -T muwsd ${muwsd_command} --intern-rig-portal --listen 127.0.0.1:24081 --rig-name ${muwsd_domain} --allow-origin https://${muwsd_domain}"
+[ ! -f "$muwsd_page_root/index.html" ] || command_args="$command_args --static-root $muwsd_page_root"
+
+required_files="${muwsd_command}"
+start_precmd="touch $pidfile ; chown ${muwsd_user} $pidfile ; chmod 644 $pidfile"
+
+run_rc_command "$1"
+EOF_MUWS_SERVICE
+chmod 755 "$MDCI_MUWS_ETC/rc.d/muwsd"
+
+sysrc muwsd_user="$MDCI_ACCOUNT" muwsd_group="$MDCI_ACCOUNT" muwsd_home="$MDCI_HOME" muwsd_domain="$MDCI_MUWS_DOMAIN" muwsd_page_root="$MDCI_MUWS_PAGE_ROOT" || MdciStop "sysrc of the muwsd settings failed"
+# A stored state is the choice of the owner of the host, and only a host with none is enabled here.
+muwsEnable="$( sysrc -n muwsd_enable 2>/dev/null )" || { sysrc muwsd_enable="YES" || MdciStop "sysrc muwsd_enable failed" ; muwsEnable="YES" ; }
+case "$muwsEnable" in
+	[Yy][Ee][Ss] | [Tt][Rr][Uu][Ee] | [Oo][Nn] | 1) service muwsd restart || MdciStop "service muwsd restart failed" ;;
+	*) echo "mdci:muws: muwsd is disabled, leaving it stopped" >&2 ;;
+esac
+
+cat > "$MDCI_MUWS_ETC/monitrc-muwsd.conf" << 'EOF_MUWS_MONIT'
+check process muwsd
+  with pidfile /usr/local/mdci/.muwsd.pid
+  start program = "/bin/sh -c '/usr/sbin/service muwsd start < /dev/null > /dev/null 2>&1'" with timeout 60 seconds
+  stop program = "/usr/sbin/service muwsd stop"
+  if 2 restarts within 2 cycles then exec "/usr/local/etc/mdci-monit-scripts/slackServiceAlert.sh muwsd"
+  repeat every 1 cycles
+EOF_MUWS_MONIT
+monit reload || echo "🙋 WARNING: mdci:muws: monit did not reload, so it does not watch muwsd yet" >&2
+
+muwsCert="$MDCI_MUWS_ETC/letsencrypt/live/$MDCI_MUWS_DOMAIN"
+MuwsNginx() { ## what it listens for: front, proof (port 80 alone, before there is a certificate) or standalone
+	{
+		cat << 'EOF_MUWS_HTTP'
+# written by mdci:muws
+worker_processes auto;
+events { worker_connections 4096; }
+http {
+	server_tokens off;
+	map $http_upgrade $muws_connection { default upgrade; '' close; }
+EOF_MUWS_HTTP
+		if [ "$1" != front ] ; then
+			printf '\t%s\n' "server {" "	listen 80;" "	listen [::]:80;" "	server_name $MDCI_MUWS_DOMAIN;" "	location /.well-known/acme-challenge/ { root $MDCI_MUWS_ETC/nginx/muws-acme; }" \
+				"	location / { return 301 https://$MDCI_MUWS_DOMAIN\$request_uri; }" "}"
+		fi
+		if [ "$1" != proof ] ; then
+			printf '\t%s\n' "server {" "	server_name $MDCI_MUWS_DOMAIN;"
+			if [ "$1" = front ] ; then
+				printf '\t\t%s\n' "listen $muwsPort;" "listen [::]:$muwsPort;"
+				if [ -n "${MDCI_MUWS_TRUSTED_PROXIES:-}" ] ; then
+					printf '%s\n' "$MDCI_MUWS_TRUSTED_PROXIES" | tr ',' '\n' | sed -n 's/^..*$/		set_real_ip_from &;/p'
+					printf '\t\t%s\n' "real_ip_header X-Forwarded-For;"
+				fi
+			else
+				printf '\t\t%s\n' "listen 443 ssl;" "listen [::]:443 ssl;" "ssl_certificate $muwsCert/fullchain.pem;" "ssl_certificate_key $muwsCert/privkey.pem;" "add_header Strict-Transport-Security max-age=15552000 always;"
+			fi
+			cat << 'EOF_MUWS_PASS'
+		location / {
+			proxy_pass http://127.0.0.1:24081;
+			proxy_http_version 1.1;
+			proxy_set_header Host $host;
+			proxy_set_header Upgrade $http_upgrade;
+			proxy_set_header Connection $muws_connection;
+			proxy_set_header X-Forwarded-For $remote_addr;
+			proxy_buffering off;
+			proxy_read_timeout 300s;
+		}
+	}
+EOF_MUWS_PASS
+		fi
+		echo "}"
+	} > "$muwsConf.new" || MdciStop "writing $muwsConf.new failed"
+	nginx -t -c "$muwsConf.new" || MdciStop "nginx refused $muwsConf.new, and $muwsConf is left as it is"
+	mv -f "$muwsConf.new" "$muwsConf" && service nginx restart || MdciStop "service nginx restart failed"
+}
+
+sysrc nginx_enable="YES" || MdciStop "sysrc nginx_enable failed"
+if [ "$MDCI_MUWS_MODE" = standalone ] ; then
+	pkg install -y py312-certbot || MdciStop "pkg install certbot failed"
+	mkdir -p "$MDCI_MUWS_ETC/nginx/muws-acme" "$MDCI_MUWS_ETC/periodic/daily"
+	if [ ! -f "$muwsCert/fullchain.pem" ] ; then
+		MuwsNginx proof
+		certbot certonly --webroot -w "$MDCI_MUWS_ETC/nginx/muws-acme" -d "$MDCI_MUWS_DOMAIN" -m "$MDCI_MUWS_ACME_EMAIL" --agree-tos -n || MdciStop "no certificate for $MDCI_MUWS_DOMAIN: port 80 must be reachable from outside"
+	fi
+	printf '%s\n' '#!/bin/sh' 'certbot renew -q --deploy-hook "service nginx reload"' > "$MDCI_MUWS_ETC/periodic/daily/muws-certbot"
+	chmod 755 "$MDCI_MUWS_ETC/periodic/daily/muws-certbot"
+fi
+MuwsNginx "$MDCI_MUWS_MODE"

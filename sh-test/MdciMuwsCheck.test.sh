@@ -1,0 +1,112 @@
+#!/usr/bin/env bash
+## The install step 12.muws of setup.machine-mdci, run rather than read, offline, under /bin/sh and under dash: the host commands are stubs that log
+## their argv, and the folder of the host settings is a temp folder. Held: a host that sets no MDCI_MUWS_DOMAIN gets no file and no call; the mode
+## behind a front and the standalone mode each write their own nginx settings; a proxy header is trusted only from a named address; the client secret
+## is for the account alone and is never printed; a foreign nginx.conf is left as it is. Where nginx is on PATH, it reads the written settings too.
+[ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
+set -u
+rigHere="$( cd "$( dirname "$0" )" && pwd -P )" || exit 1
+rigFeature="${RIG_FEATURE:-${rigHere%/sh-test}}"
+rigStep="$rigFeature/host/install/common-mdci.12.muws.txt"
+rigRefuse(){ echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1 ; }
+[ -f "$rigStep" ] || rigRefuse "missing: $rigStep"
+[ -x /bin/dash ] || rigRefuse "no /bin/dash on this machine"
+[ -n "${MMDAPP:-}" ] || rigRefuse "MMDAPP is not set"
+mkdir -p "$MMDAPP/.local/temp" || exit 1
+rigTmp="$( mktemp -d "$MMDAPP/.local/temp/MdciMuwsCheck.XXXXXX" )" || exit 1
+trap 'rm -rf -- "$rigTmp"' EXIT
+
+rigPassCount=0 rigFailCount=0
+rigAssert(){ ## what is asserted, got, want
+	if [ "$2" = "$3" ] ; then printf '  PASS  %s\n' "$1" ; rigPassCount=$(( rigPassCount + 1 ))
+	else printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; rigFailCount=$(( rigFailCount + 1 )) ; fi
+}
+
+mkdir -p "$rigTmp/stubs"
+printf '%s\n' '#!/bin/sh' 'echo "${0##*/} $*" >> "$RIG_LOG"' 'case " ${RIG_FAIL:-} " in *" ${0##*/} "*) exit 1 ;; esac' \
+	'case "${0##*/} $*" in' \
+	'	"sysrc -n muwsd_enable") [ -n "${RIG_ENABLE:-}" ] || exit 1 ; echo "$RIG_ENABLE" ;;' \
+	'	"certbot certonly "*) mkdir -p "$MDCI_MUWS_ETC/letsencrypt/live/$MDCI_MUWS_DOMAIN" ; : > "$MDCI_MUWS_ETC/letsencrypt/live/$MDCI_MUWS_DOMAIN/fullchain.pem" ;;' \
+	'esac' > "$rigTmp/stub"
+chmod +x "$rigTmp/stub"
+for rigTool in pkg sysrc service monit nginx certbot chown ; do cp "$rigTmp/stub" "$rigTmp/stubs/$rigTool" ; done
+
+rigNew(){ ## run name -- a host of its own, with the toolchain and the settings file nginx is installed with
+	rigRoot="$rigTmp/$1" ; rigEtc="$rigRoot/etc"
+	mkdir -p "$rigEtc/nginx" "$rigEtc/rc.d" "$rigRoot/home/workspace.mdci/.local/myx/myx.distro-agents/sh-scripts"
+	printf '#!/bin/sh\n' > "$rigRoot/home/workspace.mdci/.local/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
+	chmod +x "$rigRoot/home/workspace.mdci/.local/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
+	printf 'events {}\n' > "$rigEtc/nginx/nginx.conf" ; cp "$rigEtc/nginx/nginx.conf" "$rigEtc/nginx/nginx.conf-dist"
+	: > "$rigRoot/log"
+}
+rigRun(){ ## shell, NAME=value... -- the step on the host of the last rigNew: status in rigRc
+	local rigShell="$1" ; shift ; rigRc=0
+	env -i PATH="$rigTmp/stubs:/usr/bin:/bin" RIG_LOG="$rigRoot/log" MDCI_HOME="$rigRoot/home" MDCI_ACCOUNT=acct MDCI_MUWS_ETC="$rigEtc" MDCI_MUWS_PAGE_ROOT="$rigRoot/page" "$@" \
+		"$rigShell" "$rigStep" > "$rigRoot/out" 2>&1 < /dev/null || rigRc=$?
+}
+rigHas(){ ## file, fixed text -- how many lines hold it
+	grep -c -F -e "$2" "$1" 2> /dev/null || :
+}
+rigFiles(){ ## -- every file below the settings folder
+	( cd "$rigEtc" && find . -type f | sort | tr '\n' ' ' )
+}
+
+for rigShell in /bin/sh /bin/dash ; do
+	rigWord="${rigShell##*/}"
+	echo "-- under $rigShell --"
+	rigNew "$rigWord-off" ; rigRun "$rigShell"
+	rigAssert "[$rigWord] no MDCI_MUWS_DOMAIN: exit 0, no call and no file" "$rigRc $( wc -l < "$rigRoot/log" | tr -d ' ' ) $( rigFiles )" "0 0 ./nginx/nginx.conf ./nginx/nginx.conf-dist "
+
+	rigNew "$rigWord-front"
+	rigRun "$rigShell" MDCI_MUWS_DOMAIN=rig.example MDCI_MUWS_MODE=front MDCI_MUWS_HTTP_PORT=24080 MDCI_MUWS_TRUSTED_PROXIES=192.0.2.1,192.0.2.0/28 MDCI_MAGIC_COORDINATOR_GOOGLE_CLIENT_ID=client-one MDCI_MAGIC_COORDINATOR_GOOGLE_CLIENT_SECRET=secret-one
+	rigConf="$rigEtc/nginx/nginx.conf"
+	rigAssert "[$rigWord] front: exit 0, nginx installed, no certificate asked for" "$rigRc $( rigHas "$rigRoot/log" 'pkg install -y nginx' ) $( rigHas "$rigRoot/log" certbot )" "0 1 0"
+	rigAssert "[$rigWord] front: clear text on its port, no other listen" "$( grep -E '^[[:space:]]*listen' "$rigConf" | tr -s ' \t' ' ' | tr -d '\n' )" " listen 24080; listen [::]:24080;"
+	rigAssert "[$rigWord] front: proxy headers trusted from each named address, and from nowhere else" "$( grep -E 'set_real_ip_from|real_ip_header' "$rigConf" | tr -s ' \t' ' ' | tr -d '\n' )" " set_real_ip_from 192.0.2.1; set_real_ip_from 192.0.2.0/28; real_ip_header X-Forwarded-For;"
+	rigAssert "[$rigWord] front: the service gets the address nginx established, never the header as it came" "$( rigHas "$rigConf" 'X-Forwarded-For $remote_addr;' ) $( rigHas "$rigConf" 'proxy_add_x_forwarded_for' )" "1 0"
+	rigAssert "[$rigWord] the WebSocket passes: version, upgrade, connection" "$( rigHas "$rigConf" 'proxy_http_version 1.1;' ) $( rigHas "$rigConf" 'Upgrade $http_upgrade;' ) $( rigHas "$rigConf" 'Connection $muws_connection;' )" "1 1 1"
+	rigAssert "[$rigWord] the service is enabled and started before nginx" "$( grep -E '^(service|sysrc (muwsd|nginx)_enable)' "$rigRoot/log" | tr '\n' '|' )" "sysrc muwsd_enable=YES|service muwsd restart|sysrc nginx_enable=YES|service nginx restart|"
+	rigAssert "[$rigWord] the rc.d script parses, is executable, and starts the Hub" "$( "$rigShell" -n "$rigEtc/rc.d/muwsd" 2>&1 && [ -x "$rigEtc/rc.d/muwsd" ] && rigHas "$rigEtc/rc.d/muwsd" '--intern-rig-portal' )" 1
+	rigAssert "[$rigWord] monit watches it" "$( rigHas "$rigEtc/monitrc-muwsd.conf" 'check process muwsd' ) $( rigHas "$rigRoot/log" 'monit reload' )" "1 1"
+	rigGoogle="$rigRoot/home/workspace.mdci/.local/agents/rig-portal/providers/google.conf"
+	rigAssert "[$rigWord] Google signs in with the client the host has, and comes back to this host" "$( tr '\n' '|' < "$rigGoogle" 2> /dev/null )" "issuer: https://accounts.google.com|client-id: client-one|client-secret: secret-one|return-url: https://rig.example/rig/portal/sign-in-return|"
+	rigAssert "[$rigWord] its secret is for the account alone, and is not printed" "$( ls -l "$rigGoogle" | cut -c1-10 ) $( rigHas "$rigRoot/out" secret-one ) $( rigHas "$rigRoot/log" secret-one )" "-rw------- 0 0"
+	rigRun "$rigShell" MDCI_MUWS_DOMAIN=rig.example MDCI_MUWS_MODE=front MDCI_MUWS_HTTP_PORT=24080 RIG_ENABLE=NO
+	rigAssert "[$rigWord] a second deploy with no trusted address trusts no header" "$rigRc $( rigHas "$rigConf" real_ip )" "0 0"
+	rigAssert "[$rigWord] and a service its owner disabled stays stopped" "$( rigHas "$rigRoot/log" 'service muwsd restart' ) $( rigHas "$rigRoot/log" 'muwsd_enable=YES' )" "1 1"
+	rigNew "$rigWord-own" ; rigRun "$rigShell" MDCI_MUWS_DOMAIN=rig.example MDCI_MUWS_MODE=front MDCI_MUWS_GOOGLE_CLIENT_ID=own-id MDCI_MUWS_GOOGLE_CLIENT_SECRET=own-secret MDCI_MAGIC_COORDINATOR_GOOGLE_CLIENT_ID=client-one MDCI_MAGIC_COORDINATOR_GOOGLE_CLIENT_SECRET=secret-one
+	rigAssert "[$rigWord] a client of its own goes before the one of the coordinator" "$( rigHas "$rigRoot/home/workspace.mdci/.local/agents/rig-portal/providers/google.conf" 'client-id: own-id' ) $( rigHas "$rigRoot/home/workspace.mdci/.local/agents/rig-portal/providers/google.conf" 'client-secret: own-secret' )" "1 1"
+
+	rigNew "$rigWord-alone" ; rigConf="$rigEtc/nginx/nginx.conf"
+	rigRun "$rigShell" MDCI_MUWS_DOMAIN=rig.example MDCI_MUWS_MODE=standalone MDCI_MUWS_ACME_EMAIL=owner@rig.example MDCI_MUWS_TRUSTED_PROXIES=192.0.2.1
+	rigAssert "[$rigWord] standalone: one certificate for the one name, proved over HTTP" "$rigRc $( grep '^certbot' "$rigRoot/log" )" "0 certbot certonly --webroot -w $rigEtc/nginx/muws-acme -d rig.example -m owner@rig.example --agree-tos -n"
+	rigAssert "[$rigWord] standalone: nginx answers on port 80 before the certificate is asked for" "$( grep -n -E '^(service nginx|certbot)' "$rigRoot/log" | cut -d: -f2 | cut -d' ' -f1-3 | tr '\n' '|' )" "service nginx restart|certbot certonly --webroot|service nginx restart|"
+	rigAssert "[$rigWord] standalone: HTTPS on 443, and port 80 sends all but the proof there" "$( rigHas "$rigConf" 'listen 443 ssl;' ) $( rigHas "$rigConf" 'location /.well-known/acme-challenge/' ) $( rigHas "$rigConf" 'return 301 https://rig.example$request_uri;' )" "1 1 1"
+	rigAssert "[$rigWord] standalone: no proxy header is trusted, whatever is named" "$( rigHas "$rigConf" real_ip )" 0
+	rigAssert "[$rigWord] standalone: the renewal runs daily and reloads nginx" "$( [ -x "$rigEtc/periodic/daily/muws-certbot" ] && rigHas "$rigEtc/periodic/daily/muws-certbot" 'certbot renew' )" 1
+	: > "$rigRoot/log" ; rigRun "$rigShell" MDCI_MUWS_DOMAIN=rig.example MDCI_MUWS_MODE=standalone MDCI_MUWS_ACME_EMAIL=owner@rig.example
+	rigAssert "[$rigWord] standalone, again: the certificate it has is kept" "$rigRc $( rigHas "$rigRoot/log" 'certbot certonly' )" "0 0"
+	rigNew "$rigWord-proof" ; rigRun "$rigShell" MDCI_MUWS_DOMAIN=rig.example MDCI_MUWS_MODE=standalone MDCI_MUWS_ACME_EMAIL=owner@rig.example RIG_FAIL=certbot
+	rigAssert "[$rigWord] standalone: a name that is not proved stops the step with its own ERROR line" "$rigRc $( rigHas "$rigRoot/out" '⛔ ERROR: mdci:muws: ' )" "1 1"
+
+	rigNew "$rigWord-foreign" ; printf 'events { worker_connections 7; }\n' > "$rigEtc/nginx/nginx.conf"
+	rigRun "$rigShell" MDCI_MUWS_DOMAIN=rig.example MDCI_MUWS_MODE=front
+	rigAssert "[$rigWord] an nginx.conf of somebody else stops the step and stays as it is" "$rigRc $( rigHas "$rigRoot/out" '⛔ ERROR: mdci:muws: ' ) $( cat "$rigEtc/nginx/nginx.conf" )" "1 1 events { worker_connections 7; }"
+	for rigWrong in "MDCI_MUWS_MODE=" "MDCI_MUWS_MODE=other" "MDCI_MUWS_MODE=standalone" "MDCI_MUWS_MODE=front MDCI_MUWS_DOMAIN=a;b" "MDCI_MUWS_MODE=front MDCI_MUWS_HTTP_PORT=8x" "MDCI_MUWS_MODE=front MDCI_MUWS_TRUSTED_PROXIES=1.2.3.4;x" ; do
+		rigNew "$rigWord-wrong" ; rm -rf -- "$rigTmp/$rigWord-wrong" ; rigNew "$rigWord-wrong"
+		# shellcheck disable=SC2086 -- each row is a list of settings
+		rigRun "$rigShell" MDCI_MUWS_DOMAIN=rig.example $rigWrong
+		rigAssert "[$rigWord] refused before anything is installed: $rigWrong" "$rigRc $( rigHas "$rigRoot/out" '⛔ ERROR: mdci:muws: ' ) $( wc -l < "$rigRoot/log" | tr -d ' ' )" "1 1 0"
+	done
+done
+
+echo "-- nginx reads the settings --"
+if ! command -v nginx > /dev/null 2>&1 ; then
+	echo "   skipped: nginx is not on PATH, so no written file was read by it"
+else
+	rigNew real ; rigRun /bin/sh MDCI_MUWS_DOMAIN=rig.example MDCI_MUWS_MODE=front MDCI_MUWS_TRUSTED_PROXIES=192.0.2.1
+	rigAssert "front: nginx -t passes" "$( nginx -t -p "$rigRoot/" -g "error_log stderr; pid $rigRoot/pid;" -c "$rigEtc/nginx/nginx.conf" 2>&1 | grep -c 'test is successful' || : )" 1
+fi
+
+[ "$rigFailCount" -eq 0 ] || { echo "⛔ MDCI MUWS CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1 ; }
+printf 'MDCI_MUWS: OK (%d assertions, offline, stubs only, the step run under /bin/sh and dash)\n' "$rigPassCount"

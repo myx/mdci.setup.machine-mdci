@@ -14,7 +14,7 @@ Maintainer notes: `MAGIC.md`.
 
 ## What it installs and configures
 
-Twelve install steps, in this order (`host/install/common-mdci.<n>.<step>.txt`):
+Install steps, in this order (`host/install/common-mdci.<n>.<step>.txt`):
 
 | # | step | does |
 |---|---|---|
@@ -30,6 +30,7 @@ Twelve install steps, in this order (`host/install/common-mdci.<n>.<step>.txt`):
 | 9 | `team-data` | team data storage, Slack |
 | 10 | `daemon` | sets `mdcid_user`/`mdcid_group`; enables and starts `mdcid` where no enable state exists yet, else leaves the enable state as it is and restarts `mdcid` unless it was disabled |
 | 11 | `workspaces` | installs each `MDCI_EXTRA_WORKSPACES` entry as a workspace at `Workspaces/<name>` in the account home: the workspace installer pulls its seed repository and the agents tooling, then the installer the seed carries, `sh-scripts/<name>.workspace-install.sh`, sets its roots, its toolsets and its repositories |
+| 12 | `muws` | the Hub of a team rig, only where `MDCI_MUWS_DOMAIN` is set: the service `muwsd`, its monit watch, its Google settings, and nginx in front of it |
 
 Deployed files:
 
@@ -53,6 +54,8 @@ Defaults declared here (override with `define:`):
 | `MDCI_EMAIL_IMAP_HOST` | `imap.gmail.com` |
 | `MDCI_EMAIL_SMTP_HOST` | `smtp.gmail.com` |
 | `MDCI_EMAIL_SMTP_PORT` | `587` |
+| `MDCI_MUWS_ETC` | `/usr/local/etc` |
+| `MDCI_MUWS_PAGE_ROOT` | `/usr/local/www/muws` |
 
 Required, with no default:
 
@@ -67,6 +70,11 @@ Optional:
 - Spawn credentials: `MDCI_SCALEWAY_DEEPSEEK`, `MDCI_SCALEWAY_GEMMA` (scaleway); `MDCI_ANTHROPIC_API_KEY`, `MDCI_CLAUDE_CODE_OAUTH_TOKEN` (claude); `MDCI_COPILOT_GITHUB_TOKEN` (copilot). `MDCI_XAI_API_KEY` is stored for the team; no `MDCI_SPAWN_CLI_SERVICE` value selects it.
 - Confluence: `MDCI_CONFLUENCE_SPACE`, the key of the team space.
 - Members: `MDCI_TEAM_MEMBERS` (names: lower case letters, digits, dashes). Each member key is read from `MDCI_<MEMBER>_<KEY>` (dashes as underscores), else from the flat `MDCI_<KEY>`. Keys: `SLACK_USER_TOKEN`, `SLACK_BOT_TOKEN`, `SLACK_WORKSPACE_DOMAIN`, `EMAIL_IMAP_HOST`, `EMAIL_SMTP_HOST`, `EMAIL_SMTP_PORT`, `EMAIL_USER`, `EMAIL_APP_PASSWORD`, `TRELLO_KEY`, `TRELLO_TOKEN`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REFRESH_TOKEN`, `CONFLUENCE_SITE`, `CONFLUENCE_USER`, `CONFLUENCE_API_TOKEN`. The two Slack bot keys have no flat form. The `human-owner` scope takes its one setting from `MDCI_HUMAN_OWNER_EMAIL_USER`.
+- The Hub: `MDCI_MUWS_DOMAIN`, its public host name, and `MDCI_MUWS_MODE`:
+  - `front`: TLS ends on a gateway, and nginx answers plain HTTP on `MDCI_MUWS_HTTP_PORT` (`24080`). `MDCI_MUWS_TRUSTED_PROXIES` names the addresses whose `X-Forwarded-For` counts, joined by commas. With none, the header is not trusted.
+  - `standalone`: nginx answers on ports 80 and 443 with a Let’s Encrypt certificate of its own, renewed daily. It needs `MDCI_MUWS_ACME_EMAIL`, and port 80 open to the internet.
+  - Google sign-in takes `MDCI_MUWS_GOOGLE_CLIENT_ID` and `MDCI_MUWS_GOOGLE_CLIENT_SECRET`, else the client of `magic-coordinator`. The client must accept the return address `https://<domain>/rig/portal/sign-in-return`.
+  - The page is served where `MDCI_MUWS_PAGE_ROOT` holds an `index.html`. Another project puts it there.
 - `USER_LIST` — the users of the host, filled by the account projects it requires. Each joins the account group and gets the console line.
 
 Deployed files, not variables: `data/deploy-keys/mdci` (private key), `mdci.pub`, `known_hosts`. The project that requires this one may supply them. The `deploy-keys` step makes each one it does not supply.

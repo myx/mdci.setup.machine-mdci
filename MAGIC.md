@@ -19,9 +19,7 @@ Team-owned rules for `mdci`, the universal team rig installer: it gives a FreeBS
 
 ## Fragments
 
-
-
-`project.inf` lists twelve `exec-update-before` fragments in `host/install/`, numbered in the order they run. The number in a file name is the position in `project.inf`. Each fragment holds either server-floor work (the account, the home, the workspace, its consoles, ownership) or team work (the agents tooling, team and member settings, the workspaces beside the main one, team data, Slack, the daemon), never both.
+`project.inf` lists the `exec-update-before` fragments of `host/install/`, numbered in the order they run. The number in a file name is the position in `project.inf`. Each fragment holds either server-floor work (the account, the home, the workspace, its consoles, ownership) or team work (the agents tooling, team and member settings, the workspaces beside the main one, team data, Slack, the daemon), never both.
 
 | # | step | does | stops the deploy |
 |---|---|---|---|
@@ -37,10 +35,12 @@ Team-owned rules for `mdci`, the universal team rig installer: it gives a FreeBS
 | 9 | `team-data` | team data storage, Slack | never |
 | 10 | `daemon` | `sysrc` for `mdcid_user`/`mdcid_group` always, and for `mdcid_enable` only where no state is stored yet; `service mdcid restart` and its status, skipped where the stored state is disabled | toolchain missing, `sysrc`, `service restart` |
 | 11 | `workspaces` | each `MDCI_EXTRA_WORKSPACES` entry installed as a workspace at `Workspaces/<name>` in the account home by the workspace installer, on a config of its roots, its seed with its branch and the agents tooling, then by the installer the seed carries, `sh-scripts/<name>.workspace-install.sh`, each with the deploy key as its git ssh command | never |
+| 12 | `muws` | the Hub of a team rig, only where `MDCI_MUWS_DOMAIN` is set: `muwsd` on `127.0.0.1:24081`, its monit watch, its Google settings, and nginx in `front` or `standalone` mode | a wrong setting, a missing agents toolchain, an `nginx.conf` of another hand, `pkg install`, `nginx -t`, no certificate in `standalone` |
 
 - **The installer sets up the services; everything after is configuration that can change later.** A missing checkout, key, integration, permission, credential or setting is a warning that names the problem, and the deploy goes on. A fragment ending early on a warning exits 0: it stops itself, never the deploy.
 - **A fragment stops the deploy only where the services cannot be installed.** The base variables are guarded in every fragment; the stops are the ones in the table.
 - Tolerated non-final failures: `chflags -R nouchg ... || :` in `0.prepare` (the flag clear is optional and the `chown -R` after it fails loudly) and `ls ... || :` in `2.install` and `4.agents` (a listing in a path that exits 1 anyway).
+- `12.muws` reaches every machine with its text, since a deploy carries files whatever the variables say. What the variable decides is that the step ends at once. It runs last, so a certificate that is refused leaves the team services installed. In `standalone` mode nginx first answers port 80 alone, because it cannot start on a certificate that is not there yet.
 - A host-name and root guard that keeps one host's keys from reaching another is not in this package; it belongs to the dependent project.
 - `3.sources` runs `git ls-remote` as the account from the workspace folder. From the installer's own directory, root's home, git fails on `.git` for every repository, public ones included, and each is reported as unreadable.
 - A cloned `util.repository-<namespace>` seed lists the rest of its namespace in its registry. `3.sources` pulls those rows with `mdci-workspace-rows`. An extra workspace takes its roots, its toolsets and its rows from the installer its seed carries, which `11.workspaces` runs as the account. A seed with no such installer is left as seeded, with a warning. An installer holding an `agents exec` line is not run, because that line starts a model session on a rig.
