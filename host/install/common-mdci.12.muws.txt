@@ -32,15 +32,11 @@ if [ -f "$muwsConf" ] && ! grep -q '^# written by mdci:muws' "$muwsConf" && ! cm
 	MdciStop "$muwsConf is not of this step, so it is left as it is"
 fi
 
-if [ -z "${MDCI_MUWS_GOOGLE_CLIENT_ID:-}" ] ; then
-	MDCI_MUWS_GOOGLE_CLIENT_ID="${MDCI_MAGIC_COORDINATOR_GOOGLE_CLIENT_ID:-}"
-	MDCI_MUWS_GOOGLE_CLIENT_SECRET="${MDCI_MAGIC_COORDINATOR_GOOGLE_CLIENT_SECRET:-}"
-fi
 muwsState="$mdciWorkspace/.local/agents/rig-portal"
 ( umask 077 && mkdir -p "$muwsState/providers" ) || MdciStop "making $muwsState failed"
-if [ -n "$MDCI_MUWS_GOOGLE_CLIENT_ID" ] && [ -n "${MDCI_MUWS_GOOGLE_CLIENT_SECRET:-}" ] ; then
+if [ -n "${MDCI_MUWS_GOOGLE_CLIENT_ID:-}" ] && [ -n "${MDCI_MUWS_GOOGLE_CLIENT_SECRET:-}" ] ; then
 	( umask 077 && printf '%s\n' "issuer: https://accounts.google.com" "client-id: $MDCI_MUWS_GOOGLE_CLIENT_ID" "client-secret: $MDCI_MUWS_GOOGLE_CLIENT_SECRET" \
-		"return-url: https://$MDCI_MUWS_DOMAIN/rig/portal/sign-in-return" > "$muwsState/providers/google.conf.new" ) || MdciStop "writing the Google settings failed"
+		"return-url: https://$MDCI_MUWS_DOMAIN/sign-in-return" > "$muwsState/providers/google.conf.new" ) || MdciStop "writing the Google settings failed"
 	mv -f "$muwsState/providers/google.conf.new" "$muwsState/providers/google.conf"
 else
 	echo "🙋 WARNING: mdci:muws: no Google client is set, so only a key signs in" >&2
@@ -120,14 +116,20 @@ http {
 	server_tokens off;
 	map $http_upgrade $muws_connection { default upgrade; '' close; }
 EOF_MUWS_HTTP
-		if [ "$1" != front ] ; then
+		if [ "$1" = front ] ; then
+			# Only a trusted gateway can say that a request came over HTTPS. With none named, whoever asks can.
+			printf '\t%s\n' "geo \$realip_remote_addr \$muws_trusted {" "	default $( [ -n "${MDCI_MUWS_TRUSTED_PROXIES:-}" ] && echo 0 || echo 1 );"
+			printf '%s\n' "${MDCI_MUWS_TRUSTED_PROXIES:-}" | tr ',' '\n' | sed -n 's/^..*$/		& 1;/p'
+			printf '\t%s\n' "}" 'map "$muws_trusted:$http_x_forwarded_proto" $muws_plain { default 1; "1:https" 0; }'
+		else
 			printf '\t%s\n' "server {" "	listen 80;" "	listen [::]:80;" "	server_name $MDCI_MUWS_DOMAIN;" "	location /.well-known/acme-challenge/ { root $MDCI_MUWS_ETC/nginx/muws-acme; }" \
 				"	location / { return 301 https://$MDCI_MUWS_DOMAIN\$request_uri; }" "}"
 		fi
 		if [ "$1" != proof ] ; then
-			printf '\t%s\n' "server {" "	server_name $MDCI_MUWS_DOMAIN;"
+			# The cookie of a sign-in goes with the address of the service alone, so the reply of a provider is sent on to it.
+			printf '\t%s\n' "server {" "	server_name $MDCI_MUWS_DOMAIN;" "	location = /sign-in-return { return 302 https://$MDCI_MUWS_DOMAIN/rig/portal/sign-in-return\$is_args\$args; }"
 			if [ "$1" = front ] ; then
-				printf '\t\t%s\n' "listen $muwsPort;" "listen [::]:$muwsPort;"
+				printf '\t\t%s\n' "listen $muwsPort;" "listen [::]:$muwsPort;" "if (\$muws_plain) { return 308 https://$MDCI_MUWS_DOMAIN\$request_uri; }"
 				if [ -n "${MDCI_MUWS_TRUSTED_PROXIES:-}" ] ; then
 					printf '%s\n' "$MDCI_MUWS_TRUSTED_PROXIES" | tr ',' '\n' | sed -n 's/^..*$/		set_real_ip_from &;/p'
 					printf '\t\t%s\n' "real_ip_header X-Forwarded-For;"

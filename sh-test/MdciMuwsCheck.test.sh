@@ -58,31 +58,33 @@ for rigShell in /bin/sh /bin/dash ; do
 	rigAssert "[$rigWord] no MDCI_MUWS_DOMAIN: exit 0, no call and no file" "$rigRc $( wc -l < "$rigRoot/log" | tr -d ' ' ) $( rigFiles )" "0 0 ./nginx/nginx.conf ./nginx/nginx.conf-dist "
 
 	rigNew "$rigWord-front"
-	rigRun "$rigShell" MDCI_MUWS_DOMAIN=rig.example MDCI_MUWS_MODE=front MDCI_MUWS_HTTP_PORT=24080 MDCI_MUWS_TRUSTED_PROXIES=192.0.2.1,192.0.2.0/28 MDCI_MAGIC_COORDINATOR_GOOGLE_CLIENT_ID=client-one MDCI_MAGIC_COORDINATOR_GOOGLE_CLIENT_SECRET=secret-one
+	rigRun "$rigShell" MDCI_MUWS_DOMAIN=rig.example MDCI_MUWS_MODE=front MDCI_MUWS_HTTP_PORT=24080 MDCI_MUWS_TRUSTED_PROXIES=192.0.2.1,192.0.2.0/28 MDCI_MUWS_GOOGLE_CLIENT_ID=client-one MDCI_MUWS_GOOGLE_CLIENT_SECRET=secret-one
 	rigConf="$rigEtc/nginx/nginx.conf"
 	rigAssert "[$rigWord] front: exit 0, nginx installed, no certificate asked for" "$rigRc $( rigHas "$rigRoot/log" 'pkg install -y nginx' ) $( rigHas "$rigRoot/log" certbot )" "0 1 0"
 	rigAssert "[$rigWord] front: clear text on its port, no other listen" "$( grep -E '^[[:space:]]*listen' "$rigConf" | tr -s ' \t' ' ' | tr -d '\n' )" " listen 24080; listen [::]:24080;"
 	rigAssert "[$rigWord] front: proxy headers trusted from each named address, and from nowhere else" "$( grep -E 'set_real_ip_from|real_ip_header' "$rigConf" | tr -s ' \t' ' ' | tr -d '\n' )" " set_real_ip_from 192.0.2.1; set_real_ip_from 192.0.2.0/28; real_ip_header X-Forwarded-For;"
 	rigAssert "[$rigWord] front: the service gets the address nginx established, never the header as it came" "$( rigHas "$rigConf" 'X-Forwarded-For $remote_addr;' ) $( rigHas "$rigConf" 'proxy_add_x_forwarded_for' )" "1 0"
 	rigAssert "[$rigWord] the WebSocket passes: version, upgrade, connection" "$( rigHas "$rigConf" 'proxy_http_version 1.1;' ) $( rigHas "$rigConf" 'Upgrade $http_upgrade;' ) $( rigHas "$rigConf" 'Connection $muws_connection;' )" "1 1 1"
+	rigAssert "[$rigWord] the return address of a provider leads to the service, its reply kept" "$( rigHas "$rigConf" 'location = /sign-in-return { return 302 https://rig.example/rig/portal/sign-in-return$is_args$args; }' )" 1
 	rigAssert "[$rigWord] the service is enabled and started before nginx" "$( grep -E '^(service|sysrc (muwsd|nginx)_enable)' "$rigRoot/log" | tr '\n' '|' )" "sysrc muwsd_enable=YES|service muwsd restart|sysrc nginx_enable=YES|service nginx restart|"
 	rigAssert "[$rigWord] the rc.d script parses, is executable, and starts the Hub" "$( "$rigShell" -n "$rigEtc/rc.d/muwsd" 2>&1 && [ -x "$rigEtc/rc.d/muwsd" ] && rigHas "$rigEtc/rc.d/muwsd" '--intern-rig-portal' )" 1
 	rigAssert "[$rigWord] monit watches it" "$( rigHas "$rigEtc/monitrc-muwsd.conf" 'check process muwsd' ) $( rigHas "$rigRoot/log" 'monit reload' )" "1 1"
 	rigGoogle="$rigRoot/home/workspace.mdci/.local/agents/rig-portal/providers/google.conf"
-	rigAssert "[$rigWord] Google signs in with the client the host has, and comes back to this host" "$( tr '\n' '|' < "$rigGoogle" 2> /dev/null )" "issuer: https://accounts.google.com|client-id: client-one|client-secret: secret-one|return-url: https://rig.example/rig/portal/sign-in-return|"
+	rigAssert "[$rigWord] Google signs in with the client the host names, and comes back to this host" "$( tr '\n' '|' < "$rigGoogle" 2> /dev/null )" "issuer: https://accounts.google.com|client-id: client-one|client-secret: secret-one|return-url: https://rig.example/sign-in-return|"
 	rigAssert "[$rigWord] its secret is for the account alone, and is not printed" "$( ls -l "$rigGoogle" | cut -c1-10 ) $( rigHas "$rigRoot/out" secret-one ) $( rigHas "$rigRoot/log" secret-one )" "-rw------- 0 0"
 	rigRun "$rigShell" MDCI_MUWS_DOMAIN=rig.example MDCI_MUWS_MODE=front MDCI_MUWS_HTTP_PORT=24080 RIG_ENABLE=NO
 	rigAssert "[$rigWord] a second deploy with no trusted address trusts no header" "$rigRc $( rigHas "$rigConf" real_ip )" "0 0"
 	rigAssert "[$rigWord] and a service its owner disabled stays stopped" "$( rigHas "$rigRoot/log" 'service muwsd restart' ) $( rigHas "$rigRoot/log" 'muwsd_enable=YES' )" "1 1"
-	rigNew "$rigWord-own" ; rigRun "$rigShell" MDCI_MUWS_DOMAIN=rig.example MDCI_MUWS_MODE=front MDCI_MUWS_GOOGLE_CLIENT_ID=own-id MDCI_MUWS_GOOGLE_CLIENT_SECRET=own-secret MDCI_MAGIC_COORDINATOR_GOOGLE_CLIENT_ID=client-one MDCI_MAGIC_COORDINATOR_GOOGLE_CLIENT_SECRET=secret-one
-	rigAssert "[$rigWord] a client of its own goes before the one of the coordinator" "$( rigHas "$rigRoot/home/workspace.mdci/.local/agents/rig-portal/providers/google.conf" 'client-id: own-id' ) $( rigHas "$rigRoot/home/workspace.mdci/.local/agents/rig-portal/providers/google.conf" 'client-secret: own-secret' )" "1 1"
+	rigNew "$rigWord-own" ; rigRun "$rigShell" MDCI_MUWS_DOMAIN=rig.example MDCI_MUWS_MODE=front MDCI_MAGIC_COORDINATOR_GOOGLE_CLIENT_ID=client-one MDCI_MAGIC_COORDINATOR_GOOGLE_CLIENT_SECRET=secret-one
+	rigAssert "[$rigWord] the mail client of the coordinator signs nobody in: no Google settings, and a warning" "$rigRc $( [ -e "$rigRoot/home/workspace.mdci/.local/agents/rig-portal/providers/google.conf" ] && echo there || echo none ) $( rigHas "$rigRoot/out" '🙋 WARNING: mdci:muws: no Google client' )" "0 none 1"
 
 	rigNew "$rigWord-alone" ; rigConf="$rigEtc/nginx/nginx.conf"
 	rigRun "$rigShell" MDCI_MUWS_DOMAIN=rig.example MDCI_MUWS_MODE=standalone MDCI_MUWS_ACME_EMAIL=owner@rig.example MDCI_MUWS_TRUSTED_PROXIES=192.0.2.1
 	rigAssert "[$rigWord] standalone: one certificate for the one name, proved over HTTP" "$rigRc $( grep '^certbot' "$rigRoot/log" )" "0 certbot certonly --webroot -w $rigEtc/nginx/muws-acme -d rig.example -m owner@rig.example --agree-tos -n"
 	rigAssert "[$rigWord] standalone: nginx answers on port 80 before the certificate is asked for" "$( grep -n -E '^(service nginx|certbot)' "$rigRoot/log" | cut -d: -f2 | cut -d' ' -f1-3 | tr '\n' '|' )" "service nginx restart|certbot certonly --webroot|service nginx restart|"
 	rigAssert "[$rigWord] standalone: HTTPS on 443, and port 80 sends all but the proof there" "$( rigHas "$rigConf" 'listen 443 ssl;' ) $( rigHas "$rigConf" 'location /.well-known/acme-challenge/' ) $( rigHas "$rigConf" 'return 301 https://rig.example$request_uri;' )" "1 1 1"
-	rigAssert "[$rigWord] standalone: no proxy header is trusted, whatever is named" "$( rigHas "$rigConf" real_ip )" 0
+	rigAssert "[$rigWord] standalone: no proxy header is trusted, whatever is named" "$( rigHas "$rigConf" real_ip ) $( rigHas "$rigConf" muws_plain )" "0 0"
+	rigAssert "[$rigWord] standalone: the return address of a provider leads to the service" "$( rigHas "$rigConf" 'location = /sign-in-return {' )" 1
 	rigAssert "[$rigWord] standalone: the renewal runs daily and reloads nginx" "$( [ -x "$rigEtc/periodic/daily/muws-certbot" ] && rigHas "$rigEtc/periodic/daily/muws-certbot" 'certbot renew' )" 1
 	: > "$rigRoot/log" ; rigRun "$rigShell" MDCI_MUWS_DOMAIN=rig.example MDCI_MUWS_MODE=standalone MDCI_MUWS_ACME_EMAIL=owner@rig.example
 	rigAssert "[$rigWord] standalone, again: the certificate it has is kept" "$rigRc $( rigHas "$rigRoot/log" 'certbot certonly' )" "0 0"
@@ -150,6 +152,20 @@ if ! command -v nginx > /dev/null 2>&1 ; then
 else
 	rigNew real ; rigRun /bin/sh MDCI_MUWS_DOMAIN=rig.example MDCI_MUWS_MODE=front MDCI_MUWS_TRUSTED_PROXIES=192.0.2.1
 	rigAssert "front: nginx -t passes" "$( nginx -t -p "$rigRoot/" -g "error_log stderr; pid $rigRoot/pid;" -c "$rigEtc/nginx/nginx.conf" 2>&1 | grep -c 'test is successful' || : )" 1
+	echo "-- nginx answers: 502 is the service it passed to, which does not run here --"
+	rigServed(){ ## trusted address, curl words... -- the status and the target nginx answers with, asked from 127.0.0.1
+		local rigTrusted="$1" rigPort=$(( 20000 + RANDOM % 20000 )) ; shift
+		rigNew served ; rigRun /bin/sh MDCI_MUWS_DOMAIN=rig.example MDCI_MUWS_MODE=front MDCI_MUWS_HTTP_PORT="$rigPort" MDCI_MUWS_TRUSTED_PROXIES="$rigTrusted"
+		nginx -p "$rigRoot/" -g "error_log $rigRoot/error; pid $rigRoot/pid;" -c "$rigEtc/nginx/nginx.conf" > /dev/null 2>&1
+		curl -s -o /dev/null --max-time 5 --retry 5 --retry-connrefused --retry-delay 1 -w '%{http_code} %{redirect_url}' "$@" "http://127.0.0.1:$rigPort/${rigAsked:-a?b=c}"
+		kill "$( cat "$rigRoot/pid" )" 2> /dev/null || :
+	}
+	rigAssert "front: a request the trusted gateway took over HTTPS passes" "$( rigServed 127.0.0.1 -H 'X-Forwarded-Proto: https' )" "502 "
+	rigAssert "front: one it took over plain HTTP is sent to HTTPS" "$( rigServed 127.0.0.1 -H 'X-Forwarded-Proto: http' )" "308 https://rig.example/a?b=c"
+	rigAssert "front: a direct connection is sent to HTTPS" "$( rigServed 192.0.2.1 )" "308 https://rig.example/a?b=c"
+	rigAssert "front: a direct connection that claims HTTPS is sent there too" "$( rigServed 192.0.2.1 -H 'X-Forwarded-Proto: https' )" "308 https://rig.example/a?b=c"
+	rigAssert "front: with no trusted address named, the header alone decides" "$( rigServed '' -H 'X-Forwarded-Proto: https' ) $( rigServed '' )" "502  308 https://rig.example/a?b=c"
+	rigAssert "the reply of a provider goes on to the service whole" "$( rigAsked='sign-in-return?code=a%2Fb&state=c' rigServed 127.0.0.1 -H 'X-Forwarded-Proto: https' )" "302 https://rig.example/rig/portal/sign-in-return?code=a%2Fb&state=c"
 fi
 
 [ "$rigFailCount" -eq 0 ] || { echo "⛔ MDCI MUWS CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1 ; }
