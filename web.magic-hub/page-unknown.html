@@ -4,12 +4,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' https://static.example.org/magic-hub/; img-src 'self' https://static.example.org/magic-hub/; base-uri 'none'; form-action 'none'">
 <title>Magic Hub</title>
-<link rel="stylesheet" href="mlt261/mlt.css">
-<link rel="stylesheet" href="portal.css">
-<link rel="stylesheet" href="portal-icons.css">
-<link rel="stylesheet" href="mlt261-styles/mlt-style-baseline.css">
+<link rel="stylesheet" crossorigin href="https://static.example.org/magic-hub/mlt261/mlt.css">
+<link rel="stylesheet" crossorigin href="https://static.example.org/magic-hub/portal.css">
+<link rel="stylesheet" crossorigin href="https://static.example.org/magic-hub/portal-icons.css">
+<link rel="stylesheet" crossorigin href="https://static.example.org/magic-hub/mlt261-styles/mlt-style-baseline.css">
 </head>
 <body>
 <plane><screen class="unknown"><screen-head><header-logo>Magic Hub</header-logo></screen-head><screen-body><status-body><view-image data-i="question"></view-image><p>There is nothing at this address, or the rig does not answer now.</p><p lang="ru">По этому адресу ничего нет, или машина сейчас не отвечает.</p><view-commands><a class="main" href="index.html">Open Magic Hub</a></view-commands></status-body></screen-body></screen></plane>

@@ -81,12 +81,17 @@ Optional:
     - `logo` and `font`: a file as a `data:` address. `isLogoTinted`: `true` gives the logo the colour of the text.
   - Google sign-in takes `MDCI_MUWS_GOOGLE_CLIENT_ID` and `MDCI_MUWS_GOOGLE_CLIENT_SECRET`, else the client of `magic-coordinator`. The client must accept the return address `https://<domain>/rig/portal/sign-in-return`.
   - The page is the folder `web.magic-hub` of this package. A host takes it with a variable of the prepare stage, which names the project and its folder: `image-prepare:context-variable:MDCI_MUWS_PAGE:define:myx/mdci-packages-myx/setup.machine-mdci/web.magic-hub`. Without that variable no file of the page leaves the workspace, and the host gets an empty `/usr/local/www/muws`. The value may name a folder of another project.
+  - The pages and the manifest are templates. Prepare writes the values of the host over the example names in them, and prints an error where one is left:
+    - `image-prepare:context-variable:MDCI_MUWS_DOMAIN:define:<host name>` goes over `magic.example.org`. It is needed, and is the same name as the one of the install stage.
+    - `image-prepare:context-variable:MDCI_MUWS_CDN:define:https://<cdn>/<folder>/` goes over `https://static.example.org/magic-hub/`. It is optional. With it a browser takes only the pages and the manifest from the host, and every script, style and icon from that folder. The host keeps a copy of all files. The CDN must hold the same files, and answer with `Access-Control-Allow-Origin`. Without it the files of the host are used.
+  - A host changes its copy of the page with a script of its own: `image-prepare:target-patch-script:.:host/scripts/<name>.txt:web.magic-hub`. It runs in the folder of the page, after the page is pulled, with the `image-prepare` variables of the host in its environment.
   - A Hub with no page still answers its WebSocket.
 
     The lines of a host behind a gateway, in its `project.inf`:
 
     ```
     image-prepare:context-variable:MDCI_MUWS_PAGE:define:myx/mdci-packages-myx/setup.machine-mdci/web.magic-hub \
+    image-prepare:context-variable:MDCI_MUWS_DOMAIN:define:rig.example.org \
     image-install:context-variable:MDCI_MUWS_DOMAIN:define:rig.example.org \
     image-install:context-variable:MDCI_MUWS_MODE:define:front \
     image-install:context-variable:MDCI_MUWS_TRUSTED_PROXIES:define:192.0.2.1 \

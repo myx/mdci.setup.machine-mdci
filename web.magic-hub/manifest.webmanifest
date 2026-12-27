@@ -1,0 +1,14 @@
+{
+	"name": "Magic Hub, magic.example.org",
+	"short_name": "Magic Hub",
+	"description": "The team rig magic.example.org",
+	"id": "/",
+	"start_url": "/",
+	"scope": "/",
+	"display": "standalone",
+	"background_color": "#ffffff",
+	"theme_color": "#737392",
+	"icons": [
+		{ "src": "https://static.example.org/magic-hub/i/hub-mark.svg", "type": "image/svg+xml", "sizes": "any", "purpose": "any" }
+	]
+}

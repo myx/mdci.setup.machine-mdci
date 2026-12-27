@@ -1,4 +1,23 @@
 ## Fills the output folder of the page, its working folder, from the project folder that MDCI_MUWS_PAGE of the host names. Runs at prepare, under bash.
+## In its two pages and the manifest, MDCI_MUWS_DOMAIN and MDCI_MUWS_CDN, a folder address or nothing, go over the example names.
 [ -n "${MDCI_MUWS_PAGE:-}" ] || exit 0
-[ -f "$MDSC_SOURCE/$MDCI_MUWS_PAGE/index.html" ] || { echo "⛔ ERROR: mdci:muws-page: $MDCI_MUWS_PAGE has no index.html, so the Hub gets no page" >&2 ; exit 1 ; }
-rsync -rtO --chmod=ug+rwX "$MDSC_SOURCE/$MDCI_MUWS_PAGE/" ./
+MuwsPageStop(){ echo "⛔ ERROR: mdci:muws-page: $1, so the Hub is not ready to deploy" >&2 ; exit 1 ; }
+[ -f "$MDSC_SOURCE/$MDCI_MUWS_PAGE/index.html" ] || MuwsPageStop "$MDCI_MUWS_PAGE has no index.html"
+case "${MDCI_MUWS_DOMAIN:-}" in
+	"" | *[!A-Za-z0-9.-]*) MuwsPageStop "MDCI_MUWS_DOMAIN of the prepare stage is no host name: ${MDCI_MUWS_DOMAIN:-not set}" ;;
+esac
+case "${MDCI_MUWS_CDN:-}" in
+	"") ;;
+	*[!A-Za-z0-9.:/_-]*) MuwsPageStop "MDCI_MUWS_CDN is no address: $MDCI_MUWS_CDN" ;;
+	https://?*/) ;;
+	*) MuwsPageStop "MDCI_MUWS_CDN must start with https:// and end with a slash: $MDCI_MUWS_CDN" ;;
+esac
+rsync -rtO --chmod=ug+rwX "$MDSC_SOURCE/$MDCI_MUWS_PAGE/" ./ || MuwsPageStop "copying $MDCI_MUWS_PAGE failed"
+for pageFile in index.html page-unknown.html manifest.webmanifest ; do
+	## with no CDN its address leaves the policy, where a space goes before it, and the other addresses become relative
+	sed -e "s|${MDCI_MUWS_CDN:+no such text} https://static\.example\.org/magic-hub/||g" \
+		-e "s|https://static\.example\.org/magic-hub/|${MDCI_MUWS_CDN:-}|g" -e "s|magic\.example\.org|$MDCI_MUWS_DOMAIN|g" "$pageFile" > "$pageFile.new" \
+		&& mv -f "$pageFile.new" "$pageFile" || MuwsPageStop "filling $pageFile failed"
+	pageLeft="$( grep -oE '[A-Za-z0-9.-]*example\.org' "$pageFile" | sort -u | tr '\n' ' ' )"
+	[ -z "$pageLeft" ] || MuwsPageStop "$pageFile still holds an example name: $pageLeft"
+done

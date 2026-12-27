@@ -125,10 +125,24 @@ rigPull(){ ## run name, NAME=value... -- the prepare script on stdin of bash, in
 }
 rigPull silent
 rigAssert "no MDCI_MUWS_PAGE: exit 0, the output stays empty" "$rigRc $( find "$rigOut" -type f | wc -l | tr -d ' ' )" "0 0"
-rigPull asks MDCI_MUWS_PAGE=web.magic-hub
-rigAssert "MDCI_MUWS_PAGE: the output is the folder it names" "$rigRc $( diff -r "$rigFeature/web.magic-hub" "$rigOut" > /dev/null 2>&1 && echo same || echo other )" "0 same"
-rigPull wrong MDCI_MUWS_PAGE=web.absent
+rigPull beside MDCI_MUWS_PAGE=web.magic-hub MDCI_MUWS_DOMAIN=hub.rig.test
+rigAssert "every file but the pages and the manifest is the one of the folder" "$rigRc $( diff -rq "$rigFeature/web.magic-hub" "$rigOut" 2>&1 | sed 's/.* and .*\/\(.*\) differ/\1/' | tr '\n' ' ' )" "0 index.html manifest.webmanifest page-unknown.html "
+rigAssert "with no CDN the page takes its files from beside it" "$( rigHas "$rigOut/index.html" 'src="portal.js"' ) $( rigHas "$rigOut/index.html" "script-src 'self';" ) $( rigHas "$rigOut/manifest.webmanifest" '"src": "i/' )" "1 1 1"
+rigAssert "the host stands in the policy and in the name of the application, and no example is left" "$( rigHas "$rigOut/index.html" ' wss://hub.rig.test;' ) $( rigHas "$rigOut/manifest.webmanifest" '"name": "Magic Hub, hub.rig.test"' ) $( grep -rl 'example\.org' "$rigOut" --include='*.html' --include='*.webmanifest' | grep -vc '/mlt261/' || : )" "1 1 0"
+rigPull cdn MDCI_MUWS_PAGE=web.magic-hub MDCI_MUWS_DOMAIN=hub.rig.test MDCI_MUWS_CDN=https://cdn.rig.test/hub-1/
+rigAssert "with a CDN every script, style and icon comes from it, and the policy names it" "$rigRc $( rigHas "$rigOut/index.html" 'src="https://cdn.rig.test/hub-1/portal.js"' ) $( grep -cE '(src|rel="stylesheet".* href)="[^h]' "$rigOut/index.html" || : ) $( rigHas "$rigOut/index.html" "script-src 'self' https://cdn.rig.test/hub-1/;" ) $( rigHas "$rigOut/manifest.webmanifest" '"src": "https://cdn.rig.test/hub-1/i/' )" "0 1 0 1 1"
+rigAssert "with a CDN the manifest stays with the host, and so does a copy of every file" "$( rigHas "$rigOut/index.html" 'href="manifest.webmanifest"' ) $( [ -f "$rigOut/portal.js" ] && echo there )" "1 there"
+for rigWrong in "MDCI_MUWS_DOMAIN=" "MDCI_MUWS_DOMAIN=a|b" "MDCI_MUWS_DOMAIN=hub.rig.test MDCI_MUWS_CDN=http://cdn.rig.test/" "MDCI_MUWS_DOMAIN=hub.rig.test MDCI_MUWS_CDN=https://cdn.rig.test/hub" "MDCI_MUWS_DOMAIN=hub.rig.test MDCI_MUWS_CDN=https://cdn.rig.test/a&b/" ; do
+	rm -rf -- "$rigTmp/page-refused"
+	# shellcheck disable=SC2086 -- each row is a list of settings
+	rigPull refused MDCI_MUWS_PAGE=web.magic-hub $rigWrong
+	rigAssert "refused, with nothing pulled: $rigWrong" "$rigRc $( rigHas "$rigTmp/page-log" '⛔ ERROR: mdci:muws-page: ' ) $( find "$rigOut" -type f | wc -l | tr -d ' ' )" "1 1 0"
+done
+rigPull wrong MDCI_MUWS_PAGE=web.absent MDCI_MUWS_DOMAIN=hub.rig.test
 rigAssert "a folder with no page is an ERROR line that names it" "$rigRc $( rigHas "$rigTmp/page-log" '⛔ ERROR: mdci:muws-page: web.absent' )" "1 1"
+mkdir -p "$rigTmp/other/web.other" ; printf '<a href="https://sign-in.example.org/">\n' > "$rigTmp/other/web.other/index.html" ; printf '{}\n' | tee "$rigTmp/other/web.other/page-unknown.html" > "$rigTmp/other/web.other/manifest.webmanifest"
+rigPull unfilled MDSC_SOURCE="$rigTmp/other" MDCI_MUWS_PAGE=web.other MDCI_MUWS_DOMAIN=hub.rig.test
+rigAssert "an example name that nothing filled is an ERROR line that names it" "$rigRc $( rigHas "$rigTmp/page-log" 'sign-in.example.org' )" "1 1"
 
 echo "-- nginx reads the settings --"
 if ! command -v nginx > /dev/null 2>&1 ; then

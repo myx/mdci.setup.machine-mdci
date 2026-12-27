@@ -1,11 +1,15 @@
 <!doctype html>
 <html lang="en">
 <head>
+<!-- A template: prepare writes the host of the rig and the address of its CDN over the example names, and with no CDN the files beside this page are used. -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://static.example.org/magic-hub/; style-src 'self' https://static.example.org/magic-hub/; img-src 'self' https://static.example.org/magic-hub/ data:; connect-src 'self' wss://magic.example.org; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="hub-service" content="/rig/portal">
-<title>Magic Hub</title>
+<title>Magic Hub, magic.example.org</title>
+<!-- The manifest is of this host, so it is never taken from the CDN. -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="https://static.example.org/magic-hub/i/hub-mark.svg">
 <template id="mlt-focus-plane"><focus-plane class="-lt-focus-plane"></focus-plane></template>
 <template id="mlt-modal-plane"><modal-plane class="-lt-screen-events" mlt-click="close"></modal-plane></template>
 <template id="mlt-modal-center-box">
@@ -30,18 +34,18 @@
 		<h2 data-t="setup-looks"></h2>
 	</form-layout>
 </template>
-<link rel="stylesheet" href="mlt261/mlt.css">
-<link rel="stylesheet" href="mlt261-forms/mlt-forms.css">
-<link rel="stylesheet" href="mlt261-blocks/mlt-blocks.css">
-<link rel="stylesheet" href="portal.css">
-<link rel="stylesheet" href="portal-icons.css">
+<link rel="stylesheet" crossorigin href="https://static.example.org/magic-hub/mlt261/mlt.css">
+<link rel="stylesheet" crossorigin href="https://static.example.org/magic-hub/mlt261-forms/mlt-forms.css">
+<link rel="stylesheet" crossorigin href="https://static.example.org/magic-hub/mlt261-blocks/mlt-blocks.css">
+<link rel="stylesheet" crossorigin href="https://static.example.org/magic-hub/portal.css">
+<link rel="stylesheet" crossorigin href="https://static.example.org/magic-hub/portal-icons.css">
 <!-- The style stands in the page, so a page whose script never runs has it too. The other styles are taken from the folder of this one, on whatever host it is. -->
-<link rel="stylesheet" id="look" href="mlt261-styles/mlt-style-baseline.css">
+<link rel="stylesheet" id="look" crossorigin href="https://static.example.org/magic-hub/mlt261-styles/mlt-style-baseline.css">
 </head>
 <body>
 <plane id="app"><screen class="connecting"><screen-head><header-logo></header-logo></screen-head><screen-body><view-text data-t="s-connecting"></view-text></screen-body></screen>
 <!-- Its words stand here, because the stylesheet of the language is loaded by the script. -->
 <noscript><screen class="javascript"><screen-head><header-logo>Magic Hub</header-logo></screen-head><screen-body><status-body><view-image data-i="warn"></view-image><p>Magic Hub needs JavaScript. Please switch it on in your browser.</p><p lang="ru">Для Magic Hub нужен JavaScript. Пожалуйста, включите его в браузере.</p></status-body></screen-body></screen></noscript></plane>
-<script type="module" src="portal.js"></script>
+<script type="module" crossorigin src="https://static.example.org/magic-hub/portal.js"></script>
 </body>
 </html>

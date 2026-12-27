@@ -18,7 +18,7 @@ const hubRig = apiAddress ? createLiveRig(hubModel, apiAddress) : createSampleRi
 const LOOK_NAMES = ["baseline", "soft", "simple", "boring", "desktop"];
 const lookFolder = document.getElementById("look").getAttribute("href").replace(/[^/]*$/, "");
 const lookChannel = new StyleChannel({ id: "look", names: LOOK_NAMES, fallback: "baseline", href: (lookName) => `${lookFolder}mlt-style-${lookName}.css` });
-const langChannel = new StyleChannel({ id: "lang", names: ["en", "ru"], fallback: "en", href: (langName) => `portal-lang-${langName}.css` });
+const langChannel = new StyleChannel({ id: "lang", names: ["en", "ru"], fallback: "en", href: (langName) => new URL(`portal-lang-${langName}.css`, import.meta.url).href });
 
 const INDEX_MODES = ["home", "groups", "sessions", "people", "questions", "dispatch", "actions", "tasks"];
 const BOARD_STATES = ["running", "pending", "review", "blocked", "backlog", "parked"];
