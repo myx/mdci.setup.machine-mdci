@@ -114,6 +114,7 @@
 	:is([data-t="s-unknown"], button.button-s-unknown, label.label-s-unknown, .menu-s-unknown)::after { content: "По этому адресу ничего нет."; }
 	:is([data-t="s-obsolete"], button.button-s-obsolete, label.label-s-obsolete, .menu-s-obsolete)::after { content: "Пожалуйста, обновите браузер."; }
 	:is([data-t="s-wait"], button.button-s-wait, label.label-s-wait, .menu-s-wait)::after { content: "Ключ этого браузера ещё не зарегистрирован. Попросите владельца машины подтвердить его."; }
+	:is([data-t="s-address"], button.button-s-address, label.label-s-address, .menu-s-address)::after { content: "Машина не может определить, чей это адрес. Попросите её владельца добавить его."; }
 	:is([data-t="s-empty"], button.button-s-empty, label.label-s-empty, .menu-s-empty)::after { content: "Здесь пусто."; }
 	:is([data-t="s-intro"], button.button-s-intro, label.label-s-intro, .menu-s-intro)::after { content: "Смотрите, что делает ваша машина, отвечайте на её вопросы и запускайте работу откуда угодно."; }
 	:is([data-t="s-code"], button.button-s-code, label.label-s-code, .menu-s-code)::after { content: "Код будет отправлен на этот адрес."; }

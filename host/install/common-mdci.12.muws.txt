@@ -1,6 +1,6 @@
 #!/bin/sh
 
-# The Hub of a team rig: its service muwsd, its monit watch, its Google settings and nginx in front of it.
+# The Hub of a team rig: its service muwsd, its monit watch, its sign-in providers and nginx in front of it.
 # A host that sets no MDCI_MUWS_DOMAIN gets nothing. MDCI_MUWS_MODE is front (TLS ends on the gateway) or standalone (a certificate of its own).
 
 set -e
@@ -11,11 +11,13 @@ MdciStop() { echo "⛔ ERROR: mdci:muws: $1" >&2 ; exit 1 ; }
 [ -n "${MDCI_ACCOUNT:-}" ] || MdciStop "MDCI_ACCOUNT is not set"
 [ -n "${MDCI_MUWS_DOMAIN:-}" ] || { echo "mdci:muws: MDCI_MUWS_DOMAIN is not set, this host gets no Hub" >&2 ; exit 0 ; }
 [ -n "${MDCI_MUWS_ETC:-}" ] || MdciStop "MDCI_MUWS_ETC is not set"
-[ -n "${MDCI_MUWS_PAGE_ROOT:-}" ] || MdciStop "MDCI_MUWS_PAGE_ROOT is not set"
+case "${MDCI_MUWS_PAGE_ROOT:-}" in "" | *[!A-Za-z0-9._/-]*) MdciStop "MDCI_MUWS_PAGE_ROOT is not the path of a folder" ;; esac
 case "$MDCI_MUWS_DOMAIN" in *[!A-Za-z0-9.-]*) MdciStop "MDCI_MUWS_DOMAIN is not a host name" ;; esac
 muwsPort="${MDCI_MUWS_HTTP_PORT:-24080}"
 case "$muwsPort" in *[!0-9]*) MdciStop "MDCI_MUWS_HTTP_PORT is not a port number" ;; esac
 case "${MDCI_MUWS_TRUSTED_PROXIES:-}" in *[!0-9A-Fa-f.:/,]*) MdciStop "MDCI_MUWS_TRUSTED_PROXIES is addresses joined by commas" ;; esac
+case "${MDCI_MUWS_KEYCLOAK_ISSUER:+1}${MDCI_MUWS_KEYCLOAK_CLIENT_ID:+2}${MDCI_MUWS_KEYCLOAK_CLIENT_SECRET:+3}" in "" | 123) ;; *) MdciStop "Keycloak needs all three: MDCI_MUWS_KEYCLOAK_ISSUER, MDCI_MUWS_KEYCLOAK_CLIENT_ID and MDCI_MUWS_KEYCLOAK_CLIENT_SECRET" ;; esac
+case "${MDCI_MUWS_KEYCLOAK_ISSUER:-https://}" in https://*) ;; *) MdciStop "MDCI_MUWS_KEYCLOAK_ISSUER is not an https address" ;; esac
 muwsMail="${MDCI_MUWS_ACME_EMAIL:-${MDCI_MAGIC_COORDINATOR_EMAIL_USER:-${MDCI_EMAIL_USER:-}}}"
 case "${MDCI_MUWS_MODE:-}" in
 	front) ;;
@@ -34,11 +36,14 @@ fi
 
 muwsState="$mdciWorkspace/.local/agents/rig-portal"
 ( umask 077 && mkdir -p "$muwsState/providers" ) || MdciStop "making $muwsState failed"
+MuwsProvider() { ## name, issuer, client id, client secret
+	( umask 077 && printf '%s\n' "issuer: $2" "client-id: $3" "client-secret: $4" "return-url: https://$MDCI_MUWS_DOMAIN/sign-in-return" > "$muwsState/providers/$1.conf.new" ) \
+		&& mv -f "$muwsState/providers/$1.conf.new" "$muwsState/providers/$1.conf" || MdciStop "writing the settings of $1 failed"
+}
+[ -z "${MDCI_MUWS_KEYCLOAK_ISSUER:-}" ] || MuwsProvider keycloak "$MDCI_MUWS_KEYCLOAK_ISSUER" "$MDCI_MUWS_KEYCLOAK_CLIENT_ID" "$MDCI_MUWS_KEYCLOAK_CLIENT_SECRET"
 if [ -n "${MDCI_MUWS_GOOGLE_CLIENT_ID:-}" ] && [ -n "${MDCI_MUWS_GOOGLE_CLIENT_SECRET:-}" ] ; then
-	( umask 077 && printf '%s\n' "issuer: https://accounts.google.com" "client-id: $MDCI_MUWS_GOOGLE_CLIENT_ID" "client-secret: $MDCI_MUWS_GOOGLE_CLIENT_SECRET" \
-		"return-url: https://$MDCI_MUWS_DOMAIN/sign-in-return" > "$muwsState/providers/google.conf.new" ) || MdciStop "writing the Google settings failed"
-	mv -f "$muwsState/providers/google.conf.new" "$muwsState/providers/google.conf"
-else
+	MuwsProvider google https://accounts.google.com "$MDCI_MUWS_GOOGLE_CLIENT_ID" "$MDCI_MUWS_GOOGLE_CLIENT_SECRET"
+elif [ -z "${MDCI_MUWS_KEYCLOAK_ISSUER:-}" ] ; then
 	echo "🙋 WARNING: mdci:muws: no Google client is set, so only a key signs in" >&2
 fi
 if [ -n "${MDCI_MUWS_SETUP:-}" ] ; then
@@ -78,7 +83,6 @@ export MMDAPP="$muwsd_chdir"
 pidfile="$muwsd_home/.muwsd.pid"
 command="/usr/sbin/daemon"
 command_args="-P ${pidfile} -r -f -S -T muwsd ${muwsd_command} --intern-rig-portal --listen 127.0.0.1:24081 --rig-name ${muwsd_domain} --allow-origin https://${muwsd_domain}"
-[ ! -f "$muwsd_page_root/index.html" ] || command_args="$command_args --static-root $muwsd_page_root"
 
 required_files="${muwsd_command}"
 start_precmd="touch $pidfile ; chown ${muwsd_user} $pidfile ; chmod 644 $pidfile"
@@ -87,7 +91,7 @@ run_rc_command "$1"
 EOF_MUWS_SERVICE
 chmod 755 "$MDCI_MUWS_ETC/rc.d/muwsd"
 
-sysrc muwsd_user="$MDCI_ACCOUNT" muwsd_group="$MDCI_ACCOUNT" muwsd_home="$MDCI_HOME" muwsd_domain="$MDCI_MUWS_DOMAIN" muwsd_page_root="$MDCI_MUWS_PAGE_ROOT" || MdciStop "sysrc of the muwsd settings failed"
+sysrc muwsd_user="$MDCI_ACCOUNT" muwsd_group="$MDCI_ACCOUNT" muwsd_home="$MDCI_HOME" muwsd_domain="$MDCI_MUWS_DOMAIN" || MdciStop "sysrc of the muwsd settings failed"
 # A stored state is the choice of the owner of the host, and only a host with none is enabled here.
 muwsEnable="$( sysrc -n muwsd_enable 2>/dev/null )" || { sysrc muwsd_enable="YES" || MdciStop "sysrc muwsd_enable failed" ; muwsEnable="YES" ; }
 case "$muwsEnable" in
@@ -127,7 +131,7 @@ EOF_MUWS_HTTP
 		fi
 		if [ "$1" != proof ] ; then
 			# The cookie of a sign-in goes with the address of the service alone, so the reply of a provider is sent on to it.
-			printf '\t%s\n' "server {" "	server_name $MDCI_MUWS_DOMAIN;" "	location = /sign-in-return { return 302 https://$MDCI_MUWS_DOMAIN/rig/portal/sign-in-return\$is_args\$args; }"
+			printf '\t%s\n' "server {" "	server_name $MDCI_MUWS_DOMAIN;" "	root $MDCI_MUWS_PAGE_ROOT;" "	location = /sign-in-return { return 302 https://$MDCI_MUWS_DOMAIN/rig/portal/sign-in-return\$is_args\$args; }"
 			if [ "$1" = front ] ; then
 				printf '\t\t%s\n' "listen $muwsPort;" "listen [::]:$muwsPort;" "if (\$muws_plain) { return 308 https://$MDCI_MUWS_DOMAIN\$request_uri; }"
 				if [ -n "${MDCI_MUWS_TRUSTED_PROXIES:-}" ] ; then
@@ -138,7 +142,17 @@ EOF_MUWS_HTTP
 				printf '\t\t%s\n' "listen 443 ssl;" "listen [::]:443 ssl;" "ssl_certificate $muwsCert/fullchain.pem;" "ssl_certificate_key $muwsCert/privkey.pem;" "add_header Strict-Transport-Security max-age=15552000 always;"
 			fi
 			cat << 'EOF_MUWS_PASS'
-		location / {
+		types {
+			text/html html;
+			text/css css;
+			text/javascript js;
+			image/svg+xml svg;
+			application/manifest+json webmanifest;
+		}
+		add_header Cache-Control no-cache always;
+		error_page 404 502 503 504 /page-unknown.html;
+		location / { try_files $uri $uri/index.html =404; }
+		location /rig/portal {
 			proxy_pass http://127.0.0.1:24081;
 			proxy_http_version 1.1;
 			proxy_set_header Host $host;

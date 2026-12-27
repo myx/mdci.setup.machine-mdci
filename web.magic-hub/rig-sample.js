@@ -39,7 +39,7 @@ export function createSampleRig(hubModel) {
 		async board() {
 			const stateCounts = {};
 			for (const { state: itemState } of hubModel.all("board")) { stateCounts[itemState] = (stateCounts[itemState] ?? 0) + 1; }
-			return { counts: stateCounts, more: false, canOpen: true, rows: null };
+			return { counts: stateCounts, more: false, rows: hubModel.all("board").map((boardItem) => ({ ...boardItem, canOpen: true })) };
 		},
 		openItem: async (itemId) => ({ text: `# ${hubModel.get("board", itemId).title}\n\nWhat is to be done, and when it is done:\n\n- [x] the list of hosts\n- [ ] one run on \`web-1\`\n\n> A run that fails changes nothing.\n`, more: false }),
 		parts: async () => SAMPLE_PARTS,

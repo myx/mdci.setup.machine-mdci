@@ -65,6 +65,7 @@ for rigShell in /bin/sh /bin/dash ; do
 	rigAssert "[$rigWord] front: proxy headers trusted from each named address, and from nowhere else" "$( grep -E 'set_real_ip_from|real_ip_header' "$rigConf" | tr -s ' \t' ' ' | tr -d '\n' )" " set_real_ip_from 192.0.2.1; set_real_ip_from 192.0.2.0/28; real_ip_header X-Forwarded-For;"
 	rigAssert "[$rigWord] front: the service gets the address nginx established, never the header as it came" "$( rigHas "$rigConf" 'X-Forwarded-For $remote_addr;' ) $( rigHas "$rigConf" 'proxy_add_x_forwarded_for' )" "1 0"
 	rigAssert "[$rigWord] the WebSocket passes: version, upgrade, connection" "$( rigHas "$rigConf" 'proxy_http_version 1.1;' ) $( rigHas "$rigConf" 'Upgrade $http_upgrade;' ) $( rigHas "$rigConf" 'Connection $muws_connection;' )" "1 1 1"
+	rigAssert "[$rigWord] front: nginx has the files of the page, and passes on the address of the service alone" "$( rigHas "$rigConf" "root $rigRoot/page;" ) $( grep -E '^[[:space:]]*(location|proxy_pass) ' "$rigConf" | grep -B1 proxy_pass | tr -s ' \t' ' ' | tr -d '\n' )" "1  location /rig/portal { proxy_pass http://127.0.0.1:24081;"
 	rigAssert "[$rigWord] the return address of a provider leads to the service, its reply kept" "$( rigHas "$rigConf" 'location = /sign-in-return { return 302 https://rig.example/rig/portal/sign-in-return$is_args$args; }' )" 1
 	rigAssert "[$rigWord] the service is enabled and started before nginx" "$( grep -E '^(service|sysrc (muwsd|nginx)_enable)' "$rigRoot/log" | tr '\n' '|' )" "sysrc muwsd_enable=YES|service muwsd restart|sysrc nginx_enable=YES|service nginx restart|"
 	rigAssert "[$rigWord] the rc.d script parses, is executable, and starts the Hub" "$( "$rigShell" -n "$rigEtc/rc.d/muwsd" 2>&1 && [ -x "$rigEtc/rc.d/muwsd" ] && rigHas "$rigEtc/rc.d/muwsd" '--intern-rig-portal' )" 1
@@ -75,6 +76,11 @@ for rigShell in /bin/sh /bin/dash ; do
 	rigRun "$rigShell" MDCI_MUWS_DOMAIN=rig.example MDCI_MUWS_MODE=front MDCI_MUWS_HTTP_PORT=24080 RIG_ENABLE=NO
 	rigAssert "[$rigWord] a second deploy with no trusted address trusts no header" "$rigRc $( rigHas "$rigConf" real_ip )" "0 0"
 	rigAssert "[$rigWord] and a service its owner disabled stays stopped" "$( rigHas "$rigRoot/log" 'service muwsd restart' ) $( rigHas "$rigRoot/log" 'muwsd_enable=YES' )" "1 1"
+	rigNew "$rigWord-keycloak" ; rigRun "$rigShell" MDCI_MUWS_DOMAIN=rig.example MDCI_MUWS_MODE=front MDCI_MUWS_KEYCLOAK_ISSUER=https://id.example/realms/one MDCI_MUWS_KEYCLOAK_CLIENT_ID=client-two MDCI_MUWS_KEYCLOAK_CLIENT_SECRET=secret-two
+	rigKeycloak="$rigRoot/home/workspace.mdci/.local/agents/rig-portal/providers/keycloak.conf"
+	rigAssert "[$rigWord] Keycloak signs in with the realm and the client the host names, and no warning says otherwise" "$rigRc $( cat "$rigKeycloak" 2> /dev/null | tr '\n' '|' ) $( rigHas "$rigRoot/out" 'only a key signs in' )" "0 issuer: https://id.example/realms/one|client-id: client-two|client-secret: secret-two|return-url: https://rig.example/sign-in-return| 0"
+	rigAssert "[$rigWord] the secret of Keycloak is for the account alone, and is not printed" "$( ls -l "$rigKeycloak" 2> /dev/null | cut -c1-10 ) $( rigHas "$rigRoot/out" secret-two ) $( rigHas "$rigRoot/log" secret-two )" "-rw------- 0 0"
+
 	rigNew "$rigWord-own" ; rigRun "$rigShell" MDCI_MUWS_DOMAIN=rig.example MDCI_MUWS_MODE=front MDCI_MAGIC_COORDINATOR_GOOGLE_CLIENT_ID=client-one MDCI_MAGIC_COORDINATOR_GOOGLE_CLIENT_SECRET=secret-one
 	rigAssert "[$rigWord] the mail client of the coordinator signs nobody in: no Google settings, and a warning" "$rigRc $( [ -e "$rigRoot/home/workspace.mdci/.local/agents/rig-portal/providers/google.conf" ] && echo there || echo none ) $( rigHas "$rigRoot/out" '🙋 WARNING: mdci:muws: no Google client' )" "0 none 1"
 
@@ -112,7 +118,9 @@ for rigShell in /bin/sh /bin/dash ; do
 	rigNew "$rigWord-foreign" ; printf 'events { worker_connections 7; }\n' > "$rigEtc/nginx/nginx.conf"
 	rigRun "$rigShell" MDCI_MUWS_DOMAIN=rig.example MDCI_MUWS_MODE=front
 	rigAssert "[$rigWord] an nginx.conf of somebody else stops the step and stays as it is" "$rigRc $( rigHas "$rigRoot/out" '⛔ ERROR: mdci:muws: ' ) $( cat "$rigEtc/nginx/nginx.conf" )" "1 1 events { worker_connections 7; }"
-	for rigWrong in "MDCI_MUWS_MODE=" "MDCI_MUWS_MODE=other" "MDCI_MUWS_MODE=standalone" "MDCI_MUWS_MODE=front MDCI_MUWS_DOMAIN=a;b" "MDCI_MUWS_MODE=front MDCI_MUWS_HTTP_PORT=8x" "MDCI_MUWS_MODE=front MDCI_MUWS_TRUSTED_PROXIES=1.2.3.4;x" ; do
+	for rigWrong in "MDCI_MUWS_MODE=" "MDCI_MUWS_MODE=other" "MDCI_MUWS_MODE=standalone" "MDCI_MUWS_MODE=front MDCI_MUWS_DOMAIN=a;b" "MDCI_MUWS_MODE=front MDCI_MUWS_HTTP_PORT=8x" "MDCI_MUWS_MODE=front MDCI_MUWS_TRUSTED_PROXIES=1.2.3.4;x" "MDCI_MUWS_MODE=front MDCI_MUWS_PAGE_ROOT=/a;b" \
+		"MDCI_MUWS_MODE=front MDCI_MUWS_KEYCLOAK_ISSUER=https://id.example/realms/one" "MDCI_MUWS_MODE=front MDCI_MUWS_KEYCLOAK_CLIENT_ID=a MDCI_MUWS_KEYCLOAK_CLIENT_SECRET=b" \
+		"MDCI_MUWS_MODE=front MDCI_MUWS_KEYCLOAK_ISSUER=http://id.example/realms/one MDCI_MUWS_KEYCLOAK_CLIENT_ID=a MDCI_MUWS_KEYCLOAK_CLIENT_SECRET=b" ; do
 		rigNew "$rigWord-wrong" ; rm -rf -- "$rigTmp/$rigWord-wrong" ; rigNew "$rigWord-wrong"
 		# shellcheck disable=SC2086 -- each row is a list of settings
 		rigRun "$rigShell" MDCI_MUWS_DOMAIN=rig.example $rigWrong
@@ -129,7 +137,7 @@ rigPull silent
 rigAssert "no MDCI_MUWS_PAGE: exit 0, the output stays empty" "$rigRc $( find "$rigOut" -type f | wc -l | tr -d ' ' )" "0 0"
 rigPull beside MDCI_MUWS_PAGE=web.magic-hub MDCI_MUWS_DOMAIN=hub.rig.test
 rigAssert "every file but the pages and the manifest is the one of the folder" "$rigRc $( diff -rq "$rigFeature/web.magic-hub" "$rigOut" 2>&1 | sed 's/.* and .*\/\(.*\) differ/\1/' | tr '\n' ' ' )" "0 index.html manifest.webmanifest page-unknown.html "
-rigAssert "with no CDN the page takes its files from beside it" "$( rigHas "$rigOut/index.html" 'src="portal.js"' ) $( rigHas "$rigOut/index.html" "script-src 'self';" ) $( rigHas "$rigOut/manifest.webmanifest" '"src": "i/' )" "1 1 1"
+rigAssert "with no CDN the page takes its files from its own host, whatever address it is shown at" "$( rigHas "$rigOut/index.html" 'src="/portal.js"' ) $( rigHas "$rigOut/index.html" "script-src 'self';" ) $( rigHas "$rigOut/manifest.webmanifest" '"src": "/i/' ) $( grep -oE '(src|href)="[^"]*"' "$rigOut/page-unknown.html" | grep -vc '="/' || : )" "1 1 1 0"
 rigAssert "the host stands in the policy and in the name of the application, and no example is left" "$( rigHas "$rigOut/index.html" ' wss://hub.rig.test;' ) $( rigHas "$rigOut/manifest.webmanifest" '"name": "Magic Hub, hub.rig.test"' ) $( grep -rl 'example\.org' "$rigOut" --include='*.html' --include='*.webmanifest' | grep -vc '/mlt261/' || : )" "1 1 0"
 rigPull cdn MDCI_MUWS_PAGE=web.magic-hub MDCI_MUWS_DOMAIN=hub.rig.test MDCI_MUWS_CDN=https://cdn.rig.test/hub-1/
 rigAssert "with a CDN every script, style and icon comes from it, and the policy names it" "$rigRc $( rigHas "$rigOut/index.html" 'src="https://cdn.rig.test/hub-1/portal.js"' ) $( grep -cE '(src|rel="stylesheet".* href)="[^h]' "$rigOut/index.html" || : ) $( rigHas "$rigOut/index.html" "script-src 'self' https://cdn.rig.test/hub-1/;" ) $( rigHas "$rigOut/manifest.webmanifest" '"src": "https://cdn.rig.test/hub-1/i/' )" "0 1 0 1 1"
@@ -153,19 +161,30 @@ else
 	rigNew real ; rigRun /bin/sh MDCI_MUWS_DOMAIN=rig.example MDCI_MUWS_MODE=front MDCI_MUWS_TRUSTED_PROXIES=192.0.2.1
 	rigAssert "front: nginx -t passes" "$( nginx -t -p "$rigRoot/" -g "error_log stderr; pid $rigRoot/pid;" -c "$rigEtc/nginx/nginx.conf" 2>&1 | grep -c 'test is successful' || : )" 1
 	echo "-- nginx answers: 502 is the service it passed to, which does not run here --"
-	rigServed(){ ## trusted address, curl words... -- the status and the target nginx answers with, asked from 127.0.0.1
+	rigServed(){ ## trusted address, curl words... -- the status and the target nginx answers with, asked from 127.0.0.1; its head and its text stay in served.head and served.text
 		local rigTrusted="$1" rigPort=$(( 20000 + RANDOM % 20000 )) ; shift
 		rigNew served ; rigRun /bin/sh MDCI_MUWS_DOMAIN=rig.example MDCI_MUWS_MODE=front MDCI_MUWS_HTTP_PORT="$rigPort" MDCI_MUWS_TRUSTED_PROXIES="$rigTrusted"
+		mkdir -p "$rigRoot/page" && cp -R "$rigTmp/page-beside/" "$rigRoot/page/"
 		nginx -p "$rigRoot/" -g "error_log $rigRoot/error; pid $rigRoot/pid;" -c "$rigEtc/nginx/nginx.conf" > /dev/null 2>&1
-		curl -s -o /dev/null --max-time 5 --retry 5 --retry-connrefused --retry-delay 1 -w '%{http_code} %{redirect_url}' "$@" "http://127.0.0.1:$rigPort/${rigAsked:-a?b=c}"
+		curl -s -o "$rigTmp/served.text" -D "$rigTmp/served.head" --max-time 5 --retry 5 --retry-connrefused --retry-delay 1 -w '%{http_code} %{redirect_url}' "$@" "http://127.0.0.1:$rigPort/${rigAsked-rig/portal?b=c}"
 		kill "$( cat "$rigRoot/pid" )" 2> /dev/null || :
 	}
 	rigAssert "front: a request the trusted gateway took over HTTPS passes" "$( rigServed 127.0.0.1 -H 'X-Forwarded-Proto: https' )" "502 "
-	rigAssert "front: one it took over plain HTTP is sent to HTTPS" "$( rigServed 127.0.0.1 -H 'X-Forwarded-Proto: http' )" "308 https://rig.example/a?b=c"
-	rigAssert "front: a direct connection is sent to HTTPS" "$( rigServed 192.0.2.1 )" "308 https://rig.example/a?b=c"
-	rigAssert "front: a direct connection that claims HTTPS is sent there too" "$( rigServed 192.0.2.1 -H 'X-Forwarded-Proto: https' )" "308 https://rig.example/a?b=c"
-	rigAssert "front: with no trusted address named, the header alone decides" "$( rigServed '' -H 'X-Forwarded-Proto: https' ) $( rigServed '' )" "502  308 https://rig.example/a?b=c"
+	rigAssert "front: one it took over plain HTTP is sent to HTTPS" "$( rigServed 127.0.0.1 -H 'X-Forwarded-Proto: http' )" "308 https://rig.example/rig/portal?b=c"
+	rigAssert "front: a direct connection is sent to HTTPS" "$( rigServed 192.0.2.1 )" "308 https://rig.example/rig/portal?b=c"
+	rigAssert "front: a direct connection that claims HTTPS is sent there too" "$( rigServed 192.0.2.1 -H 'X-Forwarded-Proto: https' )" "308 https://rig.example/rig/portal?b=c"
+	rigAssert "front: with no trusted address named, the header alone decides" "$( rigServed '' -H 'X-Forwarded-Proto: https' ) $( rigServed '' )" "502  308 https://rig.example/rig/portal?b=c"
 	rigAssert "the reply of a provider goes on to the service whole" "$( rigAsked='sign-in-return?code=a%2Fb&state=c' rigServed 127.0.0.1 -H 'X-Forwarded-Proto: https' )" "302 https://rig.example/rig/portal/sign-in-return?code=a%2Fb&state=c"
+	rigShown(){ ## asked address -- the status, the file of the page whose text came, its type and its freshness
+		rigAsked="$1" rigServed 127.0.0.1 -H 'X-Forwarded-Proto: https'
+		for rigFile in index.html page-unknown.html portal.js portal.css manifest.webmanifest ; do cmp -s "$rigTmp/served.text" "$rigTmp/page-beside/$rigFile" && printf '%s ' "$rigFile" ; done
+		tr -d '\r' < "$rigTmp/served.head" | sed -n -e 's/^[Cc]ontent-[Tt]ype: //p' -e 's/^[Cc]ache-[Cc]ontrol: //p' | tail -n 2 | tr '\n' ' '
+	}
+	rigAssert "the first address shows the Hub, asked anew each time" "$( rigShown '' )" "200 index.html text/html no-cache "
+	rigAssert "a script, a style and the manifest have their types" "$( rigShown portal.js )$( rigShown portal.css )$( rigShown manifest.webmanifest )" "200 portal.js text/javascript no-cache 200 portal.css text/css no-cache 200 manifest.webmanifest application/manifest+json no-cache "
+	rigAssert "an unknown address, at any depth, and a folder show the page for it" "$( rigShown no/such ) $( rigShown i/ )" "404 page-unknown.html text/html no-cache  404 page-unknown.html text/html no-cache "
+	rigAssert "a stopped service shows it too" "$( rigShown rig/portal/sign-in/google )" "502 page-unknown.html text/html no-cache "
+	rigAssert "every kind of file the page has is a kind nginx knows" "$( find "$rigTmp/page-beside" -type f | sed 's/.*\.//' | sort -u | while read -r rigKind ; do grep -qE "^[[:space:]]*(text|image|application)/[^;]*[[:space:]]$rigKind[;[:space:]]" "$rigEtc/nginx/nginx.conf" || printf '%s ' "$rigKind" ; done )" ""
 fi
 
 [ "$rigFailCount" -eq 0 ] || { echo "⛔ MDCI MUWS CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1 ; }

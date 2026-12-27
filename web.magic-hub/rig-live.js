@@ -113,8 +113,8 @@ export function createLiveRig(hubModel, apiAddress) {
 		},
 		/** The board items of one state this person may see, and the number of each state. */
 		async board(wantedState, roleId, afterItem) {
-			const { counts: stateCounts, items: boardItems, more: hasMore, canOpen } = (await frameTransport.ask("dispatch-read", { state: wantedState, after: afterItem, role: roleId })).arguments;
-			return { counts: stateCounts, more: hasMore, canOpen, rows: boardItems.map((boardItem) => ({ ...boardItem, name: boardItem.title, note: boardItem.waits || boardItem.date, member: boardItem.owner, groups: boardItem.products ? boardItem.products.split(",").map((productId) => `product:${productId}`) : undefined })) };
+			const { counts: stateCounts, items: boardItems, more: hasMore } = (await frameTransport.ask("dispatch-read", { state: wantedState, after: afterItem, role: roleId })).arguments;
+			return { counts: stateCounts, more: hasMore, rows: boardItems.map((boardItem) => ({ ...boardItem, name: boardItem.title, note: boardItem.waits || boardItem.date, member: boardItem.owner, groups: boardItem.products ? boardItem.products.split(",").map((productId) => `product:${productId}`) : undefined })) };
 		},
 		openItem: async (itemId, roleId) => (await frameTransport.ask("dispatch-open", { item: itemId, role: roleId })).arguments,
 		/** The setup of the rig with its stamp, or nothing where it is the one with `keptStamp`. */

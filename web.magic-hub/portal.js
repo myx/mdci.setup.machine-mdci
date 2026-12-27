@@ -276,7 +276,7 @@ async function loadBoard(afterItem = "") {
 	const wantedState = hubState.boardState, wantedRole = hubState.roleId;
 	const foundBoard = await hubRig.board(wantedState, wantedRole, afterItem);
 	if (wantedState !== hubState.boardState || wantedRole !== hubState.roleId) { return; }
-	hubState.boardPage = { counts: foundBoard.counts, more: foundBoard.more, canOpen: foundBoard.canOpen };
+	hubState.boardPage = { counts: foundBoard.counts, more: foundBoard.more };
 	foundBoard.rows && hubModel.fill("board", afterItem ? [...hubModel.all("board"), ...foundBoard.rows] : foundBoard.rows);
 	// an empty first state gives way to the first one that holds something
 	if (!foundBoard.counts[wantedState]) {
@@ -740,7 +740,7 @@ const MENU_MAKERS = {
 	item: (rowPath) => {
 		const boardItem = rowOf(rowPath), itemOwner = boardItem && hubModel.all("people").find((personRow) => personRow.name === boardItem.owner), itemReviewer = boardItem?.reviewBy && hubModel.all("people").find((personRow) => personRow.name === boardItem.reviewBy), itemBlocker = boardItem?.blockedBy && hubModel.get("board", boardItem.blockedBy);
 		return { about: aboutBlock("record", boardItem), blocks: [
-			[hubState.boardPage.canOpen && boardItem && currentScreen?.name !== "document" && menuEntry("open", "open-item", "open", { argument: boardItem.id })],
+			[boardItem?.canOpen && currentScreen?.name !== "document" && menuEntry("open", "open-item", "open", { argument: boardItem.id })],
 			boardItem?.waits ? edgeList("waits-for", [{ id: "waits", isHeading: true, label: boardItem.waits }]) : [],
 			boardItem?.reviewBy ? edgeList("review-by", [itemReviewer ? nodeEdge("people", itemReviewer, "person") : { id: "reviewer", isHeading: true, label: boardItem.reviewBy }]) : [],
 			boardItem?.blockedBy ? edgeList("blocked-by", [itemBlocker ? nodeEdge("board", itemBlocker, "record") : { id: "blocker", isHeading: true, label: boardItem.blockedBy }]) : [],
@@ -842,7 +842,7 @@ const commandActions = {
 	"board-state": (stateName) => { hubState.boardState = stateName; return loadBoard(); },
 	pick: (rowPath, pressedNode) => {
 		const [setName, rowId] = rowPath.split("/");
-		if (hubState.pickedPath === rowPath) { return setName === "sessions" ? showSession(rowId) : setName === "tasks" ? showTask(rowId) : FOUND_SETS.includes(setName) ? showDocument(rowPath) : setName === "board" && hubState.boardPage.canOpen ? showItem(rowId) : openPane(); }
+		if (hubState.pickedPath === rowPath) { return setName === "sessions" ? showSession(rowId) : setName === "tasks" ? showTask(rowId) : FOUND_SETS.includes(setName) ? showDocument(rowPath) : setName === "board" && rowOf(rowPath)?.canOpen ? showItem(rowId) : openPane(); }
 		hubState.pickedPath = rowPath; hubState.openGroup = pressedNode?.dataset?.group || "";
 		resetPane();
 		openPane();
@@ -957,6 +957,14 @@ const openAddress = async () => {
 };
 await Promise.all([applySetup(JSON.parse(keptValues.get("setup", "{}"))), applyLang(keptValues.get("lang", "browser"))]);
 const TIER_OF_RECORD = { "tier-owner": "owner", "tier-admin": "admin", "tier-client": "client" };
+let refusedAddress = new URLSearchParams(location.search).get("sign-in") === "refused" ? new URLSearchParams(`who=${location.hash.slice(1)}`).get("who") : null;
+if (refusedAddress !== null) { history.replaceState(null, "", location.pathname); }
+const showRefusal = () => {
+	if (refusedAddress === null) { return; }
+	const isAddress = /^[^\s@]+@[^\s@]+$/.test(refusedAddress);
+	openBox({ title: "refused", icon: "warn", text: isAddress ? "s-address" : null, extra: isAddress ? el("p", { class: "address" }, refusedAddress) : null });
+	refusedAddress = null;
+};
 hubRig.open({
 	// nobody waits for it: the setup kept from last time is on screen already, and stays where the rig cannot read its own
 	onConnect: () => hubRig.readSetup(hubSetup.stamp ?? null).then(async (rigSetup) => { if (rigSetup) { await applySetup(rigSetup); paneMenus.draw(); } }, () => {}),
@@ -965,8 +973,9 @@ hubRig.open({
 		hubState.loadFaults = new Map();
 		hubState.roleList = hubRig.roles(signedUser).map((roleRow) => ({ ...roleRow, word: roleRow.tier, tier: TIER_OF_RECORD[roleRow.tier] || "guest" }));
 		setRole(hubState.roleId || keptValues.get("role", ""));
-		if (signedUser.type === "tier-moot") { return stateScreens.account(); }
+		if (signedUser.type === "tier-moot") { stateScreens.account(); return showRefusal(); }
 		["index", "session", "task", "lines", "document", "part"].includes(currentScreen?.name) ? drawAll() : (hubState.showAgain ?? openAddress)();
+		showRefusal();
 		// nobody asked for these by hand, so one that fails is said on the dashboard and covers nothing
 		for (const [loadName, startedLoad] of [["parts", loadParts()], ["tasks", hubRig.readTasks(signedUser)]]) { startedLoad.catch((loadError) => { if (loadError.isUnsent) { return; } hubState.loadFaults.set(loadName, loadError.detail ?? loadError.message); drawAll(); }); }
 		hubState.indexMode === "dispatch" && loadBoard().catch((loadError) => openBox({ title: "refused", icon: "warn", extra: el("p", null, loadError.detail ?? loadError.message) }));
@@ -975,10 +984,7 @@ hubRig.open({
 		clearTimeout(searchTimer);
 		Object.assign(hubState, { signInWays: offeredWays, keyLine: "", keyWay: "", showAgain: null, findText: "", pickedPath: null, openGroup: "", onlyGroup: "", openFolders: new Set(), openWindows: [], roleList: [], loginEmail: "", boardState: "running", boardPage: { counts: {}, more: false }, partList: [], openPart: null, partBrought: new Map(), broughtLoads: new Map(), heldItems: new Map(), loadFaults: new Map() });
 		commandActions.login();
-		if (new URLSearchParams(location.search).get("sign-in") === "refused") {
-			openBox({ title: "refused", icon: "warn", extra: location.hash ? el("p", null, decodeURIComponent(location.hash.slice(1))) : null });
-			history.replaceState(null, "", location.pathname);
-		}
+		showRefusal();
 	},
 	onState(netState) {
 		hubPlane.element.dataset.net = netState;

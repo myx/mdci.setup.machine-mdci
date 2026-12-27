@@ -14,9 +14,9 @@ case "${MDCI_MUWS_CDN:-}" in
 esac
 rsync -rtO --chmod=ug+rwX "$MDSC_SOURCE/$MDCI_MUWS_PAGE/" ./ || MuwsPageStop "copying $MDCI_MUWS_PAGE failed"
 for pageFile in index.html page-unknown.html manifest.webmanifest ; do
-	## with no CDN its address leaves the policy, where a space goes before it, and the other addresses become relative
+	## with no CDN its address leaves the policy, where a space goes before it, and the other addresses start at the host
 	sed -e "s|${MDCI_MUWS_CDN:+no such text} https://static\.example\.org/magic-hub/||g" \
-		-e "s|https://static\.example\.org/magic-hub/|${MDCI_MUWS_CDN:-}|g" -e "s|magic\.example\.org|$MDCI_MUWS_DOMAIN|g" "$pageFile" > "$pageFile.new" \
+		-e "s|https://static\.example\.org/magic-hub/|${MDCI_MUWS_CDN:-/}|g" -e "s|magic\.example\.org|$MDCI_MUWS_DOMAIN|g" "$pageFile" > "$pageFile.new" \
 		&& mv -f "$pageFile.new" "$pageFile" || MuwsPageStop "filling $pageFile failed"
 	pageLeft="$( grep -oE '[A-Za-z0-9.-]*example\.org' "$pageFile" | sort -u | tr '\n' ' ' )"
 	[ -z "$pageLeft" ] || MuwsPageStop "$pageFile still holds an example name: $pageLeft"

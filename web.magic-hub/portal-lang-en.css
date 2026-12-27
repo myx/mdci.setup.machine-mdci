@@ -114,6 +114,7 @@
 	:is([data-t="s-unknown"], button.button-s-unknown, label.label-s-unknown, .menu-s-unknown)::after { content: "There is nothing at this address."; }
 	:is([data-t="s-obsolete"], button.button-s-obsolete, label.label-s-obsolete, .menu-s-obsolete)::after { content: "Please update your browser."; }
 	:is([data-t="s-wait"], button.button-s-wait, label.label-s-wait, .menu-s-wait)::after { content: "This browser's key is not registered yet. Ask the owner of the rig to approve it."; }
+	:is([data-t="s-address"], button.button-s-address, label.label-s-address, .menu-s-address)::after { content: "The rig cannot tell whose address this is. Ask its owner to add it."; }
 	:is([data-t="s-empty"], button.button-s-empty, label.label-s-empty, .menu-s-empty)::after { content: "Nothing here."; }
 	:is([data-t="s-intro"], button.button-s-intro, label.label-s-intro, .menu-s-intro)::after { content: "See what your rig is doing, answer its questions and start work from anywhere."; }
 	:is([data-t="s-code"], button.button-s-code, label.label-s-code, .menu-s-code)::after { content: "A code goes to this address by e-mail."; }
