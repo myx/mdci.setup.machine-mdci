@@ -72,7 +72,13 @@ Optional:
 - Members: `MDCI_TEAM_MEMBERS` (names: lower case letters, digits, dashes). Each member key is read from `MDCI_<MEMBER>_<KEY>` (dashes as underscores), else from the flat `MDCI_<KEY>`. Keys: `SLACK_USER_TOKEN`, `SLACK_BOT_TOKEN`, `SLACK_WORKSPACE_DOMAIN`, `EMAIL_IMAP_HOST`, `EMAIL_SMTP_HOST`, `EMAIL_SMTP_PORT`, `EMAIL_USER`, `EMAIL_APP_PASSWORD`, `TRELLO_KEY`, `TRELLO_TOKEN`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REFRESH_TOKEN`, `CONFLUENCE_SITE`, `CONFLUENCE_USER`, `CONFLUENCE_API_TOKEN`. The two Slack bot keys have no flat form. The `human-owner` scope takes its one setting from `MDCI_HUMAN_OWNER_EMAIL_USER`.
 - The Hub: `MDCI_MUWS_DOMAIN`, its public host name, and `MDCI_MUWS_MODE`:
   - `front`: TLS ends on a gateway, and nginx answers plain HTTP on `MDCI_MUWS_HTTP_PORT` (`24080`). `MDCI_MUWS_TRUSTED_PROXIES` names the addresses whose `X-Forwarded-For` counts, joined by commas. With none, the header is not trusted.
-  - `standalone`: nginx answers on ports 80 and 443 with a Let’s Encrypt certificate of its own, renewed daily. It needs `MDCI_MUWS_ACME_EMAIL`, and port 80 open to the internet.
+  - `standalone`: nginx answers on ports 80 and 443 with a Let’s Encrypt certificate of its own, renewed daily. It needs port 80 open to the internet. The notices of the certificate go to the mail address of `magic-coordinator`, else to `MDCI_EMAIL_USER`. `MDCI_MUWS_ACME_EMAIL` names another.
+  - `MDCI_MUWS_SETUP` is the first setup of the Hub, one JSON object. Keep it as a file of the instance project, and take it with `MDCI_MUWS_SETUP:import:<project>:data/muws-setup.json`. A later deploy replaces the setup it gave, and leaves one that was saved on the rig. A key the Hub does not know changes nothing, so a new setting needs no change of this package. The keys today, each optional:
+    - `look`: `baseline`, `soft`, `simple`, `desktop` or `boring`. `closedLooks`: a list of the looks that are not offered.
+    - `side`: the side of the menu, `left` or `right`.
+    - `colourBack`, `colourFront`, `colourPane`, `colourInk`: the background, the front, the menu and the text, as `#rrggbb`.
+    - `footLine`: a line at the foot of the screen.
+    - `logo` and `font`: a file as a `data:` address. `isLogoTinted`: `true` gives the logo the colour of the text.
   - Google sign-in takes `MDCI_MUWS_GOOGLE_CLIENT_ID` and `MDCI_MUWS_GOOGLE_CLIENT_SECRET`, else the client of `magic-coordinator`. The client must accept the return address `https://<domain>/rig/portal/sign-in-return`.
   - The page is served where `MDCI_MUWS_PAGE_ROOT` holds an `index.html`. Another project puts it there.
 - `USER_LIST` — the users of the host, filled by the account projects it requires. Each joins the account group and gets the console line.
