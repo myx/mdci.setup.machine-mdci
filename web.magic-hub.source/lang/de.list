@@ -125,6 +125,10 @@ s-code|An diese Adresse geht ein Code per E-Mail.
 q-logout|Auf diesem Gerät abmelden?
 q-reset|Alles vergessen, was auf diesem Gerät gespeichert ist, und neu anmelden?
 s-address|Die Maschine weiß nicht, wem diese Adresse gehört. Bitten Sie um Zugang, und ihr Eigentümer entscheidet.
+s-sign-refused|Die Anmeldung wurde nicht abgeschlossen, oder ihr Anbieter hat keine Adresse bestätigt. Versuchen Sie es erneut.
+refused-address|Abgelehnte Adresse
+signed-now|Jetzt angemeldet
+nobody-signed|Niemand
 ask-access|Um Zugang bitten
 access-note|Wer Sie sind und was Sie brauchen
 s-asked|Ihre Anfrage ist gesendet. Melden Sie sich erneut an, sobald der Eigentümer Sie eingelassen hat.

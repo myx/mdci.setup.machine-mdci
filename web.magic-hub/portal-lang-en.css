@@ -127,6 +127,10 @@
 	:is([data-t="q-logout"], button.button-q-logout, label.label-q-logout, .menu-q-logout)::after { content: "Sign out on this device?"; }
 	:is([data-t="q-reset"], button.button-q-reset, label.label-q-reset, .menu-q-reset)::after { content: "Forget everything kept on this device and sign in again?"; }
 	:is([data-t="s-address"], button.button-s-address, label.label-s-address, .menu-s-address)::after { content: "The rig cannot tell whose address this is. Ask for access, and its owner decides."; }
+	:is([data-t="s-sign-refused"], button.button-s-sign-refused, label.label-s-sign-refused, .menu-s-sign-refused)::after { content: "The sign-in did not finish, or its provider proved no address. Try again."; }
+	:is([data-t="refused-address"], button.button-refused-address, label.label-refused-address, .menu-refused-address)::after { content: "Address refused"; }
+	:is([data-t="signed-now"], button.button-signed-now, label.label-signed-now, .menu-signed-now)::after { content: "Signed in now"; }
+	:is([data-t="nobody-signed"], button.button-nobody-signed, label.label-nobody-signed, .menu-nobody-signed)::after { content: "Nobody"; }
 	:is([data-t="ask-access"], button.button-ask-access, label.label-ask-access, .menu-ask-access)::after { content: "Ask for access"; }
 	:is([data-t="access-note"], button.button-access-note, label.label-access-note, .menu-access-note)::after { content: "Who you are and what you need"; }
 	:is([data-t="s-asked"], button.button-s-asked, label.label-s-asked, .menu-s-asked)::after { content: "Your request is sent. Sign in again once the owner has let you in."; }

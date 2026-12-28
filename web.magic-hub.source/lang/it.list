@@ -125,6 +125,10 @@ s-code|A questo indirizzo arriva un codice per e-mail.
 q-logout|Uscire su questo dispositivo?
 q-reset|Dimenticare tutto ciò che è salvato su questo dispositivo e accedere di nuovo?
 s-address|La macchina non sa di chi è questo indirizzo. Chiedi l’accesso, e decide il suo proprietario.
+s-sign-refused|L’accesso non è stato completato, o il fornitore non ha confermato un indirizzo. Riprova.
+refused-address|Indirizzo rifiutato
+signed-now|Connesso ora
+nobody-signed|Nessuno
 ask-access|Chiedi l’accesso
 access-note|Chi sei e di che cosa hai bisogno
 s-asked|La richiesta è inviata. Accedi di nuovo quando il proprietario ti avrà dato l’accesso.

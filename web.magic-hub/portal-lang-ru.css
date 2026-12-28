@@ -127,6 +127,10 @@
 	:is([data-t="q-logout"], button.button-q-logout, label.label-q-logout, .menu-q-logout)::after { content: "Выйти на этом устройстве?"; }
 	:is([data-t="q-reset"], button.button-q-reset, label.label-q-reset, .menu-q-reset)::after { content: "Забыть всё на этом устройстве и войти снова?"; }
 	:is([data-t="s-address"], button.button-s-address, label.label-s-address, .menu-s-address)::after { content: "Машина не может определить, чей это адрес. Запросите доступ, и её владелец решит."; }
+	:is([data-t="s-sign-refused"], button.button-s-sign-refused, label.label-s-sign-refused, .menu-s-sign-refused)::after { content: "Вход не завершён, или провайдер не подтвердил адрес. Попробуйте ещё раз."; }
+	:is([data-t="refused-address"], button.button-refused-address, label.label-refused-address, .menu-refused-address)::after { content: "Отклонённый адрес"; }
+	:is([data-t="signed-now"], button.button-signed-now, label.label-signed-now, .menu-signed-now)::after { content: "Сейчас в системе"; }
+	:is([data-t="nobody-signed"], button.button-nobody-signed, label.label-nobody-signed, .menu-nobody-signed)::after { content: "Никто"; }
 	:is([data-t="ask-access"], button.button-ask-access, label.label-ask-access, .menu-ask-access)::after { content: "Запросить доступ"; }
 	:is([data-t="access-note"], button.button-access-note, label.label-access-note, .menu-access-note)::after { content: "Кто вы и что вам нужно"; }
 	:is([data-t="s-asked"], button.button-s-asked, label.label-s-asked, .menu-s-asked)::after { content: "Запрос отправлен. Войдите снова, когда владелец вас впустит."; }

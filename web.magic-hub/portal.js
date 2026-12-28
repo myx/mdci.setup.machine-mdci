@@ -1593,10 +1593,14 @@ const openAddress = async () => {
 await Promise.all([applySetup(JSON.parse(keptValues.get("setup", "{}"))), applyLang(keptValues.get("lang", "browser"))]);
 let refusedAddress = new URLSearchParams(location.search).get("sign-in") === "refused" ? new URLSearchParams(`who=${location.hash.slice(1)}`).get("who") : null;
 if (refusedAddress !== null) { history.replaceState(null, "", location.pathname); }
-const showRefusal = () => {
+/** The box of a refused sign-in: why, the address where the provider proved one, and who is signed in now, or nobody. */
+const showRefusal = (signedNow) => {
 	if (refusedAddress === null) { return; }
 	const isAddress = /^[^\s@]+@[^\s@]+$/.test(refusedAddress);
-	openBox({ title: "refused", icon: "warn", ...isAddress && { text: "s-address", extra: el("p", { class: "address" }, refusedAddress), ok: "ask-access", fields: [{ name: "access-note", kind: "long" }], then: ({ "access-note": noteText }) => hubRig.send("access-request", { note: noteText ?? "" }), done: { title: "ask-access", icon: "check", text: "s-asked" } } });
+	openBox({ title: "refused", icon: "warn", text: "s-sign-refused", extra: el("dl", { class: "card menu-facts" },
+		isAddress ? el("div", null, el("dt", { "data-t": "refused-address" }), el("dd", null, el("span", { class: "address" }, refusedAddress))) : null,
+		el("div", null, el("dt", { "data-t": "signed-now" }), el("dd", null, signedNow ? el("span", { class: "signed-now" }, [...new Set([signedNow.name, signedNow.email])].filter(Boolean).join(", ")) : el("span", { "data-t": "nobody-signed" })))
+	), ...isAddress && { text: "s-address", ok: "ask-access", fields: [{ name: "access-note", kind: "long" }], then: ({ "access-note": noteText }) => hubRig.send("access-request", { note: noteText ?? "" }), done: { title: "ask-access", icon: "check", text: "s-asked" } } });
 	refusedAddress = null;
 };
 /** Nothing that a person has chosen, opened or found stays for the next one. */
@@ -1638,11 +1642,11 @@ hubRig.open({
 			if (hubRig.isLive) { [...FOUND_SETS, "board", "stuck", "runs", "closed", "asks"].forEach((setName) => hubModel.fill(setName, [])); searchRig(); }
 			(currentScreen?.name === "document" || (currentScreen?.name === "session" && !rowOf(`sessions/${currentScreen.recordId}`))) && showIndex();
 		}
-		if (signedUser.type === "tier-moot") { stateScreens.account(); return showRefusal(); }
+		if (signedUser.type === "tier-moot") { stateScreens.account(); return showRefusal(signedUser); }
 		// a list on screen counts as opened anew, so it is asked for again
 		currentScreen?.name === "index" && (currentScreen.shownMode = "");
 		["index", "session", "task", "lines", "document", "part"].includes(currentScreen?.name) ? drawAll() : (hubState.showAgain ?? openAddress)();
-		showRefusal();
+		showRefusal(signedUser.looker ?? signedUser);
 		// nobody asked for these by hand, so one that fails is said on the dashboard and covers nothing
 		const partsLoad = loadParts().then(() => {
 			if (isRoleChanged && currentScreen?.name === "part") { return showPart(hubState.openPart.id); }
@@ -1659,7 +1663,7 @@ hubRig.open({
 		signedPerson.lookedId = ""; hubPlane.element.dataset.look = "";
 		// the connection may drop while the person reads the mail: the code they type is still for the same ask
 		hubState.codeRequest ? currentScreen?.name === "login" || commandActions["login-step"]("mail-code") : commandActions.login();
-		showRefusal();
+		showRefusal(null);
 	},
 	onState(netState) {
 		hubPlane.element.dataset.net = netState;

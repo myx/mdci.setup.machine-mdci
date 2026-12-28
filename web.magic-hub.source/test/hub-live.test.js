@@ -3220,7 +3220,8 @@ await runCases({
 	async "a refused sign-in names the address the provider proved, once"(hubStage) {
 		const hubService = createService({ "restore-session": signedOut });
 		await hubStage.open({ ...hubService.openOptions, addressTail: "?api=/api&sign-in=refused#eve%2Bone%40example.org" });
-		await hubStage.showTexts("modal-screen p.address", ["eve+one@example.org"]);
+		await hubStage.showTexts("modal-screen .address", ["eve+one@example.org"]);
+		await hubStage.find("modal-screen dd > [data-t=nobody-signed]");
 		await hubStage.find("modal-screen view-text[data-t=s-address]");
 		assertEqual([hubStage.frameWindow.location.search, hubStage.frameWindow.location.hash], ["", ""], "what is left of the address");
 		await hubStage.press("modal-screen button[data-t=cancel]");
@@ -3230,9 +3231,10 @@ await runCases({
 	},
 
 	async "who is signed in and is refused with another address keeps the own Hub"(hubStage) {
-		const hubService = createService();
+		const hubService = createService({ "restore-session": () => ["session-data", createSession({ name: "Ada Lamp", email: "ada@example.org" })] });
 		await hubStage.open({ ...hubService.openOptions, addressTail: "?api=/api&sign-in=refused#eve%40example.org" });
-		await hubStage.showTexts("modal-screen p.address", ["eve@example.org"]);
+		await hubStage.showTexts("modal-screen .address", ["eve@example.org"]);
+		await hubStage.showTexts("modal-screen .signed-now", ["Ada Lamp, ada@example.org"]);
 		await hubStage.press("modal-screen button[data-t=cancel]");
 		await hubStage.absent("modal-screen");
 		await hubStage.showTexts(TILE_NAMES, ["May I go on?", "Which lamp?", "Lamps", "Mend the lamp", "Count the lamps"]);
@@ -3437,11 +3439,31 @@ await runCases({
 		await hubStage.absent("modal-screen");
 	},
 
+	async "a refused sign-in with no address says why, and who is signed in"(hubStage) {
+		const signedNames = { "": signedOut, "Ada Lamp": () => ["session-data", createSession({ name: "Ada Lamp", email: "" })] };
+		for (const [signedName, restoreAnswer] of Object.entries(signedNames)) {
+			await hubStage.open({ ...createService({ "restore-session": restoreAnswer }).openOptions, addressTail: "?api=/api&sign-in=refused" });
+			await hubStage.find("modal-screen view-text[data-t=s-sign-refused]");
+			signedName ? await hubStage.showTexts("modal-screen .signed-now", [signedName]) : await hubStage.find("modal-screen dd > [data-t=nobody-signed]");
+			assertEqual(hubStage.findAll("modal-screen .address, modal-screen textarea").length, 0, "an address, or a place to ask with none");
+			await hubStage.press("modal-screen button[data-t=ok]");
+			await hubStage.absent("modal-screen");
+		}
+	},
+
+	async "a refused sign-in in a look at another person names the one who is signed in"(hubStage) {
+		const hubService = createService({ "restore-session": () => ["session-data", createSession({ name: "Bert", email: "bert@example.org", looker: { account: "ada", name: "Ada Lamp" } })] });
+		await hubStage.open({ ...hubService.openOptions, addressTail: "?api=/api&sign-in=refused" });
+		await hubStage.showTexts("modal-screen .signed-now", ["Ada Lamp"]);
+		await hubStage.press("modal-screen button[data-t=ok]");
+		await hubStage.absent("modal-screen");
+	},
+
 	async "a refused sign-in shows no text that is no address"(hubStage) {
 		const hubService = createService({ "restore-session": signedOut });
 		await hubStage.open({ ...hubService.openOptions, addressTail: "?api=/api&sign-in=refused#%E0%A4%A call this number" });
 		await hubStage.find("modal-screen");
-		assertEqual(hubStage.findAll("modal-screen p, modal-screen view-text[data-t]").length, 0, "texts shown");
+		assertEqual([hubStage.findAll("modal-screen .address").length, hubStage.texts("modal-screen").join().includes("call this number")], [0, false], "the text of the address shown");
 		await hubStage.press("modal-screen button[data-t=ok]");
 		await hubStage.absent("modal-screen");
 		await hubStage.find("screen.login button[data-t=key]");

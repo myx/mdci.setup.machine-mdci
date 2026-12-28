@@ -127,6 +127,10 @@
 	:is([data-t="q-logout"], button.button-q-logout, label.label-q-logout, .menu-q-logout)::after { content: "Uscire su questo dispositivo?"; }
 	:is([data-t="q-reset"], button.button-q-reset, label.label-q-reset, .menu-q-reset)::after { content: "Dimenticare tutto ciò che è salvato su questo dispositivo e accedere di nuovo?"; }
 	:is([data-t="s-address"], button.button-s-address, label.label-s-address, .menu-s-address)::after { content: "La macchina non sa di chi è questo indirizzo. Chiedi l’accesso, e decide il suo proprietario."; }
+	:is([data-t="s-sign-refused"], button.button-s-sign-refused, label.label-s-sign-refused, .menu-s-sign-refused)::after { content: "L’accesso non è stato completato, o il fornitore non ha confermato un indirizzo. Riprova."; }
+	:is([data-t="refused-address"], button.button-refused-address, label.label-refused-address, .menu-refused-address)::after { content: "Indirizzo rifiutato"; }
+	:is([data-t="signed-now"], button.button-signed-now, label.label-signed-now, .menu-signed-now)::after { content: "Connesso ora"; }
+	:is([data-t="nobody-signed"], button.button-nobody-signed, label.label-nobody-signed, .menu-nobody-signed)::after { content: "Nessuno"; }
 	:is([data-t="ask-access"], button.button-ask-access, label.label-ask-access, .menu-ask-access)::after { content: "Chiedi l’accesso"; }
 	:is([data-t="access-note"], button.button-access-note, label.label-access-note, .menu-access-note)::after { content: "Chi sei e di che cosa hai bisogno"; }
 	:is([data-t="s-asked"], button.button-s-asked, label.label-s-asked, .menu-s-asked)::after { content: "La richiesta è inviata. Accedi di nuovo quando il proprietario ti avrà dato l’accesso."; }

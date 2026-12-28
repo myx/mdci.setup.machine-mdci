@@ -125,6 +125,10 @@ s-code|A code goes to this address by e-mail.
 q-logout|Sign out on this device?
 q-reset|Forget everything kept on this device and sign in again?
 s-address|The rig cannot tell whose address this is. Ask for access, and its owner decides.
+s-sign-refused|The sign-in did not finish, or its provider proved no address. Try again.
+refused-address|Address refused
+signed-now|Signed in now
+nobody-signed|Nobody
 ask-access|Ask for access
 access-note|Who you are and what you need
 s-asked|Your request is sent. Sign in again once the owner has let you in.

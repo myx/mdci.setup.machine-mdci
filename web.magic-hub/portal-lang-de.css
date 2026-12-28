@@ -127,6 +127,10 @@
 	:is([data-t="q-logout"], button.button-q-logout, label.label-q-logout, .menu-q-logout)::after { content: "Auf diesem Gerät abmelden?"; }
 	:is([data-t="q-reset"], button.button-q-reset, label.label-q-reset, .menu-q-reset)::after { content: "Alles vergessen, was auf diesem Gerät gespeichert ist, und neu anmelden?"; }
 	:is([data-t="s-address"], button.button-s-address, label.label-s-address, .menu-s-address)::after { content: "Die Maschine weiß nicht, wem diese Adresse gehört. Bitten Sie um Zugang, und ihr Eigentümer entscheidet."; }
+	:is([data-t="s-sign-refused"], button.button-s-sign-refused, label.label-s-sign-refused, .menu-s-sign-refused)::after { content: "Die Anmeldung wurde nicht abgeschlossen, oder ihr Anbieter hat keine Adresse bestätigt. Versuchen Sie es erneut."; }
+	:is([data-t="refused-address"], button.button-refused-address, label.label-refused-address, .menu-refused-address)::after { content: "Abgelehnte Adresse"; }
+	:is([data-t="signed-now"], button.button-signed-now, label.label-signed-now, .menu-signed-now)::after { content: "Jetzt angemeldet"; }
+	:is([data-t="nobody-signed"], button.button-nobody-signed, label.label-nobody-signed, .menu-nobody-signed)::after { content: "Niemand"; }
 	:is([data-t="ask-access"], button.button-ask-access, label.label-ask-access, .menu-ask-access)::after { content: "Um Zugang bitten"; }
 	:is([data-t="access-note"], button.button-access-note, label.label-access-note, .menu-access-note)::after { content: "Wer Sie sind und was Sie brauchen"; }
 	:is([data-t="s-asked"], button.button-s-asked, label.label-s-asked, .menu-s-asked)::after { content: "Ihre Anfrage ist gesendet. Melden Sie sich erneut an, sobald der Eigentümer Sie eingelassen hat."; }
