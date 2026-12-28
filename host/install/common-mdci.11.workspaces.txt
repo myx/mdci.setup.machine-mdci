@@ -57,7 +57,7 @@ for mdciEntry in $MDCI_EXTRA_WORKSPACES ; do
 	[ -n "$mdciInstaller" ] || {
 		echo "🙋 WARNING: mdci:workspaces: the workspace installer could not be downloaded, $mdciName was left out" >&2 ; continue
 	}
-	# The config is the namespace root, the extra roots, the seed and the agents tooling: the installer the seed carries does the rest.
+	# The config is the namespace root, the extra roots and the seed. A repository workspace gets no agents tooling: the installer the seed carries does the rest.
 	{
 		printf 'source root %s\n' "$mdciNs"
 		mdciRootsLeft="$mdciRoots"
@@ -66,7 +66,6 @@ for mdciEntry in $MDCI_EXTRA_WORKSPACES ; do
 			case "$mdciRootsLeft" in *+*) mdciRootsLeft="${mdciRootsLeft#*+}" ;; *) mdciRootsLeft= ;; esac
 		done
 		printf 'source pull %s/%s:%s:%s\n' "$mdciNs" "$mdciName" "${mdciBranch:-main}" "$mdciUrl"
-		printf 'agents install tooling\n'
 	} | ( cd "$mdciRoot" && sudo -u "$MDCI_ACCOUNT" -H env TGT_APP_PATH="$mdciRoot" GIT_TERMINAL_PROMPT=0 GIT_SSH_COMMAND="$mdciGitSsh" \
 		bash -c "$mdciInstaller" -- --force --git-clone --config-stdin ) || {
 		echo "🙋 WARNING: mdci:workspaces: the workspace installer failed for $mdciName (exit $?)" >&2 ; continue

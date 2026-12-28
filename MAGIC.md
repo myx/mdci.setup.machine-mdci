@@ -19,6 +19,7 @@ Team-owned rules for `mdci`, the universal team rig installer: it gives a FreeBS
 
 ## Fragments
 
+
 `project.inf` lists the `exec-update-before` fragments of `host/install/`, numbered in the order they run. The number in a file name is the position in `project.inf`. Each fragment holds either server-floor work (the account, the home, the workspace, its consoles, ownership) or team work (the agents tooling, team and member settings, the workspaces beside the main one, team data, Slack, the daemon), never both.
 
 | # | step | does | stops the deploy |
@@ -34,7 +35,7 @@ Team-owned rules for `mdci`, the universal team rig installer: it gives a FreeBS
 | 8 | `ownership` | ownership of the home, the group-shared mode of the workspace | `chown`, `chmod` |
 | 9 | `team-data` | team data storage, Slack | never |
 | 10 | `daemon` | `sysrc` for `mdcid_user`/`mdcid_group` always, and for `mdcid_enable` only where no state is stored yet; `service mdcid restart` and its status, skipped where the stored state is disabled | toolchain missing, `sysrc`, `service restart` |
-| 11 | `workspaces` | each `MDCI_EXTRA_WORKSPACES` entry installed as a workspace at `Workspaces/<name>` in the account home by the workspace installer, on a config of its roots, its seed with its branch and the agents tooling, then by the installer the seed carries, `sh-scripts/<name>.workspace-install.sh`, each with the deploy key as its git ssh command | never |
+| 11 | `workspaces` | each `MDCI_EXTRA_WORKSPACES` entry installed as a workspace at `Workspaces/<name>` in the account home by the workspace installer, on a config of its roots, its seed with its branch, with no agents tooling, then by the installer the seed carries, `sh-scripts/<name>.workspace-install.sh`, each with the deploy key as its git ssh command | never |
 | 12 | `muws` | the Hub of a team rig, only where `MDCI_MUWS_DOMAIN` is set: `muwsd` on `127.0.0.1:24081`, its monit watch, its sign-in providers, and nginx, which serves the page and passes `/rig/portal` on to `muwsd`, in `front` or `standalone` mode | a wrong setting, a missing agents toolchain, an `nginx.conf` of another hand, `pkg install`, `nginx -t`, no certificate in `standalone` |
 
 - **The installer sets up the services; everything after is configuration that can change later.** A missing checkout, key, integration, permission, credential or setting is a warning that names the problem, and the deploy goes on. A fragment ending early on a warning exits 0: it stops itself, never the deploy.

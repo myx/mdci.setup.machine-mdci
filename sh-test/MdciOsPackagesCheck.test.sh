@@ -9,3 +9,5 @@ for mdciName in $mdciList ; do
 done
 [ -z "$mdciMissing" ] || { echo "FAIL not declared by the rig:$mdciMissing" >&2 ; exit 1 ; }
 echo "ok   the rig declares the lancedb packages"
+grep -q -E 'OS_PACKAGES:insert:openjdk25([^A-Za-z0-9_-]|$)' "$mdciPkgDir/project.inf" || { echo "FAIL the rig declares no JDK: a workspace of it builds Java projects" >&2 ; exit 1 ; }
+echo "ok   the rig declares its JDK"
