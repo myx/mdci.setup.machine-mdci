@@ -319,13 +319,6 @@
 		overflow: hidden auto;
 	}
 
-	/* Keyboard entry point for a modal; visually nothing, focusable by design. */
-	a.-lt-modal-anchor {
-		display: block;
-		block-size: 0;
-		overflow: hidden;
-	}
-
 	focus-plane {
 		position: absolute;
 		inset: 0;

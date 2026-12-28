@@ -1242,8 +1242,25 @@ await runCases({
 		await hubStage.find("modal-screen form-review [data-t=s-stop-plan]");
 		assertEqual(hubStage.findAll("modal-screen form-review li").map((lineNode) => [lineNode.querySelector("b").textContent, lineNode.querySelector("span").textContent, lineNode.querySelector("time").title, lineNode.querySelector("i.state").dataset.state]), [["Bert", "sweep", "2026-12-26 09:10 +0200", "running"], ["Cleo", "night-count", "2026-12-26 09:10 +0200", "idle"]], "the lines");
 		assertEqual([hubService.asked("stop-plan"), hubService.asked("execute-action")], [[{ device: "s1" }], []], "the plan alone was asked");
+		const [nameBox, stateBox, routineBox, timeBox] = ["b", "i.state", "span", "time"].map((partName) => hubStage.findAll("modal-screen form-review li")[0].querySelector(partName).getBoundingClientRect());
+		assertEqual([stateBox.top < nameBox.bottom, routineBox.top >= nameBox.bottom, routineBox.left === nameBox.left, timeBox.top < routineBox.bottom], [true, true, true, true], "a run on two lines: its name and state, its routine and moment");
 		await hubStage.confirmBox("stop");
 		assertEqual(hubService.asked("execute-action"), [{ action: "stop", device: "s1" }], "the stop");
+	},
+
+	async "a box keeps the keyboard: nothing behind it is reached, and Escape leads back to the entry that opened it"(hubStage) {
+		await hubStage.open(createService().openOptions);
+		await pressMode(hubStage, "sessions");
+		await pressTile(hubStage, "sessions/s1");
+		const openerNode = await hubStage.find('context-body [data-menu-key="session/stop:sessions/s1"]');
+		openerNode.focus();
+		openerNode.click();
+		await hubStage.find("modal-screen form-review [data-t=s-stop-plan]");
+		const stageDocument = openerNode.ownerDocument;
+		openerNode.focus();
+		assertEqual(stageDocument.activeElement.closest("modal-screen") !== null, true, "the focus stays in the box");
+		await hubStage.pressKey("modal-screen form-commands > button", "Escape");
+		await hubStage.until(() => stageDocument.activeElement?.dataset.menuKey === "session/stop:sessions/s1", "the focus back on the entry");
 	},
 
 	async "stop: a session with no run says so, alone"(hubStage) {

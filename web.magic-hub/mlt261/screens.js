@@ -280,6 +280,8 @@ export class ScreenModal extends ScreenAbstract {
 	blocker = null;
 	head = null;
 	body = null;
+	#openerNode = null;
+	#heldNodes = [];
 
 	constructor(templateSet, templateName = "modal-center-box") {
 		super();
@@ -312,6 +314,11 @@ export class ScreenModal extends ScreenAbstract {
 			ownerPlane.enter(newBlocker);
 		}
 		super.insert(ownerPlane);
+		this.#openerNode = document.activeElement;
+		this.#heldNodes = [...ownerPlane.element.children].filter((besideNode) => besideNode !== this.screen && besideNode !== this.blocker.screen && !besideNode.inert);
+		for (const heldNode of this.#heldNodes) {
+			heldNode.inert = true;
+		}
 	}
 
 	onCreate() {
@@ -321,12 +328,26 @@ export class ScreenModal extends ScreenAbstract {
 		for (const modalNode of [this.screen, this.head]) {
 			modalNode && modalNode.classList.add(this.name);
 		}
+		this.screen.setAttribute("role", "dialog");
+		this.screen.setAttribute("aria-modal", "true");
+		// A press on its empty part leaves the focus in the box, so Escape is still heard.
+		this.screen.tabIndex = -1;
 		announceNode(this.screen);
 	}
 
 	onEnter() {
-		const anchorNode = this.body && this.body.querySelector("a.-lt-modal-anchor");
-		anchorNode && anchorNode.focus();
+		this.screen.focus();
+	}
+
+	onDestroy() {
+		super.onDestroy();
+		this.screen.inert = true;
+		for (const heldNode of this.#heldNodes) {
+			heldNode.inert = false;
+		}
+		this.#openerNode && this.#openerNode.focus({ preventScroll: true });
+		this.#openerNode = null;
+		this.#heldNodes = [];
 	}
 }
 
