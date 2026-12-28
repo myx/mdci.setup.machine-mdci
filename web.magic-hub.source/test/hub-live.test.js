@@ -1263,6 +1263,51 @@ await runCases({
 		await hubStage.until(() => stageDocument.activeElement?.dataset.menuKey === "session/stop:sessions/s1", "the focus back on the entry");
 	},
 
+	async "Back on a phone closes the box, then the pane, then the screen, and stops at the list"(hubStage) {
+		await hubStage.open(createService().openOptions);
+		hubStage.frameWindow.frameElement.style.width = "380px";
+		await pressMode(hubStage, "sessions");
+		const shownNow = () => [hubStage.findAll("modal-screen").length, hubStage.findAll("context-screen.-lt-open").length, hubStage.findAll("screen.session").length].join();
+		const stepBack = async (wantedText, checkedMatter) => { hubStage.frameWindow.history.back(); await hubStage.until(() => shownNow() === wantedText, checkedMatter); };
+		await pressTile(hubStage, "sessions/s1");
+		await pressTile(hubStage, "sessions/s1");
+		await hubStage.until(() => shownNow() === "0,0,1", "the session open");
+		await hubStage.press("screen.session [mlt-click=menu]");
+		await hubStage.pressEntry("session/stop:sessions/s1");
+		await hubStage.until(() => shownNow() === "1,1,1", "the box over the pane");
+		await stepBack("0,1,1", "the box closed");
+		await stepBack("0,0,1", "the pane closed");
+		await stepBack("0,0,0", "back at the list");
+		assertEqual(hubStage.frameWindow.history.state?.mltDepth ?? 0, 0, "the steps left");
+	},
+
+	async "Back leaves a box with typed text open"(hubStage) {
+		await hubStage.open(createService().openOptions);
+		await hubStage.pressEntry("index-mode/ask-team");
+		await hubStage.type("modal-screen textarea", "Which lamp?");
+		hubStage.frameWindow.history.back();
+		await new Promise((resolve) => { setTimeout(resolve, 200); });
+		assertEqual([hubStage.findAll("modal-screen textarea").map((textNode) => textNode.value), hubStage.frameWindow.history.state?.mltDepth], [["Which lamp?"], 1], "the box, and its step");
+		await hubStage.press("modal-screen form-commands > button[data-t=cancel]");
+	},
+
+	async "a person comes back to the list at its place, and to a line not sent"(hubStage) {
+		await hubStage.open(createService().openOptions);
+		await pressMode(hubStage, "sessions");
+		hubStage.frameWindow.frameElement.style.height = "170px";
+		const listBody = () => hubStage.findAll("screen.index > screen-body")[0];
+		await hubStage.until(() => { listBody().scrollTop = 40; return listBody().scrollTop === 40; }, "a list that scrolls");
+		await pressTile(hubStage, "sessions/s1");
+		await pressTile(hubStage, "sessions/s1");
+		await hubStage.type("input[name=say]", "Half a line");
+		hubStage.frameWindow.history.back();
+		await hubStage.until(() => listBody()?.scrollTop === 40, "the place in the list");
+		assertEqual(asksLeaving(hubStage), true, "a warning on leaving the page with the line not sent");
+		await pressTile(hubStage, "sessions/s1");
+		await pressTile(hubStage, "sessions/s1");
+		assertEqual((await hubStage.find("input[name=say]")).value, "Half a line", "the line not sent");
+	},
+
 	async "a press that waits is marked and is not sent twice"(hubStage) {
 		let giveAnswer = null;
 		const hubService = createService({ "runs-read": ({ after: afterRun }) => afterRun ? new Promise((resolve) => { giveAnswer = resolve; }) : runsAnswer(undefined, true) });

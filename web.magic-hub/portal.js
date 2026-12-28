@@ -1,4 +1,4 @@
-import { Plane, MenuStack, TemplateSet, ScreenFullView, ScreenModal, StyleChannel, el, openTab, setText, replaceChildren, valueNode, textNodes, momentDate, momentNode, optionId } from "./mlt261/index.js";
+import { Plane, BackSteps, MenuStack, TemplateSet, ScreenFullView, ScreenModal, StyleChannel, el, openTab, setText, replaceChildren, valueNode, textNodes, momentDate, momentNode, optionId } from "./mlt261/index.js";
 import { Model, syncList } from "./mlt261-model/index.js";
 import { Form, FIELD_KINDS, ScreenLink } from "./mlt261-forms/index.js";
 import { blockNode } from "./mlt261-blocks/index.js";
@@ -50,7 +50,7 @@ const windowValues = {
 };
 /** The role to start in: the one chosen last, and in a look the one of that look. */
 const keptRole = () => signedPerson.lookedId ? hubState.roleId : windowValues.get("role", "");
-const hubState = { outsideWords: new Map(), indexMode: [...INDEX_MODES, ...MORE_MODES].find((modeName) => modeName === keptValues.get("mode")) ?? "home", onlyGroup: windowValues.get("only", ""), findText: "", findKind: "", pickedPath: null, openGroup: "", openFolders: new Set(), boardState: "running", boardPage: { counts: {}, more: false }, stuckPage: null, runState: "failed", runsPage: null, closedPage: null, asksPage: null, asksLoad: null, askFolds: new Map(), partList: [], openPart: null, partBrought: new Map(), broughtLoads: new Map(), heldItems: new Map(), loadFaults: new Map(), roleList: [], roleId: "", askedRole: null, openWindows: [], roleFind: "", loginStep: "initial", loginEmail: "" };
+const hubState = { listPlaces: new Map(), unsentLines: new Map(), outsideWords: new Map(), indexMode: [...INDEX_MODES, ...MORE_MODES].find((modeName) => modeName === keptValues.get("mode")) ?? "home", onlyGroup: windowValues.get("only", ""), findText: "", findKind: "", pickedPath: null, openGroup: "", openFolders: new Set(), boardState: "running", boardPage: { counts: {}, more: false }, stuckPage: null, runState: "failed", runsPage: null, closedPage: null, asksPage: null, asksLoad: null, askFolds: new Map(), partList: [], openPart: null, partBrought: new Map(), broughtLoads: new Map(), heldItems: new Map(), loadFaults: new Map(), roleList: [], roleId: "", askedRole: null, openWindows: [], roleFind: "", loginStep: "initial", loginEmail: "" };
 /** Whether the service gives the role no such list. What a search finds and what a part brings has no list of its own. */
 // what a person asked is no list of the service: the command that reads it opens it
 const isHidden = (setName) => setName === "asks" ? !mayCall("asks-read") : [...INDEX_MODES, ...MORE_MODES].includes(setName) && !signedPerson.lists.includes(setName);
@@ -191,7 +191,12 @@ class Screen extends ScreenFullView {
 	insert(hostPlane) { hostPlane.element.insertBefore(this.screen, hostPlane.context); }
 }
 let currentScreen = null;
-const enterScreen = (screenName, buildScreen) => { currentScreen?.name === "task" && hubRig.closeTask(); currentScreen = hubPlane.enter(new Screen(screenName, buildScreen)); closePane(); drawAll(); return currentScreen; };
+/** What a person finds again on coming back: the place in a list, and a line not sent. */
+const keepLeft = () => {
+	if (currentScreen?.name === "index") { hubState.listPlaces.set(currentScreen.shownMode, currentScreen.mainBody.scrollTop); }
+	if (currentScreen?.name === "session") { hubState.unsentLines.set(currentScreen.recordId, currentScreen.screen.querySelector("[name=say]")?.value ?? ""); }
+};
+const enterScreen = (screenName, buildScreen) => { keepLeft(); currentScreen?.name === "task" && hubRig.closeTask(); currentScreen = hubPlane.enter(new Screen(screenName, buildScreen)); closePane(); drawAll(); return currentScreen; };
 /** A list that grows at its end. `showEnd()` keeps the end in view, through a change of size too, unless the person scrolled away from it. */
 function createLog(className) {
 	const logView = el("div", { class: className, role: "log" });
@@ -262,7 +267,8 @@ function showLogin() {
 
 /* ---- index ---- */
 function showIndex() {
-	if (currentScreen?.name !== "index") {
+	const isEntered = currentScreen?.name !== "index";
+	if (isEntered) {
 		enterScreen("index", (screenParts) => {
 			const findBox = inputField("find", "search", "never", "search");
 			findBox.dataset.i = "search";
@@ -280,6 +286,7 @@ function showIndex() {
 	hubState.showAgain = showIndex;
 	resetPane();
 	drawAll();
+	if (isEntered) { currentScreen.mainBody.scrollTop = hubState.listPlaces.get(hubState.indexMode) ?? 0; }
 	loadBrought(MODE_PLACES[hubState.indexMode] ?? []);
 }
 const SET_ICON = { groups: "group", people: "person", sessions: "session", questions: "question", actions: "action", tasks: "task", talk: "message" };
@@ -627,6 +634,9 @@ function showSession(sessionId) {
 		screenParts.mainBody.append(el("div", { class: "fill -ui-scrollable" }, el("div", { class: "view" }, el("div", { class: "card" }, el("h2", { "data-t": "participants", "data-i": "person" }), screenParts.whoList), el("div", { class: "card" }, el("h2", { "data-t": "checklist", "data-i": "task" }), screenParts.stepList), el("div", { class: "card" }, el("h2", { "data-t": "transcript", "data-i": "message" }), screenParts.saidList))));
 		if (mayCall("execute-action:message")) { screenParts.mainBody.append(el("div", { class: "sayline" }, el("field-box", null, el("input", { name: "say", type: "text", autocomplete: "off", "aria-label": "message", "mlt-enter-click": "never", "mlt-enter": "say" })), newButton("send", "say", { icon: "message", class: "command send" }))); }
 	});
+	const sayInput = currentScreen.screen.querySelector("[name=say]");
+	if (sayInput && hubState.unsentLines.has(sessionId)) { sayInput.value = hubState.unsentLines.get(sessionId); }
+	hubState.unsentLines.delete(sessionId);
 	hubState.showAgain = () => showSession(sessionId);
 	hubState.pickedPath = `sessions/${sessionId}`;
 	resetPane();
@@ -1474,8 +1484,9 @@ hubModel.addEventListener("change", () => navigator.setAppBadge?.(hubModel.all("
 /* ---- the files kept in the browser, and a new version of them ---- */
 let hubWorker = null;
 /** Whether the line of a session, or a form anywhere in the page, holds text that is not sent. */
-const hasUnsentText = () => currentScreen?.screen.querySelector("[name=say]")?.value || hasTouchedForm(hubPlane.element);
-const isTyping = () => currentScreen && (hubPlane.view !== currentScreen || hasUnsentText());
+const isWriting = () => currentScreen?.screen.querySelector("[name=say]")?.value || hasTouchedForm(hubPlane.element);
+const hasUnsentText = () => isWriting() || [...hubState.unsentLines.values()].some(Boolean);
+const isTyping = () => currentScreen && (hubPlane.view !== currentScreen || isWriting());
 /** A text not sent is asked about before another page takes the place of this one. */
 const askLeaving = (leaveEvent) => { hasUnsentText() && leaveEvent.preventDefault(); };
 const dropFiles = async () => {
@@ -1541,7 +1552,7 @@ const showRefusal = () => {
 /** Nothing that a person has chosen, opened or found stays for the next one. */
 const leavePerson = () => {
 	clearTimeout(searchTimer);
-	Object.assign(hubState, { outsideWords: new Map(), showAgain: null, findText: "", findKind: "", pickedPath: null, openGroup: "", onlyGroup: "", openFolders: new Set(), openWindows: [], roleList: [], boardState: "running", boardPage: { counts: {}, more: false }, stuckPage: null, runState: "failed", runsPage: null, closedPage: null, asksPage: null, asksLoad: null, askFolds: new Map(), partList: [], openPart: null, partBrought: new Map(), broughtLoads: new Map(), heldItems: new Map(), loadFaults: new Map() });
+	Object.assign(hubState, { listPlaces: new Map(), unsentLines: new Map(), outsideWords: new Map(), showAgain: null, findText: "", findKind: "", pickedPath: null, openGroup: "", onlyGroup: "", openFolders: new Set(), openWindows: [], roleList: [], boardState: "running", boardPage: { counts: {}, more: false }, stuckPage: null, runState: "failed", runsPage: null, closedPage: null, asksPage: null, asksLoad: null, askFolds: new Map(), partList: [], openPart: null, partBrought: new Map(), broughtLoads: new Map(), heldItems: new Map(), loadFaults: new Map() });
 };
 hubRig.open({
 	// nobody waits for it: the setup kept from last time is on screen already, and stays where the rig cannot read its own
@@ -1608,6 +1619,22 @@ hubRig.open({
 	}
 });
 addEventListener("hashchange", openAddress);
+// a screen over the list, the pane where it covers the screen, and a box: each is a step for Back
+const paneShade = hubPlane.element.querySelector("pane-shade");
+const isPaneOver = () => getComputedStyle(paneShade).display !== "none";
+const backSteps = new BackSteps({
+	readDepth: () => (currentScreen?.name !== "index" && WORK_SCREENS.includes(currentScreen?.name)) + isPaneOver() + (hubPlane.view !== currentScreen),
+	stepBack: () => {
+		if (hubPlane.view !== currentScreen) {
+			if (hasTouchedForm(hubPlane.view.screen)) { return false; }
+			closeBox();
+		} else if (isPaneOver()) { closePane(); } else { showIndex(); }
+		return true;
+	}
+});
+const stepObserver = new MutationObserver(() => backSteps.update());
+stepObserver.observe(hubPlane.element, { childList: true });
+stepObserver.observe(hubPlane.context, { attributes: true, attributeFilter: ["class"] });
 addEventListener("beforeunload", askLeaving);
 
 hubRig.isLive ||

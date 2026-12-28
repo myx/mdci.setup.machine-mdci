@@ -2,6 +2,7 @@
 
 export { TemplateSet } from "./templates.js";
 export { Plane } from "./plane.js";
+export { BackSteps } from "./back.js";
 export { MenuStack } from "./menu.js";
 export {
 	PRIORITY,

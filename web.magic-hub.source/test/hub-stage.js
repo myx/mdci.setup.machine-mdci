@@ -52,7 +52,8 @@ class HubStage {
 		frameWindow.addEventListener("unhandledrejection", (rejectEvent) => this.scriptErrors.push(`unhandled: ${rejectEvent.reason}`));
 		frameWindow.setInterval = (repeatedBody) => this.repeatedBodies.push(repeatedBody);
 		prepareWindow(frameWindow);
-		frameWindow.history.replaceState(null, "", `../index.html${addressTail}`);
+		// a step of its own: the one before it belongs to the frame of an earlier case
+		frameWindow.history.pushState(null, "", `../index.html${addressTail}`);
 		// the page itself is what is checked, so its own markup is put in, and its scripts are made anew to run
 		const pageDocument = new DOMParser().parseFromString(await (await fetch("../index.html")).text(), "text/html");
 		const frameDocument = frameWindow.document;
