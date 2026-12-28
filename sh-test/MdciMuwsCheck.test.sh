@@ -166,6 +166,15 @@ for rigWrong in "MDCI_MUWS_DOMAIN=" "MDCI_MUWS_DOMAIN=a|b" "MDCI_MUWS_DOMAIN=hub
 	# shellcheck disable=SC2086 -- each row is a list of settings
 	rigPull refused MDCI_MUWS_PAGE=web.magic-hub $rigWrong
 	rigAssert "refused, with nothing pulled: $rigWrong" "$rigRc $( rigHas "$rigTmp/page-log" '⛔ ERROR: mdci:muws-page: ' ) $( find "$rigOut" -type f | wc -l | tr -d ' ' )" "1 1 0"
+mkdir -p "$rigTmp/fonted/rig.font" ; cp -R "$rigFeature/web.magic-hub" "$rigTmp/fonted/" ; printf 'font' > "$rigTmp/fonted/rig.font/Rig-wght.ttf" ; printf 'licence' > "$rigTmp/fonted/rig.font/OFL.txt"
+rigPull font MDSC_SOURCE="$rigTmp/fonted" MDCI_MUWS_PAGE=web.magic-hub MDCI_MUWS_DOMAIN=hub.rig.test MDCI_MUWS_FONT=rig.font/Rig-wght.ttf
+rigAssert "a font of the rig is served with its licence, named by the style and allowed by both policies" "$rigRc $( cat "$rigOut/font/Rig-wght.ttf" "$rigOut/font/OFL.txt" 2> /dev/null ) $( rigHas "$rigOut/portal.css" 'url("font/Rig-wght.ttf")' ) $( rigHas "$rigOut/index.html" "font-src 'self';" ) $( rigHas "$rigOut/page-unknown.html" "font-src 'self';" )" "0 fontlicence 1 1 1"
+rigAssert "the worker keeps the font, and the hash of the style that names it" "$( rigFiles "$rigOut" | grep -E '^/(font/Rig-wght\.ttf|portal\.css):' | sort | tr '\n' ' ' )" "$( printf '%s\n' "/font/Rig-wght.ttf:$( rigHash "$rigOut/font/Rig-wght.ttf" )" "/portal.css:$( rigHash "$rigOut/portal.css" )" | sort | tr '\n' ' ' )"
+rigPull fontcdn MDSC_SOURCE="$rigTmp/fonted" MDCI_MUWS_PAGE=web.magic-hub MDCI_MUWS_DOMAIN=hub.rig.test MDCI_MUWS_CDN=https://cdn.rig.test/hub-1/ MDCI_MUWS_FONT=rig.font/Rig-wght.ttf
+rigAssert "with a CDN the policy takes the font from it" "$rigRc $( rigHas "$rigOut/index.html" "font-src 'self' https://cdn.rig.test/hub-1/;" )" "0 1"
+rigAssert "with no font the policy names none" "$( rigHas "$rigTmp/page-beside/index.html" 'font-src' )" "0"
+rigPull nofont MDCI_MUWS_PAGE=web.magic-hub MDCI_MUWS_DOMAIN=hub.rig.test MDCI_MUWS_FONT=rig.font/absent.ttf
+rigAssert "a font that is no file is refused, with nothing pulled" "$rigRc $( rigHas "$rigTmp/page-log" '⛔ ERROR: mdci:muws-page: MDCI_MUWS_FONT' ) $( find "$rigOut" -type f | wc -l | tr -d ' ' )" "1 1 0"
 done
 rigPull wrong MDCI_MUWS_PAGE=web.absent MDCI_MUWS_DOMAIN=hub.rig.test
 rigAssert "a folder with no page is an ERROR line that names it" "$rigRc $( rigHas "$rigTmp/page-log" '⛔ ERROR: mdci:muws-page: web.absent' )" "1 1"

@@ -1,5 +1,6 @@
 ## Fills the output folder of the page, its working folder, from the project folder that MDCI_MUWS_PAGE of the host names. Runs at prepare, under bash.
 ## In its two pages and the manifest, MDCI_MUWS_DOMAIN and MDCI_MUWS_CDN, a folder address or nothing, go over the example names. Its service worker gets the list of the files.
+## MDCI_MUWS_FONT, a font file in the sources or nothing, is the font of the Hub. Its folder, a licence in it included, is served as font/.
 [ -n "${MDCI_MUWS_PAGE:-}" ] || exit 0
 MuwsPageStop(){ echo "⛔ ERROR: mdci:muws-page: $1, so the Hub is not ready to deploy" >&2 ; exit 1 ; }
 [ -f "$MDSC_SOURCE/$MDCI_MUWS_PAGE/index.html" ] || MuwsPageStop "$MDCI_MUWS_PAGE has no index.html"
@@ -12,10 +13,21 @@ case "${MDCI_MUWS_CDN:-}" in
 	https://?*/) ;;
 	*) MuwsPageStop "MDCI_MUWS_CDN must start with https:// and end with a slash: $MDCI_MUWS_CDN" ;;
 esac
+fontPolicy=""
+if [ -n "${MDCI_MUWS_FONT:-}" ] ; then
+	case "${MDCI_MUWS_FONT##*/}" in *[!A-Za-z0-9._-]*) MuwsPageStop "the file name in MDCI_MUWS_FONT holds other than letters, digits, dots, dashes: $MDCI_MUWS_FONT" ;; esac
+	[ -f "$MDSC_SOURCE/$MDCI_MUWS_FONT" ] || MuwsPageStop "MDCI_MUWS_FONT is no file: $MDCI_MUWS_FONT"
+fi
 rsync -rtO --chmod=ug+rwX "$MDSC_SOURCE/$MDCI_MUWS_PAGE/" ./ || MuwsPageStop "copying $MDCI_MUWS_PAGE failed"
+if [ -n "${MDCI_MUWS_FONT:-}" ] ; then
+	rsync -rtO --chmod=ug+rwX "$MDSC_SOURCE/${MDCI_MUWS_FONT%/*}/" ./font/ || MuwsPageStop "copying the folder of $MDCI_MUWS_FONT failed"
+	## the page takes a font by address only where its policy names the sources, and a font saved in the setup of the Hub still wins over this one
+	fontPolicy="s|img-src |font-src 'self' https://static\.example\.org/magic-hub/; img-src |"
+	printf '\n@font-face { font-family: "Rig font"; src: url("font/%s"); font-weight: 100 900; }\n:root { --ui-font: "Rig font", system-ui, sans-serif; }\n' "${MDCI_MUWS_FONT##*/}" >> portal.css || MuwsPageStop "naming the font in portal.css failed"
+fi
 for pageFile in index.html page-unknown.html manifest.webmanifest ; do
 	## with no CDN its address leaves the policy, where a space goes before it, and the other addresses start at the host
-	sed -e "s|${MDCI_MUWS_CDN:+no such text} https://static\.example\.org/magic-hub/||g" \
+	sed -e "$fontPolicy" -e "s|${MDCI_MUWS_CDN:+no such text} https://static\.example\.org/magic-hub/||g" \
 		-e "s|https://static\.example\.org/magic-hub/|${MDCI_MUWS_CDN:-/}|g" -e "s|magic\.example\.org|$MDCI_MUWS_DOMAIN|g" "$pageFile" > "$pageFile.new" \
 		&& mv -f "$pageFile.new" "$pageFile" || MuwsPageStop "filling $pageFile failed"
 	pageLeft="$( grep -oE '[A-Za-z0-9.-]*example\.org' "$pageFile" | sort -u | tr '\n' ' ' )"

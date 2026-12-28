@@ -88,6 +88,7 @@ Optional:
   - The pages and the manifest are templates. Prepare writes the values of the host over the example names in them, and prints an error where one is left:
     - `image-prepare:context-variable:MDCI_MUWS_DOMAIN:define:<host name>` goes over `magic.example.org`. It is needed, and is the same name as the one of the install stage.
     - `image-prepare:context-variable:MDCI_MUWS_CDN:define:https://<cdn>/<folder>/` goes over `https://static.example.org/magic-hub/`. It is optional. With it a browser takes only the pages and the manifest from the host, and every script, style and icon from that folder. The host keeps a copy of all files. The CDN must hold the same files, and answer with `Access-Control-Allow-Origin`. Without it the files of the host are used.
+  - `image-prepare:context-variable:MDCI_MUWS_FONT:define:<project>/<folder>/<font file>` gives the Hub a font, served by the host. It is optional. The whole folder, a licence in it included, is served as `font/`, so it holds nothing else. A font saved in the setup of the Hub wins over it.
   - A host changes its copy of the page with a script of its own: `image-prepare:target-patch-script:.:host/scripts/<name>.txt:web.magic-hub`. It runs in the folder of the page, after the page is pulled, with the `image-prepare` variables of the host in its environment.
   - A Hub with no page still answers its WebSocket.
 
