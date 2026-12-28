@@ -262,7 +262,7 @@ function showIndex() {
 }
 const SET_ICON = { groups: "group", people: "person", sessions: "session", questions: "question", actions: "action", tasks: "task", talk: "message" };
 /** The picture of a head, where its rows are not of the kind of the open mode. */
-const HEAD_ICON = { ...SET_ICON, waiting: "question", running: "session", lines: "task", answers: "message" };
+const HEAD_ICON = { ...SET_ICON, waiting: "question", parts: "action", running: "session", lines: "task", answers: "message" };
 /** What the service finds by the words typed. A row of these opens as its whole text. */
 const OUTSIDE_SETS = ["jira", "confluence"];
 const FOUND_SETS = ["answers", "documents", "talk", ...OUTSIDE_SETS];
@@ -365,8 +365,11 @@ function modeItems() {
 	// a group is not called empty while a part that could fill it did not answer
 	const itemGroup = (labelKey, groupItems, isAlways, failedPlaces = []) => groupItems.length || isAlways ? [headItem(labelKey, { count: groupItems.length }), ...(groupItems.length || failedPlaces.length ? groupItems : [{ key: `none/${labelKey}`, stamp: "", none: true }]), ...failedPlaces] : [];
 	if (openMode === "home") {
+		const findWords = hubState.findText.trim().toLowerCase(), waitingByPart = new Map();
+		for (const { part: partId } of hubModel.all("questions")) { waitingByPart.set(partId, (waitingByPart.get(partId) ?? 0) + 1); }
+		const toolItems = hubState.partList.filter((offeredPart) => offeredPart.name.toLowerCase().includes(findWords)).map((offeredPart) => ({ key: `parts/${offeredPart.id}`, stamp: JSON.stringify([offeredPart.name, offeredPart.icon, waitingByPart.get(offeredPart.id)]), row: offeredPart, isTool: true, waitingCount: waitingByPart.get(offeredPart.id) }));
 		return [...hubModel.all("notices").map((noticeRow) => ({ key: `notice/${noticeRow.id}`, stamp: "", noticeWord: noticeRow.id })), ...["parts", "tasks"].filter((loadName) => hubState.loadFaults.has(loadName) && !isHidden(loadName)).map((loadName) => ({ key: `notice/${loadName}`, stamp: hubState.loadFaults.get(loadName), noticeWord: `${loadName}-fault`, faultText: hubState.loadFaults.get(loadName) })),
-			...itemGroup("waiting", rowsOf("questions", (modelRow) => modelRow.state !== "awaiting-review"), true, placeItems("inbox")), ...itemGroup("running", rowsOf("sessions", (modelRow) => modelRow.state === "running" || modelRow.state === "waiting"), !isHidden("sessions")), ...itemGroup("lines", rowsOf("tasks", (modelRow) => modelRow.state === "running" || modelRow.state === "queued" || modelRow.state === "failed")), ...placeItems("dashboard")];
+			...itemGroup("waiting", rowsOf("questions", (modelRow) => modelRow.state !== "awaiting-review"), true, placeItems("inbox")), ...itemGroup("parts", toolItems), ...itemGroup("running", rowsOf("sessions", (modelRow) => modelRow.state === "running" || modelRow.state === "waiting"), mayAct("admin") && !isHidden("sessions")), ...itemGroup("lines", rowsOf("tasks", (modelRow) => modelRow.state === "running" || modelRow.state === "queued" || modelRow.state === "failed")), ...placeItems("dashboard")];
 	}
 	if (openMode === "groups") {
 		const sessionItems = rowsUnder("sessions", (modelRow) => modelRow.groups), personItems = rowsUnder("people", (modelRow) => modelRow.groups);
@@ -446,6 +449,7 @@ function buildItem(indexItem) {
 			indexItem.arg ? el("title-side", null, newButton(hubState.onlyGroup === indexItem.arg ? "group-unfocus" : "group-focus", "group-focus", { arg: indexItem.arg, icon: hubState.onlyGroup === indexItem.arg ? "group" : "search" }), newButton("menu", "menu-group", { arg: indexItem.arg, icon: "menu" })) : null);
 	}
 	const modelRow = indexItem.row;
+	if (indexItem.isTool) { return el("button", { type: "button", class: "tile", "data-i": modelRow.icon, "data-arg": modelRow.id, "mlt-click": "open-part" }, el("b", null, modelRow.name), indexItem.waitingCount && el("i", { class: "count" }, indexItem.waitingCount)); }
 	return el("button", { type: "button", class: "tile", "data-i": SET_ICON[indexItem.set] || "record", "data-arg": indexItem.key.split("/").slice(-2).join("/"), "data-group": indexItem.key.split("/").length > 2 && !indexItem.key.startsWith("also/") ? indexItem.key.split("/")[0] : null, "mlt-click": "pick", "aria-pressed": String(indexItem.pressed) },
 		el("b", null, modelRow.name), el("span", null, modelRow.member || modelRow.note), modelRow.member ? el("span", null, modelRow.note) : null, stateIcon(modelRow));
 }
@@ -788,7 +792,7 @@ const roleBranch = () => menuBranch("acting", "person", () => hubState.roleList.
 	{ value: roleNow() && el("span", null, roleNow().name ?? el("span", { "data-t": roleNow().word }), placeOf(roleNow())) });
 /** What an admin does with an act on another admin: the last word of each counts while it is open, and the asker takes it back. */
 const personAskEntries = ({ id: requestId, action: actName, arguments: askedValues, answer: ownAnswer, requestState, isOwn }) => requestState === "open" || requestState === "stuck"
-	? [{ id: { "person-drop": "s-wants-drop", "person-keyword": "s-wants-keyword", "person-suspend": `s-wants-${askedValues.act}` }[actName] ?? "s-wants-save", isHeading: true }, ownAnswer && { id: `s-said-${ownAnswer}`, isHeading: true }, requestState === "stuck" && { id: "s-person-stuck", isHeading: true },
+	? [{ id: { "person-drop": "s-wants-drop", "person-keyword": askedValues.id.startsWith("role:") ? "s-wants-role" : "s-wants-keyword", "person-suspend": `s-wants-${askedValues.act}` }[actName] ?? "s-wants-save", isHeading: true }, ownAnswer && { id: `s-said-${ownAnswer}`, isHeading: true }, requestState === "stuck" && { id: "s-person-stuck", isHeading: true },
 		mayManagePeople() && ownAnswer !== "yes" && menuEntry("agree", "ask-person-answer", "check", { argument: `${requestId}/yes` }), mayManagePeople() && ownAnswer !== "no" && menuEntry("refuse", "ask-person-answer", "close", { argument: `${requestId}/no`, isDanger: true }),
 		isOwn && menuEntry("withdraw-request", "ask-person-withdraw", "remove", { argument: requestId, isDanger: true })]
 	: [{ id: `s-person-${requestState}`, isHeading: true }, menuEntry("forget-request", "forget-request", "remove", { argument: requestId })];
@@ -863,8 +867,9 @@ const MENU_MAKERS = {
 		[menuBranch("about", "info", () => [...[["privacy", "privacyLink", "info"], ["contact", "contactLink", "message"]].filter(([, linkKey]) => new RegExp(`^(?:${SAFE_LINK})$`, "u").test(hubSetup[linkKey] ?? ""))
 			.map(([entryId, linkKey, iconName]) => menuEntry(entryId, "open-setup-link", iconName, { argument: linkKey })), menuEntry("drop-account", "ask-drop-account", "trash", { isDanger: true })])]] })
 };
-/** What a person has, as the rig told it last. The cards read it at each drawing, so what was given or taken shows at once, and a card with nothing left to show closes. */
+/** What a person has or a role brings, as the rig told it last. The cards read it at each drawing, so what was given or taken shows at once, and a card with nothing left to show closes. */
 const accessNow = (personId) => hubState.shownAccess?.id === personId ? hubState.shownAccess : null;
+const aboutHolder = ({ id: holderId, name: holderName }) => holderId.startsWith("role:") ? aboutBlock("key", { name: holderName, note: holderId }) : aboutBlock("person", { name: holderName });
 const accessCard = (personId) => () => {
 	const shownAccess = accessNow(personId);
 	if (!shownAccess) { return null; }
@@ -875,12 +880,12 @@ const accessCard = (personId) => () => {
 		edgeList("access-features", shownAccess.features.map((featureRow) => dataEntry(featureRow.title, "access-feature", { open: "check", shown: "info" }[featureRow.state] ?? "close", featureRow.id, { value: el("span", { "data-t": `feature-${featureRow.state}` }) }))),
 		edgeList("access-words", shownAccess.words.filter((wordRow) => !placedWords.has(wordRow.keyword)).map((wordRow) => dataEntry(wordRow.title, "access-word", "key", wordRow.keyword))),
 		edgeList("access-meta", shownAccess.meta.map((metaText) => ({ id: "meta", isHeading: true, label: metaText })))];
-	return { id: "person-access", icon: "key", about: aboutBlock("person", { name: shownAccess.name }), blocks: [...(accessBlocks.some((blockEntries) => blockEntries.length) ? accessBlocks : [[{ id: "s-no-access", isHeading: true }]]), [shownAccess.mayChange && menuEntry("give-keyword", "access-offers", "add")]] };
+	return { id: "person-access", icon: "key", about: aboutHolder(shownAccess), blocks: [...(accessBlocks.some((blockEntries) => blockEntries.length) ? accessBlocks : [[{ id: "s-no-access", isHeading: true }]]), [shownAccess.mayChange && menuEntry("give-keyword", "access-offers", "add")]] };
 };
 /** The title of a keyword, from what the rig told last. */
 const titleOfKeyword = (keywordText) => [...hubState.shownAccess.offers, ...hubState.shownAccess.words].find((wordRow) => wordRow.keyword === keywordText)?.title ?? keywordText;
-/** One way a keyword came: given itself, or by which holders, and the project that says so. */
-const wayLine = ({ holders: holderWords, source: sourceName = "contact", isTaken = false }, leadText = "") => ({ id: "way", isHeading: true, label: el("span", { class: "access-way" }, leadText, holderWords.length === 1 ? el("span", { "data-t": "way-own" }) : holderWords.slice(1).map((holderWord) => titleOfKeyword(holderWord)).join(" → "), sourceName === "contact" ? "" : ` [${sourceName}]`, isTaken ? el("span", { "data-t": "way-taken" }) : "") });
+/** One way a keyword came: given itself, or by which holders, and who says so: a project, or the rig's own settings of a role. */
+const wayLine = ({ holders: holderWords, source: sourceName = "contact", isTaken = false }, leadText = "") => ({ id: "way", isHeading: true, label: el("span", { class: "access-way" }, leadText, holderWords.length === 1 ? el("span", { "data-t": holderWords[0].startsWith("role:") ? "way-role" : "way-own" }) : holderWords.slice(1).map((holderWord) => titleOfKeyword(holderWord)).join(" → "), sourceName === "contact" ? "" : sourceName === "settings" ? el("span", { "data-t": "way-settings" }) : ` [${sourceName}]`, isTaken ? el("span", { "data-t": "way-taken" }) : "") });
 /** The card of one feature, or of one keyword: the way it came, and what may be done with it. */
 const accessItem = (personId, itemName, isFeature) => () => {
 	const shownAccess = accessNow(personId), featureRow = isFeature && shownAccess?.features.find((offeredFeature) => offeredFeature.id === itemName), wordRow = shownAccess?.words.find((heldWord) => heldWord.keyword === (isFeature ? featureRow?.decided : itemName));
@@ -888,22 +893,22 @@ const accessItem = (personId, itemName, isFeature) => () => {
 	const defaultTier = featureRow && featureRow.decided.startsWith("default:") && featureRow.decided.slice(8);
 	return { id: "access-item", icon: "key", label: el("span", { "data-t": featureRow ? "feature" : "keyword-text" }), about: aboutBlock("key", featureRow ? { name: featureRow.title, note: featureRow.purpose } : { name: wordRow.title, note: wordRow.title === wordRow.keyword ? "" : wordRow.keyword }), blocks: [
 		featureRow ? [{ id: `feature-${featureRow.state}`, isHeading: true }] : [],
-		defaultTier === "nobody" ? [{ id: "default-closed", isHeading: true }] : defaultTier === "everyone" ? [{ id: "default-everyone", isHeading: true }] : defaultTier ? [{ id: "default", isHeading: true, label: el("span", null, el("span", { "data-t": "default-tier" }), " ", el("span", { "data-t": defaultTier })) }] : edgeList("came-by", featureRow ? [wayLine({ holders: featureRow.by })] : wordRow.ways.length ? wordRow.ways.map((wayRow) => wayLine(wayRow)) : [{ id: "way-none", isHeading: true }]),
+		defaultTier === "nobody" ? [{ id: "default-closed", isHeading: true }] : defaultTier === "everyone" ? [{ id: "default-everyone", isHeading: true }] : defaultTier ? [{ id: "default", isHeading: true, label: el("span", null, el("span", { "data-t": "default-tier" }), " ", el("span", { "data-t": defaultTier })) }] : edgeList("came-by", featureRow ? [wayLine({ holders: featureRow.by, source: wordRow?.isRecorded && personId.startsWith("role:") ? "settings" : "contact" })] : wordRow.ways.length ? wordRow.ways.map((wayRow) => wayLine(wayRow)) : [{ id: "way-none", isHeading: true }]),
 		[mayManagePeople() && menuEntry("who-has", "show-holders", "person", { argument: featureRow ? `feature:${featureRow.id}` : wordRow.keyword })],
 		shownAccess.mayChange ? [wordRow?.isRecorded ? menuEntry("take-away", "ask-take-keyword", "remove", { argument: wordRow.keyword, isDanger: true }) : featureRow && (featureRow.state === "open" ? menuEntry("hide-feature", "ask-give-keyword", "ban", { argument: `hide:feature:${featureRow.id}`, isDanger: true }) : menuEntry("give-feature", "ask-give-keyword", "check", { argument: `feature:${featureRow.id}` }))] : []] };
 };
 /** What the projects declare, by its kind, each an entry of one command. */
 const offerBlocks = (offerRows, commandName, iconName, entryOptions) => [["access-roles", (kindName) => kindName === "role"], ["access-features", (kindName) => kindName === "feature"], ["access-words", (kindName) => !["role", "feature"].includes(kindName)]]
 	.map(([headingId, isWanted]) => edgeList(headingId, offerRows.filter((offerRow) => isWanted(offerRow.kind)).map((offerRow) => dataEntry(offerRow.title, commandName, iconName, offerRow.keyword, entryOptions))));
-/** What may be given to a person: what is declared and does not stand on the record yet. */
+/** What may be given to a person or a role: what is declared and does not stand on the record yet. */
 const accessOffers = (personId) => () => {
 	const shownAccess = accessNow(personId);
-	return shownAccess && { id: "give-keyword", icon: "add", about: aboutBlock("person", { name: shownAccess.name }), blocks: [...offerBlocks(shownAccess.offers.filter((offerRow) => !shownAccess.words.some((heldWord) => heldWord.isRecorded && heldWord.keyword === offerRow.keyword)), "ask-give-keyword", "add", { isAsking: true }), [menuEntry("another-keyword", "ask-give-keyword", "add", { argument: "" })]] };
+	return shownAccess && { id: "give-keyword", icon: "add", about: aboutHolder(shownAccess), blocks: [...offerBlocks(shownAccess.offers.filter((offerRow) => offerRow.keyword !== personId && !shownAccess.words.some((heldWord) => heldWord.isRecorded && heldWord.keyword === offerRow.keyword)), "ask-give-keyword", "add", { isAsking: true }), [menuEntry("another-keyword", "ask-give-keyword", "add", { argument: "" })]] };
 };
 /** Gives a keyword or takes it away. A keyword that ends with a colon asks for the rest of it, and none at all asks for the whole. The cards show at once what the rig then says. */
 const askKeyword = (keywordText, actWord) => {
 	const { id: personId, asksOthers } = hubState.shownAccess, isTaking = actWord === "take", isHiding = !isTaking && keywordText.startsWith("hide:");
-	openBox({ id: "keyword", title: isTaking ? "take-away" : isHiding ? "hide-feature" : "give-keyword", icon: isTaking ? "remove" : isHiding ? "ban" : "check", text: asksOthers ? "q-person-others" : isTaking ? "q-take-keyword" : isHiding ? "q-hide-feature" : "q-give-keyword", ok: isTaking ? "take-away" : isHiding ? "hide-feature" : "give-feature", danger: isTaking || isHiding,
+	openBox({ id: "keyword", title: isTaking ? "take-away" : isHiding ? "hide-feature" : "give-keyword", icon: isTaking ? "remove" : isHiding ? "ban" : "check", text: asksOthers ? "q-person-others" : personId.startsWith("role:") ? `q-${isTaking ? "take" : isHiding ? "hide" : "give"}-role` : isTaking ? "q-take-keyword" : isHiding ? "q-hide-feature" : "q-give-keyword", ok: isTaking ? "take-away" : isHiding ? "hide-feature" : "give-feature", danger: isTaking || isHiding,
 		extra: keywordText && aboutBlock("key", { name: titleOfKeyword(isHiding ? keywordText.slice(5) : keywordText), note: keywordText }),
 		fields: /^$|:$/.test(keywordText) ? [{ name: keywordText ? "keyword-value" : "keyword-text", kind: "text", required: true }] : [],
 		then: async ({ "keyword-value": valueText = "", "keyword-text": wholeText = "" } = {}) => {
@@ -1000,7 +1005,7 @@ const commandActions = {
 	scope: (groupId = "") => { hubState.onlyGroup = groupId; signedPerson.lookedId || keptValues.set("only", groupId); hubState.pickedPath = null; hubState.openGroup = ""; drawAll(); },
 	role: async (roleId) => {
 		const wereTasksHidden = isHidden("tasks");
-		setRole(roleId); hubState.heldItems = new Map(); dropBrought([]);
+		setRole(roleId); hubState.heldItems = new Map(); hubState.partList = []; dropBrought([]);
 		if (hubRig.isLive) { FOUND_SETS.forEach((setName) => hubModel.fill(setName, [])); searchRig(); }
 		drawAll();
 		await Promise.all([loadParts(), hubState.indexMode === "dispatch" && loadBoard(), wereTasksHidden && !isHidden("tasks") && hubRig.readTasks({ type: signedPerson.tier })]);
@@ -1103,7 +1108,7 @@ const commandActions = {
 		const { people: peopleRows } = await hubRig.send("access-holders", { keyword: keywordText });
 		paneMenus.openCard(() => hubState.shownAccess && { id: "who-has", icon: "person", about: aboutBlock("key", { name: titleOfKeyword(keywordText), note: keywordText }), blocks: [...(peopleRows.length ? peopleRows.map((personRow) => [dataEntry(personRow.name, "show-access", "person", personRow.id),
 			...personRow.ways.map((wayRow) => wayLine(wayRow, wayRow.keyword === keywordText ? "" : `${wayRow.keyword.startsWith(keywordText) ? wayRow.keyword.slice(keywordText.length) : wayRow.keyword}: `))]) : [[{ id: "s-nobody-has", isHeading: true }]]),
-			keywordText.startsWith("role:") ? [menuEntry("look-as", "ask-look", "look", { argument: keywordText })] : []] });
+			keywordText.startsWith("role:") ? [menuEntry("role-access", "show-access", "key", { argument: keywordText }), menuEntry("look-as", "ask-look", "look", { argument: keywordText })] : []] });
 		openPane();
 	},
 	"ask-look": (lookedId) => openBox({ title: "look-as", icon: "look", text: "q-look", ok: "look-as", extra: lookedId.startsWith("role:") ? aboutBlock("key", { name: titleOfKeyword(lookedId), note: lookedId }) : aboutBlock("person", hubModel.get("people", lookedId)), then: () => hubRig.send("look-at", { person: lookedId }) }),
@@ -1266,7 +1271,7 @@ hubRig.open({
 	},
 	onSession(signedUser) {
 		hubState.codeRequest = null;
-		const lookedId = signedUser.looker ? signedUser.account : "";
+		const lookedId = signedUser.looker ? signedUser.account : "", isArriving = lookedId !== signedPerson.lookedId || !hubState.showAgain;
 		// a look begins or ends: the window starts anew, and the own one with what was chosen there
 		if (lookedId !== signedPerson.lookedId) {
 			stateScreens.connecting();
@@ -1284,7 +1289,12 @@ hubRig.open({
 		["index", "session", "task", "lines", "document", "part"].includes(currentScreen?.name) ? drawAll() : (hubState.showAgain ?? openAddress)();
 		showRefusal();
 		// nobody asked for these by hand, so one that fails is said on the dashboard and covers nothing
-		for (const [loadName, startedLoad] of [["parts", loadParts()], ...isHidden("tasks") ? [] : [["tasks", hubRig.readTasks(signedUser)]]]) { startedLoad.catch((loadError) => { if (loadError.isUnsent) { return; } hubState.loadFaults.set(loadName, loadError.detail ?? loadError.message); drawAll(); }); }
+		const partsLoad = loadParts().then(() => {
+			const openTools = hubState.partList.filter((offeredPart) => offeredPart.start !== "");
+			// one tool and none of the team's work: the person stands in that tool at once, unless they have begun something here
+			return isArriving && openTools.length === 1 && !mayAct("admin") && shownRows("sessions").length === 0 && currentScreen.name === "index" && hubState.indexMode === "home" && !hubState.pickedPath && !hubState.findText && !isTyping() ? showPart(openTools[0].id) : undefined;
+		});
+		for (const [loadName, startedLoad] of [["parts", partsLoad], ...isHidden("tasks") ? [] : [["tasks", hubRig.readTasks(signedUser)]]]) { startedLoad.catch((loadError) => { if (loadError.isUnsent) { return; } hubState.loadFaults.set(loadName, loadError.detail ?? loadError.message); drawAll(); }); }
 		hubState.indexMode === "dispatch" && loadBoard().catch((loadError) => openBox({ title: "refused", icon: "warn", extra: el("p", null, loadError.detail ?? loadError.message) }));
 	},
 	onAccount: ({ providers: offeredWays }) => {

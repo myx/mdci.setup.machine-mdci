@@ -270,6 +270,7 @@ s-wants-drop|Asks to remove the access of this person.
 s-wants-suspend|Asks to suspend this person.
 s-wants-admit|Asks to let this person in again.
 s-wants-keyword|Asks to change what this person may use.
+s-wants-role|Asks to change what this role brings.
 take-away|Take away
 s-wants-feature|Asks for this feature.
 give-feature|Give
@@ -286,6 +287,7 @@ access-words|Keywords
 access-meta|Attributes
 s-no-access|Nothing stands here yet.
 who-has|Who has it
+role-access|What it opens
 who-has-what|Who has what
 s-nobody-has|Nobody has it.
 look-as|See the Hub their way
@@ -300,6 +302,8 @@ feature-shown|shown, not open
 feature-hidden|hidden
 came-by|Came by
 way-own|given to this person
+way-role|by the role itself
+way-settings|, set on this rig
 way-taken|, and was taken away
 way-none|It counts for nothing while the person has no tier.
 default-closed|Closed until it is given.
@@ -307,10 +311,13 @@ default-tier|By default it opens from the tier
 default-everyone|Everyone has it until it is hidden.
 hide-feature|Hide
 q-hide-feature|Hide this from the person? It counts at once.
+q-hide-role|Hide this in the role? It counts at once for everyone who has it.
 give-keyword|Give access
 keyword-value|Value
 q-give-keyword|Give this to the person? It counts at once.
+q-give-role|Give this to the role? It counts at once for everyone who has it.
 q-take-keyword|Take this away from the person? It counts at once.
+q-take-role|Take this setting back? What the projects say about the role counts again at once.
 s-said-yes|You agreed.
 s-said-no|You refused.
 s-person-open|It waits for the other admins and owners, in their inbox. Nothing is changed yet.

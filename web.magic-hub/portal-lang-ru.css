@@ -272,6 +272,8 @@
 	:is([data-t="s-wants-suspend"], button.button-s-wants-suspend, label.label-s-wants-suspend, .menu-s-wants-suspend)::after { content: "Просит приостановить доступ этого участника."; }
 	:is([data-t="s-wants-admit"], button.button-s-wants-admit, label.label-s-wants-admit, .menu-s-wants-admit)::after { content: "Просит вернуть доступ этому участнику."; }
 	:is([data-t="s-wants-keyword"], button.button-s-wants-keyword, label.label-s-wants-keyword, .menu-s-wants-keyword)::after { content: "Просит изменить, чем может пользоваться этот участник."; }
+	:is([data-t="s-wants-role"], button.button-s-wants-role, label.label-s-wants-role, .menu-s-wants-role)::after { content: "Просит изменить, что даёт эта роль."; }
+	:is([data-t="role-access"], button.button-role-access, label.label-role-access, .menu-role-access)::after { content: "Что она открывает"; }
 	:is([data-t="take-away"], button.button-take-away, label.label-take-away, .menu-take-away)::after { content: "Забрать"; }
 	:is([data-t="s-wants-feature"], button.button-s-wants-feature, label.label-s-wants-feature, .menu-s-wants-feature)::after { content: "Просит эту функцию."; }
 	:is([data-t="give-feature"], button.button-give-feature, label.label-give-feature, .menu-give-feature)::after { content: "Дать"; }
@@ -302,6 +304,8 @@
 	:is([data-t="feature-hidden"], button.button-feature-hidden, label.label-feature-hidden, .menu-feature-hidden)::after { content: "скрыта"; }
 	:is([data-t="came-by"], button.button-came-by, label.label-came-by, .menu-came-by)::after { content: "Откуда"; }
 	:is([data-t="way-own"], button.button-way-own, label.label-way-own, .menu-way-own)::after { content: "дано самому участнику"; }
+	:is([data-t="way-role"], button.button-way-role, label.label-way-role, .menu-way-role)::after { content: "самой ролью"; }
+	:is([data-t="way-settings"], button.button-way-settings, label.label-way-settings, .menu-way-settings)::after { content: ", задано на этой машине"; }
 	:is([data-t="way-taken"], button.button-way-taken, label.label-way-taken, .menu-way-taken)::after { content: ", и отнято"; }
 	:is([data-t="way-none"], button.button-way-none, label.label-way-none, .menu-way-none)::after { content: "Это не действует, пока у участника нет уровня."; }
 	:is([data-t="default-closed"], button.button-default-closed, label.label-default-closed, .menu-default-closed)::after { content: "Закрыта, пока её не дадут."; }
@@ -309,10 +313,13 @@
 	:is([data-t="default-everyone"], button.button-default-everyone, label.label-default-everyone, .menu-default-everyone)::after { content: "Есть у всех, пока её не скроют."; }
 	:is([data-t="hide-feature"], button.button-hide-feature, label.label-hide-feature, .menu-hide-feature)::after { content: "Скрыть"; }
 	:is([data-t="q-hide-feature"], button.button-q-hide-feature, label.label-q-hide-feature, .menu-q-hide-feature)::after { content: "Скрыть это от участника? Это начнёт действовать сразу."; }
+	:is([data-t="q-hide-role"], button.button-q-hide-role, label.label-q-hide-role, .menu-q-hide-role)::after { content: "Скрыть это в роли? Это начнёт действовать сразу для всех, у кого она есть."; }
 	:is([data-t="give-keyword"], button.button-give-keyword, label.label-give-keyword, .menu-give-keyword)::after { content: "Дать доступ"; }
 	:is([data-t="keyword-value"], button.button-keyword-value, label.label-keyword-value, .menu-keyword-value)::after { content: "Значение"; }
 	:is([data-t="q-give-keyword"], button.button-q-give-keyword, label.label-q-give-keyword, .menu-q-give-keyword)::after { content: "Дать это участнику? Это начнёт действовать сразу."; }
+	:is([data-t="q-give-role"], button.button-q-give-role, label.label-q-give-role, .menu-q-give-role)::after { content: "Дать это роли? Это начнёт действовать сразу для всех, у кого она есть."; }
 	:is([data-t="q-take-keyword"], button.button-q-take-keyword, label.label-q-take-keyword, .menu-q-take-keyword)::after { content: "Забрать это у участника? Это начнёт действовать сразу."; }
+	:is([data-t="q-take-role"], button.button-q-take-role, label.label-q-take-role, .menu-q-take-role)::after { content: "Отменить эту настройку? То, что о роли говорят проекты, сразу снова начнёт действовать."; }
 	:is([data-t="s-said-yes"], button.button-s-said-yes, label.label-s-said-yes, .menu-s-said-yes)::after { content: "Вы согласились."; }
 	:is([data-t="s-said-no"], button.button-s-said-no, label.label-s-said-no, .menu-s-said-no)::after { content: "Вы отказали."; }
 	:is([data-t="s-person-open"], button.button-s-person-open, label.label-s-person-open, .menu-s-person-open)::after { content: "Ждёт остальных администраторов и владельцев: запрос у них во входящих. Пока ничего не изменено."; }

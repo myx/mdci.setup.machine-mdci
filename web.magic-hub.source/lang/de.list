@@ -270,6 +270,8 @@ s-wants-drop|Bittet, den Zugang dieser Person zu entfernen.
 s-wants-suspend|Bittet, den Zugang dieser Person zu sperren.
 s-wants-admit|Bittet, diese Person wieder einzulassen.
 s-wants-keyword|Bittet zu ändern, was diese Person nutzen darf.
+s-wants-role|Bittet zu ändern, was diese Rolle mitbringt.
+role-access|Was sie öffnet
 take-away|Entziehen
 s-wants-feature|Bittet um diese Funktion.
 give-feature|Freigeben
@@ -300,6 +302,8 @@ feature-shown|sichtbar, nicht offen
 feature-hidden|verborgen
 came-by|Woher
 way-own|dieser Person gegeben
+way-role|von der Rolle selbst
+way-settings|, auf dieser Maschine eingestellt
 way-taken|, und wurde entzogen
 way-none|Es zählt nicht, solange die Person keine Stufe hat.
 default-closed|Geschlossen, bis sie freigegeben wird.
@@ -307,10 +311,13 @@ default-tier|Ohne weitere Angabe offen ab der Stufe
 default-everyone|Alle haben sie, bis sie verborgen wird.
 hide-feature|Verbergen
 q-hide-feature|Dies vor der Person verbergen? Es gilt sofort.
+q-hide-role|Dies in der Rolle verbergen? Es gilt sofort für alle, die sie haben.
 give-keyword|Zugang geben
 keyword-value|Wert
 q-give-keyword|Dies der Person geben? Es gilt sofort.
+q-give-role|Dies der Rolle geben? Es gilt sofort für alle, die sie haben.
 q-take-keyword|Dies der Person entziehen? Es gilt sofort.
+q-take-role|Diese Einstellung zurücknehmen? Was die Projekte über die Rolle sagen, gilt sofort wieder.
 s-said-yes|Sie haben zugestimmt.
 s-said-no|Sie haben abgelehnt.
 s-person-open|Es wartet im Eingang der anderen Admins und Eigentümer. Noch ist nichts geändert.

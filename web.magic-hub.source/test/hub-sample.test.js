@@ -24,9 +24,9 @@ async function runLine(hubStage, typedLine) {
 await runCases({
 	async "it opens on what waits, what runs and the lines"(hubStage) {
 		await hubStage.open();
-		await hubStage.showTexts(TILE_NAMES, ["May I restart the web server?", "Which mode opens first?", "Is the lamp of Office broken?", "Night build of the farm", "Portal screens", "Build changed projects", "Build changed projects", "Deploy to a host"]);
-		assertEqual(hubStage.texts("index-header small"), ["3", "2", "3"], "counts");
-		assertEqual(hubStage.findAll("index-list > index-header > span").map((headNode) => headNode.dataset.t), ["waiting", "running", "lines"], "headings");
+		await hubStage.showTexts(TILE_NAMES, ["May I restart the web server?", "Which mode opens first?", "Is the lamp of Office broken?", "Lamps", "Night build of the farm", "Portal screens", "Build changed projects", "Build changed projects", "Deploy to a host"]);
+		assertEqual(hubStage.texts("index-header small"), ["3", "1", "2", "3"], "counts");
+		assertEqual(hubStage.findAll("index-list > index-header > span").map((headNode) => headNode.dataset.t), ["waiting", "parts", "running", "lines"], "headings");
 		await hubStage.showTexts("index-list > part-place index-header > span", ["Lamps"]);
 		assertEqual(hubStage.findAll("index-menu button").map((modeNode) => modeNode.dataset.arg), ["home", "groups", "sessions", "people", "questions", "dispatch", "actions", "tasks"], "modes");
 		assertEqual(hubStage.findAll("index-menu button[aria-pressed=true]").map((modeNode) => modeNode.dataset.arg), ["home"], "the mode that is open");
@@ -617,8 +617,8 @@ await runCases({
 	async "the head of a block has the picture of what stands under it"(hubStage) {
 		await hubStage.open();
 		const headPictures = (headSelector) => hubStage.findAll(headSelector).map((headNode) => headNode.dataset.i);
-		await hubStage.until(() => headPictures("index-list > index-header").length === 3, "the heads of the first screen");
-		assertEqual(headPictures("index-list > index-header"), ["question", "session", "task"], "the first screen");
+		await hubStage.until(() => headPictures("index-list > index-header").length === 4, "the heads of the first screen");
+		assertEqual(headPictures("index-list > index-header"), ["question", "action", "session", "task"], "the first screen");
 		for (const [modeName, headPicture] of [["groups", "group"], ["people", "group"], ["sessions", "session"], ["actions", "action"], ["tasks", "task"], ["dispatch", "line"]]) {
 			await pressMode(hubStage, modeName);
 			await hubStage.until(() => headPictures("index-list > index-header").length > 0, `the heads of ${modeName}`);
