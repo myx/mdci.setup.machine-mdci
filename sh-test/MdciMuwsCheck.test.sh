@@ -102,7 +102,7 @@ for rigShell in /bin/sh /bin/dash ; do
 	rigNew "$rigWord-mails" ; rigRun "$rigShell" MDCI_MUWS_DOMAIN=rig.example MDCI_MUWS_MODE=standalone MDCI_EMAIL_USER=rig@rig.example MDCI_MAGIC_COORDINATOR_EMAIL_USER=lead@rig.example
 	rigAssert "[$rigWord] standalone: the address of the coordinator goes before the one of the rig" "$rigRc $( rigHas "$rigRoot/log" ' -m lead@rig.example ' )" "0 1"
 
-	rigNew "$rigWord-setup" ; rigSetup="$rigRoot/home/workspace.mdci/.local/agents/rig-portal/setup.json"
+	rigNew "$rigWord-setup" ; rigSetup="$rigRoot/home/workspace.mdci/.local/agents/rig-portal/state/setup.json"
 	rigRun "$rigShell" MDCI_MUWS_DOMAIN=rig.example MDCI_MUWS_MODE=front
 	rigAssert "[$rigWord] with no setup given, none is written" "$rigRc $( [ -e "$rigSetup" ] && echo there || echo none )" "0 none"
 	rigRun "$rigShell" MDCI_MUWS_DOMAIN=rig.example MDCI_MUWS_MODE=front MDCI_MUWS_SETUP='{"look": "soft", "footLine": "A “b” \\ c"}'

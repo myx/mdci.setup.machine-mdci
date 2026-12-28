@@ -35,7 +35,7 @@ if [ -f "$muwsConf" ] && ! grep -q '^# written by mdci:muws' "$muwsConf" && ! cm
 fi
 
 muwsState="$mdciWorkspace/.local/agents/rig-portal"
-( umask 077 && mkdir -p "$muwsState/providers" ) || MdciStop "making $muwsState failed"
+( umask 077 && mkdir -p "$muwsState/providers" "$muwsState/state" ) || MdciStop "making $muwsState failed"
 MuwsProvider() { ## name, issuer, client id, client secret
 	( umask 077 && printf '%s\n' "issuer: $2" "client-id: $3" "client-secret: $4" "return-url: https://$MDCI_MUWS_DOMAIN/sign-in-return" > "$muwsState/providers/$1.conf.new" ) \
 		&& mv -f "$muwsState/providers/$1.conf.new" "$muwsState/providers/$1.conf" || MdciStop "writing the settings of $1 failed"
@@ -50,8 +50,8 @@ if [ -n "${MDCI_MUWS_SETUP:-}" ] ; then
 	if ! printf '%s\n' "$MDCI_MUWS_SETUP" | python3 -m json.tool > /dev/null 2>&1 ; then
 		echo "🙋 WARNING: mdci:muws: MDCI_MUWS_SETUP is not JSON, so the Hub keeps the setup it has" >&2
 	# A setup saved on the rig is no copy of the one a deploy gave, and it stays.
-	elif [ ! -f "$muwsState/setup.json" ] || cmp -s "$muwsState/setup.json" "$muwsState/setup-given.json" ; then
-		printf '%s\n' "$MDCI_MUWS_SETUP" > "$muwsState/setup-given.json" && cp "$muwsState/setup-given.json" "$muwsState/setup.json.new" && mv -f "$muwsState/setup.json.new" "$muwsState/setup.json" || MdciStop "writing the setup of the Hub failed"
+	elif [ ! -f "$muwsState/state/setup.json" ] || cmp -s "$muwsState/state/setup.json" "$muwsState/state/setup-given.json" ; then
+		printf '%s\n' "$MDCI_MUWS_SETUP" > "$muwsState/state/setup-given.json" && cp "$muwsState/state/setup-given.json" "$muwsState/state/setup.json.new" && mv -f "$muwsState/state/setup.json.new" "$muwsState/state/setup.json" || MdciStop "writing the setup of the Hub failed"
 	fi
 fi
 chown -R "${MDCI_ACCOUNT}:${MDCI_ACCOUNT}" "$muwsState" || MdciStop "chown of $muwsState failed"
