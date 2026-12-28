@@ -30,6 +30,7 @@ running|Running now
 lines|Lines
 windows|Open windows
 open|Open
+open-tab|Open in a new tab
 session-address|Address of the session
 message|Send a message
 pause|Pause
@@ -132,7 +133,7 @@ dismiss|Dismiss
 q-dismiss|Dismiss this request? The address cannot ask again for 30 days.
 new-version|Start the new version
 s-demo|These records are made up. Nothing here is of this rig.
-s-new-version|A new version of Magic Hub is ready.
+s-new-version|A new version is ready.
 q-new-version|What you have typed is not sent yet and will be lost. Start the new version?
 q-drop-account|Your sign-in is removed. The rig keeps the contact record.
 q-stop|Stop this? What it has written so far is kept.

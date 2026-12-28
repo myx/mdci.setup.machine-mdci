@@ -97,6 +97,7 @@
 	.tile::after { content: ""; grid-column: -2; grid-row: 1 / 4; inline-size: .6em; block-size: .6em; margin-inline-end: .2em; border: solid; border-width: 0 .16em .16em 0; rotate: -45deg; opacity: .5; }
 	.tile::before { grid-row: 1 / 4; inline-size: 1.8em; block-size: 1.8em; }
 	.tile > b, .tile > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; grid-column: 2; }
+	.tile > span:has(time) { white-space: normal; }
 	.tile > span { font-size: .8em; opacity: .8; } .tile > b:not(:has(~ span)) { grid-row: 1 / 4; }
 	.tile > i { grid-column: 3; grid-row: 1 / 4; font-style: normal; }
 	.state, .count { font-size: .75em; font-style: normal; padding: .2em .6em; border-radius: 1em; white-space: nowrap; } .count { color: var(--ui-ask); background-color: var(--ui-ask-back); }

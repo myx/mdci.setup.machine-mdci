@@ -30,6 +30,7 @@ running|Läuft gerade
 lines|Warteschlangen
 windows|Offene Fenster
 open|Öffnen
+open-tab|In neuem Tab öffnen
 session-address|Adresse der Sitzung
 message|Nachricht senden
 pause|Anhalten
@@ -132,7 +133,7 @@ dismiss|Verwerfen
 q-dismiss|Diese Anfrage verwerfen? Von dieser Adresse kann 30 Tage lang nicht erneut gefragt werden.
 new-version|Neue Version starten
 s-demo|Diese Einträge sind erfunden. Nichts davon stammt von dieser Maschine.
-s-new-version|Eine neue Version von Magic Hub ist bereit.
+s-new-version|Eine neue Version ist bereit.
 q-new-version|Was Sie eingegeben haben, ist noch nicht gesendet und geht verloren. Die neue Version starten?
 q-drop-account|Ihre Anmeldung wird entfernt. Die Maschine behält den Kontakteintrag.
 q-stop|Dies beenden? Was bisher geschrieben wurde, bleibt erhalten.

@@ -133,7 +133,7 @@ await runCases({
 	async "the menu of a session: pause, resume, message, groups, stop"(hubStage) {
 		await hubStage.open();
 		await pickTile(hubStage, "sessions", "sessions/s1");
-		assertEqual(hubStage.entryKeys("session"), ["open:s1", "session-address:s1", "message:s1", "pause:s1/pause", "stop:sessions/s1", "node:groups/g1", "node:groups/g3", "add-to-group:s1", "unlink:s1"], "entries");
+		assertEqual(hubStage.entryKeys("session"), ["open:s1", "open-tab:sessions/s1", "session-address:s1", "message:s1", "pause:s1/pause", "stop:sessions/s1", "node:groups/g1", "node:groups/g3", "add-to-group:s1", "unlink:s1"], "entries");
 		await hubStage.pressEntry("session/pause:s1/pause");
 		await hubStage.find("[data-menu=session] [data-state=paused]");
 		await hubStage.pressEntry("session/resume:s1/resume");
@@ -724,7 +724,7 @@ await runCases({
 		await hubStage.find("screen.index");
 		assertEqual(hubStage.entryKeys("index-mode").slice(-2), ["open-part:lamps", "command-line"], "the entries of the lists");
 		await pickTile(hubStage, "sessions", "sessions/s1");
-		assertEqual(hubStage.entryKeys("session"), ["open:s1", "session-address:s1", "node:groups/g1", "node:groups/g3"], "the entries of a session");
+		assertEqual(hubStage.entryKeys("session"), ["open:s1", "open-tab:sessions/s1", "session-address:s1", "node:groups/g1", "node:groups/g3"], "the entries of a session");
 		await hubStage.pressEntry("session/open:s1");
 		await hubStage.find("screen.session");
 		assertEqual(hubStage.findAll("input[name=say]").length, 0, "the line to write in");

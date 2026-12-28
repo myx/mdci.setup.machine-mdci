@@ -7,6 +7,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://static.example.org/magic-hub/; style-src 'self' https://static.example.org/magic-hub/; img-src 'self' https://static.example.org/magic-hub/ data:; connect-src 'self' wss://magic.example.org; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="hub-service" content="/rig/portal">
 <title>Magic Hub, magic.example.org</title>
+<meta name="application-name" content="Magic Hub">
 <!-- The manifest is of this host, so it is never taken from the CDN. -->
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="https://static.example.org/magic-hub/i/hub-mark.svg">
@@ -45,7 +46,7 @@
 <noscript><link rel="stylesheet" href="words.css"></noscript>
 </head>
 <body>
-<plane id="app"><screen class="connecting"><screen-head><header-logo></header-logo></screen-head><screen-body><view-text data-t="s-connecting"></view-text></screen-body></screen>
+<plane id="app" mlt-click-empty="unpick"><screen class="connecting"><screen-head><header-logo></header-logo></screen-head><screen-body><view-text data-t="s-connecting"></view-text></screen-body></screen>
 <!-- Its words stand here, because the stylesheet of the language is loaded by the script. -->
 <noscript><screen class="javascript"><screen-head><header-logo>Magic Hub</header-logo></screen-head><screen-body><status-body><view-image data-i="tools"></view-image><status-words lang="en"><p>Magic Hub needs JavaScript. Please switch it on in your browser.</p></status-words><status-words lang="de"><p>Magic Hub braucht JavaScript. Bitte schalten Sie es im Browser ein.</p></status-words><status-words lang="it"><p>Magic Hub richiede JavaScript. Attivalo nel browser.</p></status-words><status-words lang="ru"><p>Для Magic Hub нужен JavaScript. Пожалуйста, включите его в браузере.</p></status-words></status-body><screen-foot>magic.example.org</screen-foot></screen-body></screen></noscript></plane>
 <script type="module" crossorigin src="https://static.example.org/magic-hub/portal.js"></script>

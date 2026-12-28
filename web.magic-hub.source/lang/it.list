@@ -30,6 +30,7 @@ running|In corso adesso
 lines|Code
 windows|Finestre aperte
 open|Apri
+open-tab|Apri in una nuova scheda
 session-address|Indirizzo della sessione
 message|Invia un messaggio
 pause|Sospendi
@@ -132,7 +133,7 @@ dismiss|Respingi
 q-dismiss|Respingere questa richiesta? Da questo indirizzo non si potrà chiedere di nuovo per 30 giorni.
 new-version|Avvia la nuova versione
 s-demo|Queste voci sono inventate. Qui non c’è nulla di questa macchina.
-s-new-version|È pronta una nuova versione di Magic Hub.
+s-new-version|È pronta una nuova versione.
 q-new-version|Ciò che hai scritto non è ancora inviato e andrà perso. Avviare la nuova versione?
 q-drop-account|Il tuo accesso viene rimosso. La macchina conserva la scheda del contatto.
 q-stop|Fermare? Ciò che è già scritto resta.

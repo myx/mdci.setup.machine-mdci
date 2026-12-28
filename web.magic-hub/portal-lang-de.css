@@ -32,6 +32,7 @@
 	:is([data-t="lines"], button.button-lines, label.label-lines, .menu-lines)::after { content: "Warteschlangen"; }
 	:is([data-t="windows"], button.button-windows, label.label-windows, .menu-windows)::after { content: "Offene Fenster"; }
 	:is([data-t="open"], button.button-open, label.label-open, .menu-open)::after { content: "Öffnen"; }
+	:is([data-t="open-tab"], button.button-open-tab, label.label-open-tab, .menu-open-tab)::after { content: "In neuem Tab öffnen"; }
 	:is([data-t="session-address"], button.button-session-address, label.label-session-address, .menu-session-address)::after { content: "Adresse der Sitzung"; }
 	:is([data-t="message"], button.button-message, label.label-message, .menu-message)::after { content: "Nachricht senden"; }
 	:is([data-t="pause"], button.button-pause, label.label-pause, .menu-pause)::after { content: "Anhalten"; }
@@ -134,7 +135,7 @@
 	:is([data-t="q-dismiss"], button.button-q-dismiss, label.label-q-dismiss, .menu-q-dismiss)::after { content: "Diese Anfrage verwerfen? Von dieser Adresse kann 30 Tage lang nicht erneut gefragt werden."; }
 	:is([data-t="new-version"], button.button-new-version, label.label-new-version, .menu-new-version)::after { content: "Neue Version starten"; }
 	:is([data-t="s-demo"], button.button-s-demo, label.label-s-demo, .menu-s-demo)::after { content: "Diese Einträge sind erfunden. Nichts davon stammt von dieser Maschine."; }
-	:is([data-t="s-new-version"], button.button-s-new-version, label.label-s-new-version, .menu-s-new-version)::after { content: "Eine neue Version von Magic Hub ist bereit."; }
+	:is([data-t="s-new-version"], button.button-s-new-version, label.label-s-new-version, .menu-s-new-version)::after { content: "Eine neue Version ist bereit."; }
 	:is([data-t="q-new-version"], button.button-q-new-version, label.label-q-new-version, .menu-q-new-version)::after { content: "Was Sie eingegeben haben, ist noch nicht gesendet und geht verloren. Die neue Version starten?"; }
 	:is([data-t="q-drop-account"], button.button-q-drop-account, label.label-q-drop-account, .menu-q-drop-account)::after { content: "Ihre Anmeldung wird entfernt. Die Maschine behält den Kontakteintrag."; }
 	:is([data-t="q-stop"], button.button-q-stop, label.label-q-stop, .menu-q-stop)::after { content: "Dies beenden? Was bisher geschrieben wurde, bleibt erhalten."; }

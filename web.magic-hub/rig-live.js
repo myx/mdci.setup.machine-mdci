@@ -1,5 +1,6 @@
 // The rig of the service, over the transport library. It keeps the lists as the wire has them, and gives the portal its own collections.
 import { FRAME_DIALECT, BrowserKey, FrameError, FrameTransport, Passkey, signInWithKey } from "./mlt261-transport/index.js";
+import { momentDate } from "./mlt261/index.js";
 
 const LIST_OF_ROW = { member: ["members", "account"], link: ["links", "device"] };
 /** The last lines of an output that stay in the page. */
@@ -63,9 +64,8 @@ export function createLiveRig(hubModel, apiAddress, readRole) {
 			const statusRow = statusRows.get(linkRows[0].device) || {};
 			return { ...linkRows[0], ...statusRow, id: linkRows[0].device, note: statusRow.chapter || statusRow.started, groups: linkRows.map((wireRow) => wireRow.group).filter(Boolean), steps: [], said: [], ...openedSessions.get(linkRows[0].device) };
 		}));
-		// the rig writes a time as `2026-12-26 12:00 +0200`, which not every browser reads
 		const nameOf = (accountName) => wireLists.members.find((memberRow) => memberRow.account === accountName)?.name ?? accountName;
-		const ownQuestions = wireLists.inbox.map((questionRow) => ({ ...questionRow, since: Date.parse((questionRow.since ?? "").replace(/^(\S+) (\S+) ([+-]\d\d)(\d\d)$/, "$1T$2$3:$4")) / 1000 || 0, text: questionRow.text ?? questionRow.name, state: questionRow.id.startsWith("review:") ? "awaiting-review" : "waiting", ...questionRow.kind === "person-request" && { requestState: questionRow.state, isOwn: questionRow.note === questionRow.account, name: nameOf(questionRow.name), note: nameOf(questionRow.note) } }));
+		const ownQuestions = wireLists.inbox.map((questionRow) => ({ ...questionRow, since: momentDate(questionRow.since ?? "").getTime() / 1000 || 0, asked: questionRow.since, text: questionRow.text ?? questionRow.name, state: questionRow.id.startsWith("review:") ? "awaiting-review" : "waiting", ...questionRow.kind === "person-request" && { requestState: questionRow.state, isOwn: questionRow.note === questionRow.account, name: nameOf(questionRow.name), note: nameOf(questionRow.note) } }));
 		hubModel.fill("questions", [...ownQuestions, ...hubModel.all("questions").filter((questionRow) => questionRow.part)].sort((oneQuestion, otherQuestion) => oneQuestion.since - otherQuestion.since));
 	};
 	const takeNotice = ({ command: commandName, arguments: noticeData }) => {

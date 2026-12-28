@@ -65,10 +65,8 @@ export class FrameTransport extends EventTarget {
 		return this.#currentState;
 	}
 
+	/** Connect now, the wait for a retry included. A listener given twice is added once. */
 	open() {
-		if (this.#isWanted) {
-			return;
-		}
 		this.#isWanted = true;
 		addEventListener("online", this.#onOnline);
 		addEventListener("offline", this.#onOffline);

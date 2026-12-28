@@ -170,6 +170,15 @@ await runCases({
 		await hubStage.showTexts("screen.setup header-logo", ["Magic Hub"]);
 	},
 
+	async "the Hub shows the name its page gives it"(hubStage) {
+		// the first such meta of the document is the one read, so this one stands for a changed one
+		const prepareWindow = ({ document: frameDocument }) => frameDocument.head.append(Object.assign(frameDocument.createElement("meta"), { name: "application-name", content: "Rig Hub" }));
+		await hubStage.open({ prepareWindow });
+		await hubStage.showTexts("screen.index header-logo", ["Rig Hub"]);
+		await hubStage.open({ prepareWindow, keptValues: { "sample.setup": JSON.stringify({ logo: `data:image/svg+xml;base64,${btoa(SVG_LOGO)}` }) } });
+		assertEqual((await hubStage.find("screen.index header-logo img")).alt, "Rig Hub", "the name of the logo");
+	},
+
 	async "a line of the organisation stands at the foot of a screen, as text, until it is emptied"(hubStage) {
 		await openSetup(hubStage);
 		assertEqual(styleOf(hubStage, "screen.setup screen-foot").display, "none", "a foot with nothing in it");

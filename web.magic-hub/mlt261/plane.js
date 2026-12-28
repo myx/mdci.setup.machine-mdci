@@ -230,11 +230,15 @@ export class Plane {
 				this.checkContext();
 				userEvent.preventDefault();
 				userEvent.stopPropagation();
-				return;
+				break;
 			}
 			if (INTERACTIVE_TAGS.has(clickedNode.tagName)) {
 				return;
 			}
+		}
+		// Empty space: only with no box open, outside the context pane, and not at the end of selecting a text.
+		if (this.screen === this.view && !(this.context && this.context.contains(userEvent.target)) && getSelection().isCollapsed) {
+			this.command(this.element.getAttribute("mlt-click-empty"), this.element);
 		}
 	}
 

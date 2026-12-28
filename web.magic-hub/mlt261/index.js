@@ -24,6 +24,6 @@ export {
 	safeUrl,
 	installTrustedTypes
 } from "./markup.js";
-export { valueNode, linkNode, momentDate, optionId, optionName } from "./values.js";
+export { valueNode, linkNode, momentDate, momentNode, textNodes, optionId, optionName } from "./values.js";
 
 export const VERSION = "mlt261";

@@ -1,4 +1,4 @@
-import { Plane, MenuStack, TemplateSet, ScreenFullView, ScreenModal, StyleChannel, el, setText, replaceChildren, valueNode } from "./mlt261/index.js";
+import { Plane, MenuStack, TemplateSet, ScreenFullView, ScreenModal, StyleChannel, el, setText, replaceChildren, valueNode, textNodes } from "./mlt261/index.js";
 import { Model, syncList } from "./mlt261-model/index.js";
 import { Form, FIELD_KINDS } from "./mlt261-forms/index.js";
 import { blockNode } from "./mlt261-blocks/index.js";
@@ -48,6 +48,8 @@ const mayCall = (commandWord) => signedPerson.offers.includes(commandWord);
 const newButton = (labelKey, commandName, buttonOptions = {}) => el("button", { type: "button", "data-t": labelKey, "data-i": buttonOptions.icon, "data-arg": buttonOptions.arg, "mlt-click": commandName, class: buttonOptions.class, "aria-pressed": buttonOptions.pressed === undefined ? null : String(buttonOptions.pressed) });
 const namedButton = (buttonText, commandName, buttonOptions = {}) => el("button", { type: "button", class: "command", "data-i": buttonOptions.icon, "data-arg": buttonOptions.arg, "mlt-click": commandName }, el("em", null, buttonText));
 const stateIcon = (modelRow) => modelRow.state ? el("i", { class: "state", "data-state": modelRow.state }) : null;
+/** A note with its times as those of the browser. A missing note stays nothing. */
+const noteNodes = (noteText) => noteText ? textNodes(noteText) : [];
 const inputField = (fieldName, hintKey, enterCommand, inputType = "text") => el("field-box", null, el("input", { name: fieldName, type: inputType, placeholder: " ", "data-hint": hintKey, autocomplete: "off", "mlt-enter-click": enterCommand }), el("span"));
 
 /** A list of `{ key, stamp, ... }`: a row is drawn again when its stamp changes. */
@@ -65,10 +67,12 @@ const applyChoices = () => {
 	document.documentElement.style.setProperty("--lt-pane-start", { left: "1", right: "0" }[chosenSide] ?? "");
 	return lookChannel.apply(offeredLooks().includes(chosenLook) ? chosenLook : hubSetup.look ?? "baseline");
 };
+/** The name the page gives the Hub: a host writes its own there. */
+const hubName = document.querySelector("meta[name=application-name]").content;
 /** A logo of one colour is a mask, so it takes the text colour of the head it stands in. */
 const drawLogo = (logoPlace) => {
-	if (!hubSetup.logo) { return replaceChildren(logoPlace, "Magic Hub"); }
-	const logoNode = el("img", { alt: "Magic Hub", class: hubSetup.isLogoTinted ? "tinted" : null, style: hubSetup.isLogoTinted ? { "mask-image": `url("${hubSetup.logo}")` } : null });
+	if (!hubSetup.logo) { return replaceChildren(logoPlace, hubName); }
+	const logoNode = el("img", { alt: hubName, class: hubSetup.isLogoTinted ? "tinted" : null, style: hubSetup.isLogoTinted ? { "mask-image": `url("${hubSetup.logo}")` } : null });
 	// `el` refuses a data URL. A picture shown by `img` runs nothing, so it is set here.
 	logoNode.src = hubSetup.logo;
 	replaceChildren(logoPlace, logoNode);
@@ -450,7 +454,7 @@ function buildItem(indexItem) {
 	const modelRow = indexItem.row;
 	if (indexItem.isTool) { return el("button", { type: "button", class: "tile", "data-i": modelRow.icon, "data-arg": modelRow.id, "mlt-click": "open-part" }, el("b", null, modelRow.name), indexItem.waitingCount && el("i", { class: "count" }, indexItem.waitingCount)); }
 	return el("button", { type: "button", class: "tile", "data-i": SET_ICON[indexItem.set] || "record", "data-arg": indexItem.key.split("/").slice(-2).join("/"), "data-group": indexItem.key.split("/").length > 2 && !indexItem.key.startsWith("also/") ? indexItem.key.split("/")[0] : null, "mlt-click": "pick", "aria-pressed": String(indexItem.pressed) },
-		el("b", null, modelRow.name), el("span", null, modelRow.member || modelRow.note), modelRow.member ? el("span", null, modelRow.note) : null, stateIcon(modelRow));
+		el("b", null, modelRow.name), el("span", null, noteNodes(modelRow.member || modelRow.note)), modelRow.member ? el("span", null, noteNodes(modelRow.note)) : null, stateIcon(modelRow));
 }
 
 /* ---- one session, one task ---- */
@@ -477,7 +481,7 @@ function showDocument(rowPath) {
 		[screenParts.shownSet] = rowPath.split("/");
 		screenParts.headBar.append(el("b", null, documentRow.name));
 		screenParts.sideBar.append(findButton(), newButton("close", "back-to-index", { icon: "close" }), menuButton());
-		screenParts.mainBody.append(el("div", { class: "fill -ui-scrollable" }, el("div", { class: "view" }, el("div", { class: "card" }, el("p", { class: "address" }, documentRow.note), markdownBlock(documentRow.text ?? documentRow.note)))));
+		screenParts.mainBody.append(el("div", { class: "fill -ui-scrollable" }, el("div", { class: "view" }, el("div", { class: "card" }, el("p", { class: "address" }, noteNodes(documentRow.note)), markdownBlock(documentRow.text ?? documentRow.note)))));
 	});
 	hubState.showAgain = showIndex;
 	hubState.pickedPath = rowPath;
@@ -747,7 +751,7 @@ function drawAll() {
 		}
 	}
 	if (shownScreen?.name === "lines" && shownScreen.logView) {
-		drawList(shownScreen.logView, hubModel.all("lines").filter((lineRow) => lineRow.at > (shownScreen.shownFrom || "")).sort((oneLine, otherLine) => (oneLine.at < otherLine.at ? -1 : 1)).slice(-LOG_KEPT).map((lineRow) => ({ key: lineRow.id, stamp: "", lineRow })), ({ lineRow }) => lineRow.kind === "typed" ? el("div", { class: "typed" }, el("small", null, `${lineRow.who} ${lineRow.at.slice(11, 19)}`), el("b", null, lineRow.text)) : lineRow.kind === "answer" ? el("div", { class: "answer" }, ...lineRow.blocks.map((answeredBlock, blockIndex) => blockNode(answeredBlock, `${lineRow.id}/${blockIndex}`, PLAN_TOOLS))) : blockNode(lineRow, 0, LINE_TOOLS));
+		drawList(shownScreen.logView, hubModel.all("lines").filter((lineRow) => lineRow.at > (shownScreen.shownFrom || "")).sort((oneLine, otherLine) => (oneLine.at < otherLine.at ? -1 : 1)).slice(-LOG_KEPT).map((lineRow) => ({ key: lineRow.id, stamp: "", lineRow })), ({ lineRow }) => lineRow.kind === "typed" ? el("div", { class: "typed" }, el("small", null, `${lineRow.who} `, el("time", { datetime: lineRow.at, title: lineRow.at }, new Date(lineRow.at).toLocaleTimeString(document.documentElement.lang))), el("b", null, lineRow.text)) : lineRow.kind === "answer" ? el("div", { class: "answer" }, ...lineRow.blocks.map((answeredBlock, blockIndex) => blockNode(answeredBlock, `${lineRow.id}/${blockIndex}`, PLAN_TOOLS))) : blockNode(lineRow, 0, LINE_TOOLS));
 		shownScreen.showEnd();
 	}
 	paneMenus.draw();
@@ -761,7 +765,7 @@ const openPane = () => hubPlane.context.classList.add("-lt-open");
 const resetPane = () => paneMenus.show(menusShown);
 /** `lookedId` names the person or the role whose Hub an admin looks at in this window, and is empty in the own one. */
 let signedPerson = { id: "me", name: "", note: "", lookedId: "", lists: [], offers: [] };
-const aboutBlock = (iconName, modelRow) => modelRow ? el("pane-block", { "data-i": iconName }, el("b", null, modelRow.name), el("span", null, modelRow.member || modelRow.note), modelRow.member ? el("span", null, modelRow.note) : null, stateIcon(modelRow)) : null;
+const aboutBlock = (iconName, modelRow) => modelRow ? el("pane-block", { "data-i": iconName }, el("b", null, modelRow.name), el("span", null, noteNodes(modelRow.member || modelRow.note)), modelRow.member ? el("span", null, noteNodes(modelRow.note)) : null, stateIcon(modelRow)) : null;
 const rowOf = (rowPath) => { const [setName, rowId] = (rowPath || "/").split("/"); return isHidden(setName) ? undefined : hubModel.get(setName, rowId); };
 /** An entry: its word, the command it raises, and what else it says. */
 const menuEntry = (entryId, commandName = entryId, iconName = "more", entryOptions = {}) => ({ id: entryId, command: commandName, icon: iconName, isAsking: commandName.startsWith("ask-"), ...entryOptions });
@@ -807,7 +811,7 @@ const MENU_MAKERS = {
 	session: (rowPath) => {
 		const sessionRow = rowOf(rowPath), isLiveSession = sessionRow && sessionRow.state !== "closed", isOpen = currentScreen?.name === "session" && currentScreen.recordId === sessionRow?.id;
 		return { about: aboutBlock("session", sessionRow), blocks: [
-			isOpen ? [menuEntry("minimise", "minimise", "minimise"), menuEntry("close", "close-window", "close", { argument: sessionRow.id })] : [menuEntry("open", "open-session", "open", { argument: sessionRow?.id }), menuEntry("session-address", "show-address", "link", { argument: sessionRow?.id })],
+			isOpen ? [menuEntry("minimise", "minimise", "minimise"), menuEntry("close", "close-window", "close", { argument: sessionRow.id })] : [menuEntry("open", "open-session", "open", { argument: sessionRow?.id }), menuEntry("open-tab", "open-tab", "open", { argument: rowPath }), menuEntry("session-address", "show-address", "link", { argument: sessionRow?.id })],
 			isLiveSession ? [mayCall("execute-action:message") && menuEntry("message", "ask-message", "message", { argument: sessionRow.id }), (sessionRow.state === "paused" ? mayCall("execute-action:resume") && menuEntry("resume", "set-state", "run", { argument: `${sessionRow.id}/resume` }) : mayCall("execute-action:pause") && menuEntry("pause", "set-state", "pause", { argument: `${sessionRow.id}/pause` })), mayCall("execute-action:stop") && menuEntry("stop", "ask-stop", "stop", { argument: rowPath, isDanger: true })] : [],
 			groupEdges(sessionRow), partEdges(rowPath),
 			[mayCall("link-device") && menuEntry("add-to-group", "ask-choose-group", "add", { argument: sessionRow?.id }), mayCall("unlink-device") && menuEntry("unlink", "ask-unlink", "remove", { argument: sessionRow?.id })]] };
@@ -815,7 +819,7 @@ const MENU_MAKERS = {
 	question: (rowPath) => {
 		const questionRow = rowOf(rowPath), sessionRow = questionRow?.device && rowOf(`sessions/${questionRow.device}`);
 		const answerEntries = questionRow?.part ? [menuEntry("open", "open-entry", "open", { argument: rowPath })] : questionRow?.kind === "access" ? [{ id: "s-wants-access", isHeading: true }, mayCall("person-save") && menuEntry("add-person", "ask-person-asked", "person", { argument: questionRow.id }), mayCall("access-request-drop") && menuEntry("dismiss", "ask-dismiss", "remove", { argument: questionRow.id, isDanger: true })] : questionRow?.kind === "feature-request" ? [{ id: "s-wants-feature", isHeading: true }, mayCall("person-keyword") && questionRow.person !== questionRow.account && menuEntry("give-feature", "ask-give-feature", "check", { argument: questionRow.id }), mayCall("feature-request-drop") && menuEntry("dismiss", "ask-dismiss", "remove", { argument: questionRow.id, isDanger: true })] : questionRow?.kind === "person-request" ? personAskEntries(questionRow) : questionRow?.id.startsWith("review:") ? [{ id: "s-waits-verdict", isHeading: true }] : !questionRow || !mayCall("question-answer") ? [] : hubRig.isLive ? [menuEntry("answer", "ask-answer", "message", { argument: questionRow?.id })] : questionRow.kind === "permission" ? [menuEntry("allow", "answer", "check", { argument: questionRow.id }), menuEntry("deny", "answer", "close", { argument: questionRow.id, isDanger: true })] : [...questionRow.options.map((optionText, optionIndex) => ({ ...dataEntry(optionText, "answer", "check", questionRow.id), id: `option-${optionIndex}` })), menuEntry("answer", "ask-answer", "message", { argument: questionRow.id })];
-		return { about: aboutBlock("question", questionRow), blocks: [questionRow?.text ? [{ id: "text", isHeading: true, label: questionRow.text }] : [], questionRow?.since ? edgeList("waits-since", [{ id: "moment", isHeading: true, label: valueNode(questionRow.since, { kind: "moment" }) }]) : [], edgeList("holds-up", [sessionRow && nodeEdge("sessions", sessionRow, "session"), ...(hubState.heldItems.get(questionRow?.item) ?? []).map((boardItem) => ({ id: `held-${boardItem.id}`, isHeading: true, label: boardItem.name }))].filter(Boolean)), answerEntries] };
+		return { about: aboutBlock("question", questionRow), blocks: [questionRow?.text ? [{ id: "text", isHeading: true, label: questionRow.text }] : [], questionRow?.since ? edgeList("waits-since", [{ id: "moment", isHeading: true, label: valueNode(questionRow.asked || questionRow.since, { kind: "moment" }) }]) : [], edgeList("holds-up", [sessionRow && nodeEdge("sessions", sessionRow, "session"), ...(hubState.heldItems.get(questionRow?.item) ?? []).map((boardItem) => ({ id: `held-${boardItem.id}`, isHeading: true, label: boardItem.name }))].filter(Boolean)), answerEntries] };
 	},
 	action: (rowPath) => { const actionRow = rowOf(rowPath); return { about: aboutBlock("action", actionRow), blocks: [actionRow?.path ? [{ id: "path", isHeading: true, label: actionRow.path }] : [], [actionRow && menuEntry("run", "ask-run", "run", { argument: actionRow.id })]] }; },
 	task: (rowPath) => {
@@ -844,7 +848,7 @@ const MENU_MAKERS = {
 			seenEdges.flatMap((partEdge, edgeIndex) => { const [setName] = partEdge.path.split("/"); return [partEdge.name !== seenEdges[edgeIndex - 1]?.name && { id: "edge", isHeading: true, label: partEdge.name }, nodeEdge(setName, rowOf(partEdge.path), SET_ICON[setName] ?? "record")]; }), partEdges(rowPath)] };
 	},
 	document: (rowPath) => ({ about: aboutBlock("record", rowOf(rowPath)), blocks: [[currentScreen?.name !== "document" && menuEntry("open", "open-document", "open", { argument: rowPath })]] }),
-	outside: (rowPath) => ({ about: aboutBlock("open", rowOf(rowPath)), blocks: [[menuEntry("open", "open-outside", "open", { argument: rowPath })]] }),
+	outside: (rowPath) => ({ about: aboutBlock("open", rowOf(rowPath)), blocks: [[menuEntry("open", "open-outside", "open", { argument: rowPath }), menuEntry("open-tab", "open-tab", "open", { argument: rowPath })]] }),
 	said: (rowPath) => {
 		const saidRow = rowOf(rowPath), sessionRow = saidRow && rowOf(`sessions/${saidRow.device}`);
 		return { about: aboutBlock("message", saidRow), blocks: [[saidRow && currentScreen?.name !== "document" && menuEntry("open", "open-document", "open", { argument: rowPath })], saidRow ? edgeList("said-at", [{ id: "moment", isHeading: true, label: valueNode(saidRow.since, { kind: "moment" }) }]) : [], sessionRow ? edgeList("belongs", [nodeEdge("sessions", sessionRow, "session")]) : []] };
@@ -963,6 +967,7 @@ const startTask = (actionId, startedBy) => {
 	hubModel.put("tasks", { id: taskId, name: actionRow.name, action: actionId, line: actionRow.line, note: startedBy, state: isBusy ? "queued" : "running", log: isBusy ? [] : ["Started."] });
 	return taskId;
 };
+const sessionAddress = (sessionId) => `${location.origin}${location.pathname}#manage:${sessionId}`;
 const commandActions = {
 	close: () => { if (hubPlane.view !== currentScreen) { closeBox(); } else { closePane(); } },
 	"click-button-close": () => commandActions.close(),
@@ -1009,9 +1014,11 @@ const commandActions = {
 		if (!menuItem.fields?.length && !menuItem.isDanger && !menuItem.word && !menuItem.plan) { closePane(); return callPart(menuItem.call, menuItem.values); }
 		return openBox({ id: `part-${hubState.openPart.id}-${menuItem.call}`, title: "confirm", name: menuItem.name, ok: "confirm", danger: menuItem.isDanger, extra: menuItem.text && el("p", null, menuItem.text), fields: menuItem.fields, word: menuItem.word, plan: menuItem.plan, planOf: planOfPart(menuItem.values), then: (formValues) => callPart(menuItem.call, { ...menuItem.values, ...formValues }) });
 	},
-	unpick: () => { hubState.pickedPath = null; hubState.openGroup = ""; drawAll(); },
+	unpick: () => { if (hubState.pickedPath || hubState.openGroup) { hubState.pickedPath = null; hubState.openGroup = ""; drawAll(); } },
 	"open-session": (rowId) => showSession(rowId), "open-task": (rowId) => showTask(rowId), "open-document": (rowPath) => showDocument(rowPath), "open-outside": (rowPath) => { location.assign(rowOf(rowPath).link); }, "open-item": (rowId) => showItem(rowId),
-	"show-address": (sessionId) => openBox({ title: "session-address", icon: "link", text: "q-session-address", extra: el("p", { class: "address" }, `${location.origin}${location.pathname}#manage:${sessionId}`) }),
+	"show-address": (sessionId) => openBox({ title: "session-address", icon: "link", text: "q-session-address", extra: el("p", { class: "address" }, sessionAddress(sessionId)) }),
+	// The person asks for this new tab: it is the only place where the Hub opens one.
+	"open-tab": (rowPath) => { const [setName, rowId] = rowPath.split("/"); window.open(setName === "sessions" ? sessionAddress(rowId) : rowOf(rowPath).link, "_blank", "noopener"); },
 	minimise: showIndex, "back-to-index": showIndex,
 	"close-window": (sessionId) => { hubRig.closeSession(sessionId); hubState.openWindows = hubState.openWindows.filter((openId) => openId !== sessionId); showIndex(); },
 	"set-state": (statePath) => { const [sessionId, actionName] = statePath.split("/"); return sendAction(actionName, sessionId); },

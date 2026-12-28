@@ -32,6 +32,7 @@
 	:is([data-t="lines"], button.button-lines, label.label-lines, .menu-lines)::after { content: "Lines"; }
 	:is([data-t="windows"], button.button-windows, label.label-windows, .menu-windows)::after { content: "Open windows"; }
 	:is([data-t="open"], button.button-open, label.label-open, .menu-open)::after { content: "Open"; }
+	:is([data-t="open-tab"], button.button-open-tab, label.label-open-tab, .menu-open-tab)::after { content: "Open in a new tab"; }
 	:is([data-t="session-address"], button.button-session-address, label.label-session-address, .menu-session-address)::after { content: "Address of the session"; }
 	:is([data-t="message"], button.button-message, label.label-message, .menu-message)::after { content: "Send a message"; }
 	:is([data-t="pause"], button.button-pause, label.label-pause, .menu-pause)::after { content: "Pause"; }
@@ -134,7 +135,7 @@
 	:is([data-t="q-dismiss"], button.button-q-dismiss, label.label-q-dismiss, .menu-q-dismiss)::after { content: "Dismiss this request? The address cannot ask again for 30 days."; }
 	:is([data-t="new-version"], button.button-new-version, label.label-new-version, .menu-new-version)::after { content: "Start the new version"; }
 	:is([data-t="s-demo"], button.button-s-demo, label.label-s-demo, .menu-s-demo)::after { content: "These records are made up. Nothing here is of this rig."; }
-	:is([data-t="s-new-version"], button.button-s-new-version, label.label-s-new-version, .menu-s-new-version)::after { content: "A new version of Magic Hub is ready."; }
+	:is([data-t="s-new-version"], button.button-s-new-version, label.label-s-new-version, .menu-s-new-version)::after { content: "A new version is ready."; }
 	:is([data-t="q-new-version"], button.button-q-new-version, label.label-q-new-version, .menu-q-new-version)::after { content: "What you have typed is not sent yet and will be lost. Start the new version?"; }
 	:is([data-t="q-drop-account"], button.button-q-drop-account, label.label-q-drop-account, .menu-q-drop-account)::after { content: "Your sign-in is removed. The rig keeps the contact record."; }
 	:is([data-t="q-stop"], button.button-q-stop, label.label-q-stop, .menu-q-stop)::after { content: "Stop this? What it has written so far is kept."; }

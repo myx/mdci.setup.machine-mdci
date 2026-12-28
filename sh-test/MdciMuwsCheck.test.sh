@@ -115,6 +115,14 @@ for rigShell in /bin/sh /bin/dash ; do
 	rigRun "$rigShell" MDCI_MUWS_DOMAIN=rig.example MDCI_MUWS_MODE=front MDCI_MUWS_SETUP='{"look": "desktop"}'
 	rigAssert "[$rigWord] a setup saved on the rig stays" "$rigRc $( cat "$rigSetup" )" '0 {"look": "boring"}'
 
+	rigNew "$rigWord-accounts" ; mkdir -p "$rigRoot/given" ; printf 'alpha\ta@rig.example\n' > "$rigRoot/given/accounts.list"
+	rigRun "$rigShell" MDCI_MUWS_DOMAIN=rig.example MDCI_MUWS_MODE=front MDCI_MUWS_ACCOUNTS="$rigRoot/given"
+	rigAssert "[$rigWord] the Hub gets the list of the accounts of the host, for its own account alone" "$rigRc $( cat "$rigRoot/home/workspace.mdci/.local/agents/rig-portal/accounts.list" 2>&1 ) $( find "$rigRoot/home/workspace.mdci/.local/agents/rig-portal/accounts.list" -perm 600 2> /dev/null | grep -c . )" $'0 alpha\ta@rig.example 1'
+	rigRun "$rigShell" MDCI_MUWS_DOMAIN=rig.example MDCI_MUWS_MODE=front MDCI_MUWS_ACCOUNTS="$rigRoot/none"
+	rigAssert "[$rigWord] a folder with no list stops the step, and the Hub keeps the one it has" "$rigRc $( rigHas "$rigRoot/out" '⛔ ERROR: mdci:muws: MDCI_MUWS_ACCOUNTS' ) $( cat "$rigRoot/home/workspace.mdci/.local/agents/rig-portal/accounts.list" 2>&1 )" $'1 1 alpha\ta@rig.example'
+	rigRun "$rigShell" MDCI_MUWS_DOMAIN=rig.example MDCI_MUWS_MODE=front
+	rigAssert "[$rigWord] a host that names no accounts any more takes the list away" "$rigRc $( [ -e "$rigRoot/home/workspace.mdci/.local/agents/rig-portal/accounts.list" ] && echo there || echo none )" "0 none"
+
 	rigNew "$rigWord-foreign" ; printf 'events { worker_connections 7; }\n' > "$rigEtc/nginx/nginx.conf"
 	rigRun "$rigShell" MDCI_MUWS_DOMAIN=rig.example MDCI_MUWS_MODE=front
 	rigAssert "[$rigWord] an nginx.conf of somebody else stops the step and stays as it is" "$rigRc $( rigHas "$rigRoot/out" '⛔ ERROR: mdci:muws: ' ) $( cat "$rigEtc/nginx/nginx.conf" )" "1 1 events { worker_connections 7; }"
@@ -175,6 +183,21 @@ rigAssert "with a CDN the policy takes the font from it" "$rigRc $( rigHas "$rig
 rigAssert "with no font the policy names none" "$( rigHas "$rigTmp/page-beside/index.html" 'font-src' )" "0"
 rigPull nofont MDCI_MUWS_PAGE=web.magic-hub MDCI_MUWS_DOMAIN=hub.rig.test MDCI_MUWS_FONT=rig.font/absent.ttf
 rigAssert "a font that is no file is refused, with nothing pulled" "$rigRc $( rigHas "$rigTmp/page-log" '⛔ ERROR: mdci:muws-page: MDCI_MUWS_FONT' ) $( find "$rigOut" -type f | wc -l | tr -d ' ' )" "1 1 0"
+done
+mkdir -p "$rigTmp/fonted/rig.mark" ; cp -R "$rigFeature/web.magic-hub" "$rigTmp/fonted/" ; printf '<svg xmlns="http://www.w3.org/2000/svg"/>\n' > "$rigTmp/fonted/rig.mark/mark.svg" ; printf 'png' > "$rigTmp/fonted/rig.mark/mark.png"
+## 40 characters, more than 40 bytes: the longest name taken
+rigName='Rïg Hub of the Söuth Street Lamp House 1'
+rigPull named MDSC_SOURCE="$rigTmp/fonted" MDCI_MUWS_PAGE=web.magic-hub MDCI_MUWS_DOMAIN=hub.rig.test MDCI_MUWS_NAME="$rigName" MDCI_MUWS_MARK=rig.mark/mark.svg MDCI_MUWS_COLOUR='#1a2B3c'
+rigAssert "the name of the host stands in the title, the meta and the head of the page" "$rigRc $( rigHas "$rigOut/index.html" "<title>$rigName, hub.rig.test</title>" ) $( rigHas "$rigOut/index.html" "<meta name=\"application-name\" content=\"$rigName\">" ) $( rigHas "$rigOut/index.html" "<header-logo>$rigName</header-logo>" )" "0 1 1 1"
+rigAssert "it stands in the page for an unknown address and in both names of the manifest" "$( rigHas "$rigOut/page-unknown.html" "<header-logo>$rigName</header-logo>" ) $( rigHas "$rigOut/manifest.webmanifest" "\"name\": \"$rigName, hub.rig.test\"" ) $( rigHas "$rigOut/manifest.webmanifest" "\"short_name\": \"$rigName\"" )" "1 1 1"
+rigAssert "the name of the package is left in none of the three" "$( cat "$rigOut/index.html" "$rigOut/page-unknown.html" "$rigOut/manifest.webmanifest" | grep -c -F 'Magic Hub' || : )" "0"
+rigAssert "the mark is the file of the host, and the worker has its hash" "$( cmp "$rigTmp/fonted/rig.mark/mark.svg" "$rigOut/i/hub-mark.svg" > /dev/null 2>&1 && echo same ) $( rigFiles "$rigOut" | grep '^/i/hub-mark\.svg:' )" "same /i/hub-mark.svg:$( rigHash "$rigTmp/fonted/rig.mark/mark.svg" )"
+rigAssert "the theme colour of the manifest is the one of the host" "$( rigHas "$rigOut/manifest.webmanifest" '"theme_color": "#1a2B3c"' )" "1"
+for rigWrong in 'MDCI_MUWS_NAME=a|b' 'MDCI_MUWS_NAME=a&b' 'MDCI_MUWS_NAME=a<b' 'MDCI_MUWS_NAME=a>b' 'MDCI_MUWS_NAME=a"b' "MDCI_MUWS_NAME=a'b" 'MDCI_MUWS_NAME=a\b' $'MDCI_MUWS_NAME=a\nb' "MDCI_MUWS_NAME=${rigName}2" \
+	'MDCI_MUWS_MARK=rig.mark/mark.png' 'MDCI_MUWS_MARK=rig.mark/absent.svg' 'MDCI_MUWS_COLOUR=#12345' 'MDCI_MUWS_COLOUR=#1234567' 'MDCI_MUWS_COLOUR=#12345g' 'MDCI_MUWS_COLOUR=123456' 'MDCI_MUWS_COLOUR=red' ; do
+	rm -rf -- "$rigTmp/page-refused"
+	rigPull refused MDSC_SOURCE="$rigTmp/fonted" MDCI_MUWS_PAGE=web.magic-hub MDCI_MUWS_DOMAIN=hub.rig.test "$rigWrong"
+	rigAssert "refused, with nothing pulled: $rigWrong" "$rigRc $( rigHas "$rigTmp/page-log" "⛔ ERROR: mdci:muws-page: ${rigWrong%%=*}" ) $( find "$rigOut" -type f | wc -l | tr -d ' ' )" "1 1 0"
 done
 rigPull wrong MDCI_MUWS_PAGE=web.absent MDCI_MUWS_DOMAIN=hub.rig.test
 rigAssert "a folder with no page is an ERROR line that names it" "$rigRc $( rigHas "$rigTmp/page-log" '⛔ ERROR: mdci:muws-page: web.absent' )" "1 1"

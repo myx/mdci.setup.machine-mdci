@@ -32,6 +32,7 @@
 	:is([data-t="lines"], button.button-lines, label.label-lines, .menu-lines)::after { content: "Code"; }
 	:is([data-t="windows"], button.button-windows, label.label-windows, .menu-windows)::after { content: "Finestre aperte"; }
 	:is([data-t="open"], button.button-open, label.label-open, .menu-open)::after { content: "Apri"; }
+	:is([data-t="open-tab"], button.button-open-tab, label.label-open-tab, .menu-open-tab)::after { content: "Apri in una nuova scheda"; }
 	:is([data-t="session-address"], button.button-session-address, label.label-session-address, .menu-session-address)::after { content: "Indirizzo della sessione"; }
 	:is([data-t="message"], button.button-message, label.label-message, .menu-message)::after { content: "Invia un messaggio"; }
 	:is([data-t="pause"], button.button-pause, label.label-pause, .menu-pause)::after { content: "Sospendi"; }
@@ -134,7 +135,7 @@
 	:is([data-t="q-dismiss"], button.button-q-dismiss, label.label-q-dismiss, .menu-q-dismiss)::after { content: "Respingere questa richiesta? Da questo indirizzo non si potrà chiedere di nuovo per 30 giorni."; }
 	:is([data-t="new-version"], button.button-new-version, label.label-new-version, .menu-new-version)::after { content: "Avvia la nuova versione"; }
 	:is([data-t="s-demo"], button.button-s-demo, label.label-s-demo, .menu-s-demo)::after { content: "Queste voci sono inventate. Qui non c’è nulla di questa macchina."; }
-	:is([data-t="s-new-version"], button.button-s-new-version, label.label-s-new-version, .menu-s-new-version)::after { content: "È pronta una nuova versione di Magic Hub."; }
+	:is([data-t="s-new-version"], button.button-s-new-version, label.label-s-new-version, .menu-s-new-version)::after { content: "È pronta una nuova versione."; }
 	:is([data-t="q-new-version"], button.button-q-new-version, label.label-q-new-version, .menu-q-new-version)::after { content: "Ciò che hai scritto non è ancora inviato e andrà perso. Avviare la nuova versione?"; }
 	:is([data-t="q-drop-account"], button.button-q-drop-account, label.label-q-drop-account, .menu-q-drop-account)::after { content: "Il tuo accesso viene rimosso. La macchina conserva la scheda del contatto."; }
 	:is([data-t="q-stop"], button.button-q-stop, label.label-q-stop, .menu-q-stop)::after { content: "Fermare? Ciò che è già scritto resta."; }

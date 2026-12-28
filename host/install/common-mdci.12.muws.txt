@@ -19,6 +19,7 @@ case "${MDCI_MUWS_TRUSTED_PROXIES:-}" in *[!0-9A-Fa-f.:/,]*) MdciStop "MDCI_MUWS
 case "${MDCI_MUWS_KEYCLOAK_ISSUER:+1}${MDCI_MUWS_KEYCLOAK_CLIENT_ID:+2}${MDCI_MUWS_KEYCLOAK_CLIENT_SECRET:+3}" in "" | 123) ;; *) MdciStop "Keycloak needs all three: MDCI_MUWS_KEYCLOAK_ISSUER, MDCI_MUWS_KEYCLOAK_CLIENT_ID and MDCI_MUWS_KEYCLOAK_CLIENT_SECRET" ;; esac
 case "${MDCI_MUWS_KEYCLOAK_ISSUER:-https://}" in https://*) ;; *) MdciStop "MDCI_MUWS_KEYCLOAK_ISSUER is not an https address" ;; esac
 muwsMail="${MDCI_MUWS_ACME_EMAIL:-${MDCI_MAGIC_COORDINATOR_EMAIL_USER:-${MDCI_EMAIL_USER:-}}}"
+[ -z "${MDCI_MUWS_ACCOUNTS:-}" ] || [ -s "$MDCI_MUWS_ACCOUNTS/accounts.list" ] || MdciStop "MDCI_MUWS_ACCOUNTS is a folder with no accounts.list: $MDCI_MUWS_ACCOUNTS"
 case "${MDCI_MUWS_MODE:-}" in
 	front) ;;
 	standalone) [ -n "$muwsMail" ] || MdciStop "the certificate of the standalone mode needs a mail address: MDCI_EMAIL_USER, or MDCI_MUWS_ACME_EMAIL" ;;
@@ -53,6 +54,11 @@ if [ -n "${MDCI_MUWS_SETUP:-}" ] ; then
 	elif [ ! -f "$muwsState/state/setup.json" ] || cmp -s "$muwsState/state/setup.json" "$muwsState/state/setup-given.json" ; then
 		printf '%s\n' "$MDCI_MUWS_SETUP" > "$muwsState/state/setup-given.json" && cp "$muwsState/state/setup-given.json" "$muwsState/state/setup.json.new" && mv -f "$muwsState/state/setup.json.new" "$muwsState/state/setup.json" || MdciStop "writing the setup of the Hub failed"
 	fi
+fi
+if [ -n "${MDCI_MUWS_ACCOUNTS:-}" ] ; then
+	( umask 077 && cat "$MDCI_MUWS_ACCOUNTS/accounts.list" > "$muwsState/accounts.list.new" ) && mv -f "$muwsState/accounts.list.new" "$muwsState/accounts.list" || MdciStop "writing the accounts of the Hub failed"
+else
+	rm -f "$muwsState/accounts.list" || MdciStop "taking the accounts of the Hub away failed"
 fi
 chown -R "${MDCI_ACCOUNT}:${MDCI_ACCOUNT}" "$muwsState" || MdciStop "chown of $muwsState failed"
 

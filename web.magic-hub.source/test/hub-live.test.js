@@ -454,7 +454,7 @@ await runCases({
 		await pressMode(hubStage, "sessions");
 		await pressTile(hubStage, "sessions/s1");
 		await hubStage.find("[data-menu=session]");
-		assertEqual(hubStage.entryKeys("session"), ["open:s1", "session-address:s1", "message:s1", "pause:s1/pause", "stop:sessions/s1", "node:groups/team", "node:groups/work:home"], "no command the service does not offer");
+		assertEqual(hubStage.entryKeys("session"), ["open:s1", "open-tab:sessions/s1", "session-address:s1", "message:s1", "pause:s1/pause", "stop:sessions/s1", "node:groups/team", "node:groups/work:home"], "no command the service does not offer");
 		await pressTile(hubStage, "sessions/s1");
 		await hubStage.showTexts("screen.session .steps li", ["Look at s1"]);
 		await hubStage.showTexts("screen.session .said", ["BertI begin"]);
@@ -1141,11 +1141,50 @@ await runCases({
 		assertEqual(["documents", "jira"].map((headName) => hubStage.findAll(`index-header:has(> span[data-t=${headName}])`)[0].dataset.i), ["record", "record"], "the icon of a heading of finds");
 		assertEqual(hubService.asked("outside-search"), [{ source: "jira", query: "lamp" }, { source: "confluence", query: "lamp" }], "requests");
 		await hubStage.press('button.tile[data-arg^="jira/"]');
-		assertEqual(hubStage.entryKeys("outside"), ["open:jira/RMM-7"], "the menu of a find");
-		const leftAddresses = catchLeaving(hubStage);
+		assertEqual(hubStage.entryKeys("outside"), ["open:jira/RMM-7", "open-tab:jira/RMM-7"], "the menu of a find");
+		const leftAddresses = catchLeaving(hubStage), openedTabs = [];
+		hubStage.frameWindow.open = (...openWords) => { openedTabs.push(openWords); };
+		await hubStage.pressEntry("outside/open-tab:jira/RMM-7");
+		assertEqual([openedTabs, leftAddresses], [[["https://acme.example.org/browse/RMM-7", "_blank", "noopener"]], []], "the new tab of a find, and where this one goes");
 		await hubStage.pressEntry("outside/open:jira/RMM-7");
 		await hubStage.press('button.tile[data-arg^="jira/"]');
 		assertEqual(leftAddresses, Array(2).fill("https://acme.example.org/browse/RMM-7"), "where this tab goes, by the entry and by a second press");
+	},
+
+	async "a click on empty space takes the selection off, and a click on a row still chooses it"(hubStage) {
+		const hubService = createService();
+		await hubStage.open(hubService.openOptions);
+		await pressMode(hubStage, "sessions");
+		await pressTile(hubStage, "sessions/s1");
+		await hubStage.find('index-list button.tile[data-arg="sessions/s1"][aria-pressed=true]');
+		await hubStage.press("index-list");
+		await hubStage.absent("index-list button.tile[aria-pressed=true]");
+		await hubStage.absent('context-body [data-menu="session"]');
+		await pressTile(hubStage, "sessions/s1");
+		await hubStage.find('index-list button.tile[data-arg="sessions/s1"][aria-pressed=true]');
+	},
+
+	async "a click on empty space with nothing chosen changes nothing, and the pane stays open"(hubStage) {
+		const hubService = createService();
+		await hubStage.open(hubService.openOptions);
+		await pressMode(hubStage, "sessions");
+		await hubStage.press("screen.index button[mlt-click=menu]");
+		await hubStage.find(".-lt-context-pane.-lt-open");
+		const pageWatcher = new hubStage.frameWindow.MutationObserver(() => {});
+		pageWatcher.observe(hubStage.frameWindow.document.body, { subtree: true, childList: true, attributes: true, characterData: true });
+		await hubStage.press("index-list");
+		assertEqual([pageWatcher.takeRecords().length, hubStage.findAll(".-lt-context-pane.-lt-open").length], [0, 1], "what changed, and the open pane");
+	},
+
+	async "a session opens in a new tab at the address it gives to copy"(hubStage) {
+		const hubService = createService(), openedTabs = [];
+		await hubStage.open(hubService.openOptions);
+		await pressMode(hubStage, "sessions");
+		await pressTile(hubStage, "sessions/s1");
+		const leftAddresses = catchLeaving(hubStage);
+		hubStage.frameWindow.open = (...openWords) => { openedTabs.push(openWords); };
+		await hubStage.pressEntry("session/open-tab:sessions/s1");
+		assertEqual([openedTabs, leftAddresses], [[[`${location.origin}/index.html#manage:s1`, "_blank", "noopener"]], []], "the new tab of a session, and where this one goes");
 	},
 
 	async "a rig without Jira shows no heading for it, and a client asks for none"(hubStage) {
@@ -1268,6 +1307,8 @@ await runCases({
 		await hubStage.type("screen.lines input[name=line]", "/lamps/dim level=4 slow=yes");
 		await hubStage.pressKey("screen.lines input[name=line]", "Enter");
 		await hubStage.until(() => hubStage.texts("screen.lines .answer").join().includes("Dimmed"), "the answer on the line");
+		const typedTime = await hubStage.find("screen.lines .typed time");
+		assertEqual([typedTime.textContent, typedTime.title], [new Date(typedTime.dateTime).toLocaleTimeString("en"), typedTime.dateTime], "the time of a typed line");
 		assertEqual(hubService.asked("part-call").at(-1), { part: "lamps", call: "dim", values: { level: 4, slow: true } }, "what the line asked");
 		isRefused = true;
 		await hubStage.type("screen.lines input[name=line]", "/lamps/dim level=5");
@@ -1342,6 +1383,30 @@ await runCases({
 		await hubStage.open({ ...createService().openOptions, keptValues: { "portal.mode": "questions" } });
 		await pressTile(hubStage, "questions/q2");
 		await hubStage.showTexts("[data-menu=question] menu-heading.menu-waits-since + menu-heading", [new Date("2026-12-26T10:00:00Z").toLocaleString("en", { dateStyle: "medium", timeStyle: "short" })]);
+	},
+
+	async "the moment of a question keeps the text of the rig as its original"(hubStage) {
+		const rigText = "2026-12-26 12:00 +0200", zonedSession = { ...createSession(), inbox: [{ id: "q1", name: "May I go on?", device: "s1", since: rigText }] };
+		await hubStage.open({ ...createService({ "restore-session": () => ["session-data", zonedSession] }).openOptions, keptValues: { "portal.mode": "questions" } });
+		await pressTile(hubStage, "questions/q1");
+		const sinceTime = await hubStage.find("[data-menu=question] menu-heading.menu-waits-since + menu-heading time");
+		assertEqual([sinceTime.title, sinceTime.textContent], [rigText, new Date("2026-12-26T10:00:00Z").toLocaleString("en", { dateStyle: "medium", timeStyle: "short" })], "the original and the shown");
+	},
+
+	async "a time in the note of a card is shown as the time of the browser, on the card and in its pane, and is not cut"(hubStage) {
+		const stampText = "2026-12-21 00:36 +0200", shownTime = new Date("2026-12-20T22:36:00Z").toLocaleString("en", { dateStyle: "medium", timeStyle: "short" });
+		const timedSession = { ...createSession(), status: [{ device: "s1", state: "running", chapter: stampText }, { device: "s2", state: "waiting", started: "since ten" }] };
+		const { openOptions } = createService({ "restore-session": () => ["session-data", timedSession] });
+		await hubStage.open({ ...openOptions, keptValues: { "portal.mode": "sessions" }, prepareWindow: (frameWindow) => { frameWindow.frameElement.style.inlineSize = "200px"; openOptions.prepareWindow(frameWindow); } });
+		await hubStage.showTexts('index-list button.tile[data-arg="sessions/s1"] time', [shownTime]);
+		assertEqual(hubStage.findAll('index-list button.tile[data-arg="sessions/s1"] time').map((timeNode) => timeNode.title), [stampText], "the original on the card");
+		await hubStage.showTexts('index-list button.tile[data-arg="sessions/s2"] > span', ["Bert", "since ten"]);
+		assertEqual(hubStage.findAll('index-list button.tile[data-arg="sessions/s2"] time').length, 0, "a time in a plain note");
+		const [timeLine] = hubStage.findAll('index-list button.tile[data-arg="sessions/s1"] > span:has(time)');
+		assertEqual([hubStage.findAll('index-list button.tile[data-arg="sessions/s1"] > i.state').length, timeLine.scrollWidth <= timeLine.clientWidth], [1, true], "the state mark, and the line of the time whole");
+		await pressTile(hubStage, "sessions/s1");
+		await hubStage.showTexts("[data-menu=session] pane-block time", [shownTime]);
+		assertEqual(hubStage.findAll("[data-menu=session] pane-block time").map((timeNode) => timeNode.title), [stampText], "the original in the pane");
 	},
 
 	async "what waits is ordered by the moment, not by the text of the time"(hubStage) {

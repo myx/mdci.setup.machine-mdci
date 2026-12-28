@@ -32,6 +32,7 @@
 	:is([data-t="lines"], button.button-lines, label.label-lines, .menu-lines)::after { content: "Очереди"; }
 	:is([data-t="windows"], button.button-windows, label.label-windows, .menu-windows)::after { content: "Открытые окна"; }
 	:is([data-t="open"], button.button-open, label.label-open, .menu-open)::after { content: "Открыть"; }
+	:is([data-t="open-tab"], button.button-open-tab, label.label-open-tab, .menu-open-tab)::after { content: "Открыть в новой вкладке"; }
 	:is([data-t="session-address"], button.button-session-address, label.label-session-address, .menu-session-address)::after { content: "Адрес сеанса"; }
 	:is([data-t="message"], button.button-message, label.label-message, .menu-message)::after { content: "Отправить сообщение"; }
 	:is([data-t="pause"], button.button-pause, label.label-pause, .menu-pause)::after { content: "Приостановить"; }
@@ -134,7 +135,7 @@
 	:is([data-t="q-dismiss"], button.button-q-dismiss, label.label-q-dismiss, .menu-q-dismiss)::after { content: "Отклонить этот запрос? С этого адреса нельзя будет просить снова 30 дней."; }
 	:is([data-t="new-version"], button.button-new-version, label.label-new-version, .menu-new-version)::after { content: "Запустить новую версию"; }
 	:is([data-t="s-demo"], button.button-s-demo, label.label-s-demo, .menu-s-demo)::after { content: "Эти записи вымышлены. Здесь нет ничего с этой машины."; }
-	:is([data-t="s-new-version"], button.button-s-new-version, label.label-s-new-version, .menu-s-new-version)::after { content: "Готова новая версия Magic Hub."; }
+	:is([data-t="s-new-version"], button.button-s-new-version, label.label-s-new-version, .menu-s-new-version)::after { content: "Готова новая версия."; }
 	:is([data-t="q-new-version"], button.button-q-new-version, label.label-q-new-version, .menu-q-new-version)::after { content: "Набранный текст ещё не отправлен и пропадёт. Запустить новую версию?"; }
 	:is([data-t="q-drop-account"], button.button-q-drop-account, label.label-q-drop-account, .menu-q-drop-account)::after { content: "Ваш вход будет удалён. Запись контакта на машине останется."; }
 	:is([data-t="q-stop"], button.button-q-stop, label.label-q-stop, .menu-q-stop)::after { content: "Остановить? Уже записанное сохранится."; }

@@ -1,6 +1,7 @@
 ## Fills the output folder of the page, its working folder, from the project folder that MDCI_MUWS_PAGE of the host names. Runs at prepare, under bash.
 ## In its two pages and the manifest, MDCI_MUWS_DOMAIN and MDCI_MUWS_CDN, a folder address or nothing, go over the example names. Its service worker gets the list of the files.
 ## MDCI_MUWS_FONT, a font file in the sources or nothing, is the font of the Hub. Its folder, a licence in it included, is served as font/.
+## MDCI_MUWS_NAME, MDCI_MUWS_MARK, an .svg file in the sources, and MDCI_MUWS_COLOUR, #rrggbb, are the name, the mark and the theme colour of the Hub.
 [ -n "${MDCI_MUWS_PAGE:-}" ] || exit 0
 MuwsPageStop(){ echo "⛔ ERROR: mdci:muws-page: $1, so the Hub is not ready to deploy" >&2 ; exit 1 ; }
 [ -f "$MDSC_SOURCE/$MDCI_MUWS_PAGE/index.html" ] || MuwsPageStop "$MDCI_MUWS_PAGE has no index.html"
@@ -18,6 +19,17 @@ if [ -n "${MDCI_MUWS_FONT:-}" ] ; then
 	case "${MDCI_MUWS_FONT##*/}" in *[!A-Za-z0-9._-]*) MuwsPageStop "the file name in MDCI_MUWS_FONT holds other than letters, digits, dots, dashes: $MDCI_MUWS_FONT" ;; esac
 	[ -f "$MDSC_SOURCE/$MDCI_MUWS_FONT" ] || MuwsPageStop "MDCI_MUWS_FONT is no file: $MDCI_MUWS_FONT"
 fi
+case "${MDCI_MUWS_NAME:-}" in *[\|\&\<\>\"\'\\]* | *$'\n'* | *$'\r'*) MuwsPageStop "MDCI_MUWS_NAME holds one of | & < > \" ' \\ or a line break: $MDCI_MUWS_NAME" ;; esac
+## characters, not bytes, in any locale: the continuation bytes of UTF-8 are not counted
+[ "$( printf '%s' "${MDCI_MUWS_NAME:-}" | LC_ALL=C tr -d '\200-\277' | wc -c )" -le 40 ] || MuwsPageStop "MDCI_MUWS_NAME is longer than 40 characters: $MDCI_MUWS_NAME"
+if [ -n "${MDCI_MUWS_MARK:-}" ] ; then
+	case "$MDCI_MUWS_MARK" in *.svg) ;; *) MuwsPageStop "MDCI_MUWS_MARK is no .svg file: $MDCI_MUWS_MARK" ;; esac
+	[ -f "$MDSC_SOURCE/$MDCI_MUWS_MARK" ] || MuwsPageStop "MDCI_MUWS_MARK is no file: $MDCI_MUWS_MARK"
+fi
+case "${MDCI_MUWS_COLOUR:-}" in
+	"" | \#[0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f]) ;;
+	*) MuwsPageStop "MDCI_MUWS_COLOUR is not # and six hex digits: $MDCI_MUWS_COLOUR" ;;
+esac
 rsync -rtO --chmod=ug+rwX "$MDSC_SOURCE/$MDCI_MUWS_PAGE/" ./ || MuwsPageStop "copying $MDCI_MUWS_PAGE failed"
 if [ -n "${MDCI_MUWS_FONT:-}" ] ; then
 	rsync -rtO --chmod=ug+rwX "$MDSC_SOURCE/${MDCI_MUWS_FONT%/*}/" ./font/ || MuwsPageStop "copying the folder of $MDCI_MUWS_FONT failed"
@@ -25,10 +37,13 @@ if [ -n "${MDCI_MUWS_FONT:-}" ] ; then
 	fontPolicy="s|img-src |font-src 'self' https://static\.example\.org/magic-hub/; img-src |"
 	printf '\n@font-face { font-family: "Rig font"; src: url("font/%s"); font-weight: 100 900; }\n:root { --ui-font: "Rig font", system-ui, sans-serif; }\n' "${MDCI_MUWS_FONT##*/}" >> portal.css || MuwsPageStop "naming the font in portal.css failed"
 fi
+## -I: a mark of the size and time of the one it replaces is copied too
+[ -z "${MDCI_MUWS_MARK:-}" ] || rsync -rtOI --chmod=ug+rwX "$MDSC_SOURCE/$MDCI_MUWS_MARK" ./i/hub-mark.svg || MuwsPageStop "copying $MDCI_MUWS_MARK failed"
 for pageFile in index.html page-unknown.html manifest.webmanifest ; do
 	## with no CDN its address leaves the policy, where a space goes before it, and the other addresses start at the host
 	sed -e "$fontPolicy" -e "s|${MDCI_MUWS_CDN:+no such text} https://static\.example\.org/magic-hub/||g" \
-		-e "s|https://static\.example\.org/magic-hub/|${MDCI_MUWS_CDN:-/}|g" -e "s|magic\.example\.org|$MDCI_MUWS_DOMAIN|g" "$pageFile" > "$pageFile.new" \
+		-e "s|https://static\.example\.org/magic-hub/|${MDCI_MUWS_CDN:-/}|g" -e "s|magic\.example\.org|$MDCI_MUWS_DOMAIN|g" -e "s|#737392|${MDCI_MUWS_COLOUR:-#737392}|g" \
+		-e "s|Magic Hub|${MDCI_MUWS_NAME:-Magic Hub}|g" "$pageFile" > "$pageFile.new" \
 		&& mv -f "$pageFile.new" "$pageFile" || MuwsPageStop "filling $pageFile failed"
 	pageLeft="$( grep -oE '[A-Za-z0-9.-]*example\.org' "$pageFile" | sort -u | tr '\n' ' ' )"
 	[ -z "$pageLeft" ] || MuwsPageStop "$pageFile still holds an example name: $pageLeft"
