@@ -2231,6 +2231,67 @@ await runCases({
 		assertEqual(hubStage.frameWindow.document.activeElement === hubStage.findAll(queryInput)[0], true, "the focus");
 	},
 
+	async "a call of a part that ends with nothing to show says that it is done, and the page stays"(hubStage) {
+		let emptyAnswer = { log: "Switched off" };
+		const homeBlocks = [{ kind: "text", text: "Two lamps" }, { kind: "menu", items: [{ name: "All off", call: "off" }, { name: "Dim", call: "dim", isDanger: true }] }, { kind: "form", name: "Find", call: "find", command: "Search", fields: [{ name: "place", kind: "text" }] }, { kind: "form", name: "Mend", call: "mend", fields: [{ name: "place", kind: "text" }] }];
+		const hubService = createService({ "part-call": ({ call }) => ["part-result", call === "home" ? { blocks: homeBlocks } : emptyAnswer] });
+		const doneNow = (doneName) => hubStage.until(() => hubStage.findAll("plane-note [data-t=s-done]").length === 1 && hubStage.texts("plane-note b").join() === doneName, `the line after ${doneName}`);
+		await hubStage.open(hubService.openOptions);
+		await hubStage.pressEntry("index-mode/open-part:lamps");
+		await hubStage.press("screen.part block-items button[data-arg=\"1/0\"]");
+		await doneNow("All off");
+		emptyAnswer = { blocks: [] };
+		await hubStage.press("screen.part block-items button[data-arg=\"1/1\"]");
+		await hubStage.confirmBox("confirm");
+		await doneNow("Dim");
+		await hubStage.press("form[data-form=part-lamps-find] button[type=submit]");
+		await doneNow("Search");
+		await hubStage.press("form[data-form=part-lamps-mend] button[type=submit]");
+		await doneNow("Mend");
+		await hubStage.absent("modal-screen");
+		await hubStage.showTexts("screen.part [data-kind=text] > p", ["Two lamps"]);
+	},
+
+	async "an answer of a wrong form is no act that is done"(hubStage) {
+		const hubService = createService({ "part-call": ({ call }) => ["part-result", { blocks: call === "home" ? [{ kind: "menu", items: [{ name: "All off", call: "off" }] }] : {} }] });
+		await hubStage.open(hubService.openOptions);
+		await hubStage.pressEntry("index-mode/open-part:lamps");
+		await hubStage.press("screen.part block-items button[data-arg=\"0/0\"]");
+		await hubStage.find("modal-screen header-body b[data-t=refused]");
+		await hubStage.absent("plane-note [data-t=s-done]");
+		await hubStage.press("modal-screen view-commands button");
+		await hubStage.absent("modal-screen");
+	},
+
+	async "a part whose first page has nothing says so"(hubStage) {
+		await hubStage.open(createService({ "part-call": () => ["part-result", {}] }).openOptions);
+		await hubStage.pressEntry("index-mode/open-part:lamps");
+		await hubStage.find("screen.part .card p[data-t=s-empty]");
+	},
+
+	async "an entry of a part and an operation that end with nothing to show say that they are done, and the list is read again"(hubStage) {
+		let waitingEntries = [{ id: "hall", name: "Mend the hall lamp", since: 1798277400, call: "mend" }];
+		const hubService = createService({
+			"parts-read": () => ["parts-data", { parts: [{ id: "lamps", name: "Lamps", icon: "action", start: "home", inbox: "waiting", described: [{ call: "off", mode: "write", purpose: "Switch all off", fields: [] }] }] }],
+			"part-call": ({ call }) => { if (call === "mend") { waitingEntries = []; } return ["part-result", call === "waiting" ? { entries: waitingEntries } : { log: "done" }]; }
+		});
+		await hubStage.open({ ...hubService.openOptions, keptValues: { "portal.mode": "questions" } });
+		await hubStage.showTexts(TILE_NAMES, ["May I go on?", "Mend the hall lamp", "Which lamp?"]);
+		await pressTile(hubStage, "questions/lamps:hall");
+		await hubStage.pressEntry("question/open:questions/lamps:hall");
+		await hubStage.showTexts("plane-note b", ["Mend the hall lamp"]);
+		await hubStage.showTexts(TILE_NAMES, ["May I go on?", "Which lamp?"]);
+		hubStage.frameWindow.location.hash = `#run:${encodeURIComponent("/lamps/off")}`;
+		await hubStage.confirmBox("run");
+		await hubStage.showTexts("plane-note b", ["Switch all off"]);
+		await hubStage.absent("modal-screen");
+		await hubStage.absent("screen.part");
+		await hubStage.pressEntry("index-mode/command-line");
+		await hubStage.type("screen.lines input[name=line]", "/lamps/off");
+		await hubStage.pressKey("screen.lines input[name=line]", "Enter");
+		await hubStage.until(() => hubStage.texts("screen.lines").join().includes("Switch all off: done"), "the line of the command");
+	},
+
 	async "a part that fails says so at its own place"(hubStage) {
 		await hubStage.open(createService({ "part-call": () => ["notify-error", { message: "failed", detail: "No such lamp" }] }).openOptions);
 		await hubStage.pressEntry("index-mode/open-part:lamps");
@@ -2257,6 +2318,7 @@ await runCases({
 		await hubStage.press("modal-screen form button[type=submit]");
 		await hubStage.until(() => hubService.asked("part-call").length, "the call is asked");
 		assertEqual(hubService.asked("part-call")[0].values, { place: "p17", lamps: ["a"] }, "what is sent");
+		await hubStage.absent("modal-screen");
 	},
 
 	async "a form of a part shows blocks among its fields, one of them read by a call, and sends none, in the part, in its box and in the box of a call"(hubStage) {
@@ -2294,6 +2356,7 @@ await runCases({
 		await hubStage.press("screen.part [mlt-click=open-part]");
 		await hubStage.press("screen.part [mlt-click=part-item]");
 		await sendsNone("modal-screen", 3);
+		await hubStage.absent("modal-screen");
 	},
 
 	async "a call its project describes is asked for with its values, and a refusal stays in its box"(hubStage) {

@@ -695,14 +695,16 @@ const PART_TOOLS = {
 	/** Its values go to a call of the part. Without fields of its own it takes those the call is described with. */
 	formNode: (partBlock) => {
 		const partForm = new Form({ id: `part-${hubState.openPart.id}-${partBlock.call}`, fields: partBlock.fields ?? hubModel.get("actions", `${hubState.openPart.id}:${partBlock.call}`)?.fields, commands: [{ name: "part-form", label: partBlock.command, isDanger: partBlock.isDanger, word: partBlock.word, plan: partBlock.plan }] },
-			{ templates: hubTemplates, controls: formControls, blocks: blocksOfPart(hubState.openPart.id), plan: planOfPart(partBlock.values), send: (_, formValues) => callPart(partBlock.call, { ...partBlock.values, ...formValues }) });
+			{ templates: hubTemplates, controls: formControls, blocks: blocksOfPart(hubState.openPart.id), plan: planOfPart(partBlock.values), send: (_, formValues) => callPart(partBlock.call, { ...partBlock.values, ...formValues }, partBlock.command ?? partBlock.name) });
 		keptForms.set(partForm.node, partForm);
 		return partForm.node;
 	}
 };
 /** A plan, a block among the fields of a form, an answer on the command line and a place on the dashboard are there to be read: a menu, a button or a form in it is not drawn. */
 const PLAN_TOOLS = { menuNode: () => null, itemNode: () => null, formNode: () => null };
-const readCall = async (partId, callName, callValues) => (await hubRig.callPart(partId, callName, callValues)).blocks.map((readBlock, blockIndex) => blockNode(readBlock, `read/${blockIndex}`, PLAN_TOOLS));
+/** What a call of a part answers to be shown. An answer of a line for the log alone has nothing, and blocks that are no list are a fault. */
+const callBlocks = async (partId, callName, callValues = {}) => [...(await hubRig.callPart(partId, callName, callValues)).blocks ?? []];
+const readCall = async (partId, callName, callValues) => (await callBlocks(partId, callName, callValues)).map((readBlock, blockIndex) => blockNode(readBlock, `read/${blockIndex}`, PLAN_TOOLS));
 const planOfPart = (keptArguments) => (planName, formValues) => readCall(hubState.openPart.id, planName, { ...keptArguments, ...formValues });
 /** What a block among the fields of a form of a part shows: the block it holds, or what the call of the part answers that its `address` names. */
 const blocksOfPart = (partId) => (fieldData) => fieldData.address ? readCall(partId, fieldData.address, fieldData.values ?? {}) : blockNode(fieldData.block, "read", PLAN_TOOLS);
@@ -782,18 +784,23 @@ const loadParts = async () => {
 	drawAll();
 	loadBrought(PART_PLACES);
 };
-/** Calls the open part, and shows what it answers. */
-async function callPart(callName, callValues = {}) {
-	const askedPart = hubState.openPart, { blocks: answeredBlocks } = await hubRig.callPart(askedPart.id, callName, callValues);
-	showAnswer(askedPart, answeredBlocks);
+/** A call of a part ended with nothing to show: what stands stays, and a list that a part fills is read again. */
+function sayDone(doneName) {
+	hubPlane.say(el("b", null, doneName), el("span", { "data-t": "s-done" }));
+	currentScreen?.name === "index" && loadBrought(MODE_PLACES[hubState.indexMode] ?? []);
 }
-/** An answer for a part that was left meanwhile is dropped. */
+/** An act in the open part, by the name it was pressed by: shows what it answers. */
+async function callPart(callName, callValues, actName) {
+	const askedPart = hubState.openPart, answeredBlocks = await callBlocks(askedPart.id, callName, callValues);
+	return answeredBlocks.length ? showAnswer(askedPart, answeredBlocks) : sayDone(actName);
+}
+/** An answer for a part that was left meanwhile is dropped. A first page with no blocks says that nothing is here. */
 function showAnswer(askedPart, answeredBlocks) {
 	if (hubState.openPart !== askedPart || currentScreen?.name !== "part") { return; }
 	askedPart.entries.clear();
 	// the keyboard goes on from the same field of the same form, which the answer brings anew
 	const heldNode = document.activeElement, heldForm = heldNode.form?.dataset.form, heldPlace = heldForm && [...heldNode.form.elements].indexOf(heldNode);
-	replaceChildren(currentScreen.partView, ...answeredBlocks.map((partBlock, blockIndex) => el("div", { class: "card" }, blockNode(partBlock, blockIndex, PART_TOOLS))));
+	replaceChildren(currentScreen.partView, ...answeredBlocks.map((partBlock, blockIndex) => el("div", { class: "card" }, blockNode(partBlock, blockIndex, PART_TOOLS))), !answeredBlocks.length && askedPart.start !== "" && el("div", { class: "card" }, el("p", { "data-t": "s-empty" })));
 	resetPane();
 	heldForm && currentScreen.partView.querySelector(`form[data-form="${CSS.escape(heldForm)}"]`)?.elements[heldPlace]?.focus();
 }
@@ -821,7 +828,8 @@ async function showPart(partId, answeredBlocks) {
 	// nothing of it is open to the person, only what may be asked for
 	if (answeredBlocks || openedPart.start === "") { return showAnswer(hubState.openPart, answeredBlocks ?? []); }
 	try {
-		await callPart(openedPart.start);
+		const askedPart = hubState.openPart;
+		showAnswer(askedPart, await callBlocks(partId, openedPart.start));
 	} catch (partError) {
 		// a part that fails says so at its own place, and the rest of the portal stays
 		if (hubState.openPart?.id === partId && currentScreen?.name === "part") { replaceChildren(currentScreen.partView, el("div", { class: "card" }, el("h2", { "data-t": "s-part-failed", "data-i": "warn" }), el("p", null, partError.detail ?? partError.message))); }
@@ -904,7 +912,8 @@ async function typeLine(typedText) {
 	}
 	if (calledAction.part) {
 		try {
-			return addLine({ kind: "answer", ...await hubRig.callPart(calledAction.part, calledAction.call, lineValues) });
+			const answeredBlocks = await callBlocks(calledAction.part, calledAction.call, lineValues);
+			return addLine(answeredBlocks.length ? { kind: "answer", blocks: answeredBlocks } : { kind: "text", text: `${calledAction.name}: done` });
 		} catch (callError) {
 			return addLine({ kind: "text", level: "error", text: [...Object.entries(callError.fields ?? {}).map(([fieldName, fieldReason]) => `${fieldName}= ${fieldReason}`), callError.detail ?? callError.message].join("\n") });
 		}
@@ -1323,9 +1332,9 @@ const commandActions = {
 		try { await hubRig.actAs(roleId); } finally { hubState.askedRole = null; drawAll(); }
 	},
 	"open-entry": async (rowPath) => {
-		const { part: partId, call: callName, values: callValues } = rowOf(rowPath), { blocks: answeredBlocks } = await hubRig.callPart(partId, callName, callValues ?? {});
+		const { part: partId, call: callName, values: callValues, name: entryName } = rowOf(rowPath), answeredBlocks = await callBlocks(partId, callName, callValues);
 		closePane();
-		return showPart(partId, answeredBlocks);
+		return answeredBlocks.length ? showPart(partId, answeredBlocks) : sayDone(entryName);
 	},
 	"open-part": (partId) => { closePane(); return showPart(partId); },
 	"part-row": (rowPath) => {
@@ -1339,8 +1348,8 @@ const commandActions = {
 	"part-item": (itemPath) => {
 		const menuItem = hubState.openPart?.entries.get(itemPath);
 		if (!menuItem) { return undefined; }
-		if (!menuItem.fields?.length && !menuItem.isDanger && !menuItem.word && !menuItem.plan) { closePane(); return callPart(menuItem.call, menuItem.values); }
-		return openBox({ id: `part-${hubState.openPart.id}-${menuItem.call}`, title: "confirm", name: menuItem.name, ok: "confirm", danger: menuItem.isDanger, extra: menuItem.text && el("p", null, menuItem.text), fields: menuItem.fields, word: menuItem.word, plan: menuItem.plan, planOf: planOfPart(menuItem.values), blocksOf: blocksOfPart(hubState.openPart.id), showsResult: true, then: (formValues) => callPart(menuItem.call, { ...menuItem.values, ...formValues }) });
+		if (!menuItem.fields?.length && !menuItem.isDanger && !menuItem.word && !menuItem.plan) { closePane(); return callPart(menuItem.call, menuItem.values, menuItem.name); }
+		return openBox({ id: `part-${hubState.openPart.id}-${menuItem.call}`, title: "confirm", name: menuItem.name, ok: "confirm", danger: menuItem.isDanger, extra: menuItem.text && el("p", null, menuItem.text), fields: menuItem.fields, word: menuItem.word, plan: menuItem.plan, planOf: planOfPart(menuItem.values), blocksOf: blocksOfPart(hubState.openPart.id), showsResult: true, then: (formValues) => callPart(menuItem.call, { ...menuItem.values, ...formValues }, menuItem.name) });
 	},
 	unpick: () => { if (hubState.pickedPath || hubState.openGroup) { hubState.pickedPath = null; hubState.openGroup = ""; drawAll(); } },
 	"open-session": (rowId) => showSession(rowId), "open-task": (rowId) => showTask(rowId), "open-document": (rowPath) => showDocument(rowPath), "open-outside": (rowPath) => { location.assign(rowOf(rowPath).link); }, "open-item": (rowId) => showItem(rowId), "open-stuck": (rowId) => stuckWay(rowOf(`stuck/${rowId}`))?.(), "open-run": (rowId) => stuckWay(rowOf(`runs/${rowId}`))?.(),
@@ -1488,7 +1497,11 @@ const commandActions = {
 	"ask-work-order": (itemId) => askAboutItem("order", itemId),
 	"ask-work-withdraw": (itemId) => askAboutItem("withdraw", itemId),
 	"ask-launch": () => openBox({ title: "launch", icon: "add", text: "q-launch", ok: "launch", fields: [{ name: "member", kind: "choice", options: hubModel.all("people").filter((personRow) => personRow.role === "member").map((personRow) => personRow.name), required: true }, { name: "goal", kind: "long", required: true }], showsResult: true, then: async (formValues) => { const { device: sessionId } = await hubRig.send("execute-action", { action: "launch", ...formValues }); await rowAppears("sessions", sessionId); hubModel.get("sessions", sessionId) && showSession(sessionId); } }),
-	"ask-run": (actionId, _, formValues = {}) => { const actionRow = hubModel.get("actions", actionId); openBox({ id: `run-${actionId}`, title: "run", icon: "run", text: actionRow.fields.length ? "q-run" : null, ok: "run", extra: aboutBlock("action", actionRow), fields: actionRow.fields, values: formValues, blocksOf: blocksOfPart(actionRow.part), showsResult: true, then: async (sentValues) => (actionRow.part ? showPart(actionRow.part, (await hubRig.callPart(actionRow.part, actionRow.call, sentValues)).blocks) : showTask(startTask(actionId, "by Rig owner"))) }); },
+	"ask-run": (actionId, _, formValues = {}) => { const actionRow = hubModel.get("actions", actionId); openBox({ id: `run-${actionId}`, title: "run", icon: "run", text: actionRow.fields.length ? "q-run" : null, ok: "run", extra: aboutBlock("action", actionRow), fields: actionRow.fields, values: formValues, blocksOf: blocksOfPart(actionRow.part), showsResult: true, then: async (sentValues) => {
+		if (!actionRow.part) { return showTask(startTask(actionId, "by Rig owner")); }
+		const answeredBlocks = await callBlocks(actionRow.part, actionRow.call, sentValues);
+		return answeredBlocks.length ? showPart(actionRow.part, answeredBlocks) : sayDone(actionRow.name);
+	} }); },
 	"ask-feature": (featureId) => {
 		const askedFeature = hubState.openPart.features.find((partFeature) => partFeature.id === featureId);
 		openBox({ title: "ask-access", icon: "message", extra: el("p", null, askedFeature.title), ok: "ask-access", fields: [{ name: "feature-note", kind: "long" }], then: async ({ "feature-note": noteText }) => {
