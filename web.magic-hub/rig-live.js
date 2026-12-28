@@ -130,6 +130,11 @@ export function createLiveRig(hubModel, apiAddress, readRole) {
 			return { more: hasMore, unnamed: unnamedCount, rows: runItems.map(({ run: runId, id: sessionId, member: memberName, routine: routineName, state: runState, started: startedAt, ended: endedAt }) => ({
 				id: runId, name: memberName, note: routineName, device: sessionId, runState, state: { going: "running", open: "unclosed" }[runState] ?? runState, started: startedAt, ended: endedAt })) };
 		},
+		/** The closed sessions of one page, the newest first. */
+		async closed(pageNumber) {
+			const { items: closedItems, more: hasMore } = (await frameTransport.ask("closed-read", { page: pageNumber })).arguments;
+			return { more: hasMore, rows: closedItems.map(({ member: memberName, routine: routineName, ...closedData }) => ({ ...closedData, name: memberName, note: routineName })) };
+		},
 		/** What this person asked, newest first, after the ask `afterAsk`. */
 		async asks(afterAsk) {
 			const { items: askItems, more: hasMore } = (await frameTransport.ask("asks-read", { after: afterAsk })).arguments;

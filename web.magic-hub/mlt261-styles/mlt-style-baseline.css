@@ -80,7 +80,7 @@
 	/* the head and the main button of a box take the brand's front where there is one */
 	modal-screen[data-tone] { --ui-head: var(--ui-front, var(--tint-ink, #02a)); --ui-head-ink: var(--ui-front-ink, #fff); }
 	form-commands > button[type=submit][data-icon]:not(.danger, :hover, :active) { color: var(--ui-front-ink, var(--ui-tint-text)); background-color: var(--ui-front, var(--ui-tint-fill)); }
-	modal-body form-row > :is(input:not([type=checkbox]), select, textarea) { color: var(--ui-ink); background-color: light-dark(#fff, #0d0f14); }
+	modal-body :is(form-row, form-search) > :is(input:not([type=checkbox]), select, textarea) { color: var(--ui-ink); background-color: light-dark(#fff, #0d0f14); }
 	screen.login { --ui-head: var(--ui-front, #333); --ui-head-ink: var(--ui-front-ink, #fff); --ui-back: var(--ui-login-back, light-dark(#eff, #12242a)); }
 }
 /* heads: the head of a block has the tone of its kind, as the head of a menu has */
@@ -121,7 +121,7 @@
 	/* a shadow on a masked picture is cut by its mask, so it is given to the element around it */
 	header-side > button, header-logo { filter: drop-shadow(0 0 .75pt currentColor); } view-image[data-i] { filter: drop-shadow(.1em .1em .1em #000) drop-shadow(-.1em -.1em .1em #fff); }
 	screen-head input[type=search] { border-width: .1em; border-radius: 2em; }
-	modal-body form-row > :is(input:not([type=checkbox]), select, textarea) { border-width: .1em; border-radius: 1em; box-shadow: inset .125em .125em .2em rgb(0 0 0 / .5); }
+	modal-body :is(form-row, form-search) > :is(input:not([type=checkbox]), select, textarea) { border-width: .1em; border-radius: 1em; box-shadow: inset .125em .125em .2em rgb(0 0 0 / .5); }
 	index-header, :is(.card, .card > view-block:first-child) > h2 { background-image: linear-gradient(rgb(255 255 255 / .22), transparent 55%, rgb(0 0 0 / .18)); } index-header { box-shadow: .1em .25em .4em rgb(0 0 0 / .45); } .card > index-header { box-shadow: none; }
 	index-menu > button:hover { box-shadow: var(--look-lifted); } index-menu > button[aria-pressed=true] { background-image: linear-gradient(rgb(255 255 255 / .28), transparent 60%); box-shadow: 0 0 .4em .2em #7ff; }
 	menu-section > menu-head { border-style: solid; border-width: .1em 0 0 .1em; border-start-start-radius: .4rem; box-shadow: .1em .3em .75em rgb(0 0 0 / .5); } menu-section[data-menu=top] > menu-head { border-width: 0; box-shadow: none; }
@@ -155,7 +155,8 @@
 		@starting-style { .tile, menu-section, menu-entries, .card { opacity: 0; } }
 	}
 }
-/* baseline: a head stands over the body it throws a shadow on */
+/* baseline: a head stands over the body it throws a shadow on, and the strip of lists has room for the glow of the chosen one */
 @layer mlt.look.layout {
 	screen-head, modal-head { z-index: 3; }
+	index-menu { padding: .7em; }
 }

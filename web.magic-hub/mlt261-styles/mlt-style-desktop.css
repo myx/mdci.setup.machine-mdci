@@ -80,7 +80,7 @@
 	/* the head and the main button of a box take the brand's front where there is one */
 	modal-screen[data-tone] { --ui-head: var(--ui-front, var(--tint-ink, #02a)); --ui-head-ink: var(--ui-front-ink, #fff); }
 	form-commands > button[type=submit][data-icon]:not(.danger, :hover, :active) { color: var(--ui-front-ink, var(--ui-tint-text)); background-color: var(--ui-front, var(--ui-tint-fill)); }
-	modal-body form-row > :is(input:not([type=checkbox]), select, textarea) { color: var(--ui-ink); background-color: light-dark(#fff, #0d0f14); }
+	modal-body :is(form-row, form-search) > :is(input:not([type=checkbox]), select, textarea) { color: var(--ui-ink); background-color: light-dark(#fff, #0d0f14); }
 	screen.login { --ui-head: var(--ui-front, #333); --ui-head-ink: var(--ui-front-ink, #fff); --ui-back: var(--ui-login-back, light-dark(#eff, #12242a)); }
 }
 /* desktop: a quiet window, where only the meaning of a thing is coloured */

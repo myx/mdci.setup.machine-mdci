@@ -195,8 +195,12 @@ runs-going|Going now
 runs-starting|Starting
 runs-done|Ended well
 runs-open|Gone without a close
+runs-closed|Closed
+s-stop-plan|Each of these runs hands back its work and ends at its next wait.
+s-stop-plan-none|Nothing runs in this session now.
 s-runs-none-failed|Nothing failed in the last 7 days.
 s-runs-none|No such run.
+s-runs-none-closed|No closed session.
 s-runs-unnamed|Failed runs that name no session and cannot be opened:
 s-under-minute|under a minute
 unit-d|d
@@ -459,4 +463,5 @@ state:parked|aside
 state:failed|failed
 state:stopped|stopped
 state:suspended|suspended
+state:idle|idle
 hint:search|Search

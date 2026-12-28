@@ -197,8 +197,12 @@
 	:is([data-t="runs-starting"], button.button-runs-starting, label.label-runs-starting, .menu-runs-starting)::after { content: "In avvio"; }
 	:is([data-t="runs-done"], button.button-runs-done, label.label-runs-done, .menu-runs-done)::after { content: "Finite bene"; }
 	:is([data-t="runs-open"], button.button-runs-open, label.label-runs-open, .menu-runs-open)::after { content: "Scomparse senza chiusura"; }
+	:is([data-t="runs-closed"], button.button-runs-closed, label.label-runs-closed, .menu-runs-closed)::after { content: "Chiuse"; }
+	:is([data-t="s-stop-plan"], button.button-s-stop-plan, label.label-s-stop-plan, .menu-s-stop-plan)::after { content: "Ognuna di queste esecuzioni consegna il suo lavoro e termina alla sua prossima attesa."; }
+	:is([data-t="s-stop-plan-none"], button.button-s-stop-plan-none, label.label-s-stop-plan-none, .menu-s-stop-plan-none)::after { content: "Ora in questa sessione non è in corso nulla."; }
 	:is([data-t="s-runs-none-failed"], button.button-s-runs-none-failed, label.label-s-runs-none-failed, .menu-s-runs-none-failed)::after { content: "Nulla è fallito negli ultimi 7 giorni."; }
 	:is([data-t="s-runs-none"], button.button-s-runs-none, label.label-s-runs-none, .menu-s-runs-none)::after { content: "Nessuna esecuzione di questo tipo."; }
+	:is([data-t="s-runs-none-closed"], button.button-s-runs-none-closed, label.label-s-runs-none-closed, .menu-s-runs-none-closed)::after { content: "Nessuna sessione chiusa."; }
 	:is([data-t="s-runs-unnamed"], button.button-s-runs-unnamed, label.label-s-runs-unnamed, .menu-s-runs-unnamed)::after { content: "Esecuzioni fallite che non indicano una sessione e non si possono aprire:"; }
 	:is([data-t="s-under-minute"], button.button-s-under-minute, label.label-s-under-minute, .menu-s-under-minute)::after { content: "meno di un minuto"; }
 	:is([data-t="unit-d"], button.button-unit-d, label.label-unit-d, .menu-unit-d)::after { content: "g"; }
@@ -461,5 +465,6 @@
 	[data-state="failed"]::after { content: "non riuscito"; }
 	[data-state="stopped"]::after { content: "fermata"; }
 	[data-state="suspended"]::after { content: "accesso sospeso"; }
+	[data-state="idle"]::after { content: "inattiva"; }
 	[data-hint=search]:placeholder-shown + span::after { content: "Cerca"; }
 }

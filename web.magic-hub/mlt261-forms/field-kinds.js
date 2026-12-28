@@ -55,10 +55,9 @@ function createSearchControl(fieldData, isSeveral) {
 	const takenIds = new Set();
 	let activeEntry = null, isOpen = false;
 
-	const readValue = () => {
-		const takenList = entryList.filter((optionEntry) => takenIds.has(optionEntry.takenId)).map((optionEntry) => optionEntry.takenId);
-		return isSeveral ? takenList : takenList[0] ?? null;
-	};
+	const readValue = () => isSeveral
+		? entryList.filter((optionEntry) => takenIds.has(optionEntry.takenId)).map((optionEntry) => optionEntry.takenId)
+		: takenIds.values().next().value ?? null;
 	const openEntries = () => entryList.filter((optionEntry) => !optionEntry.itemNode.hidden && !optionEntry.optionData.refusal);
 	const markActive = (nextEntry) => {
 		activeEntry?.itemNode.classList.remove("active-option");
@@ -558,7 +557,9 @@ export const FIELD_KINDS = {
 		rowsNode.addEventListener("click", (clickEvent) => {
 			const buttonNode = clickEvent.target.closest("button");
 			if (buttonNode?.parentNode === rowsNode) {
-				addRow({}).querySelector("input, select, textarea")?.focus();
+				const addedNode = addRow({});
+				// never an input of a block of the row; a block around the whole list is another matter
+				[...addedNode.querySelectorAll("input, select, textarea")].find((inputNode) => !addedNode.contains(inputNode.closest("form-block")))?.focus();
 			} else if (buttonNode?.matches(".button-remove") && rowGroups.delete(buttonNode.parentNode)) {
 				buttonNode.parentNode.remove();
 				rowsNode.lastElementChild.focus();

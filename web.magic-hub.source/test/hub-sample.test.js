@@ -149,7 +149,8 @@ await runCases({
 		await hubStage.find("[data-menu-key=\"session/node:groups/g2\"]");
 		await hubStage.pressEntry("session/stop:sessions/s1");
 		await hubStage.showTexts("modal-screen pane-block b", ["Night build of the farm"]);
-		assertEqual(hubStage.frameWindow.document.activeElement.dataset.t, "cancel", "a box that cannot be undone starts on Cancel");
+		await hubStage.find("modal-screen form-review");
+		assertEqual(hubStage.frameWindow.document.activeElement.localName, "form-review", "the plan has the focus, where Enter does nothing");
 		await hubStage.confirmBox("stop");
 		await hubStage.find("[data-menu=session] [data-state=closed]");
 		assertEqual(hubStage.entryKeys("session").includes("message:s1"), false, "no message to a closed session");
@@ -435,6 +436,20 @@ await runCases({
 		await hubStage.absent("modal-screen");
 		await hubStage.pressEntry("runs/open:41");
 		await hubStage.showTexts("screen.session header-body b", ["Certificate renewal"]);
+	},
+
+	async "closed sessions and the plan of a stop: the sample answers both"(hubStage) {
+		const closedTiles = "index-list button.tile[data-arg^='closed/']";
+		await hubStage.open();
+		await pressMode(hubStage, "runs");
+		await hubStage.press("index-list button.fold[data-arg=closed]");
+		await hubStage.until(() => hubStage.findAll(closedTiles).length === 3, "three closed sessions");
+		await hubStage.press(closedTiles);
+		await hubStage.until(() => hubStage.texts("context-body [data-menu=runs-closed]")[0]?.includes("Waits for its acceptance."), "the whole word");
+		await pickTile(hubStage, "sessions", "sessions/s1");
+		await hubStage.pressEntry("session/stop:sessions/s1");
+		await hubStage.showTexts("modal-screen form-review li > b", ["magic-devops"]);
+		await hubStage.confirmBox("stop");
 	},
 
 	async "asks: the sample has the four kinds in the three states, with a long answer in Markdown"(hubStage) {

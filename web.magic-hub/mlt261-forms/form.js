@@ -24,12 +24,13 @@ export class Form {
 	 * `plan(planName, formValues)` gives what to show before a command that names a plan: an element or a list, or a promise of it.
 	 * `values` start the fields, as those of an earlier run. `templates` is a TemplateSet: `form-<id>` in it replaces the layout.
 	 * `controls` is `{ byName, byKind }`, and `records(collectionName)` gives the options of a field of the kind `record`.
+	 * `blocks(fieldData)` gives what a field of the kind `block` shows: an element or a list, or a promise of it.
 	 */
-	constructor(formData, { send: sendValues, plan: askPlan, values: startValues = {}, templates: templateSet = null, controls: ownControls = {}, records: readRecords = () => [] }) {
+	constructor(formData, { send: sendValues, plan: askPlan, values: startValues = {}, templates: templateSet = null, controls: ownControls = {}, records: readRecords = () => [], blocks: readBlocks }) {
 		this.#sendValues = sendValues;
 		this.#askPlan = askPlan;
 		this.#commandList = formData.commands ?? [{ name: "confirm" }];
-		this.#fieldGroup = new FieldGroup(formData.fields, { controls: ownControls, records: readRecords }, startValues);
+		this.#fieldGroup = new FieldGroup(formData.fields, { controls: ownControls, records: readRecords, blocks: readBlocks }, startValues);
 		const commandNodes = this.#commandList.map((commandData) =>
 			el("button", { type: "submit", value: commandData.name, "data-icon": commandData.icon, class: [commandData.label ? "" : `button-${commandData.name}`, commandData.isDanger ? "danger" : ""].filter(Boolean).join(" ") || null }, commandData.label));
 		const freeNodes = new Map([
@@ -53,7 +54,17 @@ export class Form {
 		}
 		// a field the template does not name follows after it, so a new field is never lost
 		this.node.append(...freeNodes.values());
+		this.node.addEventListener("keydown", (keyEvent) => {
+			// Enter in an input of a block would send this form. An input of a form inside the block is that form's own.
+			if (keyEvent.key === "Enter" && keyEvent.target.matches("input:not([type=button], [type=reset], [type=file])") && keyEvent.target.form === this.node && this.node.contains(keyEvent.target.closest("form-block"))) {
+				keyEvent.preventDefault();
+			}
+		});
 		this.node.addEventListener("input", (inputEvent) => {
+			// what a block holds is no field; a block around this whole form is another matter
+			if (this.node.contains(inputEvent.target.closest("form-block"))) {
+				return;
+			}
 			this.#isTouched = true;
 			// a plan holds for the values it was made of
 			if (!inputEvent.target.closest("form-review")) {
@@ -85,9 +96,10 @@ export class Form {
 	focus() {
 		const openNodes = [...this.node.querySelectorAll("input:not([readonly], [disabled]), select:not([disabled]), textarea:not([readonly])")]
 			// of a table: never the box for all, and a chosen row that cannot be taken gives way to the first that can
-			.filter((inputNode) => !inputNode.closest("form-row[hidden]") && !inputNode.matches("form-choice:not([data-shows=table]):has(:checked) input:not(:checked), thead input, [data-shows=table]:has(.row-pick > :checked:enabled) .row-pick > input:not(:checked)"));
+			// and never an input of a block
+			.filter((inputNode) => !inputNode.closest("form-row[hidden]") && !this.node.contains(inputNode.closest("form-block")) && !inputNode.matches("form-choice:not([data-shows=table]):has(:checked) input:not(:checked), thead input, [data-shows=table]:has(.row-pick > :checked:enabled) .row-pick > input:not(:checked)"));
 		// the nearest mark is the one of the field itself: a list of rows is marked too where one of its fields is wrong
-		(openNodes.find((inputNode) => inputNode.closest("[aria-invalid]")?.getAttribute("aria-invalid") === "true") ?? openNodes[0] ?? this.node.querySelector("button[type=submit]"))?.focus();
+		(openNodes.find((inputNode) => inputNode.closest("[aria-invalid]")?.getAttribute("aria-invalid") === "true") ?? openNodes[0] ?? this.node.querySelector("form-commands button[type=submit]"))?.focus();
 	}
 
 	/**

@@ -380,6 +380,50 @@
 		text-align: start;
 	}
 
+	/* The facts of a menu: striped rows from edge to edge, names in a column as wide as the longest, values in the next, and a long value under its name. */
+	.menu-facts {
+		display: grid;
+		grid-template-columns: fit-content(45%) minmax(0, 1fr);
+		gap: 0;
+		margin: var(--lt-gap);
+		padding: 0;
+		overflow: hidden;
+		overflow-wrap: anywhere;
+		user-select: text;
+	}
+
+	.menu-facts > div {
+		display: grid;
+		grid-column: 1 / -1;
+		grid-template-columns: subgrid;
+		align-items: baseline;
+		column-gap: 1em;
+		padding: .45em .8em;
+	}
+
+	.menu-facts > :nth-child(odd) {
+		background-color: color-mix(in srgb, currentColor 8%, transparent);
+	}
+
+	.menu-facts > .long {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.menu-facts dt {
+		font-size: .85em;
+		opacity: .75;
+	}
+
+	.menu-facts dd {
+		min-inline-size: 0;
+		margin: 0;
+	}
+
+	/* a moment too wide for its column breaks between the day and the time */
+	.menu-facts > :not(.long) > dd {
+		text-wrap: balance;
+	}
+
 	menu-block, menu-branch, menu-entries {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);

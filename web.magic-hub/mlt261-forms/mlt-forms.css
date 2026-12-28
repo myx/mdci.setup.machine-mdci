@@ -110,7 +110,7 @@
 		block-size: 1.4em;
 	}
 
-	form-options, form-rows, form-list, form-item, form-group, form-choice {
+	form-options, form-rows, form-list, form-item, form-group, form-choice, form-block {
 		display: grid;
 		gap: var(--lt-gap);
 		min-inline-size: 0;
@@ -370,6 +370,15 @@
 		border-radius: var(--lt-radius);
 	}
 
+	/* a block that failed: its text, and the button that asks again */
+	form-block > p[role="alert"] {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--lt-gap);
+		overflow-wrap: anywhere;
+	}
+
 	form-copy {
 		display: flex;
 		flex-wrap: wrap;
@@ -456,7 +465,7 @@
 		outline: 2px solid var(--ui-bad, #c22);
 	}
 
-	form-error, form-message {
+	form-error, form-message, form-block > p[role="alert"] {
 		color: var(--ui-bad, #c22);
 	}
 

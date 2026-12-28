@@ -45,6 +45,10 @@ export const SAMPLE_ROWS = {
 		{ id: "41", name: "magic-devops", note: "certificate-renewal", device: "s3", runState: "failed", state: "failed", started: SAMPLE_NOW - 7200, ended: SAMPLE_NOW - 6480 },
 		{ id: "40", name: "magic-coordinator", note: "weekly-review-of-the-board-and-of-every-note-left-on-it", device: "s4", runState: "done", state: "done", started: SAMPLE_NOW - 345600, ended: SAMPLE_NOW - 72000 },
 		{ id: "39", name: "magic-frontender", note: "draw-the-inbox", device: "s2", runState: "open", state: "unclosed", started: SAMPLE_NOW - 90000, ended: "" }],
+	closed: [
+		{ id: "c3", name: "magic-frontender", note: "draw-the-inbox", started: SAMPLE_NOW - 93600, closed: SAMPLE_NOW - 86400, word: "The inbox is drawn and handed back.\n\nWaits for its acceptance." },
+		{ id: "c2", name: "magic-devops", note: "night-build", started: SAMPLE_NOW - 129600, closed: SAMPLE_NOW - 126000, word: "All images are built. 3 projects changed, none failed." },
+		{ id: "c1", name: "magic-coordinator", note: "weekly-review", started: SAMPLE_NOW - 608400, closed: SAMPLE_NOW - 604800, word: "The board is read and the summary is posted." }],
 	asks: [
 		{ id: "a4", kind: "question", name: "Is the certificate renewed?", text: "Is the certificate of the web server renewed?", asked: "2026-12-27 09:40 +0200", askState: "answered", answered: "2026-12-27 11:05 +0200", by: "magic-devops",
 			answer: "Not yet. It waits for one **change of the DNS**.\n\n## What happens next\n\n1. The DNS change goes out.\n2. The certificate is renewed the same night.\n\n- The web server is restarted once, which takes about two seconds.\n- Nothing is needed from you.\n\n| Host | Certificate ends |\n|---|---|\n| web-1 | in nine days |\n| web-2 | in nine days |\n\n> The old certificate stays in use until the new one is read." },

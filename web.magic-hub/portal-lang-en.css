@@ -197,8 +197,12 @@
 	:is([data-t="runs-starting"], button.button-runs-starting, label.label-runs-starting, .menu-runs-starting)::after { content: "Starting"; }
 	:is([data-t="runs-done"], button.button-runs-done, label.label-runs-done, .menu-runs-done)::after { content: "Ended well"; }
 	:is([data-t="runs-open"], button.button-runs-open, label.label-runs-open, .menu-runs-open)::after { content: "Gone without a close"; }
+	:is([data-t="runs-closed"], button.button-runs-closed, label.label-runs-closed, .menu-runs-closed)::after { content: "Closed"; }
+	:is([data-t="s-stop-plan"], button.button-s-stop-plan, label.label-s-stop-plan, .menu-s-stop-plan)::after { content: "Each of these runs hands back its work and ends at its next wait."; }
+	:is([data-t="s-stop-plan-none"], button.button-s-stop-plan-none, label.label-s-stop-plan-none, .menu-s-stop-plan-none)::after { content: "Nothing runs in this session now."; }
 	:is([data-t="s-runs-none-failed"], button.button-s-runs-none-failed, label.label-s-runs-none-failed, .menu-s-runs-none-failed)::after { content: "Nothing failed in the last 7 days."; }
 	:is([data-t="s-runs-none"], button.button-s-runs-none, label.label-s-runs-none, .menu-s-runs-none)::after { content: "No such run."; }
+	:is([data-t="s-runs-none-closed"], button.button-s-runs-none-closed, label.label-s-runs-none-closed, .menu-s-runs-none-closed)::after { content: "No closed session."; }
 	:is([data-t="s-runs-unnamed"], button.button-s-runs-unnamed, label.label-s-runs-unnamed, .menu-s-runs-unnamed)::after { content: "Failed runs that name no session and cannot be opened:"; }
 	:is([data-t="s-under-minute"], button.button-s-under-minute, label.label-s-under-minute, .menu-s-under-minute)::after { content: "under a minute"; }
 	:is([data-t="unit-d"], button.button-unit-d, label.label-unit-d, .menu-unit-d)::after { content: "d"; }
@@ -461,5 +465,6 @@
 	[data-state="failed"]::after { content: "failed"; }
 	[data-state="stopped"]::after { content: "stopped"; }
 	[data-state="suspended"]::after { content: "suspended"; }
+	[data-state="idle"]::after { content: "idle"; }
 	[data-hint=search]:placeholder-shown + span::after { content: "Search"; }
 }

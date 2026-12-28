@@ -7,9 +7,9 @@ const TIER_NAMES = ["tier-contact", "tier-client", "tier-admin", "tier-owner"];
 /** What each tier has beside what the ones below it have. */
 const TIER_LISTS = { "tier-contact": ["home", "groups", "sessions", "people", "questions", "stuck", "runs", "dispatch", "actions", "nodes", "actions-tree", "data", "places", "consoles", "config", "manuals"], "tier-admin": ["tasks"] };
 const TIER_OFFERS = {
-	"tier-contact": ["knowledge-search", "stuck-read", "runs-read", "question-ask", "asks-read", "dispatch-read", "account-keys", "account-save", "drop-account", "leave-group"],
+	"tier-contact": ["knowledge-search", "stuck-read", "runs-read", "closed-read", "question-ask", "asks-read", "dispatch-read", "account-keys", "account-save", "drop-account", "leave-group"],
 	"tier-client": ["question-words", "execute-action:message", "create-group", "link-device", "unlink-device"],
-	"tier-admin": ["execute-action:pause", "execute-action:resume", "execute-action:stop", "execute-action:restart", "execute-action:launch", "dispatch-open", "dispatch-ask", "tasks-read", "task-stop", "person-read", "group-invite-member", "drop-membership", "try-link"],
+	"tier-admin": ["execute-action:pause", "execute-action:resume", "execute-action:stop", "execute-action:restart", "execute-action:launch", "stop-plan", "dispatch-open", "dispatch-ask", "tasks-read", "task-stop", "person-read", "group-invite-member", "drop-membership", "try-link"],
 	"tier-owner": ["talk-search", "question-answer"]
 };
 /** The rows of these are for a tier and the ones above it. */
@@ -45,7 +45,9 @@ export function createSampleRig(hubModel, isVisitor = false, readRole) {
 		"group-invite-member": () => {},
 		"dispatch-ask": () => {},
 		"question-ask": ({ text: askText }) => { hubModel.put("asks", { id: `ask-${Date.now()}`, kind: "question", name: askText.trim().split("\n")[0].slice(0, 80), text: askText, asked: new Date().toISOString(), askState: "open", answer: "", answered: "", by: "" }); },
-		"try-link": () => {}
+		"try-link": () => {},
+		"stop-plan": ({ device: sessionId }) => ({ id: sessionId, runs: hubModel.all("runs").filter((runRow) => runRow.device === sessionId && (runRow.runState === "going" || runRow.runState === "starting"))
+			.map((runRow) => ({ run: runRow.id, member: runRow.name, routine: runRow.note, started: runRow.started, state: hubModel.get("sessions", sessionId).state === "waiting" ? "waiting" : "working" })) })
 	};
 	let rigRows = SAMPLE_ROWS, rigPerson = SAMPLE_PERSONS[isVisitor ? "guest" : "owner"], heldRole = null, sessionGroups = new Map(), tellSession = null;
 	const isReached = (tierName) => TIER_NAMES.indexOf(tierName) <= TIER_NAMES.indexOf(heldRole.tier);
@@ -91,6 +93,7 @@ export function createSampleRig(hubModel, isVisitor = false, readRole) {
 			return { counts: kindCounts, more: false, rows: hubModel.all("stuck") };
 		},
 		async runs() { return { more: false, rows: hubModel.all("runs") }; },
+		async closed() { return { more: false, rows: hubModel.all("closed") }; },
 		async asks() { return { more: false, rows: hubModel.all("asks").toSorted((oneAsk, otherAsk) => momentDate(otherAsk.asked) - momentDate(oneAsk.asked)) }; },
 		openItem: async (itemId) => ({ text: `# ${hubModel.get("board", itemId).title}\n\nWhat is to be done, and when it is done:\n\n- [x] the list of hosts\n- [ ] one run on \`web-1\`\n\n> A run that fails changes nothing.\n`, more: false }),
 		parts: async () => SAMPLE_PARTS,

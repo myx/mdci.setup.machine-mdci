@@ -195,8 +195,12 @@ runs-going|Läuft gerade
 runs-starting|Startet
 runs-done|Gut beendet
 runs-open|Ohne Abschluss verschwunden
+runs-closed|Geschlossen
+s-stop-plan|Jeder dieser Läufe übergibt seine Arbeit und endet bei seinem nächsten Warten.
+s-stop-plan-none|In dieser Sitzung läuft jetzt nichts.
 s-runs-none-failed|In den letzten 7 Tagen ist nichts gescheitert.
 s-runs-none|Kein solcher Lauf.
+s-runs-none-closed|Keine geschlossene Sitzung.
 s-runs-unnamed|Gescheiterte Läufe, die keine Sitzung nennen und sich nicht öffnen lassen:
 s-under-minute|unter einer Minute
 unit-d|T
@@ -459,4 +463,5 @@ state:parked|zurückgestellt
 state:failed|fehlgeschlagen
 state:stopped|gestoppt
 state:suspended|gesperrt
+state:idle|untätig
 hint:search|Suche

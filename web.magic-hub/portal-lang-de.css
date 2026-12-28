@@ -197,8 +197,12 @@
 	:is([data-t="runs-starting"], button.button-runs-starting, label.label-runs-starting, .menu-runs-starting)::after { content: "Startet"; }
 	:is([data-t="runs-done"], button.button-runs-done, label.label-runs-done, .menu-runs-done)::after { content: "Gut beendet"; }
 	:is([data-t="runs-open"], button.button-runs-open, label.label-runs-open, .menu-runs-open)::after { content: "Ohne Abschluss verschwunden"; }
+	:is([data-t="runs-closed"], button.button-runs-closed, label.label-runs-closed, .menu-runs-closed)::after { content: "Geschlossen"; }
+	:is([data-t="s-stop-plan"], button.button-s-stop-plan, label.label-s-stop-plan, .menu-s-stop-plan)::after { content: "Jeder dieser Läufe übergibt seine Arbeit und endet bei seinem nächsten Warten."; }
+	:is([data-t="s-stop-plan-none"], button.button-s-stop-plan-none, label.label-s-stop-plan-none, .menu-s-stop-plan-none)::after { content: "In dieser Sitzung läuft jetzt nichts."; }
 	:is([data-t="s-runs-none-failed"], button.button-s-runs-none-failed, label.label-s-runs-none-failed, .menu-s-runs-none-failed)::after { content: "In den letzten 7 Tagen ist nichts gescheitert."; }
 	:is([data-t="s-runs-none"], button.button-s-runs-none, label.label-s-runs-none, .menu-s-runs-none)::after { content: "Kein solcher Lauf."; }
+	:is([data-t="s-runs-none-closed"], button.button-s-runs-none-closed, label.label-s-runs-none-closed, .menu-s-runs-none-closed)::after { content: "Keine geschlossene Sitzung."; }
 	:is([data-t="s-runs-unnamed"], button.button-s-runs-unnamed, label.label-s-runs-unnamed, .menu-s-runs-unnamed)::after { content: "Gescheiterte Läufe, die keine Sitzung nennen und sich nicht öffnen lassen:"; }
 	:is([data-t="s-under-minute"], button.button-s-under-minute, label.label-s-under-minute, .menu-s-under-minute)::after { content: "unter einer Minute"; }
 	:is([data-t="unit-d"], button.button-unit-d, label.label-unit-d, .menu-unit-d)::after { content: "T"; }
@@ -461,5 +465,6 @@
 	[data-state="failed"]::after { content: "fehlgeschlagen"; }
 	[data-state="stopped"]::after { content: "gestoppt"; }
 	[data-state="suspended"]::after { content: "gesperrt"; }
+	[data-state="idle"]::after { content: "untätig"; }
 	[data-hint=search]:placeholder-shown + span::after { content: "Suche"; }
 }

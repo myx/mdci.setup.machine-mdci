@@ -195,8 +195,12 @@ runs-going|In corso
 runs-starting|In avvio
 runs-done|Finite bene
 runs-open|Scomparse senza chiusura
+runs-closed|Chiuse
+s-stop-plan|Ognuna di queste esecuzioni consegna il suo lavoro e termina alla sua prossima attesa.
+s-stop-plan-none|Ora in questa sessione non è in corso nulla.
 s-runs-none-failed|Nulla è fallito negli ultimi 7 giorni.
 s-runs-none|Nessuna esecuzione di questo tipo.
+s-runs-none-closed|Nessuna sessione chiusa.
 s-runs-unnamed|Esecuzioni fallite che non indicano una sessione e non si possono aprire:
 s-under-minute|meno di un minuto
 unit-d|g
@@ -459,4 +463,5 @@ state:parked|da parte
 state:failed|non riuscito
 state:stopped|fermata
 state:suspended|accesso sospeso
+state:idle|inattiva
 hint:search|Cerca

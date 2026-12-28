@@ -195,8 +195,12 @@ runs-going|Идут сейчас
 runs-starting|Начинаются
 runs-done|Завершились успешно
 runs-open|Пропали без закрытия
+runs-closed|Закрытые
+s-stop-plan|Каждый из этих запусков сдаёт свою работу и завершается на следующем ожидании.
+s-stop-plan-none|Сейчас в этом сеансе ничего не работает.
 s-runs-none-failed|За последние 7 дней неудач не было.
 s-runs-none|Таких запусков нет.
+s-runs-none-closed|Закрытых сеансов нет.
 s-runs-unnamed|Неудачные запуски без сеанса, открыть их нельзя:
 s-under-minute|меньше минуты
 unit-d|д
@@ -459,4 +463,5 @@ state:parked|отложено
 state:failed|ошибка
 state:stopped|остановлена
 state:suspended|доступ приостановлен
+state:idle|без работы
 hint:search|Поиск

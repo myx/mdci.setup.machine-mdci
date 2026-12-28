@@ -11,7 +11,7 @@ const LIST_ROWS = [["tier-contact", "role", "look", "", "home"], ["tier-contact"
 const COMMAND_ROWS = [
 	["tier-contact", "role", "look", "hub-sessions", "try-manage"], ["tier-client", "role", "own", "hub-sessions", "execute-action:message"], ["tier-admin", "role", "own", "hub-sessions", "execute-action:pause", "execute-action:resume", "execute-action:stop", "execute-action:restart"], ["tier-admin", "rig", "own", "hub-sessions", "execute-action:launch"],
 	["tier-contact", "role", "look", "hub-knowledge", "knowledge-search"], ["tier-client", "role", "look", "hub-knowledge", "question-words"], ["tier-owner", "role", "look", "hub-talk", "talk-search"], ["tier-admin", "rig", "look", "hub-outside", "outside-search"],
-	["tier-contact", "role", "look", "", "stuck-read"], ["tier-contact", "role", "look", "hub-runs", "runs-read"],
+	["tier-contact", "role", "look", "", "stuck-read"], ["tier-contact", "role", "look", "hub-runs", "runs-read", "closed-read"], ["tier-admin", "role", "look", "hub-sessions", "stop-plan"],
 	["tier-contact", "role", "look", "hub-dispatch", "dispatch-read"], ["tier-admin", "role", "look", "hub-dispatch", "dispatch-open"], ["tier-admin", "role", "own", "hub-dispatch", "dispatch-ask"], ["tier-admin", "rig", "look", "hub-tasks", "tasks-read", "task-output"], ["tier-admin", "rig", "own", "hub-tasks", "task-stop"],
 	["tier-moot", "rig", "look", "", "act-as", "look-end", "parts-read", "part-call", "question-read", "person-access"], ["tier-moot", "rig", "own", "", "question-answer", "feature-request"], ["tier-contact", "rig", "own", "", "question-ask"], ["tier-contact", "rig", "look", "", "asks-read"], ["tier-contact", "rig", "own", "", "account-keys", "account-save", "account-key-add", "account-key-drop", "drop-account"],
 	["tier-admin", "rig", "look", "", "person-read", "access-holders"], ["tier-admin", "rig", "own", "", "look-at", "person-save", "person-drop", "person-keyword", "person-suspend", "person-request-answer", "person-request-drop", "access-request-drop", "feature-request-drop"], ["tier-owner", "rig", "own", "", "person-save:tier-owner"]];
@@ -80,6 +80,20 @@ const openRunGroup = (hubStage, stateName) => hubStage.press(`index-list button.
 /** How long a row says its run took: its numbers, and the keys of its words. */
 const runLength = (periodNode) => periodNode ? periodNode.dataset.t ?? [...periodNode.childNodes].map((partNode) => partNode.dataset?.t ?? partNode.textContent).join("") : "";
 
+/** One closed session in the wire form. */
+const closedItem = (sessionId, itemData = {}) => ({ id: sessionId, member: "Bert", routine: "sweep", started: "2026-12-20 09:10 +0200", closed: "2026-12-20 09:22 +0200", word: "The hall is mended.\nOne lamp waits for glass.", ...itemData });
+const closedAnswer = (closedItems = [closedItem("c1")], hasMore = false, pageNumber = 0) => ["closed-sessions", { items: closedItems, more: hasMore, page: pageNumber }];
+const CLOSED_TILES = "index-list button.tile[data-arg^='closed/']";
+/** One run a stop would reach, in the wire form. */
+const planRun = (runId, runState, memberName, routineName) => ({ run: runId, member: memberName, routine: routineName, started: "2026-12-26 09:10 +0200", state: runState });
+const planAnswer = (planRuns = [planRun("71", "working", "Bert", "sweep"), planRun("70", "waiting", "Cleo", "night-count")]) => ["stop-plan", { id: "s1", runs: planRuns }];
+/** Opens the box of the stop of the session `s1`. */
+async function askStop(hubStage) {
+	await pressMode(hubStage, "sessions");
+	await pressTile(hubStage, "sessions/s1");
+	await hubStage.pressEntry("session/stop:sessions/s1");
+}
+
 /** One ask in the wire form. */
 const askItem = (askId, askState, askData = {}) => ({ id: askId, kind: "question", title: `Ask ${askId}`, text: `Words of ${askId}`, asked: "2026-12-26 09:10 +0200", state: askState, answer: "", answered: "", by: "", ...askData });
 const ASK_ITEMS = [askItem("a4", "open", { kind: "give" }), askItem("a3", "answered", { answer: "It is **done**.", answered: "2026-12-27 10:00 +0200", by: "Bert" }), askItem("a2", "taken", { kind: "order" }), askItem("a1", "open", { kind: "withdraw" })];
@@ -93,6 +107,8 @@ const ANSWERS = {
 	"question-ask": () => ["command-done", {}],
 	"stuck-read": () => stuckAnswer(),
 	"runs-read": () => runsAnswer(),
+	"closed-read": () => closedAnswer(),
+	"stop-plan": () => planAnswer(),
 	"setup-read": () => ["setup-data", { stamp: "", setup: {} }],
 	"restore-session": ({ role: askedRole }) => ["session-data", createSession({}, { role: askedRole })],
 	"act-as": ({ role: askedRole }) => ["session-data", createSession({}, { role: askedRole })],
@@ -538,6 +554,7 @@ await runCases({
 		hubService.push("notify-status", { device: "s1", state: "paused" });
 		await hubStage.pressEntry("session/resume:s1/resume");
 		await hubStage.pressEntry("session/stop:sessions/s1");
+		await hubStage.find("modal-screen form-review");
 		assertEqual(hubService.asked("execute-action").length, 3, "a stop is asked about first");
 		await hubStage.confirmBox("stop");
 		assertEqual(hubService.asked("execute-action"), [{ action: "message", device: "s1", text: "Light the hall" }, { action: "pause", device: "s1" }, { action: "resume", device: "s1" }, { action: "stop", device: "s1" }], "the acts");
@@ -645,9 +662,11 @@ await runCases({
 		await hubStage.showTexts(TILE_NAMES, ["Buy lamps", "Sell lamps", "After i2"]);
 		assertEqual(hubService.asked("dispatch-read"), [{ state: "running", after: "" }, { state: "pending", after: "" }, { state: "pending", after: "i2" }], "requests");
 		await pressTile(hubStage, "board/i2");
-		await hubStage.showTexts("[data-menu=item] menu-block > *", ["", "…", "…", "", "waits for i1", "", "Buy lamps"]);
+		await hubStage.showTexts("[data-menu=item] menu-block > *", ["", "…", "…", "", "Buy lamps"]);
+		await hubStage.showTexts("[data-menu=item] dt.menu-waits-for + dd", ["waits for i1"]);
 		await pressTile(hubStage, "board/i3");
-		await hubStage.showTexts("[data-menu=item] menu-block > *", ["", "…", "…", "", "Nobody", "", "gone-item", "", "Bert"]);
+		await hubStage.showTexts("[data-menu=item] menu-block > *", ["", "…", "…", "", "Bert"]);
+		await hubStage.showTexts("[data-menu=item] :is(dt.menu-review-by, dt.menu-blocked-by) + dd", ["Nobody", "gone-item"]);
 		await pressTile(hubStage, "board/i1");
 		await hubStage.showTexts("[data-menu=item] menu-block > *", ["", "…", "…", "", "Ada", "", "Bert", "", "Lamps"]);
 		await hubStage.pressEntry("item/open:i1");
@@ -675,7 +694,7 @@ await runCases({
 		await pressTile(hubStage, "stuck/session:s2");
 		await hubStage.showTexts("[data-menu=stuck] pane-block > *", ["Count the lamps", "Ada", "", ""]);
 		for (const headingId of ["waits-for", "waits-since", "holds-up"]) {
-			await hubStage.find(`[data-menu=stuck] .menu-${headingId}`);
+			await hubStage.find(`[data-menu=stuck] .menu-facts dt.menu-${headingId} + dd`);
 		}
 		await hubStage.find("[data-menu=stuck] time");
 		assertEqual(["Ada", "3", "Lamps"].filter((saidText) => !hubStage.texts("[data-menu=stuck]")[0].includes(saidText)), [], "whom it waits for, how much it holds up and its product");
@@ -845,12 +864,12 @@ await runCases({
 		await pressMode(hubStage, "asks");
 		await pressTile(hubStage, "asks/a3");
 		await hubStage.showTexts("[data-menu=ask] pane-block > b", ["Ask a3"]);
-		assertEqual(hubStage.findAll("[data-menu=ask] menu-heading[class*=menu-ask-]").map((headingNode) => headingNode.className.replace("menu-word menu-", "")), ["ask-kind", "ask-state", "ask-asked", "ask-answered", "ask-by", "ask-words", "ask-answer"], "the facts, the words, the answer");
+		assertEqual(hubStage.findAll("[data-menu=ask] .menu-facts dt[class*=menu-ask-]").map((headingNode) => headingNode.className.replace("menu-word menu-", "")), ["ask-kind", "ask-state", "ask-asked", "ask-answered", "ask-by", "ask-words", "ask-answer"], "the facts, the words, the answer");
 		assertEqual(["ask-kind-question", "asks-answered"].map((textKey) => hubStage.findAll(`[data-menu=ask] [data-t=${textKey}]`).length), [1, 1], "the kind and the state in words");
 		assertEqual([hubStage.findAll("[data-menu=ask] time").length, hubStage.texts("[data-menu=ask] view-block"), hubStage.texts("[data-menu=ask] view-block strong"), hubStage.entryKeys("ask")], [2, ["Words of a3", "It is done."], ["done"], ["ask-team"]], "moments, both texts and the entry");
 		await pressTile(hubStage, "asks/a4");
 		await hubStage.showTexts("[data-menu=ask] view-block", ["Words of a4"]);
-		assertEqual(hubStage.findAll("[data-menu=ask] menu-heading:is(.menu-ask-answer, .menu-ask-answered, .menu-ask-by)").length, 0, "nothing of an answer that is not there");
+		assertEqual(hubStage.findAll("[data-menu=ask] :is(.menu-ask-answer, .menu-ask-answered, .menu-ask-by)").length, 0, "nothing of an answer that is not there");
 	},
 
 	async "asks: a script tag and a very long word stay words, and at 380px nothing goes over the side"(hubStage) {
@@ -1016,7 +1035,7 @@ await runCases({
 		await pressMode(hubStage, "runs");
 		await hubStage.showTexts(`${RUN_TILES} b`, ["Bert", "Cleo"]);
 		assertEqual(hubService.asked("runs-read"), [{}], "the request");
-		assertEqual(runGroups(hubStage), [["runs-failed", "true"], ["runs-going", "false"], ["runs-starting", "false"], ["runs-done", "false"], ["runs-open", "false"]], "the groups");
+		assertEqual(runGroups(hubStage), [["runs-failed", "true"], ["runs-going", "false"], ["runs-starting", "false"], ["runs-done", "false"], ["runs-open", "false"], ["runs-closed", "false"]], "the groups");
 		assertEqual(hubStage.findAll("index-list index-header small").length, 0, "no place for a number");
 		assertEqual(hubStage.findAll(RUN_TILES).map((tileNode) => [tileNode.querySelector("span").textContent, tileNode.querySelector("time")?.title, tileNode.querySelector("i.state")?.dataset.state]), [["sweep", "2026-12-26 09:10 +0200", "failed"], ["night-count", "2026-12-26 09:10 +0200", "failed"]], "what a row says");
 	},
@@ -1115,7 +1134,7 @@ await runCases({
 			await pressTile(hubStage, "runs/71");
 			await hubStage.showTexts("[data-menu=runs] pane-block > *", ["Bert", "sweep", ""]);
 			for (const headingId of ["run-started", "run-ended", "run-lasted", "run-number"]) {
-				await hubStage.find(`[data-menu=runs] .menu-${headingId}`);
+				await hubStage.find(`[data-menu=runs] .menu-facts dt.menu-${headingId} + dd`);
 			}
 			assertEqual([hubStage.findAll("[data-menu=runs] time").length, hubStage.findAll("[data-menu=runs] [data-t=unit-min]").length, hubStage.texts("[data-menu=runs]")[0].includes("71")], [2, 1, true], "the moments, how long and the number");
 			await (isByEntry ? hubStage.pressEntry("runs/open:71") : pressTile(hubStage, "runs/71"));
@@ -1214,6 +1233,154 @@ await runCases({
 		await hubStage.find("index-menu button[data-arg=home][aria-pressed=true]");
 		assertEqual(hubStage.entryKeys("index-mode").filter((entryKey) => entryKey.startsWith("runs")), [], "no entry");
 		assertEqual(hubService.asked("runs-read"), [], "nothing asked");
+	},
+
+	async "stop: the box of a session shows the plan, and the stop is sent only after the press"(hubStage) {
+		const hubService = createService();
+		await hubStage.open(hubService.openOptions);
+		await askStop(hubStage);
+		await hubStage.find("modal-screen form-review [data-t=s-stop-plan]");
+		assertEqual(hubStage.findAll("modal-screen form-review li").map((lineNode) => [lineNode.querySelector("b").textContent, lineNode.querySelector("span").textContent, lineNode.querySelector("time").title, lineNode.querySelector("i.state").dataset.state]), [["Bert", "sweep", "2026-12-26 09:10 +0200", "running"], ["Cleo", "night-count", "2026-12-26 09:10 +0200", "idle"]], "the lines");
+		assertEqual([hubService.asked("stop-plan"), hubService.asked("execute-action")], [[{ device: "s1" }], []], "the plan alone was asked");
+		await hubStage.confirmBox("stop");
+		assertEqual(hubService.asked("execute-action"), [{ action: "stop", device: "s1" }], "the stop");
+	},
+
+	async "stop: a session with no run says so, alone"(hubStage) {
+		await hubStage.open(createService({ "stop-plan": () => planAnswer([]) }).openOptions);
+		await askStop(hubStage);
+		await hubStage.find("modal-screen form-review [data-t=s-stop-plan-none]");
+		assertEqual(hubStage.findAll("modal-screen form-review :is([data-t=s-stop-plan], li)").length, 0, "no other sentence and no line");
+		await hubStage.press("modal-screen button[data-t=cancel]");
+	},
+
+	async "stop: a plan that cannot be read says why, and nothing is stopped"(hubStage) {
+		const hubService = createService({ "stop-plan": () => ["notify-error", { message: "stop-plan", detail: "no such session" }] });
+		await hubStage.open(hubService.openOptions);
+		await askStop(hubStage);
+		await hubStage.until(() => hubStage.texts("modal-screen form-message")[0] === "no such session", "the reason");
+		await hubStage.press("modal-screen button.button-stop");
+		await hubStage.until(() => hubService.asked("stop-plan").length === 2 && hubStage.texts("modal-screen form-message")[0] === "no such session", "the plan is asked again");
+		assertEqual([hubStage.findAll("modal-screen form-review").length, hubService.asked("execute-action")], [0, []], "no plan and no stop");
+		await hubStage.press("modal-screen button[data-t=cancel]");
+	},
+
+	async "stop: a task, and a stop with no plan offered, are as before"(hubStage) {
+		const hubService = createService({ "restore-session": () => { const ownSession = createSession(); return ["session-data", { ...ownSession, user: { ...ownSession.user, offers: ownSession.user.offers.filter((commandName) => commandName !== "stop-plan") } }]; } });
+		await hubStage.open(hubService.openOptions);
+		await askStop(hubStage);
+		await hubStage.find("modal-screen button.button-stop");
+		assertEqual(hubStage.frameWindow.document.activeElement.dataset.t, "cancel", "a box that cannot be undone starts on Cancel");
+		await hubStage.confirmBox("stop");
+		assertEqual([hubService.asked("stop-plan"), hubService.asked("execute-action")], [[], [{ action: "stop", device: "s1" }]], "a session with no plan offered");
+		const taskService = createService({ "tasks-read": readTasks, "task-output": readOutput, "task-stop": ({ task }) => ["task-item", { ...TASK_ROWS[1], id: task, state: "stopped" }] });
+		await hubStage.open(taskService.openOptions);
+		await openTask(hubStage, "task-2");
+		await hubStage.pressEntry("task/stop:tasks/task-2");
+		await hubStage.confirmBox("stop");
+		assertEqual([taskService.asked("stop-plan"), taskService.asked("task-stop")], [[], [{ task: "task-2" }]], "a task");
+	},
+
+	async "closed: the state stands last, and is absent without closed-read"(hubStage) {
+		await hubStage.open(createService().openOptions);
+		await pressMode(hubStage, "runs");
+		await hubStage.showTexts(`${RUN_TILES} b`, ["Bert", "Cleo"]);
+		assertEqual(runGroups(hubStage).at(-1), ["runs-closed", "false"], "the last state");
+		const hubService = withoutCommands("closed-read");
+		await hubStage.open(hubService.openOptions);
+		await pressMode(hubStage, "runs");
+		await hubStage.showTexts(`${RUN_TILES} b`, ["Bert", "Cleo"]);
+		assertEqual([runGroups(hubStage).map(([stateKey]) => stateKey), hubService.asked("closed-read")], [["runs-failed", "runs-going", "runs-starting", "runs-done", "runs-open"], []], "no such state");
+	},
+
+	async "closed: a row says who, what, when and the first line of the word, and the pane the whole word with no act"(hubStage) {
+		const hubService = createService({ "closed-read": () => closedAnswer([closedItem("c1"), closedItem("c2", { member: "Cleo", word: "" })]) });
+		await hubStage.open(hubService.openOptions);
+		await pressMode(hubStage, "runs");
+		await openRunGroup(hubStage, "closed");
+		await hubStage.showTexts(`${CLOSED_TILES} b`, ["Bert", "Cleo"]);
+		assertEqual(hubService.asked("closed-read"), [{ page: 0 }], "the request");
+		assertEqual(hubStage.findAll(CLOSED_TILES).map((tileNode) => [...tileNode.querySelectorAll(":scope > span")].map((spanNode) => spanNode.querySelector("time") ? [...spanNode.querySelectorAll("time")].map((timeNode) => timeNode.title) : spanNode.textContent)), [
+			["sweep", ["2026-12-20 09:10 +0200", "2026-12-20 09:22 +0200"], "The hall is mended."], ["sweep", ["2026-12-20 09:10 +0200", "2026-12-20 09:22 +0200"]]], "what a row says");
+		await pressTile(hubStage, "closed/c1");
+		await hubStage.showTexts("[data-menu=runs-closed] pane-block > *", ["Bert", "sweep"]);
+		assertEqual(["The hall is mended.", "One lamp waits for glass."].map((saidLine) => hubStage.texts("[data-menu=runs-closed]")[0].includes(saidLine)), [true, true], "the whole word");
+		assertEqual([hubStage.entryKeys("runs-closed"), hubStage.findAll("[data-menu=runs-closed] .menu-facts dt + dd > time").length, hubStage.findAll("[data-menu=runs-closed] menu-heading").length], [[], 2, 0], "the moments beside their names, and no act");
+		await hubStage.showTexts("[data-menu=runs-closed] dt.menu-run-lasted + dd", ["12 "]);
+		await pressTile(hubStage, "closed/c1");
+		await hubStage.find(".-lt-open");
+		assertEqual(hubStage.findAll("screen.index").length, 1, "the list stays");
+	},
+
+	async "closed: it searches, then says that there is none, or that there is no answer"(hubStage) {
+		let giveAnswer = null;
+		await hubStage.open(createService({ "closed-read": () => new Promise((resolve) => { giveAnswer = resolve; }) }).openOptions);
+		await pressMode(hubStage, "runs");
+		await openRunGroup(hubStage, "closed");
+		await hubStage.find("index-list p[data-t=s-searching]");
+		await hubStage.until(() => giveAnswer, "the page is asked for");
+		giveAnswer(closedAnswer([]));
+		await hubStage.find("index-list p[data-t=s-runs-none-closed]");
+		giveAnswer = null;
+		await openRunGroup(hubStage, "done");
+		await openRunGroup(hubStage, "closed");
+		await hubStage.until(() => giveAnswer, "asked again");
+		giveAnswer(["notify-error", { message: "closed-read", detail: "no index" }]);
+		await closeRefusal(hubStage, "no index");
+		await hubStage.find("index-list p[data-t=s-no-answer]");
+	},
+
+	async "closed: two empty pages are read past"(hubStage) {
+		const hubService = createService({ "closed-read": ({ page: pageNumber }) => pageNumber < 2 ? closedAnswer([], true, pageNumber) : closedAnswer([closedItem("c3")], false, pageNumber) });
+		await hubStage.open(hubService.openOptions);
+		await pressMode(hubStage, "runs");
+		await openRunGroup(hubStage, "closed");
+		await hubStage.showTexts(`${CLOSED_TILES} b`, ["Bert"]);
+		await hubStage.absent("index-list button[data-t=show-more]");
+		assertEqual(hubService.asked("closed-read"), [{ page: 0 }, { page: 1 }, { page: 2 }], "the requests");
+	},
+
+	async "closed: reading on stops after five pages, and Show more reads the next five"(hubStage) {
+		const hubService = createService({ "closed-read": ({ page: pageNumber }) => closedAnswer([], true, pageNumber) });
+		await hubStage.open(hubService.openOptions);
+		await pressMode(hubStage, "runs");
+		await openRunGroup(hubStage, "closed");
+		await hubStage.find("index-list button[data-t=show-more]");
+		await new Promise((resolve) => setTimeout(resolve, 100));
+		assertEqual(hubService.asked("closed-read").map(({ page: pageNumber }) => pageNumber), [0, 1, 2, 3, 4], "five pages");
+		assertEqual(hubStage.findAll("index-list :is([data-t=s-runs-none-closed], [data-t=s-empty], [data-t=s-searching])").length, 0, "nothing is said of what is not read");
+		await hubStage.press("index-list button[data-t=show-more]");
+		await hubStage.until(() => hubService.asked("closed-read").length === 10, "the next five");
+		await new Promise((resolve) => setTimeout(resolve, 100));
+		assertEqual(hubService.asked("closed-read").slice(5).map(({ page: pageNumber }) => pageNumber), [5, 6, 7, 8, 9], "their numbers");
+	},
+
+	async "closed: Show more asks for the next page, and adds it"(hubStage) {
+		const hubService = createService({ "closed-read": ({ page: pageNumber }) => closedAnswer([closedItem(`c${pageNumber}`, { member: ["Bert", "Dora"][pageNumber] })], !pageNumber, pageNumber) });
+		await hubStage.open(hubService.openOptions);
+		await pressMode(hubStage, "runs");
+		await openRunGroup(hubStage, "closed");
+		await hubStage.press("index-list button[data-t=show-more]");
+		await hubStage.showTexts(`${CLOSED_TILES} b`, ["Bert", "Dora"]);
+		await hubStage.absent("index-list button[data-t=show-more]");
+		assertEqual(hubService.asked("closed-read"), [{ page: 0 }, { page: 1 }], "the requests");
+	},
+
+	async "closed: an answer for a role or a state that was left is dropped"(hubStage) {
+		const heldAnswers = [], hubService = createService({ "closed-read": () => new Promise((resolve) => { heldAnswers.push(resolve); }) });
+		await hubStage.open(hubService.openOptions);
+		await pressMode(hubStage, "runs");
+		await openRunGroup(hubStage, "closed");
+		await hubStage.until(() => heldAnswers.length === 1, "asked in the first role");
+		await hubStage.actIn("tier-client:product:lamps");
+		await hubStage.until(() => heldAnswers.length === 2, "asked in the new role");
+		heldAnswers[0](closedAnswer([closedItem("c1", { member: "Of the role before" })]));
+		await new Promise((resolve) => setTimeout(resolve, 100));
+		assertEqual([hubStage.findAll(CLOSED_TILES).length, hubStage.findAll("index-list [data-t=s-searching]").length], [0, 1], "nothing of the role before");
+		await openRunGroup(hubStage, "done");
+		heldAnswers[1](closedAnswer([], true));
+		await new Promise((resolve) => setTimeout(resolve, 100));
+		assertEqual(hubService.asked("closed-read").length, 2, "a state that was left is not read on");
 	},
 
 	async "work is asked for, with a member wished or none, and the person is told who decides"(hubStage) {
@@ -1677,7 +1844,7 @@ await runCases({
 		assertEqual(hubService.asked("talk-search"), [{ query: "lamp" }], "requests");
 		await hubStage.press('button.tile[data-arg^="talk/"]');
 		await hubStage.until(() => hubStage.texts("[data-menu=said] menu-block > *").includes("Mend the lamp"), "the session in the pane");
-		await hubStage.showTexts("[data-menu=said] menu-heading.menu-said-at + menu-heading", [new Date("2026-12-26T09:30:00Z").toLocaleString("en", { dateStyle: "medium", timeStyle: "short" })]);
+		await hubStage.showTexts("[data-menu=said] dt.menu-said-at + dd", [new Date("2026-12-26T09:30:00Z").toLocaleString("en", { dateStyle: "medium", timeStyle: "short" })]);
 		await hubStage.press('button.tile[data-arg^="talk/"]');
 		await hubStage.showTexts("screen.document view-block strong", ["the LAMP"]);
 		await hubStage.showTexts("screen.document p.address", ["Mend the lamp"]);
@@ -1985,15 +2152,52 @@ await runCases({
 		});
 		const wordOf = (wordPlace) => hubStage.frameWindow.getComputedStyle(hubStage.findAll(`modal-screen ${wordPlace}`)[0], "::after").content;
 		await hubStage.open({ ...hubService.openOptions, addressTail: `?api=/api#run:${encodeURIComponent("/lamps/move")}` });
-		const searchInput = await hubStage.find("modal-screen form-search > input");
+		await hubStage.find("modal-screen form-search > input");
 		await hubStage.type("modal-screen form-search > input", "nowhere");
 		assertEqual([wordOf("search-none"), wordOf("list-option.option-none > option-name"), wordOf(".option-all > option-name")], ["\"Nothing found\"", "\"None\"", "\"All\""], "the words");
 		await hubStage.type("modal-screen form-search > input", "place 17");
-		searchInput.dispatchEvent(new hubStage.frameWindow.KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+		hubStage.findAll("modal-screen form-search > input")[0].dispatchEvent(new hubStage.frameWindow.KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
 		await hubStage.press("modal-screen form-row [data-shows=table] tbody input");
 		await hubStage.press("modal-screen form button[type=submit]");
 		await hubStage.until(() => hubService.asked("part-call").length, "the call is asked");
 		assertEqual(hubService.asked("part-call")[0].values, { place: "p17", lamps: ["a"] }, "what is sent");
+	},
+
+	async "a form of a part shows blocks among its fields, one of them read by a call, and sends none, in the part, in its box and in the box of a call"(hubStage) {
+		const formFields = [
+			{ name: "warned", kind: "block", block: { kind: "text", text: "The hall is dark" } },
+			{ name: "seen", kind: "block", label: "Lamps now", address: "list", values: { hall: 7 } },
+			{ name: "level", kind: "number", label: "Level", value: 3 }
+		];
+		let isAway = true;
+		const hubService = createService({
+			"parts-read": () => ["parts-data", { parts: [{ id: "lamps", name: "Lamps", icon: "action", start: "home", described: [{ call: "dim", mode: "write", purpose: "Dim a lamp", fields: formFields }] }] }],
+			"part-call": ({ call: callName }) => callName === "home" ? ["part-result", { blocks: [{ kind: "form", name: "Dim", call: "dim", command: "Dim", fields: formFields }, { kind: "menu", items: [{ name: "Dim all", call: "dim", fields: formFields }] }] }]
+				: callName === "dim" ? ["part-result", { blocks: [{ kind: "text", text: "Dimmed" }] }]
+				: isAway ? ["notify-error", { message: "failed", detail: "The list is away" }]
+				: ["part-result", { blocks: [{ kind: "table", columns: ["Lamp"], rows: [["Hall lamp"]] }, { kind: "menu", items: [{ name: "Break it", call: "break" }] }] }]
+		});
+		const askedCalls = (callName) => hubService.asked("part-call").filter((askedCall) => askedCall.call === callName);
+		const sendsNone = async (formPlace, sentCount) => {
+			await hubStage.showTexts(`${formPlace} form-block td`, ["Hall lamp"]);
+			assertEqual([hubStage.texts(`${formPlace} form-block`)[0], hubStage.findAll(`${formPlace} form-block button`).length], ["The hall is dark", 0], "the block given at once, and no command in either");
+			await hubStage.press(`${formPlace} form-commands button[type=submit]`);
+			await hubStage.until(() => askedCalls("dim").length === sentCount, "the call is asked");
+			assertEqual(askedCalls("dim").at(-1).values, { level: 3 }, "what is sent");
+		};
+		await hubStage.open(hubService.openOptions);
+		await hubStage.pressEntry("index-mode/open-part:lamps");
+		await hubStage.until(() => hubStage.texts("screen.part form-block").join().includes("The list is away"), "why the list was not read");
+		isAway = false;
+		await hubStage.press("screen.part form-block button.button-retry");
+		await sendsNone("screen.part", 1);
+		assertEqual(askedCalls("list").map(({ part, values }) => [part, values]), [["lamps", { hall: 7 }], ["lamps", { hall: 7 }]], "how the list was asked");
+		hubStage.frameWindow.location.hash = `#run:${encodeURIComponent("/lamps/dim")}`;
+		await sendsNone("modal-screen", 2);
+		await hubStage.showTexts("screen.part .card p", ["Dimmed"]);
+		await hubStage.press("screen.part [mlt-click=open-part]");
+		await hubStage.press("screen.part [mlt-click=part-item]");
+		await sendsNone("modal-screen", 3);
 	},
 
 	async "a call its project describes is asked for with its values, and a refusal stays in its box"(hubStage) {
@@ -2089,14 +2293,14 @@ await runCases({
 	async "an entry says since when it waits, in the language of the page"(hubStage) {
 		await hubStage.open({ ...createService().openOptions, keptValues: { "portal.mode": "questions" } });
 		await pressTile(hubStage, "questions/q2");
-		await hubStage.showTexts("[data-menu=question] menu-heading.menu-waits-since + menu-heading", [new Date("2026-12-26T10:00:00Z").toLocaleString("en", { dateStyle: "medium", timeStyle: "short" })]);
+		await hubStage.showTexts("[data-menu=question] dt.menu-waits-since + dd", [new Date("2026-12-26T10:00:00Z").toLocaleString("en", { dateStyle: "medium", timeStyle: "short" })]);
 	},
 
 	async "the moment of a question keeps the text of the rig as its original"(hubStage) {
 		const rigText = "2026-12-26 12:00 +0200", zonedSession = { ...createSession(), inbox: [{ id: "q1", name: "May I go on?", device: "s1", since: rigText }] };
 		await hubStage.open({ ...createService({ "restore-session": () => ["session-data", zonedSession] }).openOptions, keptValues: { "portal.mode": "questions" } });
 		await pressTile(hubStage, "questions/q1");
-		const sinceTime = await hubStage.find("[data-menu=question] menu-heading.menu-waits-since + menu-heading time");
+		const sinceTime = await hubStage.find("[data-menu=question] dt.menu-waits-since + dd time");
 		assertEqual([sinceTime.title, sinceTime.textContent], [rigText, new Date("2026-12-26T10:00:00Z").toLocaleString("en", { dateStyle: "medium", timeStyle: "short" })], "the original and the shown");
 	},
 
@@ -2145,7 +2349,7 @@ await runCases({
 		await hubStage.open({ ...hubService.openOptions, keptValues: { "portal.mode": "nodes" } });
 		await hubStage.showTexts(TILE_NAMES, ["Hall lamp", "Mains"]);
 		await pressTile(hubStage, "nodes/lamps:hall%2F1");
-		await hubStage.showTexts("[data-menu=node] menu-heading", ["By the stairs.", "Kept by", "Mended in", "Part of", "Fed by"]);
+		await hubStage.showTexts("[data-menu=node] :is(menu-heading, .menu-facts dd)", ["By the stairs.", "Kept by", "Mended in", "Part of", "Fed by"]);
 		assertEqual(hubStage.entryKeys("node"), ["open:nodes/lamps:hall%2F1", "node:people/ada", "node:people/bert", "node:sessions/s1", "node:groups/product:lamps", "node:nodes/lamps:mains%2F1"], "the edges, with none to a person who cannot be seen");
 		await hubStage.pressEntry("node/node:nodes/lamps:mains%2F1");
 		await hubStage.pressEntry("node/node:nodes/lamps:hall%2F1");
