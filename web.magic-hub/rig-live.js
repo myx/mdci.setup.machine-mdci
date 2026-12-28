@@ -1,5 +1,5 @@
 // The rig of the service, over the transport library. It keeps the lists as the wire has them, and gives the portal its own collections.
-import { BrowserKey, FrameError, FrameTransport, Passkey, signInWithKey } from "./mlt261-transport/index.js";
+import { FRAME_DIALECT, BrowserKey, FrameError, FrameTransport, Passkey, signInWithKey } from "./mlt261-transport/index.js";
 
 const LIST_OF_ROW = { member: ["members", "account"], link: ["links", "device"] };
 /** The last lines of an output that stay in the page. */
@@ -12,18 +12,18 @@ const pieceAround = (foundText, searchWords) => {
 	return shownFrom > 0 ? shownText.replace(/^(?:\S{0,39}\s)?/, "… ") : shownText;
 };
 
-/** `readRole` gives the role the person acts in, which every command names. */
+/** `readRole` gives the role a session starts in. The service holds it from then on, and `act-as` alone changes it. */
 export function createLiveRig(hubModel, apiAddress, readRole) {
-	const frameTransport = new FrameTransport({ url: apiAddress });
+	const frameTransport = new FrameTransport({ url: apiAddress, dialect: { writeRequest: (askedFrame) => FRAME_DIALECT.writeRequest(["restore-session", "sign-in-verify"].includes(askedFrame.command) ? { ...askedFrame, arguments: { ...askedFrame.arguments, role: readRole() } } : askedFrame) } });
 	let wireLists = { groups: [], members: [], links: [], status: [], inbox: [], notices: [] };
 	/** What an opened session holds, asked for it alone: device to { steps, said }. */
 	const openedSessions = new Map();
 	const openSession = async (sessionId) => {
-		const { steps: stepRows, said: saidRows } = (await frameTransport.ask("try-manage", { device: sessionId, role: readRole() })).arguments;
+		const { steps: stepRows, said: saidRows } = (await frameTransport.ask("try-manage", { device: sessionId })).arguments;
 		openedSessions.set(sessionId, { steps: stepRows, said: saidRows });
 		fillModel();
 	};
-	/** The tasks read so far by their ID, the one that older ones are asked by, and the person they were read for: none where the tier is too low. */
+	/** The tasks read so far by their ID, the one that older ones are asked by, and the person they were read for: none where they are not offered. */
 	const wireTasks = new Map();
 	let olderThan = null, taskReader = null;
 	/** The task on screen, or the last one that was: its last lines, the number of those left out before them, and the position after them. */
@@ -51,17 +51,17 @@ export function createLiveRig(hubModel, apiAddress, readRole) {
 		wireTasks.has(taskId) && hubModel.put("tasks", { id: taskId, ...outputOf(taskId) });
 	};
 	/** The service pushes the pieces that follow, until another task is asked for. */
-	const followTask = async () => takeOutput((await frameTransport.ask("task-output", { task: openedTask.id, position: openedTask.next, role: readRole() })).arguments);
+	const followTask = async () => takeOutput((await frameTransport.ask("task-output", { task: openedTask.id, position: openedTask.next })).arguments);
 	/** Each fill compares, so only the records that differ are drawn again. */
 	const fillModel = () => {
 		const gatherRows = (wireRows, keyName) => { const rowsByKey = new Map(); for (const wireRow of wireRows) { rowsByKey.has(wireRow[keyName]) ? rowsByKey.get(wireRow[keyName]).push(wireRow) : rowsByKey.set(wireRow[keyName], [wireRow]); } return [...rowsByKey.values()]; };
 		const statusRows = new Map(wireLists.status.map((statusRow) => [statusRow.device, statusRow]));
 		hubModel.fill("notices", wireLists.notices);
 		hubModel.fill("groups", wireLists.groups);
-		hubModel.fill("people", gatherRows(wireLists.members, "account").map((personRows) => ({ ...personRows[0], id: personRows[0].account, role: personRows[0].kind, note: personRows[0].tier || personRows[0].kind, state: personRows[0].note === "suspended" ? "suspended" : "", groups: personRows.map((wireRow) => wireRow.group), tiers: Object.fromEntries(personRows.map((wireRow) => [wireRow.group, wireRow.tier])) })));
+		hubModel.fill("people", gatherRows(wireLists.members, "account").map((personRows) => ({ ...personRows[0], id: personRows[0].account, role: personRows[0].kind, note: personRows[0].tier || personRows[0].kind, state: personRows[0].note === "suspended" ? "suspended" : "", groups: personRows.map((wireRow) => wireRow.group).filter(Boolean), tiers: Object.fromEntries(personRows.map((wireRow) => [wireRow.group, wireRow.tier])) })));
 		hubModel.fill("sessions", gatherRows(wireLists.links, "device").map((linkRows) => {
 			const statusRow = statusRows.get(linkRows[0].device) || {};
-			return { ...linkRows[0], ...statusRow, id: linkRows[0].device, note: statusRow.chapter || statusRow.started, groups: linkRows.map((wireRow) => wireRow.group), steps: [], said: [], ...openedSessions.get(linkRows[0].device) };
+			return { ...linkRows[0], ...statusRow, id: linkRows[0].device, note: statusRow.chapter || statusRow.started, groups: linkRows.map((wireRow) => wireRow.group).filter(Boolean), steps: [], said: [], ...openedSessions.get(linkRows[0].device) };
 		}));
 		// the rig writes a time as `2026-12-26 12:00 +0200`, which not every browser reads
 		const nameOf = (accountName) => wireLists.members.find((memberRow) => memberRow.account === accountName)?.name ?? accountName;
@@ -92,7 +92,7 @@ export function createLiveRig(hubModel, apiAddress, readRole) {
 		isLive: true,
 		open({ onConnect, onSession, onAccount, onState }) {
 			let lastState = "offline";
-			frameTransport.addEventListener("session", ({ detail: { groups: groupRows, members: memberRows, links: linkRows, status: statusRows, inbox: inboxRows, notices: noticeRows = [], user: signedUser } }) => { wireLists = { groups: groupRows, members: memberRows, links: linkRows, status: statusRows, inbox: inboxRows, notices: noticeRows }; fillModel(); openedTask?.isShown && followTask().catch(() => {}); onSession(signedUser); });
+			frameTransport.addEventListener("session", ({ detail: { groups: groupRows, members: memberRows, links: linkRows, status: statusRows, inbox: inboxRows, notices: noticeRows = [], user: signedUser } }) => { wireLists = { groups: groupRows, members: memberRows, links: linkRows, status: statusRows, inbox: inboxRows, notices: noticeRows }; for (const sessionId of openedSessions.keys()) { linkRows.some((linkRow) => linkRow.device === sessionId) || openedSessions.delete(sessionId); } fillModel(); openedTask?.isShown && signedUser.offers.includes("task-output") && followTask().catch(() => {}); onSession(signedUser); });
 			frameTransport.addEventListener("notice", ({ detail: noticeFrame }) => { noticeFrame.command === "notify-user" ? onSession(noticeFrame.arguments.user) : takeNotice(noticeFrame); });
 			frameTransport.addEventListener("account", ({ detail: accountFrame }) => {
 				// nothing of the person who leaves stays for the next one
@@ -109,54 +109,49 @@ export function createLiveRig(hubModel, apiAddress, readRole) {
 			});
 			frameTransport.open();
 		},
-		/** The role in the team, one for each product with the tier held for it, then the roles by keyword under their titles. */
-		roles(signedUser) {
-			const productIds = new Set(wireLists.groups.filter((groupRow) => groupRow.kind === "product").map((groupRow) => groupRow.id));
-			return [{ id: "", tier: signedUser.type },
-				...wireLists.members.filter((memberRow) => memberRow.account === signedUser.account && productIds.has(memberRow.group)).map((memberRow) => ({ id: memberRow.group, tier: memberRow.tier, group: memberRow.group })),
-				...Object.entries(signedUser.roles ?? {}).map(([roleId, roleTitle]) => ({ id: roleId, tier: signedUser.type, name: roleTitle }))];
-		},
+		/** The answer is the whole set of that role, taken as that of a start. */
+		actAs: (roleId) => frameTransport.ask("act-as", { role: roleId }),
 		/** The board items of one state this person may see, and the number of each state. */
-		async board(wantedState, roleId, afterItem) {
-			const { counts: stateCounts, items: boardItems, more: hasMore } = (await frameTransport.ask("dispatch-read", { state: wantedState, after: afterItem, role: roleId })).arguments;
+		async board(wantedState, afterItem) {
+			const { counts: stateCounts, items: boardItems, more: hasMore } = (await frameTransport.ask("dispatch-read", { state: wantedState, after: afterItem })).arguments;
 			return { counts: stateCounts, more: hasMore, rows: boardItems.map((boardItem) => ({ ...boardItem, name: boardItem.title, note: boardItem.waits || boardItem.date, member: boardItem.owner, groups: boardItem.products ? boardItem.products.split(",").map((productId) => `product:${productId}`) : undefined })) };
 		},
-		openItem: async (itemId, roleId) => (await frameTransport.ask("dispatch-open", { item: itemId, role: roleId })).arguments,
+		openItem: async (itemId) => (await frameTransport.ask("dispatch-open", { item: itemId })).arguments,
 		/** The setup of the rig with its stamp, or nothing where it is the one with `keptStamp`. */
 		async readSetup(keptStamp) {
 			const { stamp: setupStamp, setup: rigSetup } = (await frameTransport.ask("setup-read", { stamp: keptStamp })).arguments;
 			return rigSetup && { ...rigSetup, stamp: setupStamp };
 		},
 		/** The parts that projects offer to this person, and one call of a part. */
-		parts: async (roleId) => (await frameTransport.ask("parts-read", { role: roleId })).arguments.parts,
-		callPart: async (partId, callName, callValues, roleId) => (await frameTransport.ask("part-call", { part: partId, call: callName, values: callValues, role: roleId })).arguments,
+		parts: async () => (await frameTransport.ask("parts-read")).arguments.parts,
+		callPart: async (partId, callName, callValues) => (await frameTransport.ask("part-call", { part: partId, call: callName, values: callValues })).arguments,
 		/** The documents the service finds for this person, as rows of the portal. A question it understood gives `answers`, the best first. */
-		async search(queryText, roleId) {
-			const { words: questionWords = [], entries: foundEntries, more: hasMore } = (await frameTransport.ask("knowledge-search", { query: queryText, role: roleId })).arguments;
+		async search(queryText) {
+			const { words: questionWords = [], entries: foundEntries, more: hasMore } = (await frameTransport.ask("knowledge-search", { query: queryText })).arguments;
 			const searchWords = questionWords.length ? questionWords : queryText.trim().split(/\s+/);
 			return { setName: questionWords.length ? "answers" : "documents", more: hasMore, rows: foundEntries.map((foundEntry) => ({ id: `${foundEntry.source}#${foundEntry.section}`.replaceAll("/", ":"), name: foundEntry.section || foundEntry.source.split("/").at(-1), note: foundEntry.source, member: pieceAround(foundEntry.snippet, searchWords), text: foundEntry.snippet })) };
 		},
 		/** Words to search by for a question, of the local model of the rig: none where it has no model. */
-		async questionWords(queryText, roleId) { return (await frameTransport.ask("question-words", { query: queryText, role: roleId })).arguments.words; },
+		async questionWords(queryText) { return (await frameTransport.ask("question-words", { query: queryText })).arguments.words; },
 		/** What was said in the sessions of the rig, as rows of the portal, the newest first. */
-		async searchTalk(queryText, roleId) {
-			const { entries: foundEntries, more: hasMore } = (await frameTransport.ask("talk-search", { query: queryText, role: roleId })).arguments;
+		async searchTalk(queryText) {
+			const { entries: foundEntries, more: hasMore } = (await frameTransport.ask("talk-search", { query: queryText })).arguments;
 			return { setName: "talk", more: hasMore, rows: foundEntries.map((foundEntry) => ({ id: `${foundEntry.device}:${foundEntry.since}:${foundEntry.member}:${foundEntry.text.length}`.replaceAll("/", ":"), name: foundEntry.member, note: hubModel.get("sessions", foundEntry.device)?.name ?? foundEntry.device, member: pieceAround(foundEntry.text, queryText.trim().split(/\s+/)), device: foundEntry.device, since: Date.parse(foundEntry.since) / 1000, text: foundEntry.text })) };
 		},
 		/** What Jira or Confluence holds, as rows of the portal: none where the rig has no such source. */
-		async searchOutside(sourceName, queryText, roleId) {
-			const foundEntries = (await frameTransport.ask("outside-search", { source: sourceName, query: queryText, role: roleId })).arguments.entries;
+		async searchOutside(sourceName, queryText) {
+			const foundEntries = (await frameTransport.ask("outside-search", { source: sourceName, query: queryText })).arguments.entries;
 			return foundEntries.filter((foundEntry) => foundEntry.link.startsWith("https://")).map((foundEntry) => ({ id: foundEntry.id, name: foundEntry.name, note: foundEntry.note, link: foundEntry.link }));
 		},
-		/** The tasks, for a person whose tier may read them. The service pushes each change from then on. */
+		/** The tasks, where the service offers them. It pushes each change from then on. */
 		async readTasks(signedUser) {
-			if (signedUser.type !== "tier-owner" && signedUser.type !== "tier-admin") {
+			if (!signedUser.offers.includes("tasks-read")) {
 				wireTasks.clear(); olderThan = null; taskReader = null; openedTask = null;
 				return takeTasks({ lines: [], tasks: [] });
 			}
 			taskReader = signedUser;
 			// the one on screen may be older than the newest page
-			const { arguments: foundTasks } = await frameTransport.ask("tasks-read", { ...openedTask?.isShown && { tasks: openedTask.id }, role: readRole() });
+			const { arguments: foundTasks } = await frameTransport.ask("tasks-read", { ...openedTask?.isShown && { tasks: openedTask.id } });
 			// the person may have changed meanwhile
 			if (taskReader !== signedUser) { return undefined; }
 			wireTasks.clear();
@@ -165,7 +160,7 @@ export function createLiveRig(hubModel, apiAddress, readRole) {
 		},
 		get hasOlderTasks() { return olderThan !== null; },
 		async readOlderTasks() {
-			const askedBefore = olderThan, { arguments: foundTasks } = await frameTransport.ask("tasks-read", { before: askedBefore, role: readRole() });
+			const askedBefore = olderThan, { arguments: foundTasks } = await frameTransport.ask("tasks-read", { before: askedBefore });
 			// read anew meanwhile, or asked twice
 			if (olderThan !== askedBefore) { return; }
 			olderThan = foundTasks.next;
@@ -206,6 +201,6 @@ export function createLiveRig(hubModel, apiAddress, readRole) {
 			await frameTransport.keepSession("visit");
 		},
 		async signOut() { await frameTransport.keepSession("none"); await frameTransport.ask("invalidate-session"); },
-		send: async (commandName, commandValues) => (await frameTransport.ask(commandName, { ...commandValues, role: readRole() })).arguments
+		send: async (commandName, commandValues) => (await frameTransport.ask(commandName, commandValues)).arguments
 	};
 }

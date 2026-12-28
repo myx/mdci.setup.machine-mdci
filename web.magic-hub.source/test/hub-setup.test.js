@@ -90,7 +90,7 @@ await runCases({
 		await hubStage.pressEntry("this-rig/hub-setup");
 		await hubStage.find("screen.setup");
 		await hubStage.pressEntry("top/acting");
-		await hubStage.pressEntry("top/acting/role:g1");
+		await hubStage.pressEntry("top/acting/tier-client:g1");
 		await hubStage.find("screen.index");
 		await hubStage.absent("[data-menu=this-rig]");
 	},

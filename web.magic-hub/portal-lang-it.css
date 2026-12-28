@@ -296,7 +296,6 @@
 	:is([data-t="look-end"], button.button-look-end, label.label-look-end, .menu-look-end)::after { content: "Torna alla mia vista"; }
 	:is([data-t="s-looking"], button.button-s-looking, label.label-s-looking, .menu-s-looking)::after { content: "Vedi l’Hub come"; }
 	:is([data-t="q-look"], button.button-q-look, label.label-q-look, .menu-q-look)::after { content: "Questa finestra mostra ciò che vede questa persona o questo ruolo. Da qui non si può inviare nulla, e nel registro resta scritto che hai guardato. Ciò che non potresti dare tu resta chiuso."; }
-	:is([data-t="q-looking"], button.button-q-looking, label.label-q-looking, .menu-q-looking)::after { content: "Qui puoi solo guardare. Per inviare o cambiare qualcosa, torna alla tua vista."; }
 	:is([data-t="another-keyword"], button.button-another-keyword, label.label-another-keyword, .menu-another-keyword)::after { content: "Un’altra parola chiave"; }
 	:is([data-t="keyword-text"], button.button-keyword-text, label.label-keyword-text, .menu-keyword-text)::after { content: "Parola chiave"; }
 	:is([data-t="feature-open"], button.button-feature-open, label.label-feature-open, .menu-feature-open)::after { content: "aperta"; }

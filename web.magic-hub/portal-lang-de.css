@@ -296,7 +296,6 @@
 	:is([data-t="look-end"], button.button-look-end, label.label-look-end, .menu-look-end)::after { content: "Zurück zu meiner Sicht"; }
 	:is([data-t="s-looking"], button.button-s-looking, label.label-s-looking, .menu-s-looking)::after { content: "Sie sehen den Hub als"; }
 	:is([data-t="q-look"], button.button-q-look, label.label-q-look, .menu-q-look)::after { content: "Dieses Fenster zeigt, was diese Person oder Rolle sieht. Von hier kann nichts gesendet werden, und im Protokoll steht, dass Sie nachgesehen haben. Was Sie selbst nicht geben könnten, bleibt geschlossen."; }
-	:is([data-t="q-looking"], button.button-q-looking, label.label-q-looking, .menu-q-looking)::after { content: "Hier sehen Sie nur. Um etwas zu senden oder zu ändern, gehen Sie zu Ihrer eigenen Sicht zurück."; }
 	:is([data-t="another-keyword"], button.button-another-keyword, label.label-another-keyword, .menu-another-keyword)::after { content: "Anderes Schlüsselwort"; }
 	:is([data-t="keyword-text"], button.button-keyword-text, label.label-keyword-text, .menu-keyword-text)::after { content: "Schlüsselwort"; }
 	:is([data-t="feature-open"], button.button-feature-open, label.label-feature-open, .menu-feature-open)::after { content: "offen"; }

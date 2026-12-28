@@ -461,24 +461,35 @@ await runCases({
 		await hubStage.open();
 		await pressMode(hubStage, "sessions");
 		await hubStage.pressEntry("top/acting");
-		await hubStage.showTexts("[data-menu=top] menu-entries menu-label", ["Operator", "Reviewer"]);
 		await hubStage.showTexts("[data-menu=top] menu-entries menu-value", [" [Farm]", " [Web services]"]);
-		await hubStage.pressEntry("top/acting/role:g1");
+		await hubStage.pressEntry("top/acting/tier-client:g1");
 		await hubStage.showTexts(TILE_NAMES, ["Night build of the farm", "Weekly review"]);
-		await hubStage.showTexts("[data-menu-key=\"top/acting\"] menu-value", ["Operator [Farm]"]);
+		await hubStage.showTexts("[data-menu-key=\"top/acting\"] menu-value", [" [Farm]"]);
 		await pressMode(hubStage, "actions");
-		await pressTile(hubStage, "actions/a3");
-		await hubStage.find("[data-menu=action]");
-		assertEqual(hubStage.entryKeys("action"), [], "an action of the owner");
+		await hubStage.showTexts(TILE_NAMES, ["Sync sources", "Build changed projects", "Add a lamp", "Find a lamp"]);
 		await pressTile(hubStage, "actions/a1");
 		await hubStage.find("[data-menu-key=\"action/run:a1\"]");
-		await hubStage.pressEntry("top/acting/role:g2");
-		await hubStage.showTexts(TILE_NAMES, ["Build changed projects", "Publish the library", "Add a lamp", "Find a lamp"]);
-		await pressTile(hubStage, "actions/a2");
-		await hubStage.find("[data-menu=action]");
-		assertEqual(hubStage.entryKeys("action"), [], "an action of a client");
+		await hubStage.pressEntry("top/acting/tier-contact:g2");
+		await hubStage.showTexts(TILE_NAMES, ["Add a lamp", "Find a lamp"]);
 		await hubStage.pressEntry("top/acting/tier-owner:");
 		await hubStage.showTexts(TILE_NAMES, ["Sync sources", "Build changed projects", "Deploy to a host", "Publish the library", "Restart a host", "Add a lamp", "Find a lamp"]);
+		await hubStage.pressEntry("top/acting/tier-client:g1");
+		await pressMode(hubStage, "sessions");
+		await hubStage.showTexts(TILE_NAMES, ["Night build of the farm", "Weekly review"]);
+		assertEqual(hubStage.entryKeys("index-mode").filter((entryKey) => entryKey.startsWith("launch")), [], "a client launches nothing");
+	},
+
+	async "what was changed in one role is so in the next"(hubStage) {
+		await hubStage.open();
+		await pickTile(hubStage, "sessions", "sessions/s1");
+		await hubStage.pressEntry("session/pause:s1/pause");
+		await hubStage.pressEntry("top/acting");
+		await hubStage.pressEntry("top/acting/tier-client:g1");
+		await pickTile(hubStage, "sessions", "sessions/s1");
+		await hubStage.find("[data-menu-key=\"session/open:s1\"]");
+		await hubStage.pressEntry("top/acting/tier-owner:");
+		await pickTile(hubStage, "sessions", "sessions/s1");
+		assertEqual(hubStage.entryKeys("session").includes("resume:s1/resume"), true, "the session is paused still");
 	},
 
 	async "the role is the same after the page is opened again"(hubStage) {
@@ -564,7 +575,7 @@ await runCases({
 		await hubStage.showTexts("screen.part [data-kind=table] td:first-child", ["Big hall", "Office"]);
 		await hubStage.find("[data-menu-key=\"index-mode/open-part:lamps\"][aria-pressed=true]");
 		await hubStage.pressEntry("top/acting");
-		await hubStage.pressEntry("top/acting/role:g1");
+		await hubStage.pressEntry("top/acting/tier-client:g1");
 		await hubStage.showTexts("screen.part [data-kind=table] td:first-child", ["Big hall", "Office"]);
 		await hubStage.press("screen.part header-side button[data-t=close]");
 		await hubStage.find("screen.index");
@@ -707,18 +718,30 @@ await runCases({
 
 	async "a guest is offered no work"(hubStage) {
 		await hubStage.open();
-		await hubStage.pressEntry("account/debug");
-		await hubStage.pressEntry("account/debug/try-as");
-		await hubStage.pressEntry("account/debug/try-as/as-guest:guest");
-		await hubStage.find("[data-menu-key=\"account/debug/try-as/as-guest:guest\"][aria-checked=true]");
+		await hubStage.pressEntry("account/logout");
+		await hubStage.confirmBox("logout");
+		await hubStage.press("screen.login button[data-t=demo]");
+		await hubStage.find("screen.index");
 		assertEqual(hubStage.entryKeys("index-mode").slice(-2), ["open-part:lamps", "command-line"], "the entries of the lists");
 		await pickTile(hubStage, "sessions", "sessions/s1");
 		assertEqual(hubStage.entryKeys("session"), ["open:s1", "session-address:s1", "node:groups/g1", "node:groups/g3"], "the entries of a session");
 		await hubStage.pressEntry("session/open:s1");
 		await hubStage.find("screen.session");
 		assertEqual(hubStage.findAll("input[name=say]").length, 0, "the line to write in");
-		await hubStage.pressEntry("account/debug/try-as/as-client:client");
-		await hubStage.press("screen.session header-side button[data-t=close]");
+		await hubStage.pressEntry("account/logout");
+		await hubStage.confirmBox("logout");
+		await hubStage.type("screen.login input", "ada@example.org");
+		await hubStage.press("screen.login button.button-continue");
+		await hubStage.showTexts("screen.login h1", ["ada@example.org"]);
+		await hubStage.press("screen.login button[data-t=send-code]");
+		await hubStage.until(() => hubStage.findAll("screen.login input")[0] === hubStage.frameWindow.document.activeElement, "the focus in the code");
+		await hubStage.press("screen.login button[data-t=back]");
+		await hubStage.press("screen.login button[data-t=have-code]");
+		await hubStage.type("form-row:nth-of-type(1) input", "123456");
+		await hubStage.type("form-row:nth-of-type(2) input", "secret");
+		await hubStage.press("screen.login button.button-login");
+		await hubStage.find("screen.connecting");
+		await hubStage.find("screen.index");
 		await pickTile(hubStage, "questions", "questions/q2");
 		assertEqual(hubStage.entryKeys("question"), ["node:sessions/s3"], "a client answers no permission");
 	},

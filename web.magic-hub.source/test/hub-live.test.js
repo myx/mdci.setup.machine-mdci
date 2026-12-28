@@ -5,24 +5,49 @@ import { assertEqual, runCases } from "./hub-stage.js";
 const TILE_NAMES = "index-list button.tile b";
 const TEXT_START = "The hall is mended first. ".repeat(3);
 
-/** What a rig says of itself at the start of a session, in the names of the wire. */
-const createSession = (userData = {}) => ({
-	session: "TOKEN",
-	user: { type: "tier-owner", account: "ada", name: "Ada", email: "ada@example.org", ...userData },
-	groups: [{ id: "team", name: "Team", kind: "organisation" }, { id: "product:lamps", name: "Lamps", kind: "product" }, { id: "work:home", name: "Home", kind: "workspace" }],
-	members: [
-		{ group: "team", account: "ada", name: "Ada", kind: "contact", tier: "tier-owner" },
-		{ group: "product:lamps", account: "ada", name: "Ada", kind: "contact", tier: "tier-client" },
-		{ group: "work:home", account: "bert", name: "Bert", kind: "member", tier: "" }
-	],
-	links: [
+const TIER_NAMES = ["tier-moot", "tier-contact", "tier-client", "tier-admin", "tier-owner"];
+/** What the service lets a role have, a row each: the lowest tier, whose tier counts, whether a look has it, the feature, then the names. */
+const LIST_ROWS = [["tier-contact", "role", "look", "", "home"], ["tier-contact", "role", "look", "hub-groups", "groups"], ["tier-contact", "role", "look", "hub-sessions", "sessions"], ["tier-contact", "role", "look", "hub-people", "people"], ["tier-contact", "role", "look", "", "questions"], ["tier-contact", "role", "look", "hub-dispatch", "dispatch"], ["tier-contact", "role", "look", "hub-actions", "actions"], ["tier-admin", "rig", "look", "hub-tasks", "tasks"], ["tier-contact", "role", "look", "", "nodes"], ["tier-contact", "role", "look", "hub-actions", "actions-tree"], ...["data", "places", "consoles", "config", "manuals"].map((listName) => ["tier-contact", "role", "look", `hub-${listName}`, listName])];
+const COMMAND_ROWS = [
+	["tier-contact", "role", "look", "hub-sessions", "try-manage"], ["tier-client", "role", "own", "hub-sessions", "execute-action:message"], ["tier-admin", "role", "own", "hub-sessions", "execute-action:pause", "execute-action:resume", "execute-action:stop"], ["tier-admin", "rig", "own", "hub-sessions", "execute-action:launch"],
+	["tier-contact", "role", "look", "hub-knowledge", "knowledge-search"], ["tier-client", "role", "look", "hub-knowledge", "question-words"], ["tier-owner", "role", "look", "hub-talk", "talk-search"], ["tier-admin", "rig", "look", "hub-outside", "outside-search"],
+	["tier-contact", "role", "look", "hub-dispatch", "dispatch-read"], ["tier-admin", "role", "look", "hub-dispatch", "dispatch-open"], ["tier-admin", "role", "own", "hub-dispatch", "dispatch-ask"], ["tier-admin", "rig", "look", "hub-tasks", "tasks-read", "task-output"], ["tier-admin", "rig", "own", "hub-tasks", "task-stop"],
+	["tier-moot", "rig", "look", "", "act-as", "look-end", "parts-read", "part-call", "question-read", "person-access"], ["tier-moot", "rig", "own", "", "question-answer", "feature-request"], ["tier-contact", "rig", "own", "", "account-keys", "account-save", "account-key-add", "account-key-drop", "drop-account"],
+	["tier-admin", "rig", "look", "", "person-read", "access-holders"], ["tier-admin", "rig", "own", "", "look-at", "person-save", "person-drop", "person-keyword", "person-suspend", "person-request-answer", "person-request-drop", "access-request-drop", "feature-request-drop"], ["tier-owner", "rig", "own", "", "person-save:tier-owner"]];
+/** What the service answers in one role. `titles` names the roles by keyword, and `hidden` the features each role hides. */
+const createSession = (userData = {}, { role: askedRole = "", titles: roleTitles = {}, hidden: hiddenFeatures = {} } = {}) => {
+	const teamTier = userData.type ?? "tier-owner";
+	const roleRows = [{ id: "", tier: teamTier, title: "" }, ...(teamTier === "tier-moot" ? [] : [{ id: "product:lamps", tier: "tier-client", title: "Lamps" }]), ...Object.entries(roleTitles).map(([keywordId, roleTitle]) => ({ id: keywordId, tier: teamTier, title: roleTitle }))];
+	const { id: roleId, tier: roleTier } = roleRows.find((roleRow) => roleRow.id === askedRole) ?? roleRows[0], isProduct = roleId.startsWith("product:");
+	const openNames = (accessRows) => accessRows.filter(([lowestTier, tierOf, windowWord, featureName]) => {
+		const lowestRank = TIER_NAMES.indexOf(lowestTier), teamRank = TIER_NAMES.indexOf(teamTier);
+		return (tierOf === "rig" ? teamRank : TIER_NAMES.indexOf(roleTier)) >= lowestRank && !(isProduct && tierOf === "rig" && lowestRank >= 3) && !(userData.looker && windowWord === "own") && (!hiddenFeatures[roleId]?.includes(featureName) || (featureName === "hub-people" && teamRank >= 3 && !isProduct));
+	}).flatMap(([, , , , ...openedNames]) => openedNames);
+	const listNames = openNames(LIST_ROWS), hasGroups = listNames.includes("groups");
+	// where the workspaces are hidden, each row stands once and names none
+	const rowsOf = (listName, keyName, wireRows) => {
+		const shownRows = listNames.includes(listName) ? wireRows.filter((wireRow) => !isProduct || wireRow.group === roleId) : [];
+		return hasGroups ? shownRows : [...new Map(shownRows.map((wireRow) => [wireRow[keyName], { ...wireRow, group: "", ..."tier" in wireRow && { tier: "" } }])).values()];
+	};
+	const linkRows = rowsOf("sessions", "device", [
 		{ group: "work:home", device: "s1", name: "Mend the lamp", member: "Bert" },
 		{ group: "team", device: "s1", name: "Mend the lamp", member: "Bert" },
 		{ group: "work:home", device: "s2", name: "Count the lamps", member: "Bert" }
-	],
-	status: [{ device: "s1", state: "running", chapter: "At the hall" }, { device: "s2", state: "waiting", started: "since ten" }],
-	inbox: [{ id: "q2", name: "Which lamp?", device: "s2", since: "2026-12-26T10:00:00Z" }, { id: "q1", name: "May I go on?", device: "s1", since: "2026-12-26T09:00:00Z" }]
-});
+	]), isShown = ({ device: sessionId }) => linkRows.some((linkRow) => linkRow.device === sessionId);
+	return {
+		session: "TOKEN", user: { account: "ada", name: "Ada", email: "ada@example.org", ...userData, type: roleTier, role: roleId, roles: roleRows, lists: listNames, offers: openNames(COMMAND_ROWS) },
+		groups: hasGroups ? [{ id: "team", name: "Team", kind: "organisation" }, { id: "product:lamps", name: "Lamps", kind: "product" }, { id: "work:home", name: "Home", kind: "workspace" }].filter((groupRow) => !isProduct || groupRow.id === roleId) : [],
+		members: rowsOf("people", "account", [
+			{ group: "team", account: "ada", name: "Ada", kind: "contact", tier: "tier-owner" },
+			{ group: "product:lamps", account: "ada", name: "Ada", kind: "contact", tier: "tier-client" },
+			{ group: "work:home", account: "bert", name: "Bert", kind: "member", tier: "" }
+		]), links: linkRows,
+		status: [{ device: "s1", state: "running", chapter: "At the hall" }, { device: "s2", state: "waiting", started: "since ten" }].filter(isShown),
+		inbox: [{ id: "q2", name: "Which lamp?", device: "s2", since: "2026-12-26T10:00:00Z" }, { id: "q1", name: "May I go on?", device: "s1", since: "2026-12-26T09:00:00Z" }].filter((inboxRow) => !isProduct || !inboxRow.device || isShown(inboxRow))
+	};
+};
+/** The answers of a service to a person with these roles: each role gets its own set. */
+const rolesAnswers = (userData, roleData) => Object.fromEntries(["restore-session", "act-as"].map((commandName) => [commandName, ({ role: askedRole }) => ["session-data", createSession(userData, { ...roleData, role: askedRole })]]));
 
 const LAMP_TABLE = { kind: "table", title: "All", columns: ["Lamp", "Seen"], rows: [
 	{ cells: ["Hall", "one\ntwo"], menu: [{ name: "Look", call: "look", values: { lampId: 7 } }, { name: "Break", call: "break" }] },
@@ -31,12 +56,13 @@ const LAMP_TABLE = { kind: "table", title: "All", columns: ["Lamp", "Seen"], row
 
 const ANSWERS = {
 	"setup-read": () => ["setup-data", { stamp: "", setup: {} }],
-	"restore-session": () => ["session-data", createSession()],
+	"restore-session": ({ role: askedRole }) => ["session-data", createSession({}, { role: askedRole })],
+	"act-as": ({ role: askedRole }) => ["session-data", createSession({}, { role: askedRole })],
 	"try-manage": ({ device }) => ["manage-data", { steps: [["now", `Look at ${device}`]], said: [["Bert", "I begin"]] }],
 	"dispatch-read": ({ state, after }) => ["dispatch-data", {
 		counts: { pending: 3 }, more: state === "pending" && after === "",
 		items: state !== "pending" ? [] : after === ""
-			? [{ id: "i1", canOpen: true, title: "Buy lamps", owner: "Bert", date: "2026-12-20", state: "pending", products: "lamps,home", reviewBy: "Ada" }, { id: "i2", title: "Sell lamps", owner: "Cleo", waits: "waits for i1", state: "pending", blockedBy: "i1" }]
+			? [{ id: "i1", title: "Buy lamps", owner: "Bert", date: "2026-12-20", state: "pending", products: "lamps,home", reviewBy: "Ada" }, { id: "i2", title: "Sell lamps", owner: "Cleo", waits: "waits for i1", state: "pending", blockedBy: "i1" }]
 			: [{ id: "i3", title: `After ${after}`, owner: "Bert", date: "2026-12-21", state: "pending", blockedBy: "gone-item", reviewBy: "Nobody" }]
 	}],
 	"dispatch-open": ({ item }) => ["dispatch-item", { text: `Text of ${item}`, more: true }],
@@ -58,7 +84,7 @@ const ANSWERS = {
 	"tasks-read": () => ["task-items", { lines: [], tasks: [], next: null }],
 	"execute-action": () => ["action-done", {}],
 	"sign-in-challenge": () => ["sign-in-challenge", { provider: "key", session: "P1", nonce: "N1", rig: "rig.example" }],
-	"sign-in-verify": () => ["session-data", createSession()],
+	"sign-in-verify": ({ role: askedRole }) => ["session-data", createSession({}, { role: askedRole })],
 	"invalidate-session": () => ["account-expected", { message: "signed out", providers: ["key"] }]
 };
 
@@ -240,11 +266,13 @@ await runCases({
 		await hubStage.open(hubService.openOptions);
 		await pressMode(hubStage, "tasks");
 		await hubStage.find("index-list button.tile");
-		hubService.push("notify-user", { user: { ...createSession().user, type: "tier-client" } });
-		await hubStage.showTexts("index-list > *", []);
+		hubService.push("notify-user", { user: createSession({ type: "tier-client" }).user });
+		await hubStage.absent("index-menu button[data-arg=tasks]");
+		await hubStage.absent('index-list button.tile[data-arg^="tasks/"]');
 		assertEqual(hubService.asked("tasks-read").length, 1, "how often the tasks were asked for");
-		hubService.push("notify-user", { user: { ...createSession().user, type: "tier-admin" } });
-		await hubStage.find("index-list button.tile");
+		hubService.push("notify-user", { user: createSession({ type: "tier-admin" }).user });
+		await pressMode(hubStage, "tasks");
+		await hubStage.find('index-list button.tile[data-arg^="tasks/"]');
 	},
 
 	async "older tasks come a page at a time, and one on screen is read again after a lost connection"(hubStage) {
@@ -435,7 +463,7 @@ await runCases({
 		await hubStage.type("input[name=say]", "Go on");
 		await hubStage.press("screen.session button.send");
 		await hubStage.until(() => hubStage.findAll("input[name=say]")[0].value === "", "the empty line");
-		assertEqual(hubService.asked("execute-action"), [{ action: "message", device: "s1", text: "Go on", role: "" }], "the message");
+		assertEqual(hubService.asked("execute-action"), [{ action: "message", device: "s1", text: "Go on" }], "the message");
 		await hubStage.press("screen.session header-side button[data-t=close]");
 		hubService.push("notify-status", { device: "s1", state: "running", chapter: "Later yet" });
 		await hubStage.showTexts("index-list button.tile:first-of-type span:nth-of-type(2)", ["Later yet"]);
@@ -457,7 +485,7 @@ await runCases({
 		await hubStage.pressEntry("session/stop:sessions/s1");
 		assertEqual(hubService.asked("execute-action").length, 3, "a stop is asked about first");
 		await hubStage.confirmBox("stop");
-		assertEqual(hubService.asked("execute-action"), [{ action: "message", device: "s1", text: "Light the hall", role: "" }, { action: "pause", device: "s1", role: "" }, { action: "resume", device: "s1", role: "" }, { action: "stop", device: "s1", role: "" }], "the acts");
+		assertEqual(hubService.asked("execute-action"), [{ action: "message", device: "s1", text: "Light the hall" }, { action: "pause", device: "s1" }, { action: "resume", device: "s1" }, { action: "stop", device: "s1" }], "the acts");
 	},
 
 	async "a session is started for a member, and opens"(hubStage) {
@@ -472,7 +500,7 @@ await runCases({
 		await hubStage.type("modal-screen textarea", "Light the hall");
 		await hubStage.confirmBox("launch");
 		await hubStage.showTexts("screen.session .steps li", ["Look at s9"]);
-		assertEqual(hubService.asked("execute-action"), [{ action: "launch", member: "Bert", goal: "Light the hall", role: "" }], "the start");
+		assertEqual(hubService.asked("execute-action"), [{ action: "launch", member: "Bert", goal: "Light the hall" }], "the start");
 	},
 
 	async "a session started, and not in the list yet, leaves the list open"(hubStage) {
@@ -524,7 +552,7 @@ await runCases({
 		await hubStage.type("modal-screen select", "1");
 		await hubStage.type("modal-screen textarea", "as before");
 		await hubStage.confirmBox("send");
-		assertEqual(hubService.asked("question-answer"), [{ question: "q1", answer: "1", comment: "as before", role: "" }], "the answer");
+		assertEqual(hubService.asked("question-answer"), [{ question: "q1", answer: "1", comment: "as before" }], "the answer");
 	},
 
 	async "several answers go as one, and a question in words takes words"(hubStage) {
@@ -541,7 +569,7 @@ await runCases({
 		await hubStage.type("modal-screen textarea", "The blue one");
 		assertEqual(hubStage.findAll("modal-screen textarea").length, 1, "one field for words");
 		await hubStage.confirmBox("send");
-		assertEqual(hubService.asked("question-answer"), [{ question: "q1", answer: "1 2", comment: "", role: "" }, { question: "q2", answer: "The blue one", comment: "", role: "" }], "the answers");
+		assertEqual(hubService.asked("question-answer"), [{ question: "q1", answer: "1 2", comment: "" }, { question: "q2", answer: "The blue one", comment: "" }], "the answers");
 	},
 
 	async "a question that is not the person’s to answer says why"(hubStage) {
@@ -560,17 +588,17 @@ await runCases({
 		await hubStage.showTexts("index-list button.tile:nth-of-type(1) > *", ["Buy lamps", "Bert", "2026-12-20", ""]);
 		await hubStage.press("button[data-t=show-more]");
 		await hubStage.showTexts(TILE_NAMES, ["Buy lamps", "Sell lamps", "After i2"]);
-		assertEqual(hubService.asked("dispatch-read"), [{ state: "running", after: "", role: "" }, { state: "pending", after: "", role: "" }, { state: "pending", after: "i2", role: "" }], "requests");
+		assertEqual(hubService.asked("dispatch-read"), [{ state: "running", after: "" }, { state: "pending", after: "" }, { state: "pending", after: "i2" }], "requests");
 		await pressTile(hubStage, "board/i2");
-		await hubStage.showTexts("[data-menu=item] menu-block > *", ["", "waits for i1", "", "Buy lamps"]);
+		await hubStage.showTexts("[data-menu=item] menu-block > *", ["", "…", "…", "", "waits for i1", "", "Buy lamps"]);
 		await pressTile(hubStage, "board/i3");
-		await hubStage.showTexts("[data-menu=item] menu-block > *", ["", "Nobody", "", "gone-item", "", "Bert"]);
+		await hubStage.showTexts("[data-menu=item] menu-block > *", ["", "…", "…", "", "Nobody", "", "gone-item", "", "Bert"]);
 		await pressTile(hubStage, "board/i1");
 		await hubStage.showTexts("[data-menu=item] menu-block > *", ["", "…", "…", "", "Ada", "", "Bert", "", "Lamps"]);
 		await hubStage.pressEntry("item/open:i1");
 		await hubStage.showTexts("screen.document view-block", ["Text of i1"]);
 		await hubStage.find("screen.document p[data-t=s-cut]");
-		assertEqual(hubService.asked("dispatch-open"), [{ item: "i1", role: "" }], "the item asked for");
+		assertEqual(hubService.asked("dispatch-open"), [{ item: "i1" }], "the item asked for");
 	},
 
 	async "work is asked for, with a member wished or none, and the person is told who decides"(hubStage) {
@@ -587,7 +615,7 @@ await runCases({
 		await hubStage.type("modal-screen textarea", "Light the office");
 		await hubStage.press("modal-screen button.button-send");
 		await hubStage.find("modal-screen [data-t=s-work-asked]");
-		assertEqual(hubService.asked("dispatch-ask").map(({ ask, member, text, role }) => [ask, member || "", text, role]), [["give", "Bert", "Light the hall", ""], ["give", "", "Light the office", ""]], "the work asked for");
+		assertEqual(hubService.asked("dispatch-ask").map(({ ask, member, text }) => [ask, member || "", text]), [["give", "Bert", "Light the hall"], ["give", "", "Light the office"]], "the work asked for");
 		await hubStage.press("modal-screen button.main");
 	},
 
@@ -662,10 +690,10 @@ await runCases({
 	},
 
 	async "an admin suspends a person, who is then marked and not looked as, and lets them in again"(hubStage) {
-		const adaMember = { group: "team", account: "ada", name: "Ada", kind: "contact", tier: "tier-client" };
+		const adaMember = { group: "team", account: "ada", name: "Ada", kind: "contact", tier: "tier-client", offers: ["look-at"] };
 		const hubService = createService({
-			"restore-session": () => ["session-data", { ...createSession({ type: "tier-admin", account: "bob", name: "Bob" }), members: [adaMember, { ...adaMember, account: "bob", name: "Bob", tier: "tier-admin" }] }],
-			"person-suspend": ({ act }) => { hubService.push("notify-member-add", { member: { ...adaMember, note: act === "suspend" ? "suspended" : "" } }); return ["command-done", {}]; }
+			"restore-session": () => ["session-data", { ...createSession({ type: "tier-admin", account: "bob", name: "Bob" }), members: [adaMember, { ...adaMember, account: "bob", name: "Bob", tier: "tier-admin", offers: [] }] }],
+			"person-suspend": ({ act }) => { hubService.push("notify-member-add", { member: act === "suspend" ? { ...adaMember, note: "suspended", offers: [] } : adaMember }); return ["command-done", {}]; }
 		});
 		const shownEntries = () => hubStage.entryKeys("person").filter((entryKey) => /^(?:look-as|suspend-person|admit-person):/.test(entryKey));
 		await hubStage.open({ ...hubService.openOptions, keptValues: { "portal.mode": "people", "portal.only": "team" } });
@@ -865,14 +893,13 @@ await runCases({
 	},
 
 	async "an admin looks at the Hub as a person of a lower tier, sends nothing there, and comes back to what was chosen"(hubStage) {
-		const bobUser = { ...createSession().user, type: "tier-admin", account: "bob", name: "Bob" }, adaUser = { ...createSession().user, type: "tier-client", looker: { account: "bob", name: "Bob" } };
-		const teamMembers = [["ada", "tier-client"], ["bob", "tier-admin"], ["cyd", "tier-admin"]].map(([accountName, tierName]) => ({ group: "team", account: accountName, name: accountName, kind: "contact", tier: tierName }));
+		const bobUser = createSession({ type: "tier-admin", account: "bob", name: "Bob" }).user, adaUser = createSession({ type: "tier-client", looker: { account: "bob", name: "Bob" } }).user;
+		const teamMembers = [["ada", "tier-client"], ["bob", "tier-admin"], ["cyd", "tier-admin"]].map(([accountName, tierName]) => ({ group: "team", account: accountName, name: accountName, kind: "contact", tier: tierName, ...accountName === "ada" && { offers: ["look-at"] } }));
 		const hubService = createService({
 			"restore-session": () => ["session-data", { ...createSession(bobUser), members: teamMembers }],
 			"look-at": () => { hubService.push("notify-user", { user: adaUser }); return ["command-done", {}]; },
 			"look-end": () => { hubService.push("notify-user", { user: bobUser }); return ["command-done", {}]; }
 		});
-		const readOnlyBox = async () => { await hubStage.find("modal-screen view-text[data-t=q-looking]"); await hubStage.press("modal-screen view-commands > button"); await hubStage.absent("modal-screen"); };
 		await hubStage.open({ ...hubService.openOptions, keptValues: { "portal.mode": "people", "portal.only": "team" } });
 		await pressTile(hubStage, "people/cyd");
 		await hubStage.find("[data-menu=person] .menu-person-access");
@@ -885,12 +912,12 @@ await runCases({
 		await hubStage.absent("modal-screen");
 		await hubStage.absent("[data-menu=this-rig], [data-menu=group]");
 		assertEqual(localStorage.getItem("portal.only"), "team", "what the one who looks had chosen is kept");
-		await hubStage.pressEntry("account/profile");
-		await readOnlyBox();
+		await hubStage.find('context-body [data-menu-key="account/logout"]');
+		assertEqual(hubStage.entryKeys("account").filter((entryKey) => /profile|key|drop-account/.test(entryKey)), [], "what would change the account");
 		await pressMode(hubStage, "sessions");
 		await pressTile(hubStage, "sessions/s1");
-		await hubStage.pressEntry("session/message:s1");
-		await readOnlyBox();
+		await hubStage.find('context-body [data-menu-key="session/open:s1"]');
+		assertEqual(hubStage.entryKeys("session").filter((entryKey) => /^(?:message|pause|stop)/.test(entryKey)), [], "what would act on the session");
 		await hubStage.pressEntry("session/open:s1");
 		await hubStage.find("screen.session");
 		assertEqual(hubStage.findAll("screen.session [name=say]").length, 0, "the line to write in");
@@ -994,7 +1021,7 @@ await runCases({
 			await hubStage.find("modal-screen [data-t=s-work-asked]");
 			await hubStage.press("modal-screen button.main");
 		}
-		assertEqual(hubService.asked("dispatch-ask"), [{ ask: "order", item: "i1", text: "Why order", role: "" }, { ask: "withdraw", item: "i1", text: "Why withdraw", role: "" }], "what is asked about the item");
+		assertEqual(hubService.asked("dispatch-ask"), [{ ask: "order", item: "i1", text: "Why order" }, { ask: "withdraw", item: "i1", text: "Why withdraw" }], "what is asked about the item");
 		await pressTile(hubStage, "board/i2");
 		assertEqual(hubStage.texts("[data-menu=item] [data-t^=work-]"), [], "nothing about an item that does not open");
 	},
@@ -1005,7 +1032,7 @@ await runCases({
 		await hubStage.type("input[name=find]", "lam");
 		await hubStage.type("input[name=find]", "lamp");
 		await hubStage.until(() => hubStage.texts(TILE_NAMES).includes("lamps.md"), "the documents");
-		assertEqual(hubService.asked("knowledge-search"), [{ query: "lamp", role: "" }], "requests");
+		assertEqual(hubService.asked("knowledge-search"), [{ query: "lamp" }], "requests");
 		assertEqual(hubStage.texts("button.tile[data-arg^=\"documents/\"] > *"), ["lamps.md", "… The hall is mended first. Then the LAMP of the office.", "docs/lamps.md", "The hall", "lamp", "docs/hall.md"], "what a document says");
 		await pressTile(hubStage, "documents/docs:hall.md#The hall");
 		await pressTile(hubStage, "documents/docs:hall.md#The hall");
@@ -1032,7 +1059,7 @@ await runCases({
 		await hubStage.open(hubService.openOptions);
 		await hubStage.type("input[name=find]", "lamp");
 		await hubStage.showTexts('button.tile[data-arg^="talk/"] > *', ["Bert", "… The hall is mended first. Then **the LAMP** of the office.", "Mend the lamp"]);
-		assertEqual(hubService.asked("talk-search"), [{ query: "lamp", role: "" }], "requests");
+		assertEqual(hubService.asked("talk-search"), [{ query: "lamp" }], "requests");
 		await hubStage.press('button.tile[data-arg^="talk/"]');
 		await hubStage.until(() => hubStage.texts("[data-menu=said] menu-block > *").includes("Mend the lamp"), "the session in the pane");
 		await hubStage.showTexts("[data-menu=said] menu-heading.menu-said-at + menu-heading", [new Date("2026-12-26T09:30:00Z").toLocaleString("en", { dateStyle: "medium", timeStyle: "short" })]);
@@ -1069,7 +1096,9 @@ await runCases({
 
 	async "a find that comes after the role has changed is dropped"(hubStage) {
 		let answerSearch = null;
-		const hubService = createService({ "knowledge-search": ({ role }) => new Promise((giveAnswer) => { answerSearch = role ? answerSearch : giveAnswer; }) });
+		let heldRole = "";
+		const hubService = createService({ "act-as": ({ role: askedRole }) => { heldRole = askedRole; return ["session-data", createSession({}, { role: askedRole })]; },
+			"knowledge-search": () => new Promise((giveAnswer) => { answerSearch = heldRole ? answerSearch : giveAnswer; }) });
 		await hubStage.open(hubService.openOptions);
 		await hubStage.type("input[name=find]", "lamp");
 		await hubStage.until(() => answerSearch !== null, "the search in documents");
@@ -1081,8 +1110,10 @@ await runCases({
 	},
 
 	async "only the owner's words go to what was said, and the finds go with the role"(hubStage) {
+		let heldRole = "";
 		const hubService = createService({ "talk-search": () => ["talk-found", { more: false, entries: [{ device: "s1", member: "Bert", since: "2026-12-26T09:30:00Z", text: "A lamp" }] }],
-			"knowledge-search": ({ role }) => (role ? new Promise(() => {}) : ["knowledge-found", { more: false, entries: [{ source: "docs/hall.md", section: "The hall", snippet: "lamp" }] }]) });
+			"act-as": ({ role: askedRole }) => { heldRole = askedRole; return ["session-data", createSession({}, { role: askedRole })]; },
+			"knowledge-search": () => (heldRole ? new Promise(() => {}) : ["knowledge-found", { more: false, entries: [{ source: "docs/hall.md", section: "The hall", snippet: "lamp" }] }]) });
 		await hubStage.open(hubService.openOptions);
 		await hubStage.type("input[name=find]", "lamp");
 		await hubStage.find('button.tile[data-arg^="talk/"]');
@@ -1108,7 +1139,7 @@ await runCases({
 		await hubStage.showTexts('button.tile[data-arg^="jira/"] > :first-child', ["A lamp is out"]);
 		await hubStage.absent("index-list p[data-t=s-searching]");
 		assertEqual(["documents", "jira"].map((headName) => hubStage.findAll(`index-header:has(> span[data-t=${headName}])`)[0].dataset.i), ["record", "record"], "the icon of a heading of finds");
-		assertEqual(hubService.asked("outside-search"), [{ source: "jira", query: "lamp", role: "" }, { source: "confluence", query: "lamp", role: "" }], "requests");
+		assertEqual(hubService.asked("outside-search"), [{ source: "jira", query: "lamp" }, { source: "confluence", query: "lamp" }], "requests");
 		await hubStage.press('button.tile[data-arg^="jira/"]');
 		assertEqual(hubStage.entryKeys("outside"), ["open:jira/RMM-7"], "the menu of a find");
 		const leftAddresses = catchLeaving(hubStage);
@@ -1198,7 +1229,7 @@ await runCases({
 		await hubStage.press("screen.part td:last-child button");
 		await hubStage.pressEntry("part-row/part-item-1:3/0/1");
 		await closeRefusal(hubStage, "The lamp is hot");
-		assertEqual(hubService.asked("part-call").map(({ part, call, role }) => [part, call, role]), [["lamps", "home", ""], ["lamps", "look", ""], ["lamps", "home", ""], ["lamps", "off", ""], ["lamps", "break", ""]], "calls");
+		assertEqual(hubService.asked("part-call").map(({ part, call }) => [part, call]), [["lamps", "home"], ["lamps", "look"], ["lamps", "home"], ["lamps", "off"], ["lamps", "break"]], "calls");
 	},
 
 	async "a form in the page of a part keeps the field the person is in"(hubStage) {
@@ -1232,12 +1263,12 @@ await runCases({
 		isRefused = false;
 		await hubStage.confirmBox("run");
 		await hubStage.until(() => hubStage.texts("screen.part").join().includes("Dimmed"), "the answer in the part");
-		assertEqual(hubService.asked("part-call").at(-1), { part: "lamps", call: "dim", values: { level: 3, slow: false }, role: "" }, "what was asked");
+		assertEqual(hubService.asked("part-call").at(-1), { part: "lamps", call: "dim", values: { level: 3, slow: false } }, "what was asked");
 		await hubStage.pressEntry("index-mode/command-line");
 		await hubStage.type("screen.lines input[name=line]", "/lamps/dim level=4 slow=yes");
 		await hubStage.pressKey("screen.lines input[name=line]", "Enter");
 		await hubStage.until(() => hubStage.texts("screen.lines .answer").join().includes("Dimmed"), "the answer on the line");
-		assertEqual(hubService.asked("part-call").at(-1), { part: "lamps", call: "dim", values: { level: 4, slow: true }, role: "" }, "what the line asked");
+		assertEqual(hubService.asked("part-call").at(-1), { part: "lamps", call: "dim", values: { level: 4, slow: true } }, "what the line asked");
 		isRefused = true;
 		await hubStage.type("screen.lines input[name=line]", "/lamps/dim level=5");
 		await hubStage.pressKey("screen.lines input[name=line]", "Enter");
@@ -1287,7 +1318,7 @@ await runCases({
 		const heldAnswer = ["dispatch-data", { counts: {}, more: false, items: [{ id: "i7", title: "Hang the lamps", blockedBy: "task-buy" }] }];
 		let answerBoard = null;
 		const heldInbox = [{ id: "q2", name: "Which lamp?", since: "2026-12-26T10:00:00Z", item: "task-buy" }, { id: "q1", name: "May I go on?", since: "2026-12-26T09:00:00Z" }];
-		const hubService = createService({ "restore-session": () => ["session-data", { ...createSession(), inbox: heldInbox }], "sign-in-verify": () => ["session-data", { ...createSession(), inbox: heldInbox }], "dispatch-read": () => new Promise((answerCall) => { answerBoard = answerCall; }) });
+		const hubService = createService({ "restore-session": () => ["session-data", { ...createSession(), inbox: heldInbox }], "sign-in-verify": () => ["session-data", { ...createSession(), inbox: heldInbox }], "act-as": ({ role: askedRole }) => ["session-data", { ...createSession({}, { role: askedRole }), inbox: heldInbox }], "dispatch-read": () => new Promise((answerCall) => { answerBoard = answerCall; }) });
 		await hubStage.open({ ...hubService.openOptions, keptValues: { "portal.mode": "questions" } });
 		await hubStage.until(() => answerBoard, "the board is asked for");
 		answerBoard(["notify-error", { message: "dispatch-read", detail: "no board" }]);
@@ -1330,7 +1361,7 @@ await runCases({
 		await hubStage.until(() => hubStage.texts("context-body").join().includes("It went out at noon."), "its text in the pane");
 		await hubStage.pressEntry("question/open:questions/lamps:hall%2F1");
 		await hubStage.showTexts("screen.part [data-kind=text] > p", ["Call mend"]);
-		assertEqual(hubService.asked("part-call").at(-1), { part: "lamps", call: "mend", values: { lampId: 7 }, role: "" }, "what the entry asked");
+		assertEqual(hubService.asked("part-call").at(-1), { part: "lamps", call: "mend", values: { lampId: 7 } }, "what the entry asked");
 		waitingEntries = [];
 		await hubStage.press("screen.part button[data-t=close]");
 		await hubStage.find("index-list > p[data-t=s-empty]");
@@ -1412,7 +1443,9 @@ await runCases({
 	},
 
 	async "the nodes of a part go with the role"(hubStage) {
-		const hubService = createService({ "parts-read": () => ["parts-data", { parts: [{ id: "lamps", name: "Lamps", icon: "action", start: "home", directory: "nodes" }] }], "part-call": ({ role }) => (role ? new Promise(() => {}) : ["part-result", { nodes: [{ id: "h1", name: "Hall lamp" }] }]) });
+		let heldRole = "";
+		const hubService = createService({ "act-as": ({ role: askedRole }) => { heldRole = askedRole; return ["session-data", createSession({}, { role: askedRole })]; },
+			"parts-read": () => ["parts-data", { parts: [{ id: "lamps", name: "Lamps", icon: "action", start: "home", directory: "nodes" }] }], "part-call": () => (heldRole ? new Promise(() => {}) : ["part-result", { nodes: [{ id: "h1", name: "Hall lamp" }] }]) });
 		await hubStage.open({ ...hubService.openOptions, keptValues: { "portal.mode": "nodes" } });
 		await hubStage.showTexts(TILE_NAMES, ["Hall lamp"]);
 		await hubStage.pressEntry("top/acting");
@@ -1421,18 +1454,18 @@ await runCases({
 	},
 
 	async "a role by keyword stands in the choice of the role, and opens what the tier of the person opens"(hubStage) {
-		const hubService = createService({ "restore-session": () => ["session-data", createSession({ roles: { "role:reader": "Reader of lamps" } })] });
+		const hubService = createService({ ...rolesAnswers({}, { titles: { "role:reader": "Reader of lamps" } }) });
 		await hubStage.open(hubService.openOptions);
 		await hubStage.pressEntry("top/acting");
 		await hubStage.pressEntry("top/acting/role:role:reader");
-		await hubStage.until(() => hubService.asked("parts-read").some(({ role }) => role === "role:reader"), "the parts of the role are asked for");
+		await hubStage.until(() => hubService.asked("parts-read").length === 2, "the parts of the role are asked for");
 		assertEqual(hubStage.entryKeys("index-mode").includes("launch"), true, "an owner starts a session in it too");
 		await hubStage.type("input[name=find]", "lamp");
 		await hubStage.until(() => hubService.asked("outside-search").length === 2, "Jira and Confluence are asked, as for the whole rig");
 	},
 
 	async "what a role hides has no list, no screen and no find in it, and is back in another role"(hubStage) {
-		const hubService = createService({ "restore-session": () => ["session-data", createSession({ roles: { "role:quiet": "Quiet" }, hidden: { "role:quiet": ["hub-sessions", "hub-groups", "hub-config"] } })] });
+		const hubService = createService({ ...rolesAnswers({}, { titles: { "role:quiet": "Quiet" }, hidden: { "role:quiet": ["hub-sessions", "hub-groups", "hub-config"] } }) });
 		const shownModes = () => hubStage.findAll("index-menu button").map((modeNode) => modeNode.dataset.arg), pathsIn = (setName) => hubStage.findAll(`index-list button.tile[data-arg^="${setName}/"]`).length;
 		await hubStage.open(hubService.openOptions);
 		await pressMode(hubStage, "sessions");
@@ -1444,7 +1477,7 @@ await runCases({
 		await hubStage.absent("screen.session");
 		await hubStage.find("index-list");
 		assertEqual(shownModes(), ["home", "people", "questions", "dispatch", "actions", "tasks"], "the lists of the role");
-		assertEqual(hubStage.findAll("index-list index-header > span[data-t]").map((headNode) => headNode.dataset.t), ["waiting", "parts"], "the first screen");
+		await hubStage.until(() => hubStage.findAll("index-list index-header > span[data-t]").map((headNode) => headNode.dataset.t).join() === "waiting,parts", "the first screen");
 		assertEqual(hubStage.entryKeys("index-mode").filter((entryKey) => /session|groups|launch|config/.test(entryKey)), [], "no entry leads to what is hidden");
 		assertEqual(hubStage.entryKeys("this-rig").filter((entryKey) => /config/.test(entryKey)), [], "nor one of the rig");
 		await pressTile(hubStage, "questions/q1");
@@ -1459,7 +1492,7 @@ await runCases({
 	},
 
 	async "an address of a hidden session is that of none, and a list kept from the last time gives way to the first screen"(hubStage) {
-		const hubService = createService({ "restore-session": () => ["session-data", createSession({ hidden: { "": ["hub-sessions"] } })] });
+		const hubService = createService({ "restore-session": () => ["session-data", createSession({}, { hidden: { "": ["hub-sessions"] } })] });
 		await hubStage.open({ ...hubService.openOptions, keptValues: { "portal.mode": "sessions" } });
 		await hubStage.find("index-menu button[data-arg=home][aria-pressed=true]");
 		await hubStage.open({ ...hubService.openOptions, addressTail: "?api=/api#manage:s1" });
@@ -1468,7 +1501,7 @@ await runCases({
 	},
 
 	async "nothing is asked for a role that hides it, and it is read when a role shows it"(hubStage) {
-		const hubService = createService({ "restore-session": () => ["session-data", createSession({ roles: { "role:quiet": "Quiet" }, hidden: { "role:quiet": ["hub-tasks", "hub-knowledge", "hub-outside"] } })], "tasks-read": readTasks });
+		const hubService = createService({ ...rolesAnswers({}, { titles: { "role:quiet": "Quiet" }, hidden: { "role:quiet": ["hub-tasks", "hub-knowledge", "hub-outside"] } }), "tasks-read": readTasks });
 		await hubStage.open({ ...hubService.openOptions, keptValues: { "portal.role": "role:quiet" } });
 		await hubStage.type("input[name=find]", "lamp");
 		await hubStage.until(() => hubService.asked("talk-search").length === 1, "what was said is searched");
@@ -1478,24 +1511,42 @@ await runCases({
 		await hubStage.pressEntry("top/acting/tier-owner:");
 		await pressMode(hubStage, "tasks");
 		await hubStage.find("index-list button.tile");
-		assertEqual(hubService.asked("tasks-read"), [{ role: "" }], "the tasks are read once");
+		assertEqual(hubService.asked("tasks-read"), [{}], "the tasks are read once");
 		await hubStage.pressEntry("top/acting/role:role:quiet");
 		await hubStage.absent('index-menu button[data-arg="tasks"]');
 		assertEqual(hubStage.findAll("index-list button.tile[data-arg^='tasks/']").length, 0, "no task on the first screen");
 	},
 
 	async "who manages the people has their list whatever a role hides, and nobody else"(hubStage) {
-		const hubService = createService({ "restore-session": () => ["session-data", createSession({ type: "tier-admin", hidden: { "": ["hub-people"] } })] });
+		const hubService = createService({ "restore-session": () => ["session-data", createSession({ type: "tier-admin" }, { hidden: { "": ["hub-people"] } })] });
 		await hubStage.open(hubService.openOptions);
 		await pressMode(hubStage, "people");
 		await hubStage.find("index-list button.tile");
-		hubService.push("notify-user", { user: { ...createSession({ hidden: { "": ["hub-people"] } }).user, type: "tier-client" } });
+		hubService.push("notify-user", { user: createSession({ type: "tier-client" }, { hidden: { "": ["hub-people"] } }).user });
 		await hubStage.absent('index-menu button[data-arg="people"]');
 		await hubStage.find("index-menu button[data-arg=home][aria-pressed=true]");
 	},
 
-	async "every command names the role it is given in"(hubStage) {
-		const hubService = createService({ "restore-session": () => ["session-data", createSession({ roles: { "role:reader": "Reader of lamps" } })], "tasks-read": readTasks, "task-output": readOutput });
+	async "the lists and the acts are those the service names, whatever the tier"(hubStage) {
+		const ownSession = createSession();
+		await hubStage.open(createService({ "restore-session": () => ["session-data", { ...ownSession, user: { ...ownSession.user, lists: ["home", "people"], offers: ["dispatch-ask"] } }] }).openOptions);
+		await hubStage.find("index-menu button");
+		assertEqual([...hubStage.findAll("index-menu button")].map((modeButton) => modeButton.dataset.arg), ["home", "people"], "the lists");
+		assertEqual(hubStage.entryKeys("index-mode").filter((entryKey) => /^(launch|give-work|add-person)/.test(entryKey)), ["give-work"], "the acts");
+	},
+
+	async "where the workspaces are hidden the people stand in one list, and one can be added"(hubStage) {
+		await hubStage.open(createService({ "restore-session": () => ["session-data", createSession({}, { hidden: { "": ["hub-groups"] } })] }).openOptions);
+		await pressMode(hubStage, "people");
+		await hubStage.showTexts(TILE_NAMES, ["Ada", "Bert"]);
+		await hubStage.pressEntry("index-mode/add-person");
+		await hubStage.find("modal-screen label.label-organisation + input");
+		await hubStage.press("modal-screen button[data-t=cancel]");
+		await hubStage.absent("modal-screen");
+	},
+
+	async "only the start and the choice of a role name one, and the service keeps it"(hubStage) {
+		const hubService = createService({ ...rolesAnswers({}, { titles: { "role:reader": "Reader of lamps" } }), "tasks-read": readTasks, "task-output": readOutput });
 		await hubStage.open({ ...hubService.openOptions, keptValues: { "portal.role": "role:reader" } });
 		await pressMode(hubStage, "sessions");
 		await pressTile(hubStage, "sessions/s1");
@@ -1506,15 +1557,17 @@ await runCases({
 		await pressMode(hubStage, "tasks");
 		await openTask(hubStage, "task-1");
 		await hubStage.until(() => hubService.asked("task-output").length > 0, "the output");
-		assertEqual(["execute-action", "try-manage", "tasks-read", "task-output"].map((commandName) => hubService.asked(commandName)[0].role), Array(4).fill("role:reader"), "the role of each");
+		await hubStage.pressEntry("top/acting");
+		await hubStage.pressEntry("top/acting/tier-owner:");
+		assertEqual(hubService.askedFrames.filter(({ arguments: askedValues }) => askedValues && "role" in askedValues).map(({ command, arguments: { role } }) => [command, role]), [["restore-session", "role:reader"], ["act-as", ""]], "the commands that name a role");
 	},
 
 	async "a role by keyword that was taken away ends, and the person acts for the team again"(hubStage) {
-		const hubService = createService({ "restore-session": () => ["session-data", createSession({ roles: { "role:reader": "Reader of lamps" } })] });
+		const hubService = createService({ ...rolesAnswers({}, { titles: { "role:reader": "Reader of lamps" } }) });
 		await hubStage.open({ ...hubService.openOptions, keptValues: { "portal.role": "role:reader" } });
-		await hubStage.until(() => hubService.asked("parts-read").some(({ role }) => role === "role:reader"), "the role of the last time counts");
+		await hubStage.until(() => hubService.asked("restore-session").some(({ role }) => role === "role:reader"), "the role of the last time counts");
 		hubService.push("notify-user", { user: createSession().user });
-		await hubStage.until(() => hubService.asked("parts-read").at(-1).role === "", "the parts of the team are asked for");
+		await hubStage.until(() => hubService.asked("parts-read").length === 2, "the parts of the team are asked for");
 		await hubStage.pressEntry("top/acting");
 		await hubStage.absent('context-body [data-menu-key="top/acting/role:role:reader"]');
 	},
@@ -1569,7 +1622,7 @@ await runCases({
 	},
 
 	async "whoever runs the rig, or sees a session of the team, stays on the first screen with one tool"(hubStage) {
-		for (const [sessionText, sessionData] of [["an admin", { ...CLIENT_SESSION, user: { ...CLIENT_SESSION.user, type: "tier-admin" } }], ["a client with sessions", createSession({ type: "tier-client" })]]) {
+		for (const [sessionText, sessionData] of [["an admin", { ...CLIENT_SESSION, user: createSession({ type: "tier-admin" }).user }], ["a client with sessions", createSession({ type: "tier-client" })]]) {
 			await hubStage.open(createService({ "restore-session": () => ["session-data", sessionData] }).openOptions);
 			await hubStage.find("index-list button.tile[data-arg=lamps]");
 			await new Promise((resolve) => setTimeout(resolve, 50));
@@ -1649,9 +1702,9 @@ await runCases({
 
 	async "an answer of a part that comes after its role was left is not shown"(hubStage) {
 		const lateAnswers = [];
-		let answerParts;
-		const hubService = createService({ "parts-read": ({ role }) => (role ? new Promise((answerRead) => { answerParts = () => answerRead(BRINGING_PART["parts-read"]()); }) : BRINGING_PART["parts-read"]()), "part-call": ({ call, role }) => new Promise((answerCall) => {
-			role === "" && lateAnswers.push(() => answerCall(["part-result", call === "waiting" ? { entries: [{ id: "e1", name: "Late entry" }] } : { blocks: [{ kind: "text", text: "Late place" }] }]));
+		let answerParts, heldRole = "";
+		const hubService = createService({ "act-as": ({ role: askedRole }) => { heldRole = askedRole; return ["session-data", createSession({}, { role: askedRole })]; }, "parts-read": () => (heldRole ? new Promise((answerRead) => { answerParts = () => answerRead(BRINGING_PART["parts-read"]()); }) : BRINGING_PART["parts-read"]()), "part-call": ({ call }) => new Promise((answerCall) => {
+			heldRole === "" && lateAnswers.push(() => answerCall(["part-result", call === "waiting" ? { entries: [{ id: "e1", name: "Late entry" }] } : { blocks: [{ kind: "text", text: "Late place" }] }]));
 		}) });
 		await hubStage.open(hubService.openOptions);
 		await hubStage.until(() => lateAnswers.length === 2, "both calls of the first role");
@@ -1662,7 +1715,7 @@ await runCases({
 		await new Promise((nextTurn) => setTimeout(nextTurn, 50));
 		assertEqual(hubStage.texts("index-list").join().includes("Late"), false, "nothing of them before the new parts are known");
 		answerParts();
-		await hubStage.until(() => hubService.asked("part-call").some(({ role }) => role === "product:lamps"), "the calls of the new role");
+		await hubStage.until(() => hubService.asked("part-call").length > 2, "the calls of the new role");
 		assertEqual(hubStage.texts("index-list").join().includes("Late"), false, "and nothing after");
 	},
 
@@ -1683,8 +1736,9 @@ await runCases({
 	},
 
 	async "what a part brought goes with the role, and with the person"(hubStage) {
-		let isAnswered = true;
-		const hubService = createService({ ...BRINGING_PART, "part-call": ({ call, role }) => (isAnswered ? ["part-result", call === "waiting" ? { entries: [{ id: "e1", name: `Entry of ${role || "all"}` }] } : { blocks: [{ kind: "text", text: `Place of ${role || "all"}` }] }] : new Promise(() => {})) });
+		let isAnswered = true, heldRole = "";
+		const hubService = createService({ ...BRINGING_PART, "act-as": ({ role: askedRole }) => { heldRole = askedRole; return ["session-data", createSession({}, { role: askedRole })]; },
+			"part-call": ({ call }) => (isAnswered ? ["part-result", call === "waiting" ? { entries: [{ id: "e1", name: `Entry of ${heldRole || "all"}` }] } : { blocks: [{ kind: "text", text: `Place of ${heldRole || "all"}` }] }] : new Promise(() => {})) });
 		await hubStage.open(hubService.openOptions);
 		await hubStage.showTexts("index-list part-place [data-kind=text] > p", ["Place of all"]);
 		isAnswered = false;
@@ -1697,6 +1751,8 @@ await runCases({
 		isAnswered = false;
 		hubService.push("account-expected", { message: "signed out", providers: ["key"] });
 		await hubStage.press("screen.login button[data-t=key]");
+		// the role has one tool and no session, so the person stands in that tool first
+		await hubStage.press("screen.part header-side button[data-t=close]");
 		await hubStage.find("index-list part-place > p[data-t=s-part]");
 		assertEqual(hubStage.texts("index-list").join().includes(" of "), false, "nothing of the person who left");
 	},
@@ -1782,8 +1838,9 @@ await runCases({
 
 	async "a described call goes with the role that has it, and with the person who signs out"(hubStage) {
 		const describedPart = { id: "lamps", name: "Lamps", icon: "action", start: "home", described: [{ call: "dim", mode: "write", purpose: "Dim a lamp", fields: [] }] };
-		let isAnswered = true;
-		const hubService = createService({ "parts-read": ({ role }) => (isAnswered ? ["parts-data", { parts: role === "" ? [describedPart] : [{ ...describedPart, described: [] }] }] : new Promise(() => {})) });
+		let isAnswered = true, heldRole = "";
+		const hubService = createService({ "act-as": ({ role: askedRole }) => { heldRole = askedRole; return ["session-data", createSession({}, { role: askedRole })]; },
+			"parts-read": () => (isAnswered ? ["parts-data", { parts: heldRole === "" ? [describedPart] : [{ ...describedPart, described: [] }] }] : new Promise(() => {})) });
 		await hubStage.open(hubService.openOptions);
 		await pressMode(hubStage, "actions");
 		await hubStage.showTexts(TILE_NAMES, ["Dim a lamp"]);
@@ -1804,9 +1861,9 @@ await runCases({
 		const hubService = createService();
 		await hubStage.open(hubService.openOptions);
 		await hubStage.find("[data-menu=this-rig]");
-		hubService.push("notify-user", { user: { ...createSession().user, type: "tier-client" } });
+		hubService.push("notify-user", { user: createSession({ type: "tier-client" }).user });
 		await hubStage.absent("[data-menu=this-rig]");
-		hubService.push("notify-user", { user: { ...createSession().user, type: "tier-admin" } });
+		hubService.push("notify-user", { user: createSession({ type: "tier-admin" }).user });
 		await hubStage.find("[data-menu=this-rig]");
 		hubService.push("notify-member-add", { member: { group: "product:lamps", account: "ada", name: "Ada", kind: "contact", tier: "tier-owner" } });
 		await hubStage.pressEntry("top/acting");
@@ -1827,9 +1884,9 @@ await runCases({
 		assertEqual([hubStage.findAll("screen.unknown").length, hubStage.findAll("screen.index").length], [0, 1], "what is on screen");
 	},
 
-	async "a role goes with every request, and what was asked for it before is dropped"(hubStage) {
-		let releaseFirst = null;
-		const hubService = createService({ "parts-read": ({ role }) => (role === "" ? ANSWERS["parts-read"]() : new Promise((resolve) => { releaseFirst = () => resolve(["parts-data", { parts: [{ id: "late", name: "Late", start: "home" }] }]); })) });
+	async "what was asked for in a role is dropped when the role is left"(hubStage) {
+		let releaseFirst = null, heldRole = "";
+		const hubService = createService({ "act-as": ({ role: askedRole }) => { heldRole = askedRole; return ["session-data", createSession({}, { role: askedRole })]; }, "parts-read": () => (heldRole === "" ? ANSWERS["parts-read"]() : new Promise((resolve) => { releaseFirst = () => resolve(["parts-data", { parts: [{ id: "late", name: "Late", start: "home" }] }]); })) });
 		await hubStage.open(hubService.openOptions);
 		await hubStage.find("[data-menu-key=\"index-mode/open-part:lamps\"]");
 		await hubStage.pressEntry("top/acting");
@@ -1840,7 +1897,7 @@ await runCases({
 		assertEqual(localStorage.getItem("portal.role"), "product:lamps", "the role kept");
 		await pressMode(hubStage, "dispatch");
 		await hubStage.until(() => hubService.asked("dispatch-read").length > 0, "the board");
-		assertEqual(hubService.asked("dispatch-read")[0], { state: "running", after: "", role: "product:lamps" }, "the role of the board");
+		assertEqual(hubService.asked("dispatch-read")[0], { state: "running", after: "" }, "what the board is asked for");
 		await hubStage.pressEntry("top/acting/tier-owner:");
 		await hubStage.until(() => hubService.asked("parts-read").length === 3, "the request in the first role");
 		releaseFirst();
@@ -1895,7 +1952,7 @@ await runCases({
 		await hubStage.type("screen.login input", "12345678");
 		await hubStage.press("screen.login button.button-login");
 		await hubStage.find("screen.index");
-		assertEqual(hubService.asked("sign-in-verify").pop(), { provider: "email", email: "ada@example.org", request: "R1", code: "12345678" }, "the proof");
+		assertEqual(hubService.asked("sign-in-verify").pop(), { provider: "email", email: "ada@example.org", request: "R1", code: "12345678", role: "" }, "the proof");
 		hubService.push(...mailWays());
 		await hubStage.find("screen.login button.button-continue");
 	},
@@ -1997,7 +2054,7 @@ await runCases({
 	async "a request for access stands in the inbox of an admin, who may dismiss it"(hubStage) {
 		const accessRow = { id: "access:1", account: "ada", kind: "access", name: "eve@example.org", note: "google", text: "I mend the lamps", device: "", since: "2026-12-26T10:00:00Z", item: "" };
 		const openSession = { ...createSession(), inbox: [accessRow] };
-		const hubService = createService({ "restore-session": () => ["session-data", { ...openSession, user: { ...openSession.user, type: "tier-admin" } }], "access-request-drop": () => ["command-done", { command: "access-request-drop" }] });
+		const hubService = createService({ "restore-session": () => ["session-data", { ...openSession, user: createSession({ type: "tier-admin" }).user }], "access-request-drop": () => ["command-done", { command: "access-request-drop" }] });
 		await hubStage.open({ ...hubService.openOptions, keptValues: { "portal.mode": "questions" } });
 		await hubStage.showTexts(TILE_NAMES, ["eve@example.org"]);
 		await pressTile(hubStage, "questions/access:1");
@@ -2093,7 +2150,7 @@ await runCases({
 		assertEqual(hubService.asked("setup-read").length, 1, "how often a guest who signs in asks for the setup");
 		await hubStage.until(() => hubService.keptSessions.length === 1, "the session kept");
 		assertEqual(hubService.keptSessions[0], ["visit", "TOKEN"], "how the session is kept");
-		hubService.push("notify-user", { user: { type: "tier-owner", account: "ada", name: "Ada B", email: "b@example.org" } });
+		hubService.push("notify-user", { user: createSession({ type: "tier-owner", account: "ada", name: "Ada B", email: "b@example.org" }).user });
 		await hubStage.showTexts("[data-menu=account] pane-block > *", ["Ada B", "b@example.org"]);
 		await pressMode(hubStage, "sessions");
 		await pressTile(hubStage, "sessions/s1");

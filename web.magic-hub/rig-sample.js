@@ -1,8 +1,21 @@
 // The rig made up: it takes the wire commands of the service, and changes the model itself.
 import { SAMPLE_ROWS, SAMPLE_PARTS } from "./sample.js";
 
-/** `isVisitor`: a guest of a real rig looks round, so nobody is the owner and the setup of that rig stays. */
-export function createSampleRig(hubModel, isVisitor = false) {
+const SAMPLE_PERSONS = { owner: { type: "tier-owner", name: "Rig owner", email: "owner@example.org" }, client: { type: "tier-client", name: "Client", email: "client@example.org" }, guest: { type: "tier-contact", name: "Guest", email: "guest@example.org" } };
+const TIER_NAMES = ["tier-contact", "tier-client", "tier-admin", "tier-owner"];
+/** What each tier has beside what the ones below it have. */
+const TIER_LISTS = { "tier-contact": ["home", "groups", "sessions", "people", "questions", "dispatch", "actions", "nodes", "actions-tree", "data", "places", "consoles", "config", "manuals"], "tier-admin": ["tasks"] };
+const TIER_OFFERS = {
+	"tier-contact": ["knowledge-search", "dispatch-read", "account-keys", "account-save", "drop-account", "leave-group"],
+	"tier-client": ["question-words", "execute-action:message", "create-group", "link-device", "unlink-device"],
+	"tier-admin": ["execute-action:pause", "execute-action:resume", "execute-action:stop", "execute-action:launch", "dispatch-open", "dispatch-ask", "tasks-read", "task-stop", "person-read", "group-invite-member", "drop-membership", "try-link"],
+	"tier-owner": ["talk-search", "question-answer"]
+};
+/** The rows of these are for a tier and the ones above it. */
+const SET_TIERS = { tasks: "tier-admin", talk: "tier-owner" };
+
+/** `isVisitor`: a guest of a real rig looks round, so nobody is the owner and the setup of that rig stays. `readRole` gives the role to start in. */
+export function createSampleRig(hubModel, isVisitor = false, readRole) {
 	const patchSession = (sessionId, changeRow) => hubModel.put("sessions", { id: sessionId, ...changeRow(hubModel.get("sessions", sessionId)) });
 	const SESSION_ACTIONS = {
 		message: ({ device: sessionId, text: saidText }) => patchSession(sessionId, (sessionRow) => ({ said: [...sessionRow.said, ["Rig owner", saidText]] })),
@@ -31,10 +44,32 @@ export function createSampleRig(hubModel, isVisitor = false) {
 		"dispatch-ask": () => {},
 		"try-link": () => {}
 	};
+	let rigRows = SAMPLE_ROWS, rigPerson = SAMPLE_PERSONS[isVisitor ? "guest" : "owner"], heldRole = null, sessionGroups = new Map(), tellSession = null;
+	const isReached = (tierName) => TIER_NAMES.indexOf(tierName) <= TIER_NAMES.indexOf(heldRole.tier);
+	const isShown = (setName, modelRow) => {
+		const rowGroups = setName === "groups" ? [modelRow.id] : modelRow.groups ?? sessionGroups.get(modelRow.device);
+		return heldRole !== null && isReached(modelRow.tier ?? SET_TIERS[setName] ?? "tier-contact") && (!heldRole.id || !rowGroups || rowGroups.includes(heldRole.id));
+	};
+	/** The page gets the rows of the role alone. What was changed in the role before stays with the rig. */
+	const enterRole = (roleId, nextPerson = rigPerson) => {
+		rigRows = Object.fromEntries(Object.entries(rigRows).map(([setName, knownRows]) => {
+			const heldRows = new Map(hubModel.all(setName).filter((modelRow) => !modelRow.part).map((modelRow) => [modelRow.id, modelRow]));
+			const keptRows = knownRows.filter((knownRow) => !isShown(setName, knownRow) || heldRows.has(knownRow.id)).map((knownRow) => heldRows.get(knownRow.id) ?? knownRow);
+			keptRows.forEach((keptRow) => heldRows.delete(keptRow.id));
+			return [setName, [...keptRows, ...heldRows.values()]];
+		}));
+		sessionGroups = new Map(rigRows.sessions.map((sessionRow) => [sessionRow.id, sessionRow.groups]));
+		rigPerson = nextPerson;
+		const roleRows = [{ id: "", tier: rigPerson.type, title: "" }, ...rigPerson.type === "tier-owner" ? [{ id: "g1", tier: "tier-client", title: "Farm" }, { id: "g2", tier: "tier-contact", title: "Web services" }] : []];
+		heldRole = roleRows.find((roleRow) => roleRow.id === roleId) ?? roleRows[0];
+		for (const [setName, knownRows] of Object.entries(rigRows)) { hubModel.fill(setName, knownRows.filter((knownRow) => isShown(setName, knownRow))); }
+		const [listNames, offeredWords] = [TIER_LISTS, TIER_OFFERS].map((tierNames) => Object.entries(tierNames).flatMap(([tierName, namedWords]) => isReached(tierName) ? namedWords : []));
+		tellSession({ ...rigPerson, type: heldRole.tier, role: heldRole.id, roles: roleRows, lists: listNames, offers: offeredWords });
+	};
 	return {
 		isLive: false,
-		open({ onConnect, onSession }) { onConnect(); hubModel.load(SAMPLE_ROWS); onSession(isVisitor ? { type: "tier-contact", name: "Guest", email: "guest@example.org" } : { type: "tier-owner", name: "Rig owner", email: "owner@example.org" }); },
-		roles: () => isVisitor ? [{ id: "", tier: "tier-contact" }] : [{ id: "", tier: "tier-owner" }, { id: "g1", name: "Operator", tier: "tier-client", group: "g1" }, { id: "g2", name: "Reviewer", tier: "tier-contact", group: "g2" }],
+		open({ onConnect, onSession }) { onConnect(); tellSession = onSession; enterRole(readRole()); },
+		actAs: async (roleId) => enterRole(roleId),
 		/** The setup outlives a page here, as it does on a rig. */
 		readSetup: async () => isVisitor ? null : JSON.parse(localStorage.getItem("sample.setup") ?? "{}"),
 		async saveSetup(newSetup) { localStorage.setItem("sample.setup", JSON.stringify(newSetup)); },
@@ -45,7 +80,7 @@ export function createSampleRig(hubModel, isVisitor = false) {
 		async board() {
 			const stateCounts = {};
 			for (const { state: itemState } of hubModel.all("board")) { stateCounts[itemState] = (stateCounts[itemState] ?? 0) + 1; }
-			return { counts: stateCounts, more: false, rows: hubModel.all("board").map((boardItem) => ({ ...boardItem, canOpen: true })) };
+			return { counts: stateCounts, more: false, rows: hubModel.all("board") };
 		},
 		openItem: async (itemId) => ({ text: `# ${hubModel.get("board", itemId).title}\n\nWhat is to be done, and when it is done:\n\n- [x] the list of hosts\n- [ ] one run on \`web-1\`\n\n> A run that fails changes nothing.\n`, more: false }),
 		parts: async () => SAMPLE_PARTS,
@@ -60,7 +95,7 @@ export function createSampleRig(hubModel, isVisitor = false) {
 		async openSession() {},
 		closeSession() {},
 		retry() {},
-		async signIn() {},
+		signIn: async (wayWord) => enterRole("", SAMPLE_PERSONS[wayWord]),
 		async signOut() {},
 		async send(commandName, commandValues) { return WIRE_COMMANDS[commandName](commandValues) ?? {}; }
 	};
