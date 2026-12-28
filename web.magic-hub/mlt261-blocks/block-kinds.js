@@ -8,9 +8,9 @@ let choiceNumber = 0;
 
 const fieldLabel = (fieldData) => fieldData.label ?? fieldData.name;
 
-/** What stands in the place of a value: a block of its own where the value has a `kind`, a table for the rows of a field, or the value as its field writes it. */
+/** What stands in the place of a value: a block of its own where the value has a `kind`, which in a map is a name like any other, a table for the rows of a field, or the value as its field writes it. */
 function placedNode(shownValue, fieldData, valuePath, blockTools) {
-	return shownValue?.kind ? blockNode(shownValue, valuePath, blockTools)
+	return shownValue?.kind && fieldData.kind !== "map" ? blockNode(shownValue, valuePath, blockTools)
 		: fieldData.kind === "rows" ? blockNode({ kind: "table", columns: fieldData.fields, rows: (shownValue ?? []).map((rowValues) => ({ cells: rowValues })) }, valuePath, blockTools)
 		: valueNode(shownValue, fieldData);
 }

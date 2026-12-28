@@ -84,10 +84,9 @@ export class Form {
 	/** Focus the first wrong field, or the first field where none is wrong. */
 	focus() {
 		const openNodes = [...this.node.querySelectorAll("input:not([readonly], [disabled]), select:not([disabled]), textarea:not([readonly])")]
-			.filter((inputNode) => !inputNode.closest("form-row[hidden]"));
-		const wrongNode = openNodes.find((inputNode) => inputNode.getAttribute("aria-invalid") === "true")
-			?? openNodes.find((inputNode) => inputNode.closest("[aria-invalid=true]"));
-		(wrongNode ?? openNodes[0] ?? this.node.querySelector("button[type=submit]"))?.focus();
+			.filter((inputNode) => !inputNode.closest("form-row[hidden]") && !inputNode.matches("form-choice:has(:checked) input:not(:checked)"));
+		// the nearest mark is the one of the field itself: a list of rows is marked too where one of its fields is wrong
+		(openNodes.find((inputNode) => inputNode.closest("[aria-invalid]")?.getAttribute("aria-invalid") === "true") ?? openNodes[0] ?? this.node.querySelector("button[type=submit]"))?.focus();
 	}
 
 	/**

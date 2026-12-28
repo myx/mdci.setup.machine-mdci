@@ -228,7 +228,26 @@ work-withdraw|Chiedi di ritirarlo
 q-give-work|Che cosa fare e, se importa, chi deve farlo
 q-work-order|Quando o prima di che cosa va fatto
 q-work-withdraw|Perché non serve
-s-work-asked|Il coordinatore del team ha la tua richiesta e decide. Nel piano non c’è ancora.
+s-work-asked|Il coordinatore del team ha la tua richiesta e decide. Nel piano non c’è ancora. La trovi in «Le mie richieste».
+asks|Le mie richieste
+ask|La tua richiesta
+asks-answered|Con risposta
+asks-open|In attesa di essere presa in carico
+asks-taken|Presa in carico, ancora senza risposta
+ask-kind|Tipo
+ask-kind-question|Domanda
+ask-kind-give|Lavoro richiesto
+ask-kind-order|Altro ordine dei lavori
+ask-kind-withdraw|Lavoro da ritirare
+ask-state|A che punto è
+ask-asked|Chiesto il
+ask-answered|Risposto il
+ask-by|Ha risposto
+ask-words|Le tue parole
+ask-answer|La risposta
+ask-team|Chiedi al team
+q-ask-team|Che cosa vuoi chiedere?
+s-asks-none|Non hai ancora chiesto nulla.
 item|Voce del piano
 board-running|In corso
 board-pending|Sta per iniziare
@@ -411,6 +430,13 @@ form:review-word|Per continuare, scrivi:
 copy|Copia
 form:copied|Copiato
 form:blocked|Il browser non ha aperto la scheda, quindi l’indirizzo è copiato.
+form:refused|Selezionato. Copialo con la tastiera.
+form:no-option|Nessuna scelta
+form:yes|Sì
+form:no|No
+form:map-name|Nome
+form:map-value|Valore
+form:unanswered|Senza risposta
 state:running|in corso
 state:unknown|fine sconosciuta
 state:waiting|attende te

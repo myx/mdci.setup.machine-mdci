@@ -35,23 +35,37 @@
 		font-weight: bold;
 	}
 
-	form-row[data-kind="flag"] {
+	form-row[data-kind="flag"]:has(> input) {
 		grid-template-columns: auto 1fr;
 		align-items: center;
 	}
 
-	form-row[data-kind="flag"] > label {
+	form-row[data-kind="flag"]:has(> input) > label {
 		order: 1;
 	}
 
-	form-row[data-kind="flag"] > :is(form-hint, form-error) {
+	form-row[data-kind="flag"]:has(> input) > :is(form-hint, form-error) {
 		order: 2;
 		grid-column: 1 / -1;
 	}
 
+	/* a unit stands on the line of its input */
+	form-row:has(> form-unit) {
+		grid-template-columns: minmax(0, 1fr) fit-content(40%);
+		align-items: center;
+	}
+
+	form-row:has(> form-unit) > :is(label, form-hint, form-error) {
+		grid-column: 1 / -1;
+	}
+
+	form-unit {
+		overflow-wrap: anywhere;
+	}
+
 	form-row > :is(input:not([type="checkbox"]), select, textarea) {
 		inline-size: 100%;
-		min-block-size: var(--lt-clickable-sz);
+		min-block-size: max(2.4em, var(--lt-clickable-sz));
 		padding: var(--lt-gap);
 		border: 1px solid;
 		border-radius: var(--lt-radius);
@@ -59,28 +73,93 @@
 		-webkit-user-select: text;
 	}
 
+	/* a menu has an arrow at its inline end, drawn in the colour of its text, with room kept for it */
+	form-row > select:not([multiple]) {
+		padding-inline-end: calc(var(--lt-gap) * 2 + 1em);
+		background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+		background-position: right calc(var(--lt-gap) + 0.35em) center, right var(--lt-gap) center;
+		background-size: 0.35em 0.35em;
+		background-repeat: no-repeat;
+	}
+
+	form-row > select:not([multiple]):dir(rtl) {
+		background-position: left var(--lt-gap) center, left calc(var(--lt-gap) + 0.35em) center;
+	}
+
+	/* in forced colours the browser draws its own arrow */
+	@media (forced-colors: active) {
+		form-row > select:not([multiple]) {
+			appearance: auto;
+			background-image: none;
+		}
+	}
+
 	form-row > textarea {
 		resize: vertical;
 	}
 
-	form-row input[type="checkbox"] {
+	/* a long line of code scrolls inside its field */
+	form-row[data-kind="code"] > textarea {
+		font-family: ui-monospace, monospace;
+		overflow: auto;
+	}
+
+	form-row input[type="checkbox"], form-choice:not([data-shows="tabs"]) input {
 		appearance: auto;
 		inline-size: 1.4em;
 		block-size: 1.4em;
 	}
 
-	form-options, form-rows, form-list, form-item {
+	form-options, form-rows, form-list, form-item, form-group, form-choice {
 		display: grid;
 		gap: var(--lt-gap);
+		min-inline-size: 0;
 	}
 
-	form-options > label {
-		display: flex;
+	/* an option: its input, its name, and the hint under the name */
+	:is(form-options, form-choice) > label {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr);
+		align-content: center;
 		align-items: center;
-		gap: var(--lt-gap);
+		column-gap: var(--lt-gap);
+		min-block-size: 2.4em;
+		overflow-wrap: anywhere;
+		cursor: pointer;
 	}
 
-	form-item {
+	:is(form-options, form-choice) > label > small {
+		grid-column: 2;
+	}
+
+	form-choice[data-shows="tabs"] {
+		display: flex;
+		flex-wrap: wrap;
+	}
+
+	form-choice[data-shows="tabs"] > label {
+		position: relative;
+		grid-template-columns: minmax(0, auto);
+		justify-content: center;
+		text-align: center;
+		padding-inline: var(--lt-gap);
+		border: 1px solid;
+		border-radius: var(--lt-radius);
+	}
+
+	form-choice[data-shows="tabs"] > label > small {
+		grid-column: 1;
+	}
+
+	/* out of sight, and still there for the keyboard and a screen reader */
+	form-choice[data-shows="tabs"] input {
+		position: absolute;
+		opacity: 0;
+		inline-size: 1px;
+		block-size: 1px;
+	}
+
+	form-item, form-group {
 		padding: var(--lt-gap);
 		border: 1px solid;
 		border-radius: var(--lt-radius);
@@ -114,7 +193,7 @@
 		padding: 0;
 	}
 
-	form-copy.copied::after {
+	form-copy:is(.copied, .refused)::after {
 		contain: inline-size;
 		flex-basis: 100%;
 		font-size: .85em;
@@ -168,12 +247,33 @@
 		opacity: 0.25;
 	}
 
-	form-row [aria-invalid="true"]:is(input, select, textarea) {
+	form-row [aria-invalid="true"]:is(input, select, textarea, form-choice) {
 		outline: 2px solid var(--ui-bad, #c22);
 	}
 
 	form-error, form-message {
 		color: var(--ui-bad, #c22);
+	}
+
+	form-choice[data-shows="tabs"] > label:has(:checked) {
+		font-weight: bold;
+		box-shadow: inset 0 -0.2em var(--ui-accent, currentColor);
+	}
+
+	/* the input of a tab is out of sight, so its label shows the focus */
+	form-choice[data-shows="tabs"] > label:has(:focus-visible) {
+		outline: 2px solid var(--ui-accent, currentColor);
+		outline-offset: 2px;
+	}
+
+	:is(form-options, form-choice) > label:has(:disabled) {
+		cursor: default;
+	}
+
+	/* the reason keeps its full ink, and the input of a tab stays out of sight */
+	:is(form-options, form-choice:not([data-shows="tabs"])) > label > input:disabled,
+	:is(form-options, form-choice) > label:has(:disabled) > option-name {
+		opacity: 0.5;
 	}
 
 	form[data-form] button[aria-disabled="true"] {

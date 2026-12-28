@@ -50,7 +50,7 @@
 	:is([data-i=back], :is(view-commands, form-commands) > [data-i=close]) { --tint: var(--tone-leave); --tint-ink: var(--tone-leave-ink); }
 	:is([data-i=remove], [data-icon=remove], [data-tone=remove], [data-tone=warn]) { --tint: var(--tone-danger); --tint-ink: var(--tone-danger-ink); }
 	:is(menu-section[data-menu=index-mode], :is(index-header, h2)[data-i=home]) { --menu-tone: var(--tone-head-list); }
-	:is(menu-section[data-menu=account], :is(index-header, h2)[data-i=message]) { --menu-tone: var(--tone-head-account); }
+	:is(menu-section:is([data-menu=account], [data-menu=ask]), :is(index-header, h2)[data-i=message]) { --menu-tone: var(--tone-head-account); }
 	:is(menu-section[data-menu=person], :is(index-header, h2)[data-i=person]) { --menu-tone: var(--tone-head-person); }
 	:is(menu-section[data-menu=group], :is(index-header, h2)[data-i=group]) { --menu-tone: var(--tone-head-group); }
 	view-block[data-kind=markdown] > h2 { --menu-tone: var(--tone-head-note); } view-block[data-kind=table] > h2 { --menu-tone: var(--tone-head-group); } view-block[data-kind=record] > h2 { --menu-tone: var(--tone-head-device); } view-block:is([data-kind=figures], [data-kind=chart]) > h2 { --menu-tone: var(--tone-head-setup); }
@@ -113,6 +113,11 @@
 	menu-head > button.button-back, menu-head > button.button-clear { flex: none; min-inline-size: 2.4em; justify-content: center; }
 	menu-head > :is(.button-back, .button-clear)::after { font-size: 0; }
 	menu-head > :is(.button-back, .button-clear)::before { content: ""; flex: none; inline-size: 1.25em; block-size: 1.25em; background: currentColor; mask: url(i/close.svg) center / contain no-repeat; } menu-head > .button-back::before { mask-image: url(i/back.svg); } menu-heading { overflow-wrap: anywhere; opacity: .8; padding-block-start: .2em; }
+	/* a long text of Markdown in the pane scrolls in its own places, and never widens it */
+	menu-heading:has(> view-block) { opacity: 1; user-select: text; min-inline-size: 0; }
+	menu-heading > view-block { grid-template-columns: minmax(0, 1fr); min-inline-size: 0; }
+	index-header title-side > button:not([data-i]) { padding-inline: .7em; border: 1px solid currentColor; }
+	menu-section[data-menu=ask] menu-block button { min-block-size: 2.4em; }
 	menu-heading:is([class*="menu-source-"], :has(> .access-way)) { font-size: .85em; font-weight: 400; opacity: .8; }
 	menu-section[data-menu=top] button { justify-content: flex-start; }
 	menu-block button { border: 1px solid transparent; font-weight: 500; }
@@ -179,6 +184,6 @@
 	form-layout { display: grid; gap: var(--lt-gap); }
 	.setup-form, form-layout > .columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(16em, 100%), 1fr)); gap: .8em; align-items: start; } :is(.setup-form, .columns) > h2 { grid-column: 1 / -1; font-size: .95em; margin-block-start: .6em; }
 	form-options > label[data-t] { padding: .2em .6em; }
-	.deploy { display: grid; grid-template-columns: 1fr 1fr; gap: .8em; align-items: end; }
+	.deploy { display: grid; grid-template-columns: 1fr 1fr; gap: .8em; align-items: start; }
 	input[type=checkbox] { appearance: auto; inline-size: 1.4em !important; block-size: 1.4em; }
 }

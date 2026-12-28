@@ -228,7 +228,26 @@ work-withdraw|Ask to take it back
 q-give-work|What is to be done, and by whom if it matters
 q-work-order|When or before what it should be done
 q-work-withdraw|Why it is not needed
-s-work-asked|The coordinator of the team has your request and decides on it. It is not in the plan yet.
+s-work-asked|The coordinator of the team has your request and decides on it. It is not in the plan yet. You find it under “What I asked”.
+asks|What I asked
+ask|What you asked
+asks-answered|Answered
+asks-open|Waiting to be taken up
+asks-taken|Taken up, no answer yet
+ask-kind|Kind
+ask-kind-question|Question
+ask-kind-give|Work asked for
+ask-kind-order|Another order of work
+ask-kind-withdraw|Work to take back
+ask-state|Where it stands
+ask-asked|Asked
+ask-answered|Answered on
+ask-by|Answered by
+ask-words|Your words
+ask-answer|The answer
+ask-team|Ask the team
+q-ask-team|What do you want to ask?
+s-asks-none|You have not asked anything yet.
 item|Item
 board-running|Being done
 board-pending|About to start
@@ -411,6 +430,13 @@ form:review-word|To go on, type:
 copy|Copy
 form:copied|Copied
 form:blocked|The browser opened no tab, so the address is copied.
+form:refused|Selected. Copy it with the keyboard.
+form:no-option|None
+form:yes|Yes
+form:no|No
+form:map-name|Name
+form:map-value|Value
+form:unanswered|Not answered
 state:running|running
 state:unknown|end unknown
 state:waiting|waits for you

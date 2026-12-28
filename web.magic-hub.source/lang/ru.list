@@ -228,7 +228,26 @@ work-withdraw|Попросить отменить
 q-give-work|Что сделать и, если важно, кому
 q-work-order|Когда или перед чем это сделать
 q-work-withdraw|Почему это не нужно
-s-work-asked|Ваша просьба у координатора команды, решение за ним. В плане её ещё нет.
+s-work-asked|Ваша просьба у координатора команды, решение за ним. В плане её ещё нет. Она стоит в разделе «Мои вопросы и просьбы».
+asks|Мои вопросы и просьбы
+ask|Ваша просьба
+asks-answered|Есть ответ
+asks-open|Ждёт, пока кто-нибудь возьмётся
+asks-taken|Взято, ответа ещё нет
+ask-kind|Что это
+ask-kind-question|Вопрос
+ask-kind-give|Просьба о работе
+ask-kind-order|Другая очерёдность
+ask-kind-withdraw|Отказ от работы
+ask-state|Где сейчас
+ask-asked|Когда спрошено
+ask-answered|Когда отвечено
+ask-by|Кто ответил
+ask-words|Ваши слова
+ask-answer|Ответ
+ask-team|Спросить команду
+q-ask-team|О чём вы хотите спросить?
+s-asks-none|Вы ещё ничего не спрашивали.
 item|Задача плана
 board-running|В работе
 board-pending|Скоро начнётся
@@ -411,6 +430,13 @@ form:review-word|Чтобы продолжить, напишите:
 copy|Копировать
 form:copied|Скопировано
 form:blocked|Браузер не открыл вкладку, поэтому адрес скопирован.
+form:refused|Выделено. Скопируйте с клавиатуры.
+form:no-option|Не выбрано
+form:yes|Да
+form:no|Нет
+form:map-name|Имя
+form:map-value|Значение
+form:unanswered|Без ответа
 state:running|работает
 state:unknown|конец неизвестен
 state:waiting|ждёт вас

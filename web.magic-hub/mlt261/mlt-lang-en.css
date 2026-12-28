@@ -19,6 +19,9 @@
 	view-text.javascript::after { content: "JavaScript is required for this application."; }
 	view-text.unsupported::after { content: "This browser is not supported."; }
 
+	/* values */
+	span.flag-unanswered::after { content: "Not answered"; }
+
 	/* commands */
 	button.button-close::before { content: "Close"; }
 	button.button-cancel::before { content: "Cancel"; }

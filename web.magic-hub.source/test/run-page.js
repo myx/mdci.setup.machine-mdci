@@ -10,7 +10,8 @@ function run([pageAddress]) {
 	const pageView = $.WKWebView.alloc.initWithFrameConfiguration($.NSMakeRect(0, 0, 1300, 900), $.WKWebViewConfiguration.new);
 	pageView.loadRequest($.NSURLRequest.requestWithURL($.NSURL.URLWithString(pageAddress)));
 	const waitTurn = () => $.NSRunLoop.currentRunLoop.runUntilDate($.NSDate.dateWithTimeIntervalSinceNow(0.1));
-	const lastMoment = Date.now() + 120000;
+	// a page has no limit as a whole: it is given up after a minute with no new result
+	let lastMoment = Date.now() + 60000;
 	let pageAnswer = null;
 	let isAsked = false;
 	while (Date.now() < lastMoment && !/^(pass|fail)\n/.test(pageAnswer)) {
@@ -19,7 +20,10 @@ function run([pageAddress]) {
 			pageView.evaluateJavaScriptCompletionHandler(
 				"[document.documentElement.dataset.testResult, ...[...document.querySelectorAll('#testReport li')].map((reportItem) => reportItem.textContent)].join('\\n')",
 				(answerObject) => {
-					pageAnswer = String(ObjC.unwrap(answerObject));
+					if (pageAnswer !== String(ObjC.unwrap(answerObject))) {
+						pageAnswer = String(ObjC.unwrap(answerObject));
+						lastMoment = Date.now() + 60000;
+					}
 					isAsked = false;
 				}
 			);

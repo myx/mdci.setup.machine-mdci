@@ -214,3 +214,13 @@ Team-owned rules for `mdci`, the universal team rig installer: it gives a FreeBS
   - `make-chrome.py` writes the icons and the language files of `web.magic-hub`. A text of the page is changed in `lang/<language>.list`, in every language, never in `portal-lang-*.css`.
   - A new language takes its own `lang/<language>.list`, a row `lang-<language>` in every list, its place in `LANG_NAMES` of `portal.js`, its `status-words` in `index.html` and `page-unknown.html` with a `words-<language>.css`, and its row in the `$muws_words` map of nginx. The words of a question stand in `AgentsRigPortalQuestion.awk` of `myx.distro-agents`.
   - `test/run-tests.py [--cdn] [<page>...]` runs the tests in the WebKit of macOS against the page as it stands. `UNFINISHED` is not a pass.
+
+## The accounts of the Hub come from the host's project
+
+A person signs in to the Hub by the address of an account, and the host's project names those accounts. The four lines it declares are in `README.md`, "Fragments".
+
+- `builders/image-prepare/3885-hub-accounts.sh` writes `accounts.list` at image prepare. The list is made from the project index, so it follows the groups an account stands in.
+- The list only links an address to an account. A contact of the team with the Keyword `login:<account>` gives the tier. An account without such a contact signs in to nothing.
+- A project file that is missing from the source cache gives an empty list with only a warning. Read the prepared `accounts.list` before a deploy that changes accounts.
+- Without the `context-variable` line the Hub has no accounts, and a list of an earlier deploy is taken away.
+- `MdciHubAccountsCheck` holds the builder and the install step.

@@ -230,7 +230,26 @@
 	:is([data-t="q-give-work"], button.button-q-give-work, label.label-q-give-work, .menu-q-give-work)::after { content: "Was zu tun ist und, falls es wichtig ist, von wem"; }
 	:is([data-t="q-work-order"], button.button-q-work-order, label.label-q-work-order, .menu-q-work-order)::after { content: "Wann oder wovor es getan werden soll"; }
 	:is([data-t="q-work-withdraw"], button.button-q-work-withdraw, label.label-q-work-withdraw, .menu-q-work-withdraw)::after { content: "Warum es nicht gebraucht wird"; }
-	:is([data-t="s-work-asked"], button.button-s-work-asked, label.label-s-work-asked, .menu-s-work-asked)::after { content: "Der Koordinator des Teams hat Ihre Anfrage und entscheidet darüber. Im Plan steht sie noch nicht."; }
+	:is([data-t="s-work-asked"], button.button-s-work-asked, label.label-s-work-asked, .menu-s-work-asked)::after { content: "Der Koordinator des Teams hat Ihre Anfrage und entscheidet darüber. Im Plan steht sie noch nicht. Sie finden sie unter „Meine Anfragen“."; }
+	:is([data-t="asks"], button.button-asks, label.label-asks, .menu-asks)::after { content: "Meine Anfragen"; }
+	:is([data-t="ask"], button.button-ask, label.label-ask, .menu-ask)::after { content: "Ihre Anfrage"; }
+	:is([data-t="asks-answered"], button.button-asks-answered, label.label-asks-answered, .menu-asks-answered)::after { content: "Beantwortet"; }
+	:is([data-t="asks-open"], button.button-asks-open, label.label-asks-open, .menu-asks-open)::after { content: "Wartet, bis jemand sie annimmt"; }
+	:is([data-t="asks-taken"], button.button-asks-taken, label.label-asks-taken, .menu-asks-taken)::after { content: "Angenommen, noch ohne Antwort"; }
+	:is([data-t="ask-kind"], button.button-ask-kind, label.label-ask-kind, .menu-ask-kind)::after { content: "Art"; }
+	:is([data-t="ask-kind-question"], button.button-ask-kind-question, label.label-ask-kind-question, .menu-ask-kind-question)::after { content: "Frage"; }
+	:is([data-t="ask-kind-give"], button.button-ask-kind-give, label.label-ask-kind-give, .menu-ask-kind-give)::after { content: "Arbeit erbeten"; }
+	:is([data-t="ask-kind-order"], button.button-ask-kind-order, label.label-ask-kind-order, .menu-ask-kind-order)::after { content: "Andere Reihenfolge"; }
+	:is([data-t="ask-kind-withdraw"], button.button-ask-kind-withdraw, label.label-ask-kind-withdraw, .menu-ask-kind-withdraw)::after { content: "Arbeit zurücknehmen"; }
+	:is([data-t="ask-state"], button.button-ask-state, label.label-ask-state, .menu-ask-state)::after { content: "Stand"; }
+	:is([data-t="ask-asked"], button.button-ask-asked, label.label-ask-asked, .menu-ask-asked)::after { content: "Gefragt am"; }
+	:is([data-t="ask-answered"], button.button-ask-answered, label.label-ask-answered, .menu-ask-answered)::after { content: "Beantwortet am"; }
+	:is([data-t="ask-by"], button.button-ask-by, label.label-ask-by, .menu-ask-by)::after { content: "Beantwortet von"; }
+	:is([data-t="ask-words"], button.button-ask-words, label.label-ask-words, .menu-ask-words)::after { content: "Ihre Worte"; }
+	:is([data-t="ask-answer"], button.button-ask-answer, label.label-ask-answer, .menu-ask-answer)::after { content: "Die Antwort"; }
+	:is([data-t="ask-team"], button.button-ask-team, label.label-ask-team, .menu-ask-team)::after { content: "Das Team fragen"; }
+	:is([data-t="q-ask-team"], button.button-q-ask-team, label.label-q-ask-team, .menu-q-ask-team)::after { content: "Was möchten Sie fragen?"; }
+	:is([data-t="s-asks-none"], button.button-s-asks-none, label.label-s-asks-none, .menu-s-asks-none)::after { content: "Sie haben noch nichts gefragt."; }
 	:is([data-t="item"], button.button-item, label.label-item, .menu-item)::after { content: "Planeintrag"; }
 	:is([data-t="board-running"], button.button-board-running, label.label-board-running, .menu-board-running)::after { content: "In Arbeit"; }
 	:is([data-t="board-pending"], button.button-board-pending, label.label-board-pending, .menu-board-pending)::after { content: "Beginnt bald"; }
@@ -413,6 +432,13 @@
 	:is([data-t="copy"], button.button-copy, label.label-copy, .menu-copy)::after { content: "Kopieren"; }
 	form-copy.copied::after { content: "Kopiert"; }
 	form-copy.blocked::after { content: "Der Browser hat keinen Tab geöffnet, daher ist die Adresse kopiert."; }
+	form-copy.refused::after { content: "Markiert. Kopieren Sie es mit der Tastatur."; }
+	label.option-none > option-name::after { content: "Keine Auswahl"; }
+	label.option-yes > option-name::after { content: "Ja"; }
+	label.option-no > option-name::after { content: "Nein"; }
+	label.label-mapName::after { content: "Name"; }
+	label.label-mapValue::after { content: "Wert"; }
+	span.flag-unanswered::after { content: "Nicht beantwortet"; }
 	[data-state="running"]::after { content: "läuft"; }
 	[data-state="unknown"]::after { content: "Ende unbekannt"; }
 	[data-state="waiting"]::after { content: "wartet auf Sie"; }

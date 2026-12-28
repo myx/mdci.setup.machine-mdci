@@ -183,6 +183,11 @@
 			min-inline-size: 0;
 		}
 
+		/* a picture gives way to the name of its column */
+		td > img {
+			min-inline-size: 0;
+		}
+
 		view-block td[data-column]::before {
 			content: attr(data-column);
 			flex: none;

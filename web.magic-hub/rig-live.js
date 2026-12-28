@@ -130,6 +130,11 @@ export function createLiveRig(hubModel, apiAddress, readRole) {
 			return { more: hasMore, unnamed: unnamedCount, rows: runItems.map(({ run: runId, id: sessionId, member: memberName, routine: routineName, state: runState, started: startedAt, ended: endedAt }) => ({
 				id: runId, name: memberName, note: routineName, device: sessionId, runState, state: { going: "running", open: "unclosed" }[runState] ?? runState, started: startedAt, ended: endedAt })) };
 		},
+		/** What this person asked, newest first, after the ask `afterAsk`. */
+		async asks(afterAsk) {
+			const { items: askItems, more: hasMore } = (await frameTransport.ask("asks-read", { after: afterAsk })).arguments;
+			return { more: hasMore, rows: askItems.map(({ title: askTitle, state: askState, ...askData }) => ({ ...askData, name: askTitle, askState })) };
+		},
 		/** The setup of the rig with its stamp, or nothing where it is the one with `keptStamp`. */
 		async readSetup(keptStamp) {
 			const { stamp: setupStamp, setup: rigSetup } = (await frameTransport.ask("setup-read", { stamp: keptStamp })).arguments;

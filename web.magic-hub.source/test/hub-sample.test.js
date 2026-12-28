@@ -28,7 +28,7 @@ await runCases({
 		assertEqual(hubStage.texts("index-header small"), ["3", "1", "2", "3"], "counts");
 		assertEqual(hubStage.findAll("index-list > index-header > span").map((headNode) => headNode.dataset.t), ["waiting", "parts", "running", "lines"], "headings");
 		await hubStage.showTexts("index-list > part-place index-header > span", ["Lamps"]);
-		assertEqual(hubStage.findAll("index-menu button").map((modeNode) => modeNode.dataset.arg), ["home", "groups", "sessions", "people", "questions", "stuck", "runs", "dispatch", "actions", "tasks"], "modes");
+		assertEqual(hubStage.findAll("index-menu button").map((modeNode) => modeNode.dataset.arg), ["home", "groups", "sessions", "people", "questions", "stuck", "runs", "asks", "dispatch", "actions", "tasks"], "modes");
 		assertEqual(hubStage.findAll("index-menu button[aria-pressed=true]").map((modeNode) => modeNode.dataset.arg), ["home"], "the mode that is open");
 		assertEqual(hubStage.texts("screen.index header-logo"), ["Magic Hub"], "name");
 		assertEqual(hubStage.texts("index-list button.tile:first-of-type span").slice(0, 1), ["magic-devops, Certificate renewal"], "what a row says under its name");
@@ -261,11 +261,46 @@ await runCases({
 		await hubStage.showTexts("screen.task header-body b", ["Deploy to a host"]);
 	},
 
+	async "a chosen option brings its fields: in the box they show and are needed, and one that is refused says why"(hubStage) {
+		await hubStage.open({ addressTail: `#run:${encodeURIComponent("/deploy/host?host=web-2")}` });
+		await hubStage.find("modal-screen form-choice");
+		const shownKinds = () => hubStage.findAll("modal-screen form-row").filter((rowNode) => rowNode.offsetHeight > 0).map((rowNode) => rowNode.dataset.kind);
+		assertEqual([shownKinds(), hubStage.findAll("modal-screen form-choice input").map((inputNode) => [inputNode.value, inputNode.checked, inputNode.disabled])], [["choice", "choice", "flag"], [["now", true, false], ["at", false, false], ["quiet", false, true]]], "at the start");
+		const [hostTop, whenTop] = hubStage.findAll("modal-screen form-row").map((rowNode) => rowNode.getBoundingClientRect().top);
+		assertEqual(hostTop, whenTop, "two fields side by side start on one line");
+		assertEqual(hubStage.findAll("modal-screen form-choice")[0].textContent.includes("No quiet hours are set for the farm."), true, "the reason");
+		await hubStage.press("modal-screen form-choice input[value=at]");
+		assertEqual(shownKinds(), ["choice", "choice", "day", "clock", "flag"], "the fields of the chosen one");
+		await hubStage.press("modal-screen button.button-run");
+		await hubStage.until(() => hubStage.findAll("modal-screen form-error.required").length === 2, "both are needed");
+		await hubStage.type("modal-screen input[type=date]", "2026-05-04");
+		await hubStage.type("modal-screen input[type=time]", "09:30");
+		await hubStage.confirmBox("run");
+	},
+
+	async "the command line takes the fields a chosen option brings, and says what each takes"(hubStage) {
+		await hubStage.open();
+		await hubStage.pressEntry("index-mode/command-line");
+		const lastWarning = async (typedLine, expectedText) => {
+			await runLine(hubStage, typedLine);
+			await hubStage.until(() => hubStage.texts("screen.lines p[data-level=warn]").at(-1) === expectedText, `${typedLine}: ${expectedText}`);
+		};
+		await lastWarning("/deploy/host host=web-1 when=quiet", "when= takes now, at");
+		await lastWarning("/deploy/host host=web-1 when=at", "day= is needed\nclock= is needed");
+		await lastWarning("/deploy/host host=web-1 when=at day=2026-02-31 clock=25:00", "day= takes a date, as 2026-05-04\nclock= takes a time, as 09:30");
+		await lastWarning("/deploy/host host=web-1 day=2026-05-04", "day= is not known here");
+		await lastWarning("/deploy/publish version=2 tell=yes", "room= is needed: web, all");
+		await lastWarning("/deploy/publish version=2 room=web", "room= is not known here");
+		await lastWarning("/deploy/publish version=2 tell=yes room=none", "room= takes web, all");
+		await runLine(hubStage, "/deploy/host host=web-1 when=at day=2026-05-04 clock=09:30");
+		await hubStage.until(() => hubStage.texts("screen.lines p:not([data-level])").at(-1) === "Deploy to a host: started deploy", "the run");
+	},
+
 	async "the command line: help, what is wrong with a line, a run, the lines before, clear"(hubStage) {
 		await hubStage.open();
 		await hubStage.pressEntry("index-mode/command-line");
 		await runLine(hubStage, "help");
-		await hubStage.showTexts("screen.lines tr", ["/source/syncSync sources", "/build/changedBuild changed projects", "/deploy/hostDeploy to a hosthost= [dry=]", "/deploy/publishPublish the libraryversion=", "/deploy/host/restartRestart a hosthost=", "/lamps/addAdd a lampname= state= [lit=]", "/lamps/findFind a lampname="]);
+		await hubStage.showTexts("screen.lines tr", ["/source/syncSync sources", "/build/changedBuild changed projects", "/deploy/hostDeploy to a hosthost= [when=] [dry=]", "/deploy/publishPublish the libraryversion= [tell=] [room=]", "/deploy/host/restartRestart a hosthost=", "/lamps/addAdd a lampname= state= [lit=]", "/lamps/findFind a lampname="]);
 		assertEqual(new Set(hubStage.findAll("screen.lines tr").map((rowNode) => rowNode.cells.length)).size, 1, "every line has the same cells");
 		const [optionCell] = hubStage.findAll("screen.lines td:last-child"), cellHeight = optionCell.clientHeight;
 		optionCell.textContent = "[option=] ".repeat(60);
@@ -400,6 +435,31 @@ await runCases({
 		await hubStage.absent("modal-screen");
 		await hubStage.pressEntry("runs/open:41");
 		await hubStage.showTexts("screen.session header-body b", ["Certificate renewal"]);
+	},
+
+	async "asks: the sample has the four kinds in the three states, with a long answer in Markdown"(hubStage) {
+		const askTiles = "index-list button.tile[data-arg^='asks/']";
+		await hubStage.open();
+		await pressMode(hubStage, "asks");
+		await hubStage.until(() => hubStage.findAll(askTiles).length === 4, "four asks");
+		assertEqual(hubStage.findAll(`${askTiles} [data-t^=ask-kind-]`).map((kindNode) => kindNode.dataset.t.slice(9)).sort(), ["give", "order", "question", "withdraw"], "the kinds");
+		assertEqual(hubStage.findAll("index-list button.fold").map((foldNode) => foldNode.getAttribute("aria-expanded")), ["true", "true", "true"], "a row in each state");
+		await hubStage.press(askTiles);
+		await hubStage.find("[data-menu=ask] view-block li");
+		await hubStage.find("[data-menu=ask] view-block table");
+	},
+
+	async "asks: a question of a guest adds a row to the sample"(hubStage) {
+		await hubStage.open();
+		await hubStage.pressEntry("account/logout");
+		await hubStage.confirmBox("logout");
+		await hubStage.press("screen.login button[data-t=demo]");
+		await hubStage.find("screen.index");
+		await hubStage.pressEntry("index-mode/ask-team");
+		await hubStage.type("modal-screen textarea", "When is the office lit?");
+		await hubStage.confirmBox("send");
+		await hubStage.until(() => hubStage.findAll("index-list button.tile[data-arg^='asks/']").length === 5, "a row more");
+		assertEqual(hubStage.texts("index-list button.tile[data-arg^='asks/'] b").includes("When is the office lit?"), true, "its words");
 	},
 
 	async "the board: its states, an item, and what the item leads to"(hubStage) {
@@ -749,7 +809,7 @@ await runCases({
 		await hubStage.confirmBox("logout");
 		await hubStage.press("screen.login button[data-t=demo]");
 		await hubStage.find("screen.index");
-		assertEqual(hubStage.entryKeys("index-mode").slice(-2), ["open-part:lamps", "command-line"], "the entries of the lists");
+		assertEqual(hubStage.entryKeys("index-mode").slice(-3), ["open-part:lamps", "command-line", "ask-team"], "the entries of the lists");
 		await pickTile(hubStage, "sessions", "sessions/s1");
 		assertEqual(hubStage.entryKeys("session"), ["open:s1", "open-tab:sessions/s1", "session-address:s1", "node:groups/g1", "node:groups/g3"], "the entries of a session");
 		await hubStage.pressEntry("session/open:s1");
