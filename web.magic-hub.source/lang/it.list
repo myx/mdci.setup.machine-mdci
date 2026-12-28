@@ -128,6 +128,7 @@ s-address|La macchina non sa di chi è questo indirizzo. Chiedi l’accesso, e d
 ask-access|Chiedi l’accesso
 access-note|Chi sei e di che cosa hai bisogno
 s-asked|La richiesta è inviata. Accedi di nuovo quando il proprietario ti avrà dato l’accesso.
+s-done|Fatto
 s-waits-verdict|Questo lavoro attende la decisione di chi lo verifica. A te non si chiede nulla.
 s-wants-access|Chiede l’accesso. Per far entrare questa persona, aggiungi l’indirizzo a un contatto nella console.
 dismiss|Respingi

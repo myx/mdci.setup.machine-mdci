@@ -130,6 +130,7 @@
 	:is([data-t="ask-access"], button.button-ask-access, label.label-ask-access, .menu-ask-access)::after { content: "Um Zugang bitten"; }
 	:is([data-t="access-note"], button.button-access-note, label.label-access-note, .menu-access-note)::after { content: "Wer Sie sind und was Sie brauchen"; }
 	:is([data-t="s-asked"], button.button-s-asked, label.label-s-asked, .menu-s-asked)::after { content: "Ihre Anfrage ist gesendet. Melden Sie sich erneut an, sobald der Eigentümer Sie eingelassen hat."; }
+	:is([data-t="s-done"], button.button-s-done, label.label-s-done, .menu-s-done)::after { content: "Erledigt"; }
 	:is([data-t="s-waits-verdict"], button.button-s-waits-verdict, label.label-s-waits-verdict, .menu-s-waits-verdict)::after { content: "Diese Arbeit wartet auf die Entscheidung ihres Prüfers. Von Ihnen wird nichts erwartet."; }
 	:is([data-t="s-wants-access"], button.button-s-wants-access, label.label-s-wants-access, .menu-s-wants-access)::after { content: "Bittet um Zugang. Um diese Person einzulassen, tragen Sie die Adresse in der Konsole bei einem Kontakt ein."; }
 	:is([data-t="dismiss"], button.button-dismiss, label.label-dismiss, .menu-dismiss)::after { content: "Verwerfen"; }

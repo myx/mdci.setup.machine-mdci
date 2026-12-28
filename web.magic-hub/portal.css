@@ -80,7 +80,7 @@
 	header-body > b { overflow: hidden; text-overflow: ellipsis; }
 	.role-chip { display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; flex: none; max-inline-size: 11em; min-block-size: 2.4em; padding-inline: .5em; line-height: 1.2; border-radius: var(--lt-radius); }
 	.role-chip > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .role-chip > small { font-size: .75em; opacity: .8; }
-	.role-chip:active:not(:disabled) { color: var(--ui-head); background-color: var(--ui-head-ink); } .role-chip:disabled { cursor: default; } .role-chip[aria-busy] { opacity: .6; } .role-chip[hidden] { display: none; }
+	.role-chip:active:not(:disabled) { color: var(--ui-head); background-color: var(--ui-head-ink); } .role-chip:disabled { cursor: default; } .role-chip[aria-busy] { opacity: .6; transition: none; } .role-chip[hidden] { display: none; }
 	button[data-t=clear][hidden] { display: none; }
 	@container plane (inline-size < 480px) { .role-chip { max-inline-size: 7.5em; } }
 

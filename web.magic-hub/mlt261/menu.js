@@ -33,7 +33,8 @@ function mergeNodes(hostNode, wantedNodes) {
 			continue;
 		}
 		for (const attributeName of keptNode.getAttributeNames()) {
-			wantedNode.hasAttribute(attributeName) || keptNode.removeAttribute(attributeName);
+			// the mark of a press that waits is the plane’s
+			wantedNode.hasAttribute(attributeName) || attributeName === "aria-busy" || keptNode.removeAttribute(attributeName);
 		}
 		for (const attributeName of wantedNode.getAttributeNames()) {
 			keptNode.setAttribute(attributeName, wantedNode.getAttribute(attributeName));

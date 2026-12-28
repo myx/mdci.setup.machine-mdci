@@ -1172,7 +1172,7 @@ function menusShown() {
 }
 
 /* ---- boxes ---- */
-function openBox({ screen: boxScreen = new ScreenModal(hubTemplates), id: formId = null, title: titleKey, name: titleName = null, text: textKey, fields: formFields = [], values: formValues = {}, extra: extraNode = null, ok: okName = "ok", danger: isDanger = false, icon: iconName = isDanger ? "warn" : "info", word: neededWord, plan: planName, planOf, blocksOf, then: onValues, done: doneBox }) {
+function openBox({ screen: boxScreen = new ScreenModal(hubTemplates), id: formId = null, title: titleKey, name: titleName = null, text: textKey, fields: formFields = [], values: formValues = {}, extra: extraNode = null, ok: okName = "ok", danger: isDanger = false, icon: iconName = isDanger ? "warn" : "info", word: neededWord, plan: planName, planOf, blocksOf, then: onValues, showsResult = false, done: doneBox }) {
 	boxScreen.screen.querySelector("header-body").append(titleName ? el("b", null, titleName) : el("b", { "data-t": titleKey }));
 	boxScreen.screen.dataset.tone = isDanger ? "warn" : iconName;
 	boxScreen.screen.querySelector("view-image").dataset.i = iconName;
@@ -1185,7 +1185,7 @@ function openBox({ screen: boxScreen = new ScreenModal(hubTemplates), id: formId
 		(boxScreen.focusNode ?? boxScreen.screen.querySelector("view-commands > button")).focus();
 		return;
 	}
-	const boxForm = new Form({ id: formId ?? titleKey, fields: formFields, commands: [{ name: okName, icon: iconName, isDanger, word: neededWord, plan: planName }] }, { templates: hubTemplates, controls: formControls, blocks: blocksOf, values: formValues, plan: planOf, send: async (_, sentValues) => { const sentAnswer = await onValues(sentValues); closeBox(); const nextBox = typeof doneBox === "function" ? doneBox(sentAnswer) : doneBox; nextBox && openBox(nextBox); } });
+	const boxForm = new Form({ id: formId ?? titleKey, fields: formFields, commands: [{ name: okName, icon: iconName, isDanger, word: neededWord, plan: planName }] }, { templates: hubTemplates, controls: formControls, blocks: blocksOf, values: formValues, plan: planOf, send: async (_, sentValues) => { const sentAnswer = await onValues(sentValues); closeBox(); const nextBox = typeof doneBox === "function" ? doneBox(sentAnswer) : doneBox; if (nextBox) { openBox(nextBox); } else if (!showsResult) { hubPlane.say(el("b", { "data-t": okName }), el("span", { "data-t": "s-done" })); } } });
 	boxForm.node.querySelector("form-commands").prepend(newButton("cancel", "close", { icon: "close" }));
 	keptForms.set(boxForm.node, boxForm);
 	formPlace.replaceWith(boxForm.node);
@@ -1234,7 +1234,7 @@ const commandActions = {
 	"runs-more": () => hubState.runState === "closed" ? loadClosed(hubState.closedPage.next) : loadRuns(hubModel.all("runs").at(-1).id),
 	"asks-more": () => loadAsks(hubModel.all("asks").at(-1).id),
 	"asks-fold": (stateName, pressedNode) => { hubState.askFolds.set(stateName, pressedNode.getAttribute("aria-expanded") !== "true"); drawAll(); },
-	"ask-team": () => openBox({ title: "ask-team", icon: "message", text: "q-ask-team", ok: "send", fields: [{ name: "text", kind: "long", required: true }], then: async (formValues) => {
+	"ask-team": () => openBox({ title: "ask-team", icon: "message", text: "q-ask-team", ok: "send", fields: [{ name: "text", kind: "long", required: true }], showsResult: true, then: async (formValues) => {
 		await hubRig.send("question-ask", formValues);
 		hubState.askFolds.clear();
 		// the list counts as opened anew, so it is read once, the new ask with it
@@ -1267,7 +1267,7 @@ const commandActions = {
 		resetPane();
 		closePane();
 		if (roleId === hubState.roleId || hubState.askedRole !== null) { return undefined; }
-		if (hasUnsentText()) { return openBox({ title: "roles", icon: "warn", text: "q-role", ok: "take-role", then: () => commandActions["take-role"](roleId) }); }
+		if (hasUnsentText()) { return openBox({ title: "roles", icon: "warn", text: "q-role", ok: "take-role", showsResult: true, then: () => commandActions["take-role"](roleId) }); }
 		return commandActions["take-role"](roleId);
 	},
 	"take-role": async (roleId) => {
@@ -1293,7 +1293,7 @@ const commandActions = {
 		const menuItem = hubState.openPart?.entries.get(itemPath);
 		if (!menuItem) { return undefined; }
 		if (!menuItem.fields?.length && !menuItem.isDanger && !menuItem.word && !menuItem.plan) { closePane(); return callPart(menuItem.call, menuItem.values); }
-		return openBox({ id: `part-${hubState.openPart.id}-${menuItem.call}`, title: "confirm", name: menuItem.name, ok: "confirm", danger: menuItem.isDanger, extra: menuItem.text && el("p", null, menuItem.text), fields: menuItem.fields, word: menuItem.word, plan: menuItem.plan, planOf: planOfPart(menuItem.values), blocksOf: blocksOfPart(hubState.openPart.id), then: (formValues) => callPart(menuItem.call, { ...menuItem.values, ...formValues }) });
+		return openBox({ id: `part-${hubState.openPart.id}-${menuItem.call}`, title: "confirm", name: menuItem.name, ok: "confirm", danger: menuItem.isDanger, extra: menuItem.text && el("p", null, menuItem.text), fields: menuItem.fields, word: menuItem.word, plan: menuItem.plan, planOf: planOfPart(menuItem.values), blocksOf: blocksOfPart(hubState.openPart.id), showsResult: true, then: (formValues) => callPart(menuItem.call, { ...menuItem.values, ...formValues }) });
 	},
 	unpick: () => { if (hubState.pickedPath || hubState.openGroup) { hubState.pickedPath = null; hubState.openGroup = ""; drawAll(); } },
 	"open-session": (rowId) => showSession(rowId), "open-task": (rowId) => showTask(rowId), "open-document": (rowPath) => showDocument(rowPath), "open-outside": (rowPath) => { location.assign(rowOf(rowPath).link); }, "open-item": (rowId) => showItem(rowId), "open-stuck": (rowId) => stuckWay(rowOf(`stuck/${rowId}`))?.(), "open-run": (rowId) => stuckWay(rowOf(`runs/${rowId}`))?.(),
@@ -1347,10 +1347,10 @@ const commandActions = {
 	},
 	"open-setup-link": (linkKey) => { location.assign(hubSetup[linkKey]); },
 	soon: () => openBox({ title: "menu", text: "q-soon" }),
-	"ask-logout": () => openBox({ title: "logout", icon: "logout", text: "q-logout", ok: "logout", then: async () => { await hubRig.signOut(); hubRig.isLive || commandActions.login(); } }),
-	"ask-reset": () => openBox({ title: "reset", icon: "reset", text: "q-reset", ok: "reset", danger: true, then: async () => { removeEventListener("beforeunload", askLeaving); await dropFiles(); keptValues.clear(); location.hash = ""; location.reload(); } }),
+	"ask-logout": () => openBox({ title: "logout", icon: "logout", text: "q-logout", ok: "logout", showsResult: true, then: async () => { await hubRig.signOut(); hubRig.isLive || commandActions.login(); } }),
+	"ask-reset": () => openBox({ title: "reset", icon: "reset", text: "q-reset", ok: "reset", danger: true, showsResult: true, then: async () => { removeEventListener("beforeunload", askLeaving); await dropFiles(); keptValues.clear(); location.hash = ""; location.reload(); } }),
 	"clear-caches": async () => { await dropFiles(); location.reload(); },
-	"new-version": () => isTyping() ? openBox({ title: "new-version", icon: "reset", text: "q-new-version", ok: "new-version", then: startVersion }) : startVersion(),
+	"new-version": () => isTyping() ? openBox({ title: "new-version", icon: "reset", text: "q-new-version", ok: "new-version", showsResult: true, then: startVersion }) : startVersion(),
 	"ask-key-add": async () => {
 		// a browser with no such key leaves the line for the person to paste
 		const keyLine = await hubRig.browserKeyLine().catch(() => "");
@@ -1371,7 +1371,7 @@ const commandActions = {
 		paneMenus.openCard(() => hubState.shownAccess && { id: "who-has-what", icon: "key", blocks: [...offerBlocks(hubState.shownAccess.offers, "show-holders", "key"), [menuEntry("another-keyword", "ask-holders", "search")]] });
 		openPane();
 	},
-	"ask-holders": () => openBox({ id: "keyword", title: "who-has", icon: "search", ok: "who-has", fields: [{ name: "keyword-text", kind: "text", required: true }], then: ({ "keyword-text": wholeText }) => commandActions["show-holders"](wholeText.trim()) }),
+	"ask-holders": () => openBox({ id: "keyword", title: "who-has", icon: "search", ok: "who-has", fields: [{ name: "keyword-text", kind: "text", required: true }], showsResult: true, then: ({ "keyword-text": wholeText }) => commandActions["show-holders"](wholeText.trim()) }),
 	"show-holders": async (keywordText) => {
 		const { people: peopleRows } = await hubRig.send("access-holders", { keyword: keywordText });
 		paneMenus.openCard(() => hubState.shownAccess && { id: "who-has", icon: "person", about: aboutBlock("key", { name: titleOfKeyword(keywordText), note: keywordText }), blocks: [...(peopleRows.length ? peopleRows.map((personRow) => [dataEntry(personRow.name, "show-access", "person", personRow.id),
@@ -1379,7 +1379,7 @@ const commandActions = {
 			keywordText.startsWith("role:") ? [menuEntry("role-access", "show-access", "key", { argument: keywordText }), mayCall("look-at") && menuEntry("look-as", "ask-look", "look", { argument: keywordText })] : []] });
 		openPane();
 	},
-	"ask-look": (lookedId) => openBox({ title: "look-as", icon: "look", text: "q-look", ok: "look-as", extra: lookedId.startsWith("role:") ? aboutBlock("key", { name: titleOfKeyword(lookedId), note: lookedId }) : aboutBlock("person", hubModel.get("people", lookedId)), then: () => hubRig.send("look-at", { person: lookedId }) }),
+	"ask-look": (lookedId) => openBox({ title: "look-as", icon: "look", text: "q-look", ok: "look-as", extra: lookedId.startsWith("role:") ? aboutBlock("key", { name: titleOfKeyword(lookedId), note: lookedId }) : aboutBlock("person", hubModel.get("people", lookedId)), showsResult: true, then: () => hubRig.send("look-at", { person: lookedId }) }),
 	"look-end": () => hubRig.send("look-end", {}),
 	"ask-give-keyword": (keywordText) => askKeyword(keywordText, "give"),
 	"ask-take-keyword": (keywordText) => askKeyword(keywordText, "take"),
@@ -1397,7 +1397,7 @@ const commandActions = {
 	},
 	"ask-person-withdraw": (requestId) => openBox({ title: "withdraw-request", icon: "remove", text: "q-withdraw-request", ok: "withdraw-request", danger: true, extra: aboutBlock("person", hubModel.get("questions", requestId)), then: () => commandActions["forget-request"](requestId) }),
 	"forget-request": async (requestId) => { await hubRig.send("person-request-drop", { request: requestId }); closePane(); },
-	"ask-drop-account": () => openBox({ title: "drop-account", icon: "trash", text: "q-drop-account", ok: "drop-account", danger: true, then: async () => { if (!hubRig.isLive) { return commandActions.login(); } await hubRig.send("drop-account", {}); await hubRig.signOut(); } }),
+	"ask-drop-account": () => openBox({ title: "drop-account", icon: "trash", text: "q-drop-account", ok: "drop-account", danger: true, showsResult: true, then: async () => { if (!hubRig.isLive) { return commandActions.login(); } await hubRig.send("drop-account", {}); await hubRig.signOut(); } }),
 	"ask-stop": (rowPath) => { const [setName, rowId] = rowPath.split("/"); openBox({ title: "stop", icon: "stop", text: "q-stop", ok: "stop", danger: true, extra: aboutBlock(SET_ICON[setName], hubModel.get(setName, rowId)), then: () => setName === "tasks" ? hubRig.send("task-stop", { task: rowId }) : sendAction("stop", rowId),
 		// the stop of a session says first which runs it reaches
 		...setName === "sessions" && mayCall("stop-plan") && { plan: "stop-plan", planOf: async () => {
@@ -1409,7 +1409,7 @@ const commandActions = {
 	"ask-give-feature": (questionId) => { const askedRow = hubModel.get("questions", questionId); openBox({ title: "give-feature", icon: "check", text: "q-give-feature", ok: "give-feature", extra: aboutBlock("person", askedRow), then: async () => { const giveAnswer = await hubRig.send("person-keyword", { id: askedRow.person, keyword: askedRow.keyword, act: "give" }); closePane(); return giveAnswer; }, done: personAsked }); },
 	"ask-unlink": (sessionId) => openBox({ title: "unlink", icon: "remove", text: "q-unlink", ok: "unlink", danger: true, extra: aboutBlock("session", hubModel.get("sessions", sessionId)), then: async () => { await hubRig.send("unlink-device", { device: sessionId }); hubState.openWindows = hubState.openWindows.filter((openId) => openId !== sessionId); showIndex(); } }),
 	"ask-leave-group": (groupId) => openBox({ title: "leave-group", icon: "logout", text: "q-leave-group", ok: "leave-group", danger: true, extra: aboutBlock("group", { ...hubModel.get("groups", groupId), note: "" }), then: async () => { await hubRig.send("leave-group", { group: groupId }); hubState.onlyGroup = ""; showIndex(); } }),
-	"ask-create-group": () => openBox({ title: "create-group", icon: "group", text: "q-create-group", fields: [{ name: "name", kind: "text", required: true }], then: async (formValues) => { await hubRig.send("create-group", formValues); commandActions.mode("groups"); } }),
+	"ask-create-group": () => openBox({ title: "create-group", icon: "group", text: "q-create-group", fields: [{ name: "name", kind: "text", required: true }], showsResult: true, then: async (formValues) => { await hubRig.send("create-group", formValues); commandActions.mode("groups"); } }),
 	"ask-choose-group": (sessionId) => openBox({ title: "add-to-group", icon: "add", text: "q-choose-group", fields: [{ name: "group", kind: "choice", options: hubModel.all("groups"), required: true }], then: (formValues) => hubRig.send("link-device", { device: sessionId, group: formValues.group }) }),
 	"ask-invite": (groupId) => openBox({ title: "invite", icon: "add", text: "q-invite", fields: [{ name: "who", kind: "text", required: true }], then: (formValues) => hubRig.send("group-invite-member", { group: groupId, ...formValues }) }),
 	"ask-link": () => openBox({ title: "link", icon: "link", text: "q-link", fields: [{ name: "rig", kind: "text", required: true }], then: (formValues) => hubRig.send("try-link", formValues) }),
@@ -1427,8 +1427,8 @@ const commandActions = {
 	"ask-give-work": () => openBox({ title: "give-work", icon: "line", text: "q-give-work", ok: "send", fields: [{ name: "member", kind: "choice", options: ["", ...hubModel.all("people").filter((personRow) => personRow.role === "member").map((personRow) => personRow.name)] }, { name: "text", kind: "long", required: true }], then: (formValues) => askWork({ ask: "give", ...formValues }), done: WORK_ASKED }),
 	"ask-work-order": (itemId) => askAboutItem("order", itemId),
 	"ask-work-withdraw": (itemId) => askAboutItem("withdraw", itemId),
-	"ask-launch": () => openBox({ title: "launch", icon: "add", text: "q-launch", ok: "launch", fields: [{ name: "member", kind: "choice", options: hubModel.all("people").filter((personRow) => personRow.role === "member").map((personRow) => personRow.name), required: true }, { name: "goal", kind: "long", required: true }], then: async (formValues) => { const { device: sessionId } = await hubRig.send("execute-action", { action: "launch", ...formValues }); await rowAppears("sessions", sessionId); hubModel.get("sessions", sessionId) && showSession(sessionId); } }),
-	"ask-run": (actionId, _, formValues = {}) => { const actionRow = hubModel.get("actions", actionId); openBox({ id: `run-${actionId}`, title: "run", icon: "run", text: actionRow.fields.length ? "q-run" : null, ok: "run", extra: aboutBlock("action", actionRow), fields: actionRow.fields, values: formValues, blocksOf: blocksOfPart(actionRow.part), then: async (sentValues) => (actionRow.part ? showPart(actionRow.part, (await hubRig.callPart(actionRow.part, actionRow.call, sentValues)).blocks) : showTask(startTask(actionId, "by Rig owner"))) }); },
+	"ask-launch": () => openBox({ title: "launch", icon: "add", text: "q-launch", ok: "launch", fields: [{ name: "member", kind: "choice", options: hubModel.all("people").filter((personRow) => personRow.role === "member").map((personRow) => personRow.name), required: true }, { name: "goal", kind: "long", required: true }], showsResult: true, then: async (formValues) => { const { device: sessionId } = await hubRig.send("execute-action", { action: "launch", ...formValues }); await rowAppears("sessions", sessionId); hubModel.get("sessions", sessionId) && showSession(sessionId); } }),
+	"ask-run": (actionId, _, formValues = {}) => { const actionRow = hubModel.get("actions", actionId); openBox({ id: `run-${actionId}`, title: "run", icon: "run", text: actionRow.fields.length ? "q-run" : null, ok: "run", extra: aboutBlock("action", actionRow), fields: actionRow.fields, values: formValues, blocksOf: blocksOfPart(actionRow.part), showsResult: true, then: async (sentValues) => (actionRow.part ? showPart(actionRow.part, (await hubRig.callPart(actionRow.part, actionRow.call, sentValues)).blocks) : showTask(startTask(actionId, "by Rig owner"))) }); },
 	"ask-feature": (featureId) => {
 		const askedFeature = hubState.openPart.features.find((partFeature) => partFeature.id === featureId);
 		openBox({ title: "ask-access", icon: "message", extra: el("p", null, askedFeature.title), ok: "ask-access", fields: [{ name: "feature-note", kind: "long" }], then: async ({ "feature-note": noteText }) => {
@@ -1466,7 +1466,7 @@ const rowAppears = (setName, rowId) => new Promise((endWait) => {
 	setTimeout(() => { hubModel.removeEventListener("change", lookForRow); endWait(); }, 5000);
 	lookForRow();
 });
-hubPlane.onCommand((commandEvent) => { const { command: commandName, target: pressedNode } = commandEvent.detail; Promise.resolve(commandActions[commandName]?.(pressedNode?.dataset?.arg, pressedNode)).catch((commandError) => openBox({ title: "refused", icon: "warn", ...(commandError.isUnsent ? { text: "s-offline" } : { extra: el("p", null, commandError.detail ?? commandError.message) }) })); });
+hubPlane.onCommand((commandEvent) => { const { command: commandName, target: pressedNode } = commandEvent.detail, commandAnswer = commandActions[commandName]?.(pressedNode?.dataset?.arg, pressedNode); if (!(commandAnswer instanceof Promise)) { return; } hubPlane.waitFor(pressedNode, commandAnswer); commandAnswer.catch((commandError) => openBox({ title: "refused", icon: "warn", ...(commandError.isUnsent ? { text: "s-offline" } : { extra: el("p", null, commandError.detail ?? commandError.message) }) })); });
 hubModel.addEventListener("change", drawAll);
 // the icon of the installed application: not every browser has the number, and one may refuse it
 hubModel.addEventListener("change", () => navigator.setAppBadge?.(hubModel.all("questions").length).catch(() => {}));

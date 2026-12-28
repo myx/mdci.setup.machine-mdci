@@ -31,6 +31,9 @@ function commandOf(commandNode) {
  */
 export class Plane {
 	#abortController = new AbortController();
+	#waitingNode = null;
+	#noteNode;
+	#noteTimer = 0;
 
 	constructor(rootElement, { templates: templateSet, contextTemplate = null } = {}) {
 		if (!rootElement) {
@@ -63,6 +66,11 @@ export class Plane {
 			rootElement.append(this.context);
 		}
 
+		// it stands there from the start, because a screen reader hears only a change of what it knows
+		this.#noteNode = document.createElement("plane-note");
+		this.#noteNode.setAttribute("role", "status");
+		rootElement.append(this.#noteNode);
+
 		const planeSignal = this.#abortController.signal;
 		rootElement.addEventListener("click", this.#onClick.bind(this), { capture: true, signal: planeSignal });
 		rootElement.addEventListener("keydown", this.#onKeyDown.bind(this), { capture: true, signal: planeSignal });
@@ -76,6 +84,8 @@ export class Plane {
 	/** Remove every listener this plane registered and drop its stack. */
 	destroy() {
 		this.#abortController.abort();
+		clearTimeout(this.#noteTimer);
+		this.#noteNode.remove();
 		while (this.view) {
 			const leavingScreen = this.view;
 			this.view = leavingScreen.parent || null;
@@ -179,6 +189,37 @@ export class Plane {
 		return this;
 	}
 
+	/** Mark the node pressed until the promise of its command settles. The same press, made again at once, raises nothing meanwhile. */
+	waitFor(pressedNode, answerPromise) {
+		if (!pressedNode || pressedNode === this.element) {
+			return this;
+		}
+		this.#waitingNode = pressedNode;
+		pressedNode.mltAnswer = answerPromise;
+		pressedNode.setAttribute("aria-busy", "true");
+		const releaseNode = () => {
+			// a later press of the same node still waits
+			if (pressedNode.mltAnswer !== answerPromise) {
+				return;
+			}
+			pressedNode.mltAnswer = null;
+			pressedNode.removeAttribute("aria-busy");
+			if (this.#waitingNode === pressedNode) {
+				this.#waitingNode = null;
+			}
+		};
+		answerPromise.then(releaseNode, releaseNode);
+		return this;
+	}
+
+	/** Say shortly that something is done, for the eye and for a screen reader. Nodes or texts. A new one takes the place of the last. */
+	say(...noteParts) {
+		clearTimeout(this.#noteTimer);
+		this.#noteNode.replaceChildren(...noteParts);
+		this.#noteTimer = setTimeout(() => this.#noteNode.replaceChildren(), 4000);
+		return this;
+	}
+
 	#applyClickFocus(clickedNode) {
 		if (!clickedNode.classList.contains("-lt-click-focus")) {
 			if (this.screen === this.view) {
@@ -209,6 +250,12 @@ export class Plane {
 		for (let clickedNode = userEvent.mltClickTarget || userEvent.target; clickedNode && clickedNode !== this.element; clickedNode = clickedNode.parentElement) {
 			const clickAction = commandOf(clickedNode);
 			if (clickAction) {
+				if (clickedNode === this.#waitingNode) {
+					userEvent.preventDefault();
+					userEvent.stopPropagation();
+					return;
+				}
+				this.#waitingNode = null;
 				if (!this.#applyClickFocus(clickedNode)) {
 					continue;
 				}

@@ -1263,6 +1263,34 @@ await runCases({
 		await hubStage.until(() => stageDocument.activeElement?.dataset.menuKey === "session/stop:sessions/s1", "the focus back on the entry");
 	},
 
+	async "a press that waits is marked and is not sent twice"(hubStage) {
+		let giveAnswer = null;
+		const hubService = createService({ "runs-read": ({ after: afterRun }) => afterRun ? new Promise((resolve) => { giveAnswer = resolve; }) : runsAnswer(undefined, true) });
+		await hubStage.open(hubService.openOptions);
+		await pressMode(hubStage, "runs");
+		const moreButton = await hubStage.find("button[mlt-click=runs-more]"), askedBefore = hubService.asked("runs-read").length;
+		moreButton.click();
+		moreButton.click();
+		await hubStage.until(() => giveAnswer !== null, "the next page asked for");
+		assertEqual([hubService.asked("runs-read").length - askedBefore, moreButton.getAttribute("aria-busy")], [1, "true"], "asked, and marked");
+		giveAnswer(runsAnswer([], false));
+		await hubStage.until(() => !hubStage.findAll("button[aria-busy=true]").length, "no mark afterwards");
+	},
+
+	async "a box that closes with nothing to show says that it is done, and one that shows its result does not"(hubStage) {
+		await hubStage.open(createService().openOptions);
+		await askStop(hubStage);
+		await hubStage.find("modal-screen form-review [data-t=s-stop-plan]");
+		await hubStage.confirmBox("stop");
+		await hubStage.until(() => hubStage.findAll("plane-note[role=status] [data-t]").map((wordNode) => wordNode.dataset.t).join() === "stop,s-done", "the line after a stop");
+		await pressMode(hubStage, "asks");
+		await hubStage.press("index-list button[data-t=ask-team]");
+		await hubStage.type("modal-screen textarea", "Which lamp?");
+		await hubStage.confirmBox("send");
+		await hubStage.find("index-list button[data-t=ask-team]");
+		assertEqual(hubStage.findAll("plane-note [data-t]").map((wordNode) => wordNode.dataset.t), ["stop", "s-done"], "no new line after an ask, whose list shows it");
+	},
+
 	async "stop: a session with no run says so, alone"(hubStage) {
 		await hubStage.open(createService({ "stop-plan": () => planAnswer([]) }).openOptions);
 		await askStop(hubStage);

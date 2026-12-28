@@ -130,6 +130,7 @@
 	:is([data-t="ask-access"], button.button-ask-access, label.label-ask-access, .menu-ask-access)::after { content: "Запросить доступ"; }
 	:is([data-t="access-note"], button.button-access-note, label.label-access-note, .menu-access-note)::after { content: "Кто вы и что вам нужно"; }
 	:is([data-t="s-asked"], button.button-s-asked, label.label-s-asked, .menu-s-asked)::after { content: "Запрос отправлен. Войдите снова, когда владелец вас впустит."; }
+	:is([data-t="s-done"], button.button-s-done, label.label-s-done, .menu-s-done)::after { content: "Готово"; }
 	:is([data-t="s-waits-verdict"], button.button-s-waits-verdict, label.label-s-waits-verdict, .menu-s-waits-verdict)::after { content: "Эта работа ждёт решения своего проверяющего. От вас ничего не требуется."; }
 	:is([data-t="s-wants-access"], button.button-s-wants-access, label.label-s-wants-access, .menu-s-wants-access)::after { content: "Просит доступ. Чтобы впустить этого человека, добавьте адрес к контакту в консоли."; }
 	:is([data-t="dismiss"], button.button-dismiss, label.label-dismiss, .menu-dismiss)::after { content: "Отклонить запрос"; }

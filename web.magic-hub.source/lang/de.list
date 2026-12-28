@@ -128,6 +128,7 @@ s-address|Die Maschine weiß nicht, wem diese Adresse gehört. Bitten Sie um Zug
 ask-access|Um Zugang bitten
 access-note|Wer Sie sind und was Sie brauchen
 s-asked|Ihre Anfrage ist gesendet. Melden Sie sich erneut an, sobald der Eigentümer Sie eingelassen hat.
+s-done|Erledigt
 s-waits-verdict|Diese Arbeit wartet auf die Entscheidung ihres Prüfers. Von Ihnen wird nichts erwartet.
 s-wants-access|Bittet um Zugang. Um diese Person einzulassen, tragen Sie die Adresse in der Konsole bei einem Kontakt ein.
 dismiss|Verwerfen

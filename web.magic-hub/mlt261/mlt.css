@@ -319,6 +319,32 @@
 		overflow: hidden auto;
 	}
 
+	/* A press that waits. A quick answer shows no mark. */
+	button[aria-busy="true"] {
+		cursor: progress;
+		opacity: .55;
+		transition: opacity 150ms ease 250ms;
+	}
+
+	plane-note {
+		position: absolute;
+		inset: auto 0 1.5em;
+		z-index: 900;
+		display: flex;
+		gap: .5em;
+		inline-size: fit-content;
+		max-inline-size: 90%;
+		margin-inline: auto;
+		border-radius: var(--lt-radius);
+		color: Canvas;
+		background-color: CanvasText;
+		pointer-events: none;
+	}
+
+	plane-note:not(:empty) {
+		padding: .6em 1.1em;
+	}
+
 	focus-plane {
 		position: absolute;
 		inset: 0;
