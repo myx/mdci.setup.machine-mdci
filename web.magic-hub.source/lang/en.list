@@ -335,6 +335,30 @@ s-wants-feature|Asks for this feature.
 give-feature|Give
 q-give-feature|Give this feature to the person? It opens for them at once.
 q-dismiss-feature|Dismiss this request? The person sees that, and cannot ask again for 30 days.
+s-project-waiting|Waits for your approval
+s-project-changed|Changed since it was approved
+look-project|See what it brings
+foreign-projects|Foreign projects
+s-no-projects|No foreign project is here.
+approve|Approve
+q-approve|Approve this project? Its features and roles count from then on, and its tools run on this rig.
+drop-approval|Take the approval back
+q-drop-approval|Take the approval back? Nothing of this project counts or runs until it is approved again.
+project-approved|approved
+project-waiting|waits
+project-changed|changed
+project-by|Approved by
+project-provides|Brings
+project-requires|Needs
+project-without|Leaves out
+project-meta|Attribute
+project-writes|changes something
+project-tools|Tools
+mark-new|new
+mark-gone|no longer there
+s-project-programs|What it declares is the same. Its programs changed.
+s-project-fault|It cannot be approved now:
+s-project-outside|The approval does not cover a program outside the folders of this project that one of its tools starts.
 person-access|Access
 own-access|My access
 access-tiers|Tiers

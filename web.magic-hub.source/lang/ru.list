@@ -336,6 +336,30 @@ s-wants-feature|Просит эту функцию.
 give-feature|Дать
 q-give-feature|Дать эту функцию участнику? Она откроется у него сразу.
 q-dismiss-feature|Отклонить этот запрос? Участник это увидит и не сможет просить снова 30 дней.
+s-project-waiting|Ждёт вашего одобрения
+s-project-changed|Изменился после одобрения
+look-project|Посмотреть, что в нём
+foreign-projects|Сторонние проекты
+s-no-projects|Сторонних проектов здесь нет.
+approve|Одобрить
+q-approve|Одобрить этот проект? Его функции и роли начнут действовать, а инструменты — работать на этой машине.
+drop-approval|Отозвать одобрение
+q-drop-approval|Отозвать одобрение? Ничто из этого проекта не будет действовать и работать, пока его не одобрят снова.
+project-approved|одобрен
+project-waiting|ждёт
+project-changed|изменён
+project-by|Одобрено:
+project-provides|Даёт
+project-requires|Требует
+project-without|Исключает
+project-meta|Признак
+project-writes|вносит изменения
+project-tools|Инструменты
+mark-new|новое
+mark-gone|больше нет
+s-project-programs|Описание прежнее. Изменились программы проекта.
+s-project-fault|Сейчас одобрить нельзя:
+s-project-outside|Одобрение не охватывает программу вне папок этого проекта, которую запускает один из его инструментов.
 person-access|Доступ
 own-access|Мой доступ
 access-tiers|Уровни

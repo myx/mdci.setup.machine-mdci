@@ -1,5 +1,5 @@
 // The rig made up: it takes the wire commands of the service, and changes the model itself.
-import { SAMPLE_ROWS, SAMPLE_PARTS } from "./sample.js";
+import { SAMPLE_ROWS, SAMPLE_PARTS, SAMPLE_PROJECTS } from "./sample.js";
 import { momentDate } from "./mlt261/index.js";
 
 const SAMPLE_PERSONS = { owner: { type: "tier-owner", name: "Rig owner", email: "owner@example.org" }, client: { type: "tier-client", name: "Client", email: "client@example.org" }, guest: { type: "tier-contact", name: "Guest", email: "guest@example.org" } };
@@ -10,7 +10,7 @@ const TIER_OFFERS = {
 	"tier-contact": ["knowledge-search", "stuck-read", "runs-read", "closed-read", "question-ask", "asks-read", "dispatch-read", "account-keys", "account-save", "drop-account", "leave-group"],
 	"tier-client": ["question-words", "execute-action:message", "create-group", "link-device", "unlink-device"],
 	"tier-admin": ["execute-action:pause", "execute-action:resume", "execute-action:stop", "execute-action:restart", "execute-action:launch", "stop-plan", "dispatch-open", "dispatch-ask", "tasks-read", "task-stop", "person-read", "group-invite-member", "drop-membership", "try-link"],
-	"tier-owner": ["talk-search", "question-answer"]
+	"tier-owner": ["talk-search", "question-answer", "project-read", "project-approve", "project-drop"]
 };
 /** The rows of these are for a tier and the ones above it. */
 const SET_TIERS = { tasks: "tier-admin", talk: "tier-owner" };
@@ -30,7 +30,12 @@ export function createSampleRig(hubModel, isVisitor = false, readRole) {
 			return { device: sessionId };
 		}
 	};
+	let projectList = SAMPLE_PROJECTS;
+	const settleProject = (projectName, stateName) => { projectList = projectList.map((projectRow) => projectRow.project === projectName ? { ...projectRow, state: stateName } : projectRow); };
 	const WIRE_COMMANDS = {
+		"project-read": ({ project: projectName }) => projectName ? projectList.find(({ project: knownName }) => knownName === projectName) : { items: projectList },
+		"project-approve": ({ project: projectName }) => { settleProject(projectName, "approved"); hubModel.drop("questions", `project:${projectName.replace("/", ":")}`); },
+		"project-drop": ({ project: projectName }) => settleProject(projectName, "waiting"),
 		"execute-action": (actionValues) => SESSION_ACTIONS[actionValues.action](actionValues),
 		"create-group": ({ name: groupName }) => {
 			if (hubModel.all("groups").some((groupRow) => groupRow.name === groupName)) { throw Object.assign(new Error("refused"), { fields: { name: "There is a workspace of this name already." } }); }

@@ -183,6 +183,13 @@
 	:is(login-ways, login-demo) { display: grid; gap: .45em; } plane:not([data-demo=offered]) login-demo { display: none; }
 	modal-screen { display: flex; inset: 0; block-size: fit-content; }
 	modal-body { padding: .9em; display: grid; gap: .6em; } modal-head { padding: .4em .8em; }
+	project-view { display: grid; gap: .9em; text-align: start; overflow-wrap: anywhere; }
+	project-view section { display: grid; gap: .5em; } project-view h3 { font-size: 1em; padding-block-end: .2em; border-block-end: 1px dotted; }
+	project-view :is(p, small) { margin: 0; } project-view section p > :is(span, small) { display: block; font-size: .9em; } project-view small { opacity: .8; }
+	project-view section p > :is([data-t^="project-"], [data-t^="project-"] + span) { display: inline; }
+	project-view small > span + span::before { content: " "; } project-view ul { margin: .2em 0 0; padding-inline-start: 1.2em; } project-view li > small { display: block; }
+	project-view i { font-style: normal; font-size: .8em; padding: .1em .5em; border: 1px solid; border-radius: 1em; white-space: nowrap; }
+	project-view [data-mark=gone] > :is(b, span) { text-decoration: line-through; } project-view .fault { font: .9em ui-monospace, monospace; }
 	modal-body > view-text { inline-size: 100%; min-block-size: auto; margin: 0; }
 	modal-body > view-commands { justify-content: flex-end; padding: 0; }
 	.address { font: .85em ui-monospace, monospace; overflow-wrap: anywhere; user-select: text; }

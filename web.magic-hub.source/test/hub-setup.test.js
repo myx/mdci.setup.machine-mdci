@@ -84,7 +84,7 @@ await runCases({
 	async "what concerns the whole rig is a menu of the owner alone"(hubStage) {
 		await hubStage.open();
 		await hubStage.find("[data-menu=this-rig]");
-		assertEqual(hubStage.entryKeys("this-rig"), ["hub-setup", "operations:actions", "administration:people", "configuration:config", "rig-consoles:consoles"], "entries");
+		assertEqual(hubStage.entryKeys("this-rig"), ["hub-setup", "operations:actions", "administration:people", "foreign-projects", "configuration:config", "rig-consoles:consoles"], "entries");
 		await hubStage.pressEntry("this-rig/configuration:config");
 		await hubStage.find("index-menu button[data-arg=config][aria-pressed=true]");
 		await hubStage.pressEntry("this-rig/hub-setup");

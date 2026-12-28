@@ -336,6 +336,30 @@ s-wants-feature|Chiede questa funzione.
 give-feature|Dai
 q-give-feature|Dare questa funzione alla persona? Le si apre subito.
 q-dismiss-feature|Respingere questa richiesta? La persona lo vede e non può chiedere di nuovo per 30 giorni.
+s-project-waiting|Attende la tua approvazione
+s-project-changed|Cambiato dopo l’approvazione
+look-project|Guarda che cosa porta
+foreign-projects|Progetti esterni
+s-no-projects|Qui non c’è nessun progetto esterno.
+approve|Approva
+q-approve|Approvare questo progetto? Da quel momento valgono le sue funzioni e i suoi ruoli, e i suoi strumenti girano su questa macchina.
+drop-approval|Ritira l’approvazione
+q-drop-approval|Ritirare l’approvazione? Niente di questo progetto vale o gira finché non viene approvato di nuovo.
+project-approved|approvato
+project-waiting|in attesa
+project-changed|cambiato
+project-by|Approvato da
+project-provides|Porta
+project-requires|Richiede
+project-without|Esclude
+project-meta|Attributo
+project-writes|cambia qualcosa
+project-tools|Strumenti
+mark-new|nuovo
+mark-gone|non c’è più
+s-project-programs|Ciò che dichiara è uguale. Sono cambiati i suoi programmi.
+s-project-fault|Ora non si può approvare:
+s-project-outside|L’approvazione non copre un programma fuori dalle cartelle di questo progetto, avviato da uno dei suoi strumenti.
 person-access|Accesso
 own-access|Il mio accesso
 access-tiers|Livelli

@@ -16,7 +16,8 @@ export const SAMPLE_ROWS = {
 		{ id: "s4", name: "Weekly review", member: "magic-coordinator", note: "opus, closed yesterday", state: "closed", groups: ["g1"], steps: [["done", "Read the board"], ["done", "Post the summary"]], said: [["magic-coordinator", "Done. The summary is posted."]] }],
 	questions: [
 		{ id: "q1", device: "s2", name: "Which mode opens first?", note: "magic-frontender, Portal screens", since: 1766700000, state: "waiting", kind: "choice", options: ["Dashboard", "Sessions", "As I left it"], text: "The index can open on the dashboard, on the sessions, or where the person left it." },
-		{ id: "q2", device: "s3", name: "May I restart the web server?", note: "magic-devops, Certificate renewal", item: "b2", since: 1766703600, state: "waiting", kind: "permission", text: "The new certificate is read only at a restart. It takes about two seconds." }],
+		{ id: "q2", device: "s3", name: "May I restart the web server?", note: "magic-devops, Certificate renewal", item: "b2", since: 1766703600, state: "waiting", kind: "permission", text: "The new certificate is read only at a restart. It takes about two seconds." },
+		{ id: "project:shop:office-tools", kind: "project", tier: "tier-owner", name: "shop/office-tools", noteKey: "s-project-changed", since: 1766703700, state: "waiting", options: [] }],
 	actions: [
 		{ id: "a1", groups: ["g1"], path: "/source/sync", name: "Sync sources", note: "shared, line source, queue", group: "Sources", line: "source", tier: "tier-client", fields: [] },
 		{ id: "a2", groups: ["g1", "g2"], path: "/build/changed", name: "Build changed projects", note: "shared, line build, keep the latest", group: "Build", line: "build", tier: "tier-client", fields: [] },
@@ -90,6 +91,14 @@ const lampTable = (shownLamps) => ({ kind: "table", title: "Lamps of the farm", 
 		{ name: "Rename", icon: "settings", call: "rename", values: { lampIndex }, fields: [{ name: "name", kind: "text", required: true, value: lampName }] },
 		{ name: "Take away", icon: "trash", call: "drop", values: { lampIndex }, isDanger: true, word: lampName, plan: "drop-plan" }] };
 }) });
+/** The projects of others, each as the rig reads it for its owner. */
+export const SAMPLE_PROJECTS = [
+	{ project: "shop/office-tools", state: "changed", digest: "5f1c", fault: "", who: "Rig owner", when: "2026-12-20 09:15 +0200", rows: [
+		{ mark: "kept", row: ["feature", "rooms-see", "tier-client", "tier-admin", "Meeting rooms", "Sees which room is free"] }, { mark: "new", row: ["feature", "rooms-book", "nobody", "tier-admin", "Book a room", "Books and cancels a room for anyone"] },
+		{ mark: "kept", row: ["role", "front-desk", "title", "Front desk"] }, { mark: "new", row: ["role", "front-desk", "provides", "feature:rooms-see feature:rooms-book"] }, { mark: "gone", row: ["role", "front-desk", "provides", "feature:rooms-see"] },
+		{ mark: "kept", row: ["part", "rooms", "Rooms", "tier-client"] }, { mark: "kept", row: ["call", "rooms", "list", "read", "rooms-see", "Free rooms"] }, { mark: "new", row: ["call", "rooms", "book", "write", "rooms-book", "Book a room"] }, { mark: "new", row: ["call", "rooms", "cancel", "write", "rooms-book", "Cancel a booking"] }] },
+	{ project: "shop/price-list", state: "approved", digest: "77ab", fault: "", who: "Rig owner", when: "2026-12-18 14:02 +0200", rows: [
+		{ mark: "kept", row: ["feature", "prices-see", "everyone", "tier-admin", "Prices", "Reads the price list"] }, { mark: "kept", row: ["part", "prices", "Prices", "tier-contact"] }, { mark: "kept", row: ["call", "prices", "list", "read", "prices-see", "All prices"] }] }];
 export const SAMPLE_PARTS = [{
 	id: "lamps", name: "Lamps", icon: "action", start: "home", inbox: "waiting", dashboard: "today", directory: "known", calls: ["home", "waiting", "today", "known", "show", "switch", "rename", "add", "find", "drop", "drop-plan", "clear", "clear-plan"],
 	forms: { add: "<p>A lamp gets the name of its room.</p><section class=\"columns\"><form-field name=\"name\"></form-field><form-field name=\"state\"></form-field></section>" },

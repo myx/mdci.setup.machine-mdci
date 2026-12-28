@@ -24,8 +24,8 @@ async function runLine(hubStage, typedLine) {
 await runCases({
 	async "it opens on what waits, what runs and the lines"(hubStage) {
 		await hubStage.open();
-		await hubStage.showTexts(TILE_NAMES, ["May I restart the web server?", "Which mode opens first?", "Is the lamp of Office broken?", "Lamps", "Night build of the farm", "Portal screens", "Build changed projects", "Build changed projects", "Deploy to a host"]);
-		assertEqual(hubStage.texts("index-header small"), ["3", "1", "2", "3"], "counts");
+		await hubStage.showTexts(TILE_NAMES, ["May I restart the web server?", "Which mode opens first?", "shop/office-tools", "Is the lamp of Office broken?", "Lamps", "Night build of the farm", "Portal screens", "Build changed projects", "Build changed projects", "Deploy to a host"]);
+		assertEqual(hubStage.texts("index-header small"), ["4", "1", "2", "3"], "counts");
 		assertEqual(hubStage.findAll("index-list > index-header > span").map((headNode) => headNode.dataset.t), ["waiting", "parts", "running", "lines"], "headings");
 		await hubStage.showTexts("index-list > part-place index-header > span", ["Lamps"]);
 		assertEqual(hubStage.findAll("index-menu button").map((modeNode) => modeNode.dataset.arg), ["home", "groups", "sessions", "people", "questions", "stuck", "runs", "asks", "dispatch", "actions", "tasks"], "modes");
@@ -40,7 +40,7 @@ await runCases({
 			groups: [["Farm", "Web services", "My watch list"], ["Night build of the farm", "Weekly review", "Rig owner", "magic-coordinator", "magic-devops", "Portal screens", "Certificate renewal", "Rig owner", "Guest reviewer", "magic-coordinator", "magic-frontender", "Night build of the farm", "Portal screens", "Rig owner"]],
 			sessions: [[""], ["Night build of the farm", "Portal screens", "Certificate renewal", "Weekly review"]],
 			people: [["Farm", "Web services", "My watch list"], ["Rig owner", "magic-coordinator", "magic-devops", "Rig owner", "Guest reviewer", "magic-coordinator", "magic-frontender", "Rig owner"]],
-			questions: [[""], ["May I restart the web server?", "Which mode opens first?", "Is the lamp of Office broken?"]],
+			questions: [[""], ["May I restart the web server?", "Which mode opens first?", "shop/office-tools", "Is the lamp of Office broken?"]],
 			dispatch: [["", "", "", ""], ["Change the DNS of the web front"]],
 			actions: [["Sources", "Build", "Deploy", "Lamps"], ["Sync sources", "Build changed projects", "Deploy to a host", "Publish the library", "Restart a host", "Add a lamp", "Find a lamp"]],
 			tasks: [["build", "deploy", "source"], ["Build changed projects", "Build changed projects", "Deploy to a host", "Sync sources"]]
@@ -182,19 +182,23 @@ await runCases({
 		await pickTile(hubStage, "questions", "questions/q2");
 		assertEqual(hubStage.entryKeys("question"), ["node:sessions/s3", "allow:q2", "deny:q2"], "entries of a permission");
 		await hubStage.pressEntry("question/allow:q2");
-		await hubStage.showTexts(TILE_NAMES, ["Which mode opens first?", "Is the lamp of Office broken?"]);
+		await hubStage.showTexts(TILE_NAMES, ["Which mode opens first?", "shop/office-tools", "Is the lamp of Office broken?"]);
 		await pressTile(hubStage, "questions/q1");
 		await hubStage.showTexts("[data-menu=question] menu-label", ["Portal screens", "Dashboard", "Sessions", "As I left it"]);
 		await hubStage.pressEntry("question/answer:q1");
 		await hubStage.type("modal-screen textarea", "On the dashboard");
 		await hubStage.confirmBox("send");
-		await hubStage.showTexts(TILE_NAMES, ["Is the lamp of Office broken?"]);
+		await hubStage.showTexts(TILE_NAMES, ["shop/office-tools", "Is the lamp of Office broken?"]);
 		await pressTile(hubStage, "questions/lamps:Office");
 		await hubStage.pressEntry("question/open:questions/lamps:Office");
 		await hubStage.press("screen.part block-items button");
 		await hubStage.press("modal-screen button.button-confirm");
 		await hubStage.find("screen.part [data-kind=table]");
 		await hubStage.press("screen.part button[data-t=close]");
+		await hubStage.showTexts(TILE_NAMES, ["shop/office-tools"]);
+		await pressTile(hubStage, "questions/project:shop:office-tools");
+		await hubStage.pressEntry("question/look-project:shop/office-tools");
+		await hubStage.press("modal-screen button.button-approve");
 		await hubStage.find("index-list p[data-t=s-empty]");
 	},
 
@@ -375,7 +379,7 @@ await runCases({
 		await hubStage.showTexts(HEAD_NAMES, ["Farm"]);
 		assertEqual(localStorage.getItem("portal.only"), "g1", "the workspace kept");
 		await pressMode(hubStage, "questions");
-		await hubStage.showTexts(TILE_NAMES, ["Is the lamp of Office broken?"]);
+		await hubStage.showTexts(TILE_NAMES, ["shop/office-tools", "Is the lamp of Office broken?"]);
 		await pressMode(hubStage, "tasks");
 		await hubStage.showTexts(TILE_NAMES, ["Build changed projects", "Build changed projects", "Deploy to a host", "Sync sources"]);
 		await pressMode(hubStage, "actions");

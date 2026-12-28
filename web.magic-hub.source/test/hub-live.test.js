@@ -14,7 +14,13 @@ const COMMAND_ROWS = [
 	["tier-contact", "role", "look", "", "stuck-read"], ["tier-contact", "role", "look", "hub-runs", "runs-read", "closed-read"], ["tier-admin", "role", "look", "hub-sessions", "stop-plan"],
 	["tier-contact", "role", "look", "hub-dispatch", "dispatch-read"], ["tier-admin", "role", "look", "hub-dispatch", "dispatch-open"], ["tier-admin", "role", "own", "hub-dispatch", "dispatch-ask"], ["tier-admin", "rig", "look", "hub-tasks", "tasks-read", "task-output"], ["tier-admin", "rig", "own", "hub-tasks", "task-stop"],
 	["tier-moot", "rig", "look", "", "act-as", "look-end", "parts-read", "part-call", "question-read", "person-access"], ["tier-moot", "rig", "own", "", "question-answer", "feature-request"], ["tier-contact", "rig", "own", "", "question-ask"], ["tier-contact", "rig", "look", "", "asks-read"], ["tier-contact", "rig", "own", "", "account-keys", "account-save", "account-key-add", "account-key-drop", "drop-account"],
-	["tier-admin", "rig", "look", "", "person-read", "access-holders"], ["tier-admin", "rig", "own", "", "look-at", "person-save", "person-drop", "person-keyword", "person-suspend", "person-request-answer", "person-request-drop", "access-request-drop", "feature-request-drop"], ["tier-owner", "rig", "own", "", "person-save:tier-owner"]];
+	["tier-admin", "rig", "look", "", "person-read", "access-holders"], ["tier-admin", "rig", "own", "", "look-at", "person-save", "person-drop", "person-keyword", "person-suspend", "person-request-answer", "person-request-drop", "access-request-drop", "feature-request-drop"], ["tier-owner", "rig", "own", "", "person-save:tier-owner", "project-approve", "project-drop"], ["tier-owner", "rig", "look", "", "project-read"]];
+/** A limited project as an entry of the inbox, and as the service reads it. */
+const projectEntry = (stateName) => ({ id: "project:farm:lamps", account: "ada", kind: "project", name: "farm/lamps", note: stateName, device: "", since: "", item: "" });
+const projectFrame = (stateName) => ({ project: "farm/lamps", state: stateName, digest: "d1", fault: "", who: stateName === "waiting" ? "" : "contact:ada", when: stateName === "waiting" ? "" : "2026-12-26 10:00 +0200", rows: [
+	["feature", "lamps-dim", "tier-client", "tier-admin", "Dim lamps", "Dims a lamp"], ["feature", "lamps-sell", "nobody", "tier-admin", "Sell lamps", ""],
+	["role", "lamp-keeper", "title", "Lamp keeper"], ["role", "lamp-keeper", "provides", "feature:lamps-dim"],
+	["part", "lamps", "Lamps", "tier-client"], ["call", "lamps", "list", "read", "tier-client", "See the lamps"], ["call", "lamps", "dim", "write", "lamps-dim", "Dim one"]].map((rowFields) => ({ mark: "new", row: rowFields })) });
 /** What the service answers in one role. `titles` names the roles by keyword, and `hidden` the features each role hides. */
 const createSession = (userData = {}, { role: askedRole = "", titles: roleTitles = {}, hidden: hiddenFeatures = {} } = {}) => {
 	const teamTier = userData.type ?? "tier-owner";
@@ -3321,6 +3327,101 @@ await runCases({
 		await hubStage.press("modal-screen button.button-dismiss");
 		await hubStage.absent("modal-screen");
 		assertEqual(hubService.asked("feature-request-drop").map(({ request }) => request), ["feature-request:1"], "what was dismissed");
+	},
+
+	async "a foreign project is read in the inbox and approved with the digest that was shown"(hubStage) {
+		const hubService = createService({ "restore-session": () => ["session-data", { ...createSession(), inbox: [projectEntry("waiting")] }], "project-read": () => ["project", projectFrame("waiting")], "project-approve": () => ["command-done", {}] });
+		await hubStage.open({ ...hubService.openOptions, keptValues: { "portal.mode": "questions" } });
+		await hubStage.find(".tile [data-t=s-project-waiting]");
+		await pressTile(hubStage, "questions/project:farm:lamps");
+		await hubStage.find("[data-menu=question] .menu-s-project-waiting");
+		assertEqual(hubStage.entryKeys("question"), ["look-project:farm/lamps"], "the entries of one that waits");
+		await hubStage.pressEntry("question/look-project:farm/lamps");
+		await hubStage.find("modal-screen project-view");
+		assertEqual(hubStage.texts("modal-screen project-view section[data-part=access-features] b"), ["Dim lamps", "Sell lamps"], "its features");
+		assertEqual(hubStage.findAll("modal-screen section[data-part=access-features] :is([data-t=default-tier] + [data-t=tier-client], [data-t=default-closed])").length, 2, "who would have them");
+		assertEqual(hubStage.texts("modal-screen section[data-part=access-roles] b"), ["Lamp keeper"], "its roles");
+		assertEqual(hubStage.texts("modal-screen section[data-part=access-roles] [data-t=project-provides] + span"), ["Dim lamps"], "what a role brings, by its title");
+		assertEqual(hubStage.texts("modal-screen section[data-part=project-tools] li").map((lineText) => lineText.trim()), ["See the lamps", "Dim one  Dim lamps"], "the calls of its part, and the feature one needs");
+		assertEqual(hubStage.findAll("modal-screen section[data-part=project-tools] li [data-t=project-writes]").length, 1, "the calls that change something");
+		assertEqual(hubStage.findAll("modal-screen section[data-part=project-tools] li small > [data-t=project-requires] + span").length, 2, "a call says that it needs its tier or its feature");
+		assertEqual(hubStage.findAll("modal-screen project-view [data-mark]").length, 0, "one never approved is marked nowhere");
+		await hubStage.find("modal-screen [data-t=s-project-outside]");
+		await hubStage.press("modal-screen button.button-approve");
+		await hubStage.absent("modal-screen");
+		assertEqual(hubService.asked("project-approve").map(({ project, digest }) => [project, digest]), [["farm/lamps", "d1"]], "what was approved");
+	},
+
+	async "a changed project shows what is new and what is gone, or that its programs changed"(hubStage) {
+		let projectAnswer = projectFrame("changed");
+		projectAnswer.rows = [...projectAnswer.rows.map((markedRow, rowIndex) => ({ ...markedRow, mark: rowIndex ? "kept" : "new" })), { mark: "gone", row: ["feature", "lamps-old", "everyone", "tier-admin", "Old lamps", ""] }];
+		const hubService = createService({ "restore-session": () => ["session-data", { ...createSession(), inbox: [projectEntry("changed")] }], "project-read": () => ["project", projectAnswer], "project-drop": () => ["command-done", {}] });
+		await hubStage.open({ ...hubService.openOptions, keptValues: { "portal.mode": "questions" } });
+		await hubStage.find(".tile [data-t=s-project-changed]");
+		await pressTile(hubStage, "questions/project:farm:lamps");
+		await hubStage.pressEntry("question/look-project:farm/lamps");
+		await hubStage.find("modal-screen project-view");
+		assertEqual(["new", "gone"].map((markName) => hubStage.texts(`modal-screen [data-mark=${markName}] b`).join()), ["Dim lamps", "Old lamps"], "what is new and what is gone");
+		assertEqual(hubStage.findAll("modal-screen [data-t=s-project-programs]").length, 0, "a change of the declarations is no change of the programs alone");
+		await hubStage.press("modal-screen button[data-t=cancel]");
+		await hubStage.absent("modal-screen");
+		projectAnswer = { ...projectAnswer, rows: projectFrame("changed").rows.map((markedRow) => ({ ...markedRow, mark: "kept" })) };
+		await hubStage.pressEntry("question/look-project:farm/lamps");
+		await hubStage.find("modal-screen [data-t=s-project-programs]");
+		await hubStage.press("modal-screen button[data-t=cancel]");
+		await hubStage.absent("modal-screen");
+		await hubStage.pressEntry("question/drop-approval:farm/lamps");
+		await hubStage.press("modal-screen button.button-drop-approval");
+		await hubStage.absent("modal-screen");
+		assertEqual(hubService.asked("project-drop").map(({ project }) => project), ["farm/lamps"], "the approval taken back");
+	},
+
+	async "a box longer than the screen opens at its top, with the keyboard on its text"(hubStage) {
+		const longRows = Array.from({ length: 60 }, (emptyValue, rowIndex) => ({ mark: "new", row: ["feature", `lamp-${rowIndex}`, "everyone", "tier-admin", `Lamp ${rowIndex}`, ""] }));
+		let projectAnswer = { ...projectFrame("waiting"), rows: longRows };
+		const hubService = createService({ "restore-session": () => ["session-data", { ...createSession(), inbox: [projectEntry("waiting")] }], "project-read": () => ["project", projectAnswer] });
+		await hubStage.open({ ...hubService.openOptions, keptValues: { "portal.mode": "questions" } });
+		await pressTile(hubStage, "questions/project:farm:lamps");
+		for (const faultText of ["", "lib/x.sh is a link"]) {
+			projectAnswer = { ...projectAnswer, fault: faultText };
+			await hubStage.pressEntry("question/look-project:farm/lamps");
+			const bodyNode = await hubStage.find("modal-screen modal-body");
+			assertEqual([bodyNode.scrollHeight > bodyNode.clientHeight, bodyNode.scrollTop, bodyNode.ownerDocument.activeElement === bodyNode], [true, 0, true], `a long box ${faultText ? "with no choice" : "with a choice"}: scrolls, stands at its top, has the keyboard`);
+			await hubStage.press(faultText ? "modal-screen view-commands > button" : "modal-screen button[data-t=cancel]");
+			await hubStage.absent("modal-screen");
+		}
+	},
+
+	async "a project that cannot be approved says why, and offers no approval"(hubStage) {
+		const hubService = createService({ "restore-session": () => ["session-data", { ...createSession(), inbox: [projectEntry("waiting")] }], "project-read": () => ["project", { ...projectFrame("waiting"), digest: "", fault: "lib/x.sh is a link", rows: [] }] });
+		await hubStage.open({ ...hubService.openOptions, keptValues: { "portal.mode": "questions" } });
+		await pressTile(hubStage, "questions/project:farm:lamps");
+		await hubStage.pressEntry("question/look-project:farm/lamps");
+		await hubStage.find("modal-screen [data-t=s-project-fault]");
+		assertEqual(hubStage.texts("modal-screen project-view .fault"), ["lib/x.sh is a link"], "why");
+		assertEqual(hubStage.findAll("modal-screen button.button-approve").length, 0, "an approval is offered");
+		await hubStage.press("modal-screen view-commands > button");
+		await hubStage.absent("modal-screen");
+	},
+
+	async "the owner lists the foreign projects and takes an approval back, and an admin has no such list"(hubStage) {
+		let userTier = "tier-owner";
+		const hubService = createService({ "restore-session": () => ["session-data", createSession({ type: userTier })], "project-read": ({ project: projectName }) => projectName ? ["project", { ...projectFrame("approved"), project: projectName }] : ["projects", { items: [projectFrame("approved"), { ...projectFrame("waiting"), project: "farm/doors", who: "", when: "" }] }], "project-drop": () => ["command-done", {}] });
+		await hubStage.open(hubService.openOptions);
+		await hubStage.pressEntry("this-rig/foreign-projects");
+		await hubStage.find("[data-menu=foreign-projects]");
+		assertEqual(hubStage.entryKeys("foreign-projects"), ["look-project:farm/lamps", "look-project:farm/doors"], "the projects");
+		await hubStage.find("[data-menu=foreign-projects] [data-t=project-approved]");
+		await hubStage.pressEntry("foreign-projects/look-project:farm/lamps");
+		await hubStage.find("modal-screen project-view");
+		assertEqual(hubStage.texts("modal-screen project-view .by").map((byText) => byText.includes("Ada")), [true], "who approved it");
+		await hubStage.press("modal-screen button.button-drop-approval");
+		await hubStage.absent("modal-screen");
+		assertEqual(hubService.asked("project-drop").map(({ project }) => project), ["farm/lamps"], "the approval taken back");
+		userTier = "tier-admin";
+		await hubStage.open(hubService.openOptions);
+		await hubStage.find("[data-menu=this-rig] .menu-who-has-what");
+		assertEqual(hubStage.findAll("[data-menu=this-rig] .menu-foreign-projects").length, 0, "an admin is offered the projects");
 	},
 
 	async "a request to change a keyword says which one, and whether it is given or taken away"(hubStage) {

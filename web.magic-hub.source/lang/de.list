@@ -336,6 +336,30 @@ s-wants-feature|Bittet um diese Funktion.
 give-feature|Freigeben
 q-give-feature|Diese Funktion für die Person freigeben? Sie öffnet sich dort sofort.
 q-dismiss-feature|Diese Anfrage verwerfen? Die Person sieht das und kann 30 Tage lang nicht erneut fragen.
+s-project-waiting|Wartet auf Ihre Genehmigung
+s-project-changed|Seit der Genehmigung geändert
+look-project|Ansehen, was es mitbringt
+foreign-projects|Fremde Projekte
+s-no-projects|Hier ist kein fremdes Projekt.
+approve|Genehmigen
+q-approve|Dieses Projekt genehmigen? Seine Funktionen und Rollen gelten dann, und seine Werkzeuge laufen auf diesem Rechner.
+drop-approval|Genehmigung zurücknehmen
+q-drop-approval|Die Genehmigung zurücknehmen? Nichts von diesem Projekt gilt oder läuft, bis es wieder genehmigt wird.
+project-approved|genehmigt
+project-waiting|wartet
+project-changed|geändert
+project-by|Genehmigt von
+project-provides|Bringt mit
+project-requires|Benötigt
+project-without|Lässt weg
+project-meta|Merkmal
+project-writes|ändert etwas
+project-tools|Werkzeuge
+mark-new|neu
+mark-gone|nicht mehr da
+s-project-programs|Die Angaben sind gleich. Die Programme haben sich geändert.
+s-project-fault|Es kann jetzt nicht genehmigt werden:
+s-project-outside|Die Genehmigung gilt nicht für ein Programm außerhalb der Ordner dieses Projekts, das eines seiner Werkzeuge startet.
 person-access|Zugang
 own-access|Mein Zugang
 access-tiers|Stufen
