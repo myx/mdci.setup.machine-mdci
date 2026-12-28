@@ -1,0 +1,2 @@
+/* The language of the pages that work with no script, where the browser asks for German first. */
+status-words:not([lang=de]) { display: none; }

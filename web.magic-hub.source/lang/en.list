@@ -1,0 +1,390 @@
+# The texts of the Hub in English, `<key>|<text>`, in the order they are written. make-chrome.py makes portal-lang-en.css of them, and refuses a language whose keys are not those of en.list.
+account|Account
+status|Settings
+settings|Settings
+language|Language
+debug|Debug
+index-mode|Index
+session|Session
+group|Workspace
+person|Person
+question|Question
+action|Action
+task|Task
+record|Record
+home|Dashboard
+groups|Workspaces
+sessions|Sessions
+people|People
+questions|Inbox
+actions|Actions
+tasks|Tasks and lines
+actions-tree|All actions by address
+data|Team data
+places|Places
+consoles|Consoles
+config|Configuration
+manuals|Manuals
+waiting|Waiting for you
+running|Running now
+lines|Lines
+windows|Open windows
+open|Open
+session-address|Address of the session
+message|Send a message
+pause|Pause
+resume|Resume
+stop|Stop
+launch|Start a session
+add-to-group|Add to a workspace
+unlink|Remove from the list
+link|Link a rig
+create-group|Create a workspace
+leave-group|Leave
+find|Search
+group-focus|Show only this
+group-unfocus|Show all
+invite|Invite a person
+drop-member|Remove from the workspace
+run|Run
+run-again|Run again
+answer|Answer
+allow|Allow
+deny|Deny
+logout|Sign out
+profile|Profile
+app-settings|Application settings
+tokens|API tokens
+keys|Keys and passkeys
+privacy|Privacy policy
+contact|Contact us
+drop-account|Delete the account
+reset|Reset
+retry|Try again
+back|Back
+close|Close
+minimise|Minimise
+cancel|Cancel
+ok|OK
+menu|Menu
+clear|Clear
+login|Sign in
+continue|Continue
+have-code|I have a code
+send-code|Send the code
+resend|Send again
+reset-password|Reset the password
+key|This browser's key
+passkey|Passkey
+google|Google
+keycloak|KeyCloak
+facebook|Facebook
+demo|Look around as a guest
+or|or
+lang-en|English
+lang-de|Deutsch
+lang-it|Italiano
+lang-ru|Русский
+lang-browser|As the browser
+lang-system|As the system
+look-baseline|Baseline
+look-simple|Simple
+look-boring|Boring
+look-desktop|Desktop
+show-connecting|Show: connecting
+show-offline|Show: offline
+show-error|Show: error
+show-unknown|Show: unknown address
+show-obsolete|Show: old browser
+show-wait|Show: key not registered
+clear-cookies|Clear cookies
+clear-caches|Clear caches
+look-soft|Soft
+look-common|As set for everyone
+as-guest|Try as: guest
+as-client|Try as: client
+as-owner|Try as: owner
+participants|Participants
+checklist|Checklist
+transcript|Transcript
+output|Output
+send|Send
+s-connecting|Connecting…
+s-offline|No connection to the rig.
+s-error|The rig could not answer.
+s-unknown|There is nothing at this address.
+s-obsolete|Please update your browser.
+s-wait|This browser's key is not registered yet. Ask the owner of the rig to approve it.
+s-empty|Nothing here.
+s-intro|See what your rig is doing, answer its questions and start work from anywhere.
+s-code-sent|If a contact of this rig holds this address, a code is on its way. It works for 10 minutes.
+s-code-refused|This code does not open the Hub. Check it, or ask for a new one.
+s-code|A code goes to this address by e-mail.
+q-logout|Sign out on this device?
+q-reset|Forget everything kept on this device and sign in again?
+s-address|The rig cannot tell whose address this is. Ask for access, and its owner decides.
+ask-access|Ask for access
+access-note|Who you are and what you need
+s-asked|Your request is sent. Sign in again once the owner has let you in.
+s-waits-verdict|This work waits for the verdict of its reviewer. Nothing is asked of you.
+s-wants-access|Asks for access. To let this person in, add the address to a contact in the console.
+dismiss|Dismiss
+q-dismiss|Dismiss this request? The address cannot ask again for 30 days.
+new-version|Start the new version
+s-demo|These records are made up. Nothing here is of this rig.
+s-new-version|A new version of Magic Hub is ready.
+q-new-version|What you have typed is not sent yet and will be lost. Start the new version?
+q-drop-account|Your sign-in is removed. The rig keeps the contact record.
+q-stop|Stop this? What it has written so far is kept.
+q-unlink|Remove this from your list? The session itself goes on.
+q-leave-group|Leave this workspace?
+q-drop-member|Remove this person from the workspace?
+q-create-group|Name of the new workspace
+q-choose-group|Choose a workspace
+q-invite|E-mail address or name
+q-link|Address or key of the rig
+q-message|Message
+q-answer|Your answer
+q-launch|Who, and what for
+q-run|Set the parameters
+q-session-address|This address opens the session in any window. Copy it:
+email|E-mail address
+code|Code from the message
+password|Password
+name|Name
+who|E-mail address or name
+rig|Address or key
+text|Text
+member|Who
+goal|What for
+belongs|Belongs to
+works-on|Works on
+source-contact|By the contact record
+source-member|By the team roster and the sessions
+source-people|By the contact records and the team roster
+source-session|By the record of each session
+holds-up|Holds up
+nodes|From the tools of projects
+node|Record
+from-tools|In the tools of projects
+waits-since|Waiting since
+show-account|Show: account to confirm
+s-account|You are signed in. The owner of the rig has not opened anything for you yet.
+comment|Comment
+command-line|Command line
+dispatch|Dispatch
+parts|Tools of projects
+reload|Read again
+confirm|Confirm
+s-part|Asking…
+s-key-line|This rig does not know the key of this browser yet. Its owner registers this line, and then you try again:
+answers|Answers to the question
+talk|What was said
+said|Message
+outside|Search result
+jira|Jira
+confluence|Confluence
+s-searching|Searching …
+s-no-answer|It did not answer.
+said-at|Said
+s-part-failed|This tool did not answer
+s-features-shown|You may ask for these
+feature-note|What you need it for
+s-feature-asked|Your request is sent. The feature opens here once it is given to you.
+s-feature-waiting|You asked for it, and an admin decides.
+s-feature-dismissed|Your request was dismissed.
+s-team-disabled|The team services of this rig are disabled, so nothing new starts here
+s-parts-fault|The tools of the projects could not be read
+s-tasks-fault|The tasks could not be read
+board|Planned work
+give-work|Ask for work
+work-order|Ask for another order
+work-withdraw|Ask to take it back
+q-give-work|What is to be done, and by whom if it matters
+q-work-order|When or before what it should be done
+q-work-withdraw|Why it is not needed
+s-work-asked|The coordinator of the team has your request and decides on it. It is not in the plan yet.
+item|Item
+board-running|Being done
+board-pending|About to start
+board-review|To accept
+board-blocked|Blocked
+board-backlog|Planned
+board-parked|Put aside
+waits-for|Waits for
+blocked-by|Blocked by
+owned-by|Done by
+s-cut|The text is longer. This is its beginning.
+s-cut-start|The output is longer. These are its last lines.
+way-parallel|all at once
+way-one-at-time|one, no line
+way-queue|one after another
+way-queue-latest|only the newest waits
+show-more|Show more
+review-by|To be accepted by
+documents|Documents
+document|Document
+acting|Acting as
+scope|Workspace
+everything|Everything
+kind-workspace|Workspaces
+kind-product|Products
+kind-organisation|Organisations
+more-lists|More lists
+look|Look
+try-as|Try as
+show-screen|Show a screen
+about|About and account
+tier-owner|owner
+tier-admin|admin
+tier-client|client
+tier-contact|contact
+tier-moot|new
+refused|This was not done
+q-profile|You may change your name here. Your address and tier are changed by an administrator of the rig.
+q-keys|These keys open the Hub under your name.
+add-key|Add a key
+revoke-key|Revoke the key
+q-add-key|The line of this browser’s own key is filled in. Paste another one to add another device.
+q-revoke-key|Nobody can sign in with this key any more. It cannot be made active again.
+add-person|Add a person
+change-person|Change the person
+remove-person|Remove the access
+suspend-person|Suspend
+admit-person|Let in again
+save-person|Save
+organisation|Organisation
+position|Role
+tier|Tier
+scopes|Tiers for products
+q-person|The person signs in with the address. Several addresses are separated by commas. A tier for a product is written as product=tier-client.
+q-person-others|The admins decide on this together. It is done once more than half of the admins and owners agree, or as soon as one owner does.
+person-request|Decision of the admins
+agree|Agree
+refuse|Refuse
+withdraw-request|Withdraw the request
+forget-request|Take it off the list
+q-withdraw-request|Take this request back? Nothing is changed.
+s-wants-save|Asks to save the details or the tier of this person.
+s-wants-drop|Asks to remove the access of this person.
+s-wants-suspend|Asks to suspend this person.
+s-wants-admit|Asks to let this person in again.
+s-wants-keyword|Asks to change what this person may use.
+take-away|Take away
+s-wants-feature|Asks for this feature.
+give-feature|Give
+q-give-feature|Give this feature to the person? It opens for them at once.
+q-dismiss-feature|Dismiss this request? The person sees that, and cannot ask again for 30 days.
+person-access|Access
+own-access|My access
+access-tiers|Tiers
+scope-team|Everywhere
+access-roles|Roles
+access-features|Features
+feature|Feature
+access-words|Keywords
+access-meta|Attributes
+s-no-access|Nothing stands here yet.
+who-has|Who has it
+who-has-what|Who has what
+s-nobody-has|Nobody has it.
+look-as|See the Hub their way
+look-end|Back to my own view
+s-looking|You see the Hub as
+q-look|This window shows what this person or role sees. Nothing can be sent from it, and the log says that you looked. What you could not give yourself stays closed.
+q-looking|You only look here. To send or change anything, go back to your own view.
+another-keyword|Another keyword
+keyword-text|Keyword
+feature-open|open
+feature-shown|shown, not open
+feature-hidden|hidden
+came-by|Came by
+way-own|given to this person
+way-taken|, and was taken away
+way-none|It counts for nothing while the person has no tier.
+default-closed|Closed until it is given.
+default-tier|By default it opens from the tier
+default-everyone|Everyone has it until it is hidden.
+hide-feature|Hide
+q-hide-feature|Hide this from the person? It counts at once.
+give-keyword|Give access
+keyword-value|Value
+q-give-keyword|Give this to the person? It counts at once.
+q-take-keyword|Take this away from the person? It counts at once.
+s-said-yes|You agreed.
+s-said-no|You refused.
+s-person-open|It waits for the other admins and owners, in their inbox. Nothing is changed yet.
+s-person-stuck|The admins are divided, so an owner decides.
+s-person-agreed|It was agreed and is done.
+s-person-refused|It was refused. Nothing is changed.
+s-person-failed|It could not be done, for the reason given here.
+q-person-kept|Only the owner of the rig may change this person.
+q-remove-person|The person can no longer sign in: the addresses and tiers are removed and the keys are revoked. The contact record stays.
+q-suspend-person|The person is signed out at once and can no longer sign in. The tiers, the access and the keys stay on the record, and count again once the person is let in.
+q-admit-person|The person can sign in again, with the tiers, the access and the keys on the record.
+q-no-keys|No key is registered for you.
+key-used|You signed in with this key
+key-revoked|Revoked
+q-soon|This screen is not drawn yet.
+side|Menu side
+side-common|As set for everyone
+side-left|Left
+side-right|Right
+this-rig|This rig
+hub-setup|The Hub for everyone
+operations|Operations
+administration|People and rights
+configuration|Configuration
+rig-consoles|Consoles
+setup-colours|Colours, over any look
+setup-marks|Logo, font and foot line
+setup-start|What a person starts with
+setup-looks|Looks people may choose
+q-hub-setup|This is what everyone sees until they choose their own look and menu side. An empty field keeps what the look has.
+colour-back|Background
+colour-front|Heads and main buttons
+colour-pane|Menu pane
+colour-ink|Text
+logo|Logo, a picture up to 200 KB
+logo-tint|One colour: draw it in the text colour of the head
+drop-logo|Remove the logo
+font|Font file, up to 400 KB
+drop-font|Remove the font
+privacy-link|Privacy page: an address that begins with https:// or mailto:
+contact-link|Contact: an address that begins with https:// or mailto:
+demo-offer|Offer a look round over made-up records, with no sign-in
+foot-line|Line at the foot of the screens
+default-look|Look
+default-side|Menu side
+save|Save for everyone
+fault:required|This is needed.
+fault:wrong|This is not written right.
+fault:long|This is too long.
+fault:low|This is too small.
+fault:high|This is too large.
+fault:heavy|This file is too large.
+fault:inside|Look at the marked fields.
+form:person-name|Name
+form:add-key-line|Public key, one line
+form:review-word|To go on, type:
+state:running|running
+state:unknown|end unknown
+state:waiting|waits for you
+state:paused|paused
+state:closed|closed
+state:queued|in line
+state:done|done
+state:ready|ready
+state:unclosed|not closed
+state:awaiting-review|to accept
+state:starting|starting
+state:finished|finished
+state:blocked|blocked
+state:review|to accept
+state:backlog|planned
+state:pending|soon
+state:parked|aside
+state:failed|failed
+state:stopped|stopped
+state:suspended|suspended
+hint:search|Search

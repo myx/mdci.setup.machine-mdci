@@ -32,7 +32,7 @@
 	:is([data-t="lines"], button.button-lines, label.label-lines, .menu-lines)::after { content: "Очереди"; }
 	:is([data-t="windows"], button.button-windows, label.label-windows, .menu-windows)::after { content: "Открытые окна"; }
 	:is([data-t="open"], button.button-open, label.label-open, .menu-open)::after { content: "Открыть"; }
-	:is([data-t="open-tab"], button.button-open-tab, label.label-open-tab, .menu-open-tab)::after { content: "Открыть в новой вкладке"; }
+	:is([data-t="session-address"], button.button-session-address, label.label-session-address, .menu-session-address)::after { content: "Адрес сеанса"; }
 	:is([data-t="message"], button.button-message, label.label-message, .menu-message)::after { content: "Отправить сообщение"; }
 	:is([data-t="pause"], button.button-pause, label.label-pause, .menu-pause)::after { content: "Приостановить"; }
 	:is([data-t="resume"], button.button-resume, label.label-resume, .menu-resume)::after { content: "Продолжить"; }
@@ -84,6 +84,8 @@
 	:is([data-t="demo"], button.button-demo, label.label-demo, .menu-demo)::after { content: "Войти гостем"; }
 	:is([data-t="or"], button.button-or, label.label-or, .menu-or)::after { content: "или"; }
 	:is([data-t="lang-en"], button.button-lang-en, label.label-lang-en, .menu-lang-en)::after { content: "English"; }
+	:is([data-t="lang-de"], button.button-lang-de, label.label-lang-de, .menu-lang-de)::after { content: "Deutsch"; }
+	:is([data-t="lang-it"], button.button-lang-it, label.label-lang-it, .menu-lang-it)::after { content: "Italiano"; }
 	:is([data-t="lang-ru"], button.button-lang-ru, label.label-lang-ru, .menu-lang-ru)::after { content: "Русский"; }
 	:is([data-t="lang-browser"], button.button-lang-browser, label.label-lang-browser, .menu-lang-browser)::after { content: "Как в браузере"; }
 	:is([data-t="lang-system"], button.button-lang-system, label.label-lang-system, .menu-lang-system)::after { content: "Как в системе"; }
@@ -147,7 +149,7 @@
 	:is([data-t="q-answer"], button.button-q-answer, label.label-q-answer, .menu-q-answer)::after { content: "Ваш ответ"; }
 	:is([data-t="q-launch"], button.button-q-launch, label.label-q-launch, .menu-q-launch)::after { content: "Кто и для чего"; }
 	:is([data-t="q-run"], button.button-q-run, label.label-q-run, .menu-q-run)::after { content: "Задайте параметры"; }
-	:is([data-t="q-open-tab"], button.button-q-open-tab, label.label-q-open-tab, .menu-q-open-tab)::after { content: "Браузер заблокировал вкладку. Откройте или скопируйте адрес:"; }
+	:is([data-t="q-session-address"], button.button-q-session-address, label.label-q-session-address, .menu-q-session-address)::after { content: "Этот адрес открывает сеанс в любом окне. Скопируйте его:"; }
 	:is([data-t="email"], button.button-email, label.label-email, .menu-email)::after { content: "Адрес e-mail"; }
 	:is([data-t="code"], button.button-code, label.label-code, .menu-code)::after { content: "Код из письма"; }
 	:is([data-t="password"], button.button-password, label.label-password, .menu-password)::after { content: "Пароль"; }
@@ -181,6 +183,7 @@
 	:is([data-t="answers"], button.button-answers, label.label-answers, .menu-answers)::after { content: "Ответы на вопрос"; }
 	:is([data-t="talk"], button.button-talk, label.label-talk, .menu-talk)::after { content: "Что говорили"; }
 	:is([data-t="said"], button.button-said, label.label-said, .menu-said)::after { content: "Сообщение"; }
+	:is([data-t="outside"], button.button-outside, label.label-outside, .menu-outside)::after { content: "Результат поиска"; }
 	:is([data-t="jira"], button.button-jira, label.label-jira, .menu-jira)::after { content: "Jira"; }
 	:is([data-t="confluence"], button.button-confluence, label.label-confluence, .menu-confluence)::after { content: "Confluence"; }
 	:is([data-t="s-searching"], button.button-s-searching, label.label-s-searching, .menu-s-searching)::after { content: "Идёт поиск …"; }
@@ -303,6 +306,9 @@
 	:is([data-t="way-none"], button.button-way-none, label.label-way-none, .menu-way-none)::after { content: "Это не действует, пока у участника нет уровня."; }
 	:is([data-t="default-closed"], button.button-default-closed, label.label-default-closed, .menu-default-closed)::after { content: "Закрыта, пока её не дадут."; }
 	:is([data-t="default-tier"], button.button-default-tier, label.label-default-tier, .menu-default-tier)::after { content: "По умолчанию открывается с уровня"; }
+	:is([data-t="default-everyone"], button.button-default-everyone, label.label-default-everyone, .menu-default-everyone)::after { content: "Есть у всех, пока её не скроют."; }
+	:is([data-t="hide-feature"], button.button-hide-feature, label.label-hide-feature, .menu-hide-feature)::after { content: "Скрыть"; }
+	:is([data-t="q-hide-feature"], button.button-q-hide-feature, label.label-q-hide-feature, .menu-q-hide-feature)::after { content: "Скрыть это от участника? Это начнёт действовать сразу."; }
 	:is([data-t="give-keyword"], button.button-give-keyword, label.label-give-keyword, .menu-give-keyword)::after { content: "Дать доступ"; }
 	:is([data-t="keyword-value"], button.button-keyword-value, label.label-keyword-value, .menu-keyword-value)::after { content: "Значение"; }
 	:is([data-t="q-give-keyword"], button.button-q-give-keyword, label.label-q-give-keyword, .menu-q-give-keyword)::after { content: "Дать это участнику? Это начнёт действовать сразу."; }

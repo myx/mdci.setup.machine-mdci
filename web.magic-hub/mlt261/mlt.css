@@ -142,7 +142,8 @@
 		position: absolute;
 		inset: 0;
 		display: block;
-		overflow: hidden;
+		/* clip, not hidden: a hidden overflow is still scrolled by the browser when it brings a node in sight */
+		overflow: clip;
 
 		user-select: none;
 		-webkit-user-select: none;

@@ -1,0 +1,390 @@
+# The texts of the Hub in Italian, `<key>|<text>`, in the order they are written. make-chrome.py makes portal-lang-it.css of them, and refuses a language whose keys are not those of en.list.
+account|Account
+status|Impostazioni
+settings|Impostazioni
+language|Lingua
+debug|Diagnostica
+index-mode|Elenco
+session|Sessione
+group|Area di lavoro
+person|Persona
+question|Domanda
+action|Azione
+task|Attività
+record|Voce
+home|Panoramica
+groups|Aree di lavoro
+sessions|Sessioni
+people|Persone
+questions|In arrivo
+actions|Azioni
+tasks|Attività e code
+actions-tree|Tutte le azioni per indirizzo
+data|Dati del team
+places|Luoghi
+consoles|Console
+config|Configurazione
+manuals|Manuali
+waiting|In attesa di te
+running|In corso adesso
+lines|Code
+windows|Finestre aperte
+open|Apri
+session-address|Indirizzo della sessione
+message|Invia un messaggio
+pause|Sospendi
+resume|Riprendi
+stop|Ferma
+launch|Avvia una sessione
+add-to-group|Aggiungi a un’area di lavoro
+unlink|Togli dall’elenco
+link|Collega una macchina
+create-group|Crea un’area di lavoro
+leave-group|Lascia
+find|Cerca
+group-focus|Mostra solo questo
+group-unfocus|Mostra tutto
+invite|Invita una persona
+drop-member|Togli dall’area di lavoro
+run|Esegui
+run-again|Esegui di nuovo
+answer|Rispondi
+allow|Consenti
+deny|Nega
+logout|Esci
+profile|Profilo
+app-settings|Impostazioni dell’applicazione
+tokens|Token API
+keys|Chiavi e passkey
+privacy|Informativa sulla privacy
+contact|Contattaci
+drop-account|Elimina l’account
+reset|Reimposta
+retry|Riprova
+back|Indietro
+close|Chiudi
+minimise|Riduci
+cancel|Annulla
+ok|OK
+menu|Menu
+clear|Svuota
+login|Accedi
+continue|Continua
+have-code|Ho un codice
+send-code|Invia il codice
+resend|Invia di nuovo
+reset-password|Reimposta la password
+key|Chiave di questo browser
+passkey|Passkey
+google|Google
+keycloak|KeyCloak
+facebook|Facebook
+demo|Dai un’occhiata come ospite
+or|oppure
+lang-en|English
+lang-de|Deutsch
+lang-it|Italiano
+lang-ru|Русский
+lang-browser|Come il browser
+lang-system|Come il sistema
+look-baseline|Base
+look-simple|Semplice
+look-boring|Noioso
+look-desktop|Desktop
+show-connecting|Mostra: connessione
+show-offline|Mostra: non in linea
+show-error|Mostra: errore
+show-unknown|Mostra: indirizzo sconosciuto
+show-obsolete|Mostra: browser vecchio
+show-wait|Mostra: chiave non registrata
+clear-cookies|Cancella i cookie
+clear-caches|Svuota la cache
+look-soft|Morbido
+look-common|Come deciso per tutti
+as-guest|Prova come: ospite
+as-client|Prova come: cliente
+as-owner|Prova come: proprietario
+participants|Partecipanti
+checklist|Lista di controllo
+transcript|Trascrizione
+output|Output
+send|Invia
+s-connecting|Connessione in corso…
+s-offline|Nessuna connessione con la macchina.
+s-error|La macchina non è riuscita a rispondere.
+s-unknown|A questo indirizzo non c’è nulla.
+s-obsolete|Aggiorna il browser.
+s-wait|La chiave di questo browser non è ancora registrata. Chiedi al proprietario della macchina di approvarla.
+s-empty|Qui non c’è nulla.
+s-intro|Guarda che cosa fa la tua macchina, rispondi alle sue domande e avvia il lavoro da qualsiasi posto.
+s-code-sent|Se un contatto di questa macchina ha questo indirizzo, il codice è in arrivo. Vale 10 minuti.
+s-code-refused|Questo codice non apre l’Hub. Controllalo o chiedine uno nuovo.
+s-code|A questo indirizzo arriva un codice per e-mail.
+q-logout|Uscire su questo dispositivo?
+q-reset|Dimenticare tutto ciò che è salvato su questo dispositivo e accedere di nuovo?
+s-address|La macchina non sa di chi è questo indirizzo. Chiedi l’accesso, e decide il suo proprietario.
+ask-access|Chiedi l’accesso
+access-note|Chi sei e di che cosa hai bisogno
+s-asked|La richiesta è inviata. Accedi di nuovo quando il proprietario ti avrà dato l’accesso.
+s-waits-verdict|Questo lavoro attende la decisione di chi lo verifica. A te non si chiede nulla.
+s-wants-access|Chiede l’accesso. Per far entrare questa persona, aggiungi l’indirizzo a un contatto nella console.
+dismiss|Respingi
+q-dismiss|Respingere questa richiesta? Da questo indirizzo non si potrà chiedere di nuovo per 30 giorni.
+new-version|Avvia la nuova versione
+s-demo|Queste voci sono inventate. Qui non c’è nulla di questa macchina.
+s-new-version|È pronta una nuova versione di Magic Hub.
+q-new-version|Ciò che hai scritto non è ancora inviato e andrà perso. Avviare la nuova versione?
+q-drop-account|Il tuo accesso viene rimosso. La macchina conserva la scheda del contatto.
+q-stop|Fermare? Ciò che è già scritto resta.
+q-unlink|Togliere dal tuo elenco? La sessione continua.
+q-leave-group|Lasciare questa area di lavoro?
+q-drop-member|Togliere questa persona dall’area di lavoro?
+q-create-group|Nome della nuova area di lavoro
+q-choose-group|Scegli un’area di lavoro
+q-invite|Indirizzo e-mail o nome
+q-link|Indirizzo o chiave della macchina
+q-message|Messaggio
+q-answer|La tua risposta
+q-launch|Chi e per che cosa
+q-run|Imposta i parametri
+q-session-address|Questo indirizzo apre la sessione in qualsiasi finestra. Copialo:
+email|Indirizzo e-mail
+code|Codice del messaggio
+password|Password
+name|Nome
+who|Indirizzo e-mail o nome
+rig|Indirizzo o chiave
+text|Testo
+member|Chi
+goal|Per che cosa
+belongs|Fa parte di
+works-on|Lavora a
+source-contact|Dalla scheda del contatto
+source-member|Dall’elenco del team e dalle sessioni
+source-people|Dalle schede dei contatti e dall’elenco del team
+source-session|Dalla scheda di ogni sessione
+holds-up|Trattiene
+nodes|Dagli strumenti dei progetti
+node|Voce
+from-tools|Negli strumenti dei progetti
+waits-since|In attesa da
+show-account|Mostra: account da confermare
+s-account|Hai effettuato l’accesso. Il proprietario della macchina non ti ha ancora aperto nulla.
+comment|Commento
+command-line|Riga di comando
+dispatch|Pianificazione
+parts|Strumenti dei progetti
+reload|Leggi di nuovo
+confirm|Conferma
+s-part|Richiesta in corso…
+s-key-line|Questa macchina non conosce ancora la chiave di questo browser. Il suo proprietario registra questa riga, poi riprovi:
+answers|Risposte alla domanda
+talk|Che cosa si è detto
+said|Messaggio
+outside|Risultato della ricerca
+jira|Jira
+confluence|Confluence
+s-searching|Ricerca in corso …
+s-no-answer|Non ha risposto.
+said-at|Detto
+s-part-failed|Questo strumento non ha risposto
+s-features-shown|Puoi chiedere queste
+feature-note|A che cosa ti serve
+s-feature-asked|La richiesta è inviata. La funzione si apre qui quando ti viene data.
+s-feature-waiting|L’hai chiesta, e decide un admin.
+s-feature-dismissed|La tua richiesta è stata respinta.
+s-team-disabled|I servizi del team su questa macchina sono disattivati, quindi qui non parte nulla di nuovo
+s-parts-fault|Non è stato possibile leggere gli strumenti dei progetti
+s-tasks-fault|Non è stato possibile leggere le attività
+board|Lavoro pianificato
+give-work|Chiedi un lavoro
+work-order|Chiedi un altro ordine
+work-withdraw|Chiedi di ritirarlo
+q-give-work|Che cosa fare e, se importa, chi deve farlo
+q-work-order|Quando o prima di che cosa va fatto
+q-work-withdraw|Perché non serve
+s-work-asked|Il coordinatore del team ha la tua richiesta e decide. Nel piano non c’è ancora.
+item|Voce del piano
+board-running|In corso
+board-pending|Sta per iniziare
+board-review|Da accettare
+board-blocked|Bloccato
+board-backlog|Pianificato
+board-parked|Messo da parte
+waits-for|Attende
+blocked-by|Bloccato da
+owned-by|Lo fa
+s-cut|Il testo è più lungo. Questo è l’inizio.
+s-cut-start|L’output è più lungo. Queste sono le ultime righe.
+way-parallel|tutti insieme
+way-one-at-time|uno alla volta, senza coda
+way-queue|uno dopo l’altro
+way-queue-latest|attende solo il più recente
+show-more|Mostra altro
+review-by|Lo accetta
+documents|Documenti
+document|Documento
+acting|Agisci da
+scope|Ambito
+everything|Tutto
+kind-workspace|Aree di lavoro
+kind-product|Prodotti
+kind-organisation|Organizzazioni
+more-lists|Altri elenchi
+look|Aspetto
+try-as|Prova come
+show-screen|Mostra una schermata
+about|Informazioni e account
+tier-owner|proprietario
+tier-admin|admin
+tier-client|cliente
+tier-contact|contatto
+tier-moot|nuovo
+refused|Non è stato fatto
+q-profile|Qui puoi cambiare il tuo nome. L’indirizzo e il livello li cambia un admin della macchina.
+q-keys|Queste chiavi aprono l’Hub a tuo nome.
+add-key|Aggiungi una chiave
+revoke-key|Revoca la chiave
+q-add-key|La riga con la chiave di questo browser è già inserita. Incollane un’altra per aggiungere un altro dispositivo.
+q-revoke-key|Con questa chiave nessuno potrà più accedere. Non si può riattivare.
+add-person|Aggiungi una persona
+change-person|Modifica la persona
+remove-person|Rimuovi l’accesso
+suspend-person|Sospendi l’accesso
+admit-person|Fai rientrare
+save-person|Salva
+organisation|Organizzazione
+position|Ruolo
+tier|Livello
+scopes|Livelli per i prodotti
+q-person|La persona accede con l’indirizzo. Più indirizzi si separano con le virgole. Un livello per un prodotto si scrive così: prodotto=tier-client.
+q-person-others|Lo decidono insieme gli admin. Si fa quando accetta più della metà degli admin e dei proprietari, oppure appena accetta un proprietario.
+person-request|Decisione degli admin
+agree|Accetta
+refuse|Rifiuta
+withdraw-request|Ritira la richiesta
+forget-request|Togli dall’elenco
+q-withdraw-request|Ritirare questa richiesta? Non cambia nulla.
+s-wants-save|Chiede di salvare i dati o il livello di questa persona.
+s-wants-drop|Chiede di rimuovere l’accesso di questa persona.
+s-wants-suspend|Chiede di sospendere l’accesso di questa persona.
+s-wants-admit|Chiede di far rientrare questa persona.
+s-wants-keyword|Chiede di cambiare ciò che questa persona può usare.
+take-away|Togli
+s-wants-feature|Chiede questa funzione.
+give-feature|Dai
+q-give-feature|Dare questa funzione alla persona? Le si apre subito.
+q-dismiss-feature|Respingere questa richiesta? La persona lo vede e non può chiedere di nuovo per 30 giorni.
+person-access|Accesso
+own-access|Il mio accesso
+access-tiers|Livelli
+scope-team|Ovunque
+access-roles|Ruoli
+access-features|Funzioni
+feature|Funzione
+access-words|Parole chiave
+access-meta|Attributi
+s-no-access|Qui non c’è ancora nulla.
+who-has|Chi ce l’ha
+who-has-what|Chi ha che cosa
+s-nobody-has|Non ce l’ha nessuno.
+look-as|Vedi l’Hub con i suoi occhi
+look-end|Torna alla mia vista
+s-looking|Vedi l’Hub come
+q-look|Questa finestra mostra ciò che vede questa persona o questo ruolo. Da qui non si può inviare nulla, e nel registro resta scritto che hai guardato. Ciò che non potresti dare tu resta chiuso.
+q-looking|Qui puoi solo guardare. Per inviare o cambiare qualcosa, torna alla tua vista.
+another-keyword|Un’altra parola chiave
+keyword-text|Parola chiave
+feature-open|aperta
+feature-shown|visibile, non aperta
+feature-hidden|nascosta
+came-by|Da dove viene
+way-own|data a questa persona
+way-taken|, e poi tolta
+way-none|Non conta finché la persona non ha un livello.
+default-closed|Chiusa finché non viene data.
+default-tier|Di norma si apre dal livello
+default-everyone|La hanno tutti, finché non viene nascosta.
+hide-feature|Nascondi
+q-hide-feature|Nasconderla alla persona? Vale da subito.
+give-keyword|Dai l’accesso
+keyword-value|Valore
+q-give-keyword|Darlo alla persona? Vale da subito.
+q-take-keyword|Toglierlo alla persona? Vale da subito.
+s-said-yes|Hai accettato.
+s-said-no|Hai rifiutato.
+s-person-open|Attende gli altri admin e proprietari, tra le loro voci in arrivo. Non è ancora cambiato nulla.
+s-person-stuck|Gli admin non sono d’accordo, quindi decide un proprietario.
+s-person-agreed|È stato accettato ed è fatto.
+s-person-refused|È stato rifiutato. Non è cambiato nulla.
+s-person-failed|Non è stato possibile farlo, per il motivo indicato qui.
+q-person-kept|Solo il proprietario della macchina può modificare questa persona.
+q-remove-person|La persona non può più accedere: gli indirizzi e i livelli vengono rimossi e le chiavi revocate. La scheda del contatto resta.
+q-suspend-person|La persona esce subito e non può più accedere. I livelli, l’accesso e le chiavi restano nella scheda e valgono di nuovo quando la persona rientra.
+q-admit-person|La persona può accedere di nuovo, con i livelli, l’accesso e le chiavi della sua scheda.
+q-no-keys|Per te non è registrata nessuna chiave.
+key-used|Hai effettuato l’accesso con questa chiave
+key-revoked|Revocata
+q-soon|Questa schermata non è ancora disegnata.
+side|Lato del menu
+side-common|Come deciso per tutti
+side-left|Sinistra
+side-right|Destra
+this-rig|Questa macchina
+hub-setup|L’Hub per tutti
+operations|Operazioni
+administration|Persone e diritti
+configuration|Configurazione
+rig-consoles|Console
+setup-colours|Colori, sopra ogni aspetto
+setup-marks|Logo, carattere e riga in basso
+setup-start|Con che cosa inizia una persona
+setup-looks|Aspetti tra cui scegliere
+q-hub-setup|Lo vedono tutti finché non scelgono il proprio aspetto e il lato del menu. Un campo vuoto lascia ciò che ha l’aspetto.
+colour-back|Sfondo
+colour-front|Intestazioni e pulsanti principali
+colour-pane|Riquadro del menu
+colour-ink|Testo
+logo|Logo, un’immagine fino a 200 KB
+logo-tint|In un solo colore: disegnalo nel colore del testo dell’intestazione
+drop-logo|Rimuovi il logo
+font|File del carattere, fino a 400 KB
+drop-font|Rimuovi il carattere
+privacy-link|Pagina sulla privacy: un indirizzo che inizia con https:// o mailto:
+contact-link|Contatto: un indirizzo che inizia con https:// o mailto:
+demo-offer|Offri un giro tra voci inventate, senza accesso
+foot-line|Riga in fondo alle schermate
+default-look|Aspetto
+default-side|Lato del menu
+save|Salva per tutti
+fault:required|Questo serve.
+fault:wrong|Non è scritto correttamente.
+fault:long|È troppo lungo.
+fault:low|È troppo piccolo.
+fault:high|È troppo grande.
+fault:heavy|Questo file è troppo grande.
+fault:inside|Guarda i campi segnati.
+form:person-name|Nome
+form:add-key-line|Chiave pubblica, una riga
+form:review-word|Per continuare, scrivi:
+state:running|in corso
+state:unknown|fine sconosciuta
+state:waiting|attende te
+state:paused|in pausa
+state:closed|chiusa
+state:queued|in coda
+state:done|fatto
+state:ready|pronta
+state:unclosed|non chiusa
+state:awaiting-review|da accettare
+state:starting|in avvio
+state:finished|finita
+state:blocked|bloccato
+state:review|da accettare
+state:backlog|pianificato
+state:pending|a breve
+state:parked|da parte
+state:failed|non riuscito
+state:stopped|fermata
+state:suspended|accesso sospeso
+hint:search|Cerca

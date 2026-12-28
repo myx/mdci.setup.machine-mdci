@@ -144,6 +144,16 @@ function bringVersion(workerHost) {
 const pressMode = (hubStage, modeName) => hubStage.press(`index-menu button[data-arg="${modeName}"]`);
 const pressTile = (hubStage, tileArgument) => hubStage.press(`index-list button.tile[data-arg="${tileArgument}"]`);
 
+/** The addresses this tab was about to go to. It is held where it is, so the case goes on. */
+function catchLeaving(hubStage) {
+	const leftAddresses = [];
+	hubStage.frameWindow.navigation.addEventListener("navigate", (leaveEvent) => { leftAddresses.push(leaveEvent.destination.url); leaveEvent.preventDefault(); });
+	return leftAddresses;
+}
+
+/** Whether the browser would ask the person before this page is left. */
+const asksLeaving = (hubStage) => !hubStage.frameWindow.dispatchEvent(new hubStage.frameWindow.Event("beforeunload", { cancelable: true }));
+
 /** The box that says a command was refused, and why. */
 async function closeRefusal(hubStage, refusalText) {
 	await hubStage.find("modal-screen header-body b[data-t=refused]");
@@ -413,7 +423,7 @@ await runCases({
 		await pressMode(hubStage, "sessions");
 		await pressTile(hubStage, "sessions/s1");
 		await hubStage.find("[data-menu=session]");
-		assertEqual(hubStage.entryKeys("session"), ["open:s1", "open-tab:s1", "message:s1", "pause:s1/pause", "stop:sessions/s1", "node:groups/team", "node:groups/work:home"], "no command the service does not offer");
+		assertEqual(hubStage.entryKeys("session"), ["open:s1", "session-address:s1", "message:s1", "pause:s1/pause", "stop:sessions/s1", "node:groups/team", "node:groups/work:home"], "no command the service does not offer");
 		await pressTile(hubStage, "sessions/s1");
 		await hubStage.showTexts("screen.session .steps li", ["Look at s1"]);
 		await hubStage.showTexts("screen.session .said", ["BertI begin"]);
@@ -422,7 +432,7 @@ await runCases({
 		await hubStage.type("input[name=say]", "Go on");
 		await hubStage.press("screen.session button.send");
 		await hubStage.until(() => hubStage.findAll("input[name=say]")[0].value === "", "the empty line");
-		assertEqual(hubService.asked("execute-action"), [{ action: "message", device: "s1", text: "Go on" }], "the message");
+		assertEqual(hubService.asked("execute-action"), [{ action: "message", device: "s1", text: "Go on", role: "" }], "the message");
 		await hubStage.press("screen.session header-side button[data-t=close]");
 		hubService.push("notify-status", { device: "s1", state: "running", chapter: "Later yet" });
 		await hubStage.showTexts("index-list button.tile:first-of-type span:nth-of-type(2)", ["Later yet"]);
@@ -444,7 +454,7 @@ await runCases({
 		await hubStage.pressEntry("session/stop:sessions/s1");
 		assertEqual(hubService.asked("execute-action").length, 3, "a stop is asked about first");
 		await hubStage.confirmBox("stop");
-		assertEqual(hubService.asked("execute-action"), [{ action: "message", device: "s1", text: "Light the hall" }, { action: "pause", device: "s1" }, { action: "resume", device: "s1" }, { action: "stop", device: "s1" }], "the acts");
+		assertEqual(hubService.asked("execute-action"), [{ action: "message", device: "s1", text: "Light the hall", role: "" }, { action: "pause", device: "s1", role: "" }, { action: "resume", device: "s1", role: "" }, { action: "stop", device: "s1", role: "" }], "the acts");
 	},
 
 	async "a session is started for a member, and opens"(hubStage) {
@@ -459,7 +469,7 @@ await runCases({
 		await hubStage.type("modal-screen textarea", "Light the hall");
 		await hubStage.confirmBox("launch");
 		await hubStage.showTexts("screen.session .steps li", ["Look at s9"]);
-		assertEqual(hubService.asked("execute-action"), [{ action: "launch", member: "Bert", goal: "Light the hall" }], "the start");
+		assertEqual(hubService.asked("execute-action"), [{ action: "launch", member: "Bert", goal: "Light the hall", role: "" }], "the start");
 	},
 
 	async "a session started, and not in the list yet, leaves the list open"(hubStage) {
@@ -698,9 +708,9 @@ await runCases({
 		const lampId = { keyword: "x:lamp-id:7", title: "Lamp number 7", isRecorded: true, ways: [ownWay] };
 		const adaAccess = {
 			id: "ada", name: "Ada", mayChange: true, asksOthers: false, tiers: [{ scope: "team", tier: "tier-client" }], meta: ["shift=night"], roles: [{ keyword: "role:light", title: "Lighting" }],
-			features: [{ id: "lamps-dim", title: "Dim lamps", purpose: "Makes it darker", project: "farm/lamp", state: "open", decided: "feature:lamps-dim", by: ["user:ada", "role:light"] }, { id: "lamps-sell", title: "Sell lamps", purpose: "", project: "farm/lamp", state: "hidden", decided: "default:nobody", by: ["tier-client"] }],
+			features: [{ id: "lamps-dim", title: "Dim lamps", purpose: "Makes it darker", project: "farm/lamp", state: "open", decided: "feature:lamps-dim", by: ["user:ada", "role:light"] }, { id: "lamps-sell", title: "Sell lamps", purpose: "", project: "farm/lamp", state: "hidden", decided: "default:nobody", by: ["tier-client"] }, { id: "hub-talk", title: "Conversations", purpose: "", project: "farm/hub", state: "open", decided: "default:everyone", by: ["tier-client"] }],
 			words: [{ keyword: "role:light", title: "Lighting", isRecorded: true, ways: [ownWay] }, lampId, { keyword: "feature:lamps-dim", title: "Dim lamps", isRecorded: false, ways: [{ layer: "projects", source: "farm/lamp", holders: ["user:ada", "role:light"], isTaken: false }] }],
-			offers: [{ keyword: "feature:lamps-dim", kind: "feature", isMany: false, title: "Dim lamps" }, { keyword: "feature:lamps-sell", kind: "feature", isMany: false, title: "Sell lamps" }, { keyword: "role:light", kind: "role", isMany: false, title: "Lighting" }, { keyword: "x:lamp-id:", kind: "text", isMany: false, title: "Lamp number" }]
+			offers: [{ keyword: "feature:lamps-dim", kind: "feature", isMany: false, title: "Dim lamps" }, { keyword: "feature:lamps-sell", kind: "feature", isMany: false, title: "Sell lamps" }, { keyword: "feature:hub-talk", kind: "feature", isMany: false, title: "Conversations" }, { keyword: "role:light", kind: "role", isMany: false, title: "Lighting" }, { keyword: "x:lamp-id:", kind: "text", isMany: false, title: "Lamp number" }]
 		};
 		let rigAccess = adaAccess;
 		const hubService = createService({ "restore-session": () => ["session-data", createSession({ type: "tier-admin", account: "bob" })], "person-access": () => ["person-access", rigAccess], "person-keyword": () => ["command-done", {}] });
@@ -709,11 +719,17 @@ await runCases({
 		await pressTile(hubStage, "people/ada");
 		await hubStage.pressEntry("person/person-access:ada");
 		await hubStage.find("[data-menu=person-access]");
-		assertEqual(hubStage.entryKeys("person-access"), ["access-word:role:light", "access-feature:lamps-dim", "access-feature:lamps-sell", "access-word:x:lamp-id:7", "give-keyword"], "what the person has");
-		assertEqual([...hubStage.findAll("[data-menu=person-access] menu-value [data-t]")].map((stateNode) => stateNode.dataset.t), ["feature-open", "feature-hidden"], "the states of the features");
+		assertEqual(hubStage.entryKeys("person-access"), ["access-word:role:light", "access-feature:lamps-dim", "access-feature:lamps-sell", "access-feature:hub-talk", "access-word:x:lamp-id:7", "give-keyword"], "what the person has");
+		assertEqual([...hubStage.findAll("[data-menu=person-access] menu-value [data-t]")].map((stateNode) => stateNode.dataset.t), ["feature-open", "feature-hidden", "feature-open"], "the states of the features");
 		await hubStage.pressEntry("person-access/access-feature:lamps-dim");
 		const wayNode = await hubStage.find("[data-menu=access-item] .access-way");
-		assertEqual([wayNode.textContent, hubStage.entryKeys("access-item")], ["Lighting", ["who-has:feature:lamps-dim"]], "a feature that came by a role is not taken from the person");
+		assertEqual([wayNode.textContent, hubStage.entryKeys("access-item")], ["Lighting", ["who-has:feature:lamps-dim", "hide-feature:hide:feature:lamps-dim"]], "a feature that came by a role is not taken from the person, and can be hidden");
+		await hubStage.press("[data-menu=access-item] .button-back");
+		await hubStage.pressEntry("person-access/access-feature:hub-talk");
+		await hubStage.find("[data-menu=access-item] .menu-default-everyone");
+		await hubStage.pressEntry("access-item/hide-feature:hide:feature:hub-talk");
+		await hubStage.showTexts("modal-screen pane-block b", ["Conversations"]);
+		await hubStage.confirmBox("hide-feature");
 		await hubStage.press("[data-menu=access-item] .button-back");
 		await hubStage.pressEntry("person-access/access-feature:lamps-sell");
 		await hubStage.find("[data-menu=access-item] .menu-default-closed");
@@ -729,7 +745,7 @@ await runCases({
 		await hubStage.find("[data-menu=person-access]");
 		assertEqual(hubStage.entryKeys("person-access").includes("access-word:x:lamp-id:7"), false, "what was taken away is gone, and its card with it");
 		await hubStage.pressEntry("person-access/give-keyword");
-		assertEqual((await hubStage.find("[data-menu=give-keyword]")) && hubStage.entryKeys("give-keyword"), ["ask-give-keyword:feature:lamps-dim", "ask-give-keyword:feature:lamps-sell", "ask-give-keyword:x:lamp-id:", "another-keyword:"], "what may be given, without what stands there already");
+		assertEqual((await hubStage.find("[data-menu=give-keyword]")) && hubStage.entryKeys("give-keyword"), ["ask-give-keyword:feature:lamps-dim", "ask-give-keyword:feature:lamps-sell", "ask-give-keyword:feature:hub-talk", "ask-give-keyword:x:lamp-id:", "another-keyword:"], "what may be given, without what stands there already");
 		await hubStage.pressEntry("give-keyword/ask-give-keyword:x:lamp-id:");
 		await hubStage.type("modal-screen label.label-keyword-value + *", "8");
 		await hubStage.press("modal-screen button.button-give-feature");
@@ -738,7 +754,7 @@ await runCases({
 		await hubStage.type("modal-screen label.label-keyword-text + *", " hide:feature:lamps-* ");
 		await hubStage.press("modal-screen button.button-give-feature");
 		await hubStage.absent("modal-screen");
-		assertEqual(hubService.asked("person-keyword").map(({ id, keyword, act }) => [id, keyword, act]), [["ada", "feature:lamps-sell", "give"], ["ada", "x:lamp-id:7", "take"], ["ada", "x:lamp-id:8", "give"], ["ada", "hide:feature:lamps-*", "give"]], "what was written");
+		assertEqual(hubService.asked("person-keyword").map(({ id, keyword, act }) => [id, keyword, act]), [["ada", "hide:feature:hub-talk", "give"], ["ada", "feature:lamps-sell", "give"], ["ada", "x:lamp-id:7", "take"], ["ada", "x:lamp-id:8", "give"], ["ada", "hide:feature:lamps-*", "give"]], "what was written");
 	},
 
 	async "an admin sees who has a role or a keyword, how each came by it, and the access of each"(hubStage) {
@@ -1032,7 +1048,11 @@ await runCases({
 		assertEqual(["documents", "jira"].map((headName) => hubStage.findAll(`index-header:has(> span[data-t=${headName}])`)[0].dataset.i), ["record", "record"], "the icon of a heading of finds");
 		assertEqual(hubService.asked("outside-search"), [{ source: "jira", query: "lamp", role: "" }, { source: "confluence", query: "lamp", role: "" }], "requests");
 		await hubStage.press('button.tile[data-arg^="jira/"]');
-		assertEqual(hubStage.entryKeys("outside"), ["open-tab:jira/RMM-7"], "the menu of a find");
+		assertEqual(hubStage.entryKeys("outside"), ["open:jira/RMM-7"], "the menu of a find");
+		const leftAddresses = catchLeaving(hubStage);
+		await hubStage.pressEntry("outside/open:jira/RMM-7");
+		await hubStage.press('button.tile[data-arg^="jira/"]');
+		assertEqual(leftAddresses, Array(2).fill("https://acme.example.org/browse/RMM-7"), "where this tab goes, by the entry and by a second press");
 	},
 
 	async "a rig without Jira shows no heading for it, and a client asks for none"(hubStage) {
@@ -1349,6 +1369,84 @@ await runCases({
 		await hubStage.until(() => hubService.asked("outside-search").length === 2, "Jira and Confluence are asked, as for the whole rig");
 	},
 
+	async "what a role hides has no list, no screen and no find in it, and is back in another role"(hubStage) {
+		const hubService = createService({ "restore-session": () => ["session-data", createSession({ roles: { "role:quiet": "Quiet" }, hidden: { "role:quiet": ["hub-sessions", "hub-groups", "hub-config"] } })] });
+		const shownModes = () => hubStage.findAll("index-menu button").map((modeNode) => modeNode.dataset.arg), pathsIn = (setName) => hubStage.findAll(`index-list button.tile[data-arg^="${setName}/"]`).length;
+		await hubStage.open(hubService.openOptions);
+		await pressMode(hubStage, "sessions");
+		await pressTile(hubStage, "sessions/s1");
+		await pressTile(hubStage, "sessions/s1");
+		await hubStage.find("screen.session");
+		await hubStage.pressEntry("top/acting");
+		await hubStage.pressEntry("top/acting/role:role:quiet");
+		await hubStage.absent("screen.session");
+		await hubStage.find("index-list");
+		assertEqual(shownModes(), ["home", "people", "questions", "dispatch", "actions", "tasks"], "the lists of the role");
+		assertEqual(hubStage.findAll("index-list index-header > span[data-t]").map((headNode) => headNode.dataset.t), ["waiting"], "the first screen");
+		assertEqual(hubStage.entryKeys("index-mode").filter((entryKey) => /session|groups|launch|config/.test(entryKey)), [], "no entry leads to what is hidden");
+		assertEqual(hubStage.entryKeys("this-rig").filter((entryKey) => /config/.test(entryKey)), [], "nor one of the rig");
+		await pressTile(hubStage, "questions/q1");
+		await hubStage.find('context-body [data-menu="question"]');
+		assertEqual(hubStage.entryKeys("question").filter((entryKey) => entryKey.startsWith("node:")), [], "nor one of a question");
+		await hubStage.type("input[name=find]", "lamp");
+		await hubStage.until(() => pathsIn("documents") > 0, "the documents");
+		assertEqual([pathsIn("sessions"), pathsIn("groups")], [0, 0], "nothing hidden is found");
+		await hubStage.pressEntry("top/acting/tier-owner:");
+		await hubStage.until(() => pathsIn("sessions") > 0, "the sessions are found again");
+		assertEqual(shownModes(), ["home", "groups", "sessions", "people", "questions", "dispatch", "actions", "tasks"], "the lists of the team");
+	},
+
+	async "an address of a hidden session is that of none, and a list kept from the last time gives way to the first screen"(hubStage) {
+		const hubService = createService({ "restore-session": () => ["session-data", createSession({ hidden: { "": ["hub-sessions"] } })] });
+		await hubStage.open({ ...hubService.openOptions, keptValues: { "portal.mode": "sessions" } });
+		await hubStage.find("index-menu button[data-arg=home][aria-pressed=true]");
+		await hubStage.open({ ...hubService.openOptions, addressTail: "?api=/api#manage:s1" });
+		await hubStage.find("screen.unknown");
+		assertEqual(hubService.asked("try-manage"), [], "the session is not asked for");
+	},
+
+	async "nothing is asked for a role that hides it, and it is read when a role shows it"(hubStage) {
+		const hubService = createService({ "restore-session": () => ["session-data", createSession({ roles: { "role:quiet": "Quiet" }, hidden: { "role:quiet": ["hub-tasks", "hub-knowledge", "hub-outside"] } })], "tasks-read": readTasks });
+		await hubStage.open({ ...hubService.openOptions, keptValues: { "portal.role": "role:quiet" } });
+		await hubStage.type("input[name=find]", "lamp");
+		await hubStage.until(() => hubService.asked("talk-search").length === 1, "what was said is searched");
+		assertEqual(["tasks-read", "knowledge-search", "question-words", "outside-search"].map((commandName) => hubService.asked(commandName).length), [0, 0, 0, 0], "what is hidden is not asked for");
+		await hubStage.press("button[data-t=clear]");
+		await hubStage.pressEntry("top/acting");
+		await hubStage.pressEntry("top/acting/tier-owner:");
+		await pressMode(hubStage, "tasks");
+		await hubStage.find("index-list button.tile");
+		assertEqual(hubService.asked("tasks-read"), [{ role: "" }], "the tasks are read once");
+		await hubStage.pressEntry("top/acting/role:role:quiet");
+		await hubStage.absent('index-menu button[data-arg="tasks"]');
+		assertEqual(hubStage.findAll("index-list button.tile[data-arg^='tasks/']").length, 0, "no task on the first screen");
+	},
+
+	async "who manages the people has their list whatever a role hides, and nobody else"(hubStage) {
+		const hubService = createService({ "restore-session": () => ["session-data", createSession({ type: "tier-admin", hidden: { "": ["hub-people"] } })] });
+		await hubStage.open(hubService.openOptions);
+		await pressMode(hubStage, "people");
+		await hubStage.find("index-list button.tile");
+		hubService.push("notify-user", { user: { ...createSession({ hidden: { "": ["hub-people"] } }).user, type: "tier-client" } });
+		await hubStage.absent('index-menu button[data-arg="people"]');
+		await hubStage.find("index-menu button[data-arg=home][aria-pressed=true]");
+	},
+
+	async "every command names the role it is given in"(hubStage) {
+		const hubService = createService({ "restore-session": () => ["session-data", createSession({ roles: { "role:reader": "Reader of lamps" } })], "tasks-read": readTasks, "task-output": readOutput });
+		await hubStage.open({ ...hubService.openOptions, keptValues: { "portal.role": "role:reader" } });
+		await pressMode(hubStage, "sessions");
+		await pressTile(hubStage, "sessions/s1");
+		await hubStage.pressEntry("session/pause:s1/pause");
+		await pressTile(hubStage, "sessions/s1");
+		await hubStage.until(() => hubService.asked("try-manage").length === 1, "the session");
+		await hubStage.press("screen.session header-side button[data-t=close]");
+		await pressMode(hubStage, "tasks");
+		await openTask(hubStage, "task-1");
+		await hubStage.until(() => hubService.asked("task-output").length > 0, "the output");
+		assertEqual(["execute-action", "try-manage", "tasks-read", "task-output"].map((commandName) => hubService.asked(commandName)[0].role), Array(4).fill("role:reader"), "the role of each");
+	},
+
 	async "a role by keyword that was taken away ends, and the person acts for the team again"(hubStage) {
 		const hubService = createService({ "restore-session": () => ["session-data", createSession({ roles: { "role:reader": "Reader of lamps" } })] });
 		await hubStage.open({ ...hubService.openOptions, keptValues: { "portal.role": "role:reader" } });
@@ -1515,10 +1613,9 @@ await runCases({
 		await hubStage.open(setupOf({ privacyLink: "https://example.org/privacy", contactLink: "mailto:rig@example.org" }));
 		await hubStage.pressEntry("account/about");
 		await hubStage.until(() => aboutKeys().join() === "about/privacy:privacyLink,about/contact:contactLink,about/drop-account", "both entries");
-		const openedLinks = [];
-		hubStage.frameWindow.open = (...openWords) => { openedLinks.push(openWords); return {}; };
+		const leftAddresses = catchLeaving(hubStage);
 		await hubStage.pressEntry("account/about/privacy:privacyLink");
-		assertEqual(openedLinks, [["https://example.org/privacy", "_blank", "noopener"]], "what opened");
+		assertEqual(leftAddresses, ["https://example.org/privacy"], "where this tab goes");
 		await hubStage.open(setupOf({ privacyLink: "javascript:top.isHurt = 1" }));
 		await hubStage.pressEntry("account/about");
 		assertEqual(aboutKeys(), ["about/drop-account"], "entries with an unsafe address");
@@ -1780,6 +1877,7 @@ await runCases({
 		}, `the tab ${modeName} in sight`);
 		await hubStage.open({ ...openOptions, keptValues: { "portal.mode": "tasks" }, prepareWindow: (frameWindow) => { frameWindow.frameElement.style.inlineSize = "390px"; openOptions.prepareWindow(frameWindow); } });
 		await tabInSight("tasks");
+		assertEqual(hubStage.findAll("plane")[0].scrollLeft, 0, "how far the page was moved with the last tab");
 		await hubStage.pressEntry("index-mode/home:home");
 		await tabInSight("home");
 	},
@@ -1922,6 +2020,18 @@ await runCases({
 		assertEqual(hubStage.findAll("input[name=say]")[0].value, "Half a", "the text after the return");
 	},
 
+	async "a half-typed text is asked about before the page is left, and nothing else is"(hubStage) {
+		await hubStage.open(createService().openOptions);
+		await pressMode(hubStage, "sessions");
+		assertEqual(asksLeaving(hubStage), false, "asked on a list");
+		await pressTile(hubStage, "sessions/s1");
+		await hubStage.pressEntry("session/open:s1");
+		await hubStage.find("input[name=say]");
+		assertEqual(asksLeaving(hubStage), false, "asked with nothing typed");
+		await hubStage.type("input[name=say]", "Half a");
+		assertEqual(asksLeaving(hubStage), true, "asked with a half-typed text");
+	},
+
 	async "with no connection and nothing typed the screen says so, and comes back where it was"(hubStage) {
 		const hubService = createService();
 		await hubStage.open(hubService.openOptions);
@@ -1967,7 +2077,10 @@ await runCases({
 		assertEqual(workerHost.calls.includes("take-over"), false, "the word to the new version before the answer");
 		await hubStage.press("modal-screen button[data-t=cancel]");
 		await hubStage.absent("modal-screen");
-		assertEqual([workerHost.calls.includes("take-over"), hubStage.findAll("input[name=say]")[0].value], [false, "Half a"], "after the refusal");
+		assertEqual([workerHost.calls.includes("take-over"), hubStage.findAll("input[name=say]")[0].value, asksLeaving(hubStage)], [false, "Half a", true], "after the refusal");
+		await hubStage.press("net-line.version button.command[data-t=new-version]");
+		await hubStage.confirmBox("new-version");
+		assertEqual([workerHost.calls.includes("take-over"), asksLeaving(hubStage)], [true, false], "after the consent, with no second question");
 	},
 
 	async "a return of the connection looks for a new version"(hubStage) {

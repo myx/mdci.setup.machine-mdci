@@ -21,7 +21,7 @@ export function momentDate(momentValue) {
 /** Only a full address leaves the page as a link. A relative one belongs to the place the text came from, so its name is shown with the address beside it. */
 export function linkNode(linkAddress, ...linkNodes) {
 	return /^(?:https|mailto|tel):/i.test(linkAddress)
-		? el("a", { href: linkAddress, target: "_blank", rel: "noopener noreferrer" }, ...linkNodes)
+		? el("a", { href: linkAddress, rel: "noreferrer" }, ...linkNodes)
 		: el("span", { title: linkAddress }, ...linkNodes);
 }
 

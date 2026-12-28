@@ -12,13 +12,14 @@ const pieceAround = (foundText, searchWords) => {
 	return shownFrom > 0 ? shownText.replace(/^(?:\S{0,39}\s)?/, "… ") : shownText;
 };
 
-export function createLiveRig(hubModel, apiAddress) {
+/** `readRole` gives the role the person acts in, which every command names. */
+export function createLiveRig(hubModel, apiAddress, readRole) {
 	const frameTransport = new FrameTransport({ url: apiAddress });
 	let wireLists = { groups: [], members: [], links: [], status: [], inbox: [], notices: [] };
 	/** What an opened session holds, asked for it alone: device to { steps, said }. */
 	const openedSessions = new Map();
 	const openSession = async (sessionId) => {
-		const { steps: stepRows, said: saidRows } = (await frameTransport.ask("try-manage", { device: sessionId })).arguments;
+		const { steps: stepRows, said: saidRows } = (await frameTransport.ask("try-manage", { device: sessionId, role: readRole() })).arguments;
 		openedSessions.set(sessionId, { steps: stepRows, said: saidRows });
 		fillModel();
 	};
@@ -50,7 +51,7 @@ export function createLiveRig(hubModel, apiAddress) {
 		wireTasks.has(taskId) && hubModel.put("tasks", { id: taskId, ...outputOf(taskId) });
 	};
 	/** The service pushes the pieces that follow, until another task is asked for. */
-	const followTask = async () => takeOutput((await frameTransport.ask("task-output", { task: openedTask.id, position: openedTask.next })).arguments);
+	const followTask = async () => takeOutput((await frameTransport.ask("task-output", { task: openedTask.id, position: openedTask.next, role: readRole() })).arguments);
 	/** Each fill compares, so only the records that differ are drawn again. */
 	const fillModel = () => {
 		const gatherRows = (wireRows, keyName) => { const rowsByKey = new Map(); for (const wireRow of wireRows) { rowsByKey.has(wireRow[keyName]) ? rowsByKey.get(wireRow[keyName]).push(wireRow) : rowsByKey.set(wireRow[keyName], [wireRow]); } return [...rowsByKey.values()]; };
@@ -155,7 +156,7 @@ export function createLiveRig(hubModel, apiAddress) {
 			}
 			taskReader = signedUser;
 			// the one on screen may be older than the newest page
-			const { arguments: foundTasks } = await frameTransport.ask("tasks-read", openedTask?.isShown ? { tasks: openedTask.id } : {});
+			const { arguments: foundTasks } = await frameTransport.ask("tasks-read", { ...openedTask?.isShown && { tasks: openedTask.id }, role: readRole() });
 			// the person may have changed meanwhile
 			if (taskReader !== signedUser) { return undefined; }
 			wireTasks.clear();
@@ -164,7 +165,7 @@ export function createLiveRig(hubModel, apiAddress) {
 		},
 		get hasOlderTasks() { return olderThan !== null; },
 		async readOlderTasks() {
-			const askedBefore = olderThan, { arguments: foundTasks } = await frameTransport.ask("tasks-read", { before: askedBefore });
+			const askedBefore = olderThan, { arguments: foundTasks } = await frameTransport.ask("tasks-read", { before: askedBefore, role: readRole() });
 			// read anew meanwhile, or asked twice
 			if (olderThan !== askedBefore) { return; }
 			olderThan = foundTasks.next;
@@ -205,6 +206,6 @@ export function createLiveRig(hubModel, apiAddress) {
 			await frameTransport.keepSession("visit");
 		},
 		async signOut() { await frameTransport.keepSession("none"); await frameTransport.ask("invalidate-session"); },
-		send: async (commandName, commandValues, roleId) => (await frameTransport.ask(commandName, { ...commandValues, role: roleId })).arguments
+		send: async (commandName, commandValues) => (await frameTransport.ask(commandName, { ...commandValues, role: readRole() })).arguments
 	};
 }

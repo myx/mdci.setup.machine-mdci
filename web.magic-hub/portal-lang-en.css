@@ -32,7 +32,7 @@
 	:is([data-t="lines"], button.button-lines, label.label-lines, .menu-lines)::after { content: "Lines"; }
 	:is([data-t="windows"], button.button-windows, label.label-windows, .menu-windows)::after { content: "Open windows"; }
 	:is([data-t="open"], button.button-open, label.label-open, .menu-open)::after { content: "Open"; }
-	:is([data-t="open-tab"], button.button-open-tab, label.label-open-tab, .menu-open-tab)::after { content: "Open in new tab"; }
+	:is([data-t="session-address"], button.button-session-address, label.label-session-address, .menu-session-address)::after { content: "Address of the session"; }
 	:is([data-t="message"], button.button-message, label.label-message, .menu-message)::after { content: "Send a message"; }
 	:is([data-t="pause"], button.button-pause, label.label-pause, .menu-pause)::after { content: "Pause"; }
 	:is([data-t="resume"], button.button-resume, label.label-resume, .menu-resume)::after { content: "Resume"; }
@@ -84,6 +84,8 @@
 	:is([data-t="demo"], button.button-demo, label.label-demo, .menu-demo)::after { content: "Look around as a guest"; }
 	:is([data-t="or"], button.button-or, label.label-or, .menu-or)::after { content: "or"; }
 	:is([data-t="lang-en"], button.button-lang-en, label.label-lang-en, .menu-lang-en)::after { content: "English"; }
+	:is([data-t="lang-de"], button.button-lang-de, label.label-lang-de, .menu-lang-de)::after { content: "Deutsch"; }
+	:is([data-t="lang-it"], button.button-lang-it, label.label-lang-it, .menu-lang-it)::after { content: "Italiano"; }
 	:is([data-t="lang-ru"], button.button-lang-ru, label.label-lang-ru, .menu-lang-ru)::after { content: "Русский"; }
 	:is([data-t="lang-browser"], button.button-lang-browser, label.label-lang-browser, .menu-lang-browser)::after { content: "As the browser"; }
 	:is([data-t="lang-system"], button.button-lang-system, label.label-lang-system, .menu-lang-system)::after { content: "As the system"; }
@@ -147,7 +149,7 @@
 	:is([data-t="q-answer"], button.button-q-answer, label.label-q-answer, .menu-q-answer)::after { content: "Your answer"; }
 	:is([data-t="q-launch"], button.button-q-launch, label.label-q-launch, .menu-q-launch)::after { content: "Who, and what for"; }
 	:is([data-t="q-run"], button.button-q-run, label.label-q-run, .menu-q-run)::after { content: "Set the parameters"; }
-	:is([data-t="q-open-tab"], button.button-q-open-tab, label.label-q-open-tab, .menu-q-open-tab)::after { content: "The browser blocked the new tab. Open or copy this address:"; }
+	:is([data-t="q-session-address"], button.button-q-session-address, label.label-q-session-address, .menu-q-session-address)::after { content: "This address opens the session in any window. Copy it:"; }
 	:is([data-t="email"], button.button-email, label.label-email, .menu-email)::after { content: "E-mail address"; }
 	:is([data-t="code"], button.button-code, label.label-code, .menu-code)::after { content: "Code from the message"; }
 	:is([data-t="password"], button.button-password, label.label-password, .menu-password)::after { content: "Password"; }
@@ -181,6 +183,7 @@
 	:is([data-t="answers"], button.button-answers, label.label-answers, .menu-answers)::after { content: "Answers to the question"; }
 	:is([data-t="talk"], button.button-talk, label.label-talk, .menu-talk)::after { content: "What was said"; }
 	:is([data-t="said"], button.button-said, label.label-said, .menu-said)::after { content: "Message"; }
+	:is([data-t="outside"], button.button-outside, label.label-outside, .menu-outside)::after { content: "Search result"; }
 	:is([data-t="jira"], button.button-jira, label.label-jira, .menu-jira)::after { content: "Jira"; }
 	:is([data-t="confluence"], button.button-confluence, label.label-confluence, .menu-confluence)::after { content: "Confluence"; }
 	:is([data-t="s-searching"], button.button-s-searching, label.label-s-searching, .menu-s-searching)::after { content: "Searching …"; }
@@ -303,6 +306,9 @@
 	:is([data-t="way-none"], button.button-way-none, label.label-way-none, .menu-way-none)::after { content: "It counts for nothing while the person has no tier."; }
 	:is([data-t="default-closed"], button.button-default-closed, label.label-default-closed, .menu-default-closed)::after { content: "Closed until it is given."; }
 	:is([data-t="default-tier"], button.button-default-tier, label.label-default-tier, .menu-default-tier)::after { content: "By default it opens from the tier"; }
+	:is([data-t="default-everyone"], button.button-default-everyone, label.label-default-everyone, .menu-default-everyone)::after { content: "Everyone has it until it is hidden."; }
+	:is([data-t="hide-feature"], button.button-hide-feature, label.label-hide-feature, .menu-hide-feature)::after { content: "Hide"; }
+	:is([data-t="q-hide-feature"], button.button-q-hide-feature, label.label-q-hide-feature, .menu-q-hide-feature)::after { content: "Hide this from the person? It counts at once."; }
 	:is([data-t="give-keyword"], button.button-give-keyword, label.label-give-keyword, .menu-give-keyword)::after { content: "Give access"; }
 	:is([data-t="keyword-value"], button.button-keyword-value, label.label-keyword-value, .menu-keyword-value)::after { content: "Value"; }
 	:is([data-t="q-give-keyword"], button.button-q-give-keyword, label.label-q-give-keyword, .menu-q-give-keyword)::after { content: "Give this to the person? It counts at once."; }

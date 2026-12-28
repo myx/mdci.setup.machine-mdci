@@ -1,0 +1,390 @@
+# The texts of the Hub in Russian, `<key>|<text>`, in the order they are written. make-chrome.py makes portal-lang-ru.css of them, and refuses a language whose keys are not those of en.list.
+account|Аккаунт
+status|Настройки
+settings|Настройки
+language|Язык
+debug|Отладка
+index-mode|Список
+session|Сеанс
+group|Рабочее место
+person|Участник
+question|Вопрос
+action|Действие
+task|Задача
+record|Запись
+home|Обзор
+groups|Рабочие места
+sessions|Сеансы
+people|Участники
+questions|Входящие
+actions|Действия
+tasks|Задачи и очереди
+actions-tree|Все действия по адресам
+data|Данные команды
+places|Места
+consoles|Консоли
+config|Конфигурация
+manuals|Справка
+waiting|Ждут вас
+running|Сейчас работает
+lines|Очереди
+windows|Открытые окна
+open|Открыть
+session-address|Адрес сеанса
+message|Отправить сообщение
+pause|Приостановить
+resume|Продолжить
+stop|Остановить
+launch|Начать сеанс
+add-to-group|Добавить к рабочему месту
+unlink|Убрать из списка
+link|Подключить машину
+create-group|Создать рабочее место
+leave-group|Покинуть
+find|Поиск
+group-focus|Показать только это
+group-unfocus|Показать все
+invite|Пригласить участника
+drop-member|Убрать из рабочего места
+run|Запустить
+run-again|Запустить снова
+answer|Ответить
+allow|Разрешить
+deny|Отклонить
+logout|Выйти
+profile|Профиль
+app-settings|Настройки приложения
+tokens|Токены API
+keys|Ключи доступа
+privacy|Политика конфиденциальности
+contact|Связаться с нами
+drop-account|Удалить аккаунт
+reset|Сбросить
+retry|Повторить
+back|Назад
+close|Закрыть
+minimise|Свернуть
+cancel|Отмена
+ok|ОК
+menu|Меню
+clear|Очистить
+login|Войти
+continue|Далее
+have-code|У меня есть код
+send-code|Отправить код
+resend|Отправить снова
+reset-password|Сбросить пароль
+key|Ключ этого браузера
+passkey|Passkey
+google|Google
+keycloak|KeyCloak
+facebook|Facebook
+demo|Войти гостем
+or|или
+lang-en|English
+lang-de|Deutsch
+lang-it|Italiano
+lang-ru|Русский
+lang-browser|Как в браузере
+lang-system|Как в системе
+look-baseline|Базовый
+look-simple|Простой
+look-boring|Скучный
+look-desktop|Настольный
+show-connecting|Показать: соединение
+show-offline|Показать: нет связи
+show-error|Показать: ошибка
+show-unknown|Показать: неизвестный адрес
+show-obsolete|Показать: старый браузер
+show-wait|Показать: ключ не зарегистрирован
+clear-cookies|Очистить cookies
+clear-caches|Очистить кэш
+look-soft|Мягкий
+look-common|Как задано для всех
+as-guest|Попробовать как: гость
+as-client|Попробовать как: клиент
+as-owner|Попробовать как: владелец
+participants|Участники
+checklist|Список дел
+transcript|Запись беседы
+output|Вывод
+send|Отправить
+s-connecting|Соединение…
+s-offline|Нет связи с машиной.
+s-error|Машина не смогла ответить.
+s-unknown|По этому адресу ничего нет.
+s-obsolete|Пожалуйста, обновите браузер.
+s-wait|Ключ этого браузера ещё не зарегистрирован. Попросите владельца машины подтвердить его.
+s-empty|Здесь пусто.
+s-intro|Смотрите, что делает ваша машина, отвечайте на её вопросы и запускайте работу откуда угодно.
+s-code-sent|Если этот адрес есть у контакта этой машины, код уже отправлен. Он действует 10 минут.
+s-code-refused|Этот код не подошёл. Проверьте его или запросите новый.
+s-code|Код будет отправлен на этот адрес.
+q-logout|Выйти на этом устройстве?
+q-reset|Забыть всё на этом устройстве и войти снова?
+s-address|Машина не может определить, чей это адрес. Запросите доступ, и её владелец решит.
+ask-access|Запросить доступ
+access-note|Кто вы и что вам нужно
+s-asked|Запрос отправлен. Войдите снова, когда владелец вас впустит.
+s-waits-verdict|Эта работа ждёт решения своего проверяющего. От вас ничего не требуется.
+s-wants-access|Просит доступ. Чтобы впустить этого человека, добавьте адрес к контакту в консоли.
+dismiss|Отклонить запрос
+q-dismiss|Отклонить этот запрос? С этого адреса нельзя будет просить снова 30 дней.
+new-version|Запустить новую версию
+s-demo|Эти записи вымышлены. Здесь нет ничего с этой машины.
+s-new-version|Готова новая версия Magic Hub.
+q-new-version|Набранный текст ещё не отправлен и пропадёт. Запустить новую версию?
+q-drop-account|Ваш вход будет удалён. Запись контакта на машине останется.
+q-stop|Остановить? Уже записанное сохранится.
+q-unlink|Убрать из списка? Сам сеанс продолжится.
+q-leave-group|Покинуть это рабочее место?
+q-drop-member|Убрать участника из рабочего места?
+q-create-group|Название рабочего места
+q-choose-group|Выберите рабочее место
+q-invite|Адрес e-mail или имя
+q-link|Адрес или ключ машины
+q-message|Сообщение
+q-answer|Ваш ответ
+q-launch|Кто и для чего
+q-run|Задайте параметры
+q-session-address|Этот адрес открывает сеанс в любом окне. Скопируйте его:
+email|Адрес e-mail
+code|Код из письма
+password|Пароль
+name|Название
+who|Адрес e-mail или имя
+rig|Адрес или ключ
+text|Текст
+member|Кто
+goal|Для чего
+belongs|Входит в
+works-on|Работает над
+source-contact|По записи контакта
+source-member|По списку команды и сеансам
+source-people|По записям контактов и списку команды
+source-session|По записи каждого сеанса
+holds-up|Задерживает
+nodes|Из инструментов проектов
+node|Запись
+from-tools|В инструментах проектов
+waits-since|Ждёт с
+show-account|Показать: подтверждение аккаунта
+s-account|Вы вошли. Владелец машины ещё ничего вам не открыл.
+comment|Комментарий
+command-line|Командная строка
+dispatch|Планирование
+parts|Инструменты проектов
+reload|Прочитать снова
+confirm|Подтвердить
+s-part|Запрашиваю…
+s-key-line|Эта машина ещё не знает ключ этого браузера. Её владелец регистрирует эту строку, и затем вы пробуете снова:
+answers|Ответы на вопрос
+talk|Что говорили
+said|Сообщение
+outside|Результат поиска
+jira|Jira
+confluence|Confluence
+s-searching|Идёт поиск …
+s-no-answer|Ответа нет.
+said-at|Сказано
+s-part-failed|Инструмент не ответил
+s-features-shown|Это можно запросить
+feature-note|Для чего это нужно
+s-feature-asked|Запрос отправлен. Функция откроется здесь, когда вам её дадут.
+s-feature-waiting|Вы запросили это, решает администратор.
+s-feature-dismissed|Ваш запрос отклонён.
+s-team-disabled|Службы команды на этой установке отключены, поэтому новая работа здесь не начинается
+s-parts-fault|Не удалось прочитать инструменты проектов
+s-tasks-fault|Не удалось прочитать задачи
+board|План работ
+give-work|Попросить о работе
+work-order|Попросить изменить очередь
+work-withdraw|Попросить отменить
+q-give-work|Что сделать и, если важно, кому
+q-work-order|Когда или перед чем это сделать
+q-work-withdraw|Почему это не нужно
+s-work-asked|Ваша просьба у координатора команды, решение за ним. В плане её ещё нет.
+item|Задача плана
+board-running|В работе
+board-pending|Скоро начнётся
+board-review|Ждёт приёмки
+board-blocked|Остановлено
+board-backlog|Запланировано
+board-parked|Отложено
+waits-for|Ждёт
+blocked-by|Мешает
+owned-by|Делает
+s-cut|Текст длиннее. Показано начало.
+s-cut-start|Вывод длиннее. Показаны последние строки.
+way-parallel|все сразу
+way-one-at-time|по одному, без очереди
+way-queue|по очереди
+way-queue-latest|ждёт только новейшее
+show-more|Показать ещё
+review-by|Примет
+documents|Документы
+document|Документ
+acting|Роль
+scope|Место
+everything|Всё
+kind-workspace|Рабочие места
+kind-product|Продукты
+kind-organisation|Организации
+more-lists|Ещё списки
+look|Вид
+try-as|Попробовать как
+show-screen|Показать экран
+about|О портале и аккаунте
+tier-owner|владелец
+tier-admin|администратор
+tier-client|клиент
+tier-contact|контакт
+tier-moot|новый
+refused|Это не выполнено
+q-profile|Имя можно изменить здесь. Адрес и уровень меняет администратор машины.
+q-keys|Эти ключи открывают Hub от вашего имени.
+add-key|Добавить ключ
+revoke-key|Отозвать ключ
+q-add-key|Здесь уже строка ключа этого браузера. Чтобы добавить другое устройство, вставьте его строку.
+q-revoke-key|С этим ключом больше нельзя будет войти. Снова включить его нельзя.
+add-person|Добавить участника
+change-person|Изменить участника
+remove-person|Убрать доступ
+suspend-person|Приостановить доступ
+admit-person|Вернуть доступ
+save-person|Сохранить
+organisation|Организация
+position|Роль
+tier|Уровень
+scopes|Уровни для продуктов
+q-person|Участник входит по адресу. Несколько адресов разделяются запятыми. Уровень для продукта пишется так: продукт=tier-client.
+q-person-others|Это решают администраторы вместе. Это будет сделано, когда согласится больше половины администраторов и владельцев или как только согласится один владелец.
+person-request|Решение администраторов
+agree|Согласиться
+refuse|Отказать
+withdraw-request|Отозвать запрос
+forget-request|Убрать из списка
+q-withdraw-request|Отозвать этот запрос? Ничего не изменится.
+s-wants-save|Просит сохранить данные или уровень этого участника.
+s-wants-drop|Просит убрать доступ этого участника.
+s-wants-suspend|Просит приостановить доступ этого участника.
+s-wants-admit|Просит вернуть доступ этому участнику.
+s-wants-keyword|Просит изменить, чем может пользоваться этот участник.
+take-away|Забрать
+s-wants-feature|Просит эту функцию.
+give-feature|Дать
+q-give-feature|Дать эту функцию участнику? Она откроется у него сразу.
+q-dismiss-feature|Отклонить этот запрос? Участник это увидит и не сможет просить снова 30 дней.
+person-access|Доступ
+own-access|Мой доступ
+access-tiers|Уровни
+scope-team|Везде
+access-roles|Роли
+access-features|Функции
+feature|Функция
+access-words|Ключевые слова
+access-meta|Свойства
+s-no-access|Здесь пока ничего нет.
+who-has|У кого это есть
+who-has-what|У кого что есть
+s-nobody-has|Этого ни у кого нет.
+look-as|Увидеть Хаб их глазами
+look-end|Вернуться к своему виду
+s-looking|Вы видите Хаб от лица
+q-look|Это окно покажет то, что видит этот участник или эта роль. Отправить из него ничего нельзя, а в журнале останется запись о просмотре. То, что вы сами не можете дать, останется закрытым.
+q-looking|Здесь вы только смотрите. Чтобы что-то отправить или изменить, вернитесь к своему виду.
+another-keyword|Другое ключевое слово
+keyword-text|Ключевое слово
+feature-open|открыта
+feature-shown|видна, не открыта
+feature-hidden|скрыта
+came-by|Откуда
+way-own|дано самому участнику
+way-taken|, и отнято
+way-none|Это не действует, пока у участника нет уровня.
+default-closed|Закрыта, пока её не дадут.
+default-tier|По умолчанию открывается с уровня
+default-everyone|Есть у всех, пока её не скроют.
+hide-feature|Скрыть
+q-hide-feature|Скрыть это от участника? Это начнёт действовать сразу.
+give-keyword|Дать доступ
+keyword-value|Значение
+q-give-keyword|Дать это участнику? Это начнёт действовать сразу.
+q-take-keyword|Забрать это у участника? Это начнёт действовать сразу.
+s-said-yes|Вы согласились.
+s-said-no|Вы отказали.
+s-person-open|Ждёт остальных администраторов и владельцев: запрос у них во входящих. Пока ничего не изменено.
+s-person-stuck|Мнения администраторов разделились, решает владелец.
+s-person-agreed|Согласовано и сделано.
+s-person-refused|Отказано. Ничего не изменено.
+s-person-failed|Сделать это не удалось, причина указана здесь.
+q-person-kept|Этого участника может изменить только владелец машины.
+q-remove-person|Участник больше не сможет войти: адреса и уровни убираются, ключи отзываются. Запись контакта остаётся.
+q-suspend-person|Участник сразу выйдет из Хаба и не сможет войти. Уровни, доступ и ключи остаются в записи и снова начнут действовать, когда доступ вернут.
+q-admit-person|Участник снова сможет войти, с уровнями, доступом и ключами из своей записи.
+q-no-keys|Для вас не зарегистрировано ни одного ключа.
+key-used|С этим ключом вы вошли
+key-revoked|Отозван
+q-soon|Этот экран ещё не нарисован.
+side|Сторона меню
+side-common|Как задано для всех
+side-left|Слева
+side-right|Справа
+this-rig|Эта машина
+hub-setup|Хаб для всех
+operations|Операции
+administration|Люди и права
+configuration|Конфигурация
+rig-consoles|Консоли
+setup-colours|Цвета, поверх любого вида
+setup-marks|Логотип, шрифт и строка внизу
+setup-start|С чего начинает человек
+setup-looks|Виды на выбор
+q-hub-setup|Это видят все, пока не выберут свой вид и сторону меню. Пустое поле оставляет то, что задано видом.
+colour-back|Фон
+colour-front|Заголовки и главные кнопки
+colour-pane|Панель меню
+colour-ink|Текст
+logo|Логотип, картинка до 200 КБ
+logo-tint|Одним цветом: рисовать цветом текста заголовка
+drop-logo|Убрать логотип
+font|Файл шрифта, до 400 КБ
+drop-font|Убрать шрифт
+privacy-link|Страница о конфиденциальности: адрес, который начинается с https:// или mailto:
+contact-link|Связь: адрес, который начинается с https:// или mailto:
+demo-offer|Предлагать осмотр на вымышленных записях, без входа
+foot-line|Строка внизу экранов
+default-look|Вид
+default-side|Сторона меню
+save|Сохранить для всех
+fault:required|Это нужно заполнить.
+fault:wrong|Это записано неверно.
+fault:long|Слишком длинно.
+fault:low|Слишком мало.
+fault:high|Слишком много.
+fault:heavy|Файл слишком большой.
+fault:inside|Посмотрите на отмеченные поля.
+form:person-name|Имя
+form:add-key-line|Открытый ключ, одна строка
+form:review-word|Чтобы продолжить, напишите:
+state:running|работает
+state:unknown|конец неизвестен
+state:waiting|ждёт вас
+state:paused|приостановлен
+state:closed|закрыт
+state:queued|в очереди
+state:done|готово
+state:ready|готов
+state:unclosed|не закрыт
+state:awaiting-review|ждёт приёмки
+state:starting|запускается
+state:finished|завершён
+state:blocked|остановлено
+state:review|ждёт приёмки
+state:backlog|в плане
+state:pending|скоро
+state:parked|отложено
+state:failed|ошибка
+state:stopped|остановлена
+state:suspended|доступ приостановлен
+hint:search|Поиск

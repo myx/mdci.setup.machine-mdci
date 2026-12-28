@@ -133,7 +133,7 @@ await runCases({
 	async "the menu of a session: pause, resume, message, groups, stop"(hubStage) {
 		await hubStage.open();
 		await pickTile(hubStage, "sessions", "sessions/s1");
-		assertEqual(hubStage.entryKeys("session"), ["open:s1", "open-tab:s1", "message:s1", "pause:s1/pause", "stop:sessions/s1", "node:groups/g1", "node:groups/g3", "add-to-group:s1", "unlink:s1"], "entries");
+		assertEqual(hubStage.entryKeys("session"), ["open:s1", "session-address:s1", "message:s1", "pause:s1/pause", "stop:sessions/s1", "node:groups/g1", "node:groups/g3", "add-to-group:s1", "unlink:s1"], "entries");
 		await hubStage.pressEntry("session/pause:s1/pause");
 		await hubStage.find("[data-menu=session] [data-state=paused]");
 		await hubStage.pressEntry("session/resume:s1/resume");
@@ -167,13 +167,11 @@ await runCases({
 		assertEqual(hubStage.entryKeys("index-mode").includes("open-session:s3"), false, "its window");
 	},
 
-	async "a blocked window gives the address to copy"(hubStage) {
-		const openedAddresses = [];
-		await hubStage.open({ prepareWindow: (frameWindow) => { frameWindow.open = (windowAddress) => { openedAddresses.push(windowAddress); return null; }; } });
+	async "a session gives its address to copy"(hubStage) {
+		await hubStage.open();
 		await pickTile(hubStage, "sessions", "sessions/s1");
-		await hubStage.pressEntry("session/open-tab:s1");
+		await hubStage.pressEntry("session/session-address:s1");
 		await hubStage.showTexts("modal-screen .address", [`${location.origin}/index.html#manage:s1`]);
-		assertEqual(openedAddresses, [`${location.origin}/index.html#manage:s1`], "the address asked for");
 		await hubStage.press("modal-screen view-commands button");
 		await hubStage.absent("modal-screen");
 	},
@@ -577,6 +575,20 @@ await runCases({
 		await hubStage.find("html[lang=ru]");
 	},
 
+	async "every language says every text of the page"(hubStage) {
+		await hubStage.open();
+		await hubStage.pressEntry("account/language");
+		const languageNames = hubStage.entryKeys("account").flatMap((entryKey) => entryKey.match(/^language\/lang-(..):/)?.[1] ?? []), saidKeys = {};
+		assertEqual(languageNames, ["en", "de", "it", "ru"], "the languages");
+		for (const languageName of languageNames) {
+			await hubStage.pressEntry(`account/language/lang-${languageName}:${languageName}`);
+			await hubStage.find(`html[lang=${languageName}]`);
+			const languageSheet = [...hubStage.frameWindow.document.styleSheets].find((pageSheet) => pageSheet.href?.includes(`portal-lang-${languageName}.css`));
+			saidKeys[languageName] = [...languageSheet.cssRules].flatMap((layerRule) => [...layerRule.cssRules ?? []]).filter((textRule) => /^"[^"]/.test(textRule.style.content)).map((textRule) => textRule.selectorText);
+		}
+		assertEqual(languageNames.map((languageName) => [languageName, saidKeys.en.filter((textKey) => !saidKeys[languageName].includes(textKey)), saidKeys[languageName].length === saidKeys.en.length]), languageNames.map((languageName) => [languageName, [], true]), "the texts that a language lacks");
+	},
+
 	async "looks and languages change at once, and the browser keeps them"(hubStage) {
 		await hubStage.open();
 		await hubStage.pressEntry("account/look");
@@ -587,7 +599,7 @@ await runCases({
 			assertEqual(localStorage.getItem("portal.look"), lookName, "the look kept");
 		}
 		await hubStage.pressEntry("account/language");
-		for (const [languageName, shownLanguage] of [["ru", "ru"], ["en", "en"], ["browser", null], ["system", null]]) {
+		for (const [languageName, shownLanguage] of [["ru", "ru"], ["de", "de"], ["it", "it"], ["en", "en"], ["browser", null], ["system", null]]) {
 			await hubStage.pressEntry(`account/language/lang-${languageName}:${languageName}`);
 			await hubStage.find(`[data-menu-key="account/language/lang-${languageName}:${languageName}"][aria-checked=true]`);
 			shownLanguage && await hubStage.find(`html[lang=${shownLanguage}]`);
@@ -701,7 +713,7 @@ await runCases({
 		await hubStage.find("[data-menu-key=\"account/debug/try-as/as-guest:guest\"][aria-checked=true]");
 		assertEqual(hubStage.entryKeys("index-mode").slice(-2), ["open-part:lamps", "command-line"], "the entries of the lists");
 		await pickTile(hubStage, "sessions", "sessions/s1");
-		assertEqual(hubStage.entryKeys("session"), ["open:s1", "open-tab:s1", "node:groups/g1", "node:groups/g3"], "the entries of a session");
+		assertEqual(hubStage.entryKeys("session"), ["open:s1", "session-address:s1", "node:groups/g1", "node:groups/g3"], "the entries of a session");
 		await hubStage.pressEntry("session/open:s1");
 		await hubStage.find("screen.session");
 		assertEqual(hubStage.findAll("input[name=say]").length, 0, "the line to write in");

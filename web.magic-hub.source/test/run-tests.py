@@ -76,7 +76,7 @@ for pageName in pageNames or sorted(os.path.basename(pagePath) for pagePath in g
     for reportLine in failedLines + pageRun.stderr.splitlines():
         print("  " + reportLine)
     exitStatus = max(exitStatus, {"PASS": 0, "FAIL": 1}.get(pageResult, 2))
-extraPaths = sorted(hostPaths - {"/index.html", "/page-unknown.html", "/manifest.webmanifest", "/hub-worker.js", "/words.css", "/words-ru.css"})
+extraPaths = sorted(hostPaths - {"/index.html", "/page-unknown.html", "/manifest.webmanifest", "/hub-worker.js", "/words.css", "/words-de.css", "/words-it.css", "/words-ru.css"})
 if shareAddress and extraPaths:
     print("FAIL with a CDN the host was asked for more than its pages, their words, the manifest and the worker: " + " ".join(extraPaths))
     exitStatus = max(exitStatus, 1)
