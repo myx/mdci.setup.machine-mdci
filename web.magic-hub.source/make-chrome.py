@@ -4,7 +4,7 @@ import sys
 here = pathlib.Path(__file__).resolve().parent.parent / "web.magic-hub"
 ## where a text stands that no `data-t`, button, label or menu names
 OWN_PLACES = {"form:person-name": "form:is([data-form=person], [data-form=profile]) label.label-name", "form:add-key-line": "form[data-form=add-key] label.label-key",
-              "form:review-word": "form-review label.label-word", "hint:search": "[data-hint=search]:placeholder-shown + span"}
+              "form:review-word": "form-review label.label-word", "form:copied": "form-copy.copied > button.button-copy", "hint:search": "[data-hint=search]:placeholder-shown + span"}
 langTexts = {}
 for langPath in sorted((pathlib.Path(__file__).resolve().parent / "lang").glob("*.list")):
     langTexts[langPath.stem] = dict(langLine.split("|") for langLine in langPath.read_text(encoding="utf-8").splitlines() if not langLine.startswith("#"))

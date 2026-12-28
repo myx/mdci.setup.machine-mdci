@@ -387,6 +387,8 @@ fault:inside|Sehen Sie sich die markierten Felder an.
 form:person-name|Name
 form:add-key-line|Öffentlicher Schlüssel, eine Zeile
 form:review-word|Zum Fortfahren eingeben:
+copy|Kopieren
+form:copied|Kopiert
 state:running|läuft
 state:unknown|Ende unbekannt
 state:waiting|wartet auf Sie

@@ -387,6 +387,8 @@ fault:inside|Посмотрите на отмеченные поля.
 form:person-name|Имя
 form:add-key-line|Открытый ключ, одна строка
 form:review-word|Чтобы продолжить, напишите:
+copy|Копировать
+form:copied|Скопировано
 state:running|работает
 state:unknown|конец неизвестен
 state:waiting|ждёт вас

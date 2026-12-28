@@ -389,6 +389,8 @@
 	form:is([data-form=person], [data-form=profile]) label.label-name::after { content: "Name"; }
 	form[data-form=add-key] label.label-key::after { content: "Öffentlicher Schlüssel, eine Zeile"; }
 	form-review label.label-word::after { content: "Zum Fortfahren eingeben:"; }
+	:is([data-t="copy"], button.button-copy, label.label-copy, .menu-copy)::after { content: "Kopieren"; }
+	form-copy.copied > button.button-copy::after { content: "Kopiert"; }
 	[data-state="running"]::after { content: "läuft"; }
 	[data-state="unknown"]::after { content: "Ende unbekannt"; }
 	[data-state="waiting"]::after { content: "wartet auf Sie"; }

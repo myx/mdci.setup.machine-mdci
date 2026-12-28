@@ -1137,7 +1137,7 @@ const commandActions = {
 	},
 	unpick: () => { if (hubState.pickedPath || hubState.openGroup) { hubState.pickedPath = null; hubState.openGroup = ""; drawAll(); } },
 	"open-session": (rowId) => showSession(rowId), "open-task": (rowId) => showTask(rowId), "open-document": (rowPath) => showDocument(rowPath), "open-outside": (rowPath) => { location.assign(rowOf(rowPath).link); }, "open-item": (rowId) => showItem(rowId), "open-stuck": (rowId) => stuckWay(rowOf(`stuck/${rowId}`))?.(),
-	"show-address": (sessionId) => openBox({ title: "session-address", icon: "link", text: "q-session-address", extra: el("p", { class: "address" }, sessionAddress(sessionId)) }),
+	"show-address": (sessionId) => { const addressCopy = FIELD_KINDS.copy(); addressCopy.write(sessionAddress(sessionId)); return openBox({ title: "session-address", icon: "link", text: "q-session-address", extra: addressCopy.node }); },
 	// The person asks for this new tab: it is the only place where the Hub opens one.
 	"open-tab": (rowPath) => { const [setName, rowId] = rowPath.split("/"); window.open(setName === "sessions" ? sessionAddress(rowId) : rowOf(rowPath).link, "_blank", "noopener"); },
 	minimise: showIndex, "back-to-index": showIndex,

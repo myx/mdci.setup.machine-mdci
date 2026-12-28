@@ -171,7 +171,7 @@ await runCases({
 		await hubStage.open();
 		await pickTile(hubStage, "sessions", "sessions/s1");
 		await hubStage.pressEntry("session/session-address:s1");
-		await hubStage.showTexts("modal-screen .address", [`${location.origin}/index.html#manage:s1`]);
+		assertEqual((await hubStage.find("modal-screen form-copy input")).value, `${location.origin}/index.html#manage:s1`, "the address in the box");
 		await hubStage.press("modal-screen view-commands button");
 		await hubStage.absent("modal-screen");
 	},

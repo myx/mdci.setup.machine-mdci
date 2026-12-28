@@ -387,6 +387,8 @@ fault:inside|Guarda i campi segnati.
 form:person-name|Nome
 form:add-key-line|Chiave pubblica, una riga
 form:review-word|Per continuare, scrivi:
+copy|Copia
+form:copied|Copiato
 state:running|in corso
 state:unknown|fine sconosciuta
 state:waiting|attende te

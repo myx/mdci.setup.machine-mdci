@@ -389,6 +389,8 @@
 	form:is([data-form=person], [data-form=profile]) label.label-name::after { content: "Имя"; }
 	form[data-form=add-key] label.label-key::after { content: "Открытый ключ, одна строка"; }
 	form-review label.label-word::after { content: "Чтобы продолжить, напишите:"; }
+	:is([data-t="copy"], button.button-copy, label.label-copy, .menu-copy)::after { content: "Копировать"; }
+	form-copy.copied > button.button-copy::after { content: "Скопировано"; }
 	[data-state="running"]::after { content: "работает"; }
 	[data-state="unknown"]::after { content: "конец неизвестен"; }
 	[data-state="waiting"]::after { content: "ждёт вас"; }

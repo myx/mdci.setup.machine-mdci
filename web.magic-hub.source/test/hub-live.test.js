@@ -1395,6 +1395,27 @@ await runCases({
 		assertEqual([openedTabs, leftAddresses], [[[`${location.origin}/index.html#manage:s1`, "_blank", "noopener"]], []], "the new tab of a session, and where this one goes");
 	},
 
+	async "the address of a session is copied by its button"(hubStage) {
+		const hubService = createService(), copiedTexts = [];
+		const { addressTail, prepareWindow } = hubService.openOptions;
+		await hubStage.open({ addressTail, prepareWindow(frameWindow) {
+			prepareWindow(frameWindow);
+			Object.defineProperty(frameWindow.navigator, "clipboard", { value: { writeText: async (copiedText) => { copiedTexts.push(copiedText); } } });
+		} });
+		await pressMode(hubStage, "sessions");
+		await pressTile(hubStage, "sessions/s1");
+		await hubStage.pressEntry("session/session-address:s1");
+		const shownAddress = (await hubStage.find("modal-screen form-copy input")).value;
+		assertEqual(shownAddress.endsWith("/index.html#manage:s1"), true, "the address in the box ends as the address of the session");
+		const buttonWord = () => hubStage.frameWindow.getComputedStyle(hubStage.findAll("modal-screen form-copy > button")[0], "::after").content;
+		assertEqual(buttonWord(), '"Copy"', "the word on the button");
+		await hubStage.press("modal-screen form-copy > button");
+		await hubStage.until(() => buttonWord() === '"Copied"', "the button says it is copied");
+		assertEqual(copiedTexts, [shownAddress], "the address given to the clipboard, once, as shown");
+		await hubStage.press("modal-screen view-commands button");
+		await hubStage.absent("modal-screen");
+	},
+
 	async "a rig without Jira shows no heading for it, and a client asks for none"(hubStage) {
 		const hubService = createService();
 		await hubStage.open(hubService.openOptions);
@@ -1506,6 +1527,7 @@ await runCases({
 		await hubStage.find("modal-screen form");
 		await hubStage.press("modal-screen form button[type=submit]");
 		await hubStage.until(() => hubStage.texts("modal-screen").join().includes("The lamp is sealed"), "the refusal in the box");
+		assertEqual([hubStage.findAll("modal-screen [aria-invalid=true]").map((inputNode) => inputNode.type), hubStage.texts("modal-screen").join().includes("at most 4")], [["number"], true], "the level alone is marked, with its own reason");
 		isRefused = false;
 		await hubStage.confirmBox("run");
 		await hubStage.until(() => hubStage.texts("screen.part").join().includes("Dimmed"), "the answer in the part");

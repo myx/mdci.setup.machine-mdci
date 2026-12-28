@@ -387,6 +387,8 @@ fault:inside|Look at the marked fields.
 form:person-name|Name
 form:add-key-line|Public key, one line
 form:review-word|To go on, type:
+copy|Copy
+form:copied|Copied
 state:running|running
 state:unknown|end unknown
 state:waiting|waits for you
