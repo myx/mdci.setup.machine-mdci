@@ -71,7 +71,7 @@ const SAFE_SCHEMES = new Set(["https:", "mailto:", "tel:"]);
 
 /**
  * Reject javascript:/data: before they reach a URL-bearing attribute.
- * Relative values resolve against the document and are kept.
+ * Relative values resolve against the document and are kept, also on a page served by http:.
  */
 export function safeUrl(addressValue) {
 	const addressText = String(addressValue === null || addressValue === undefined ? "" : addressValue).trim();
@@ -84,7 +84,17 @@ export function safeUrl(addressValue) {
 	} catch {
 		return null;
 	}
-	return SAFE_SCHEMES.has(parsedUrl.protocol) ? parsedUrl.href : null;
+	return SAFE_SCHEMES.has(parsedUrl.protocol) || parsedUrl.protocol === "http:" && parsedUrl.origin === location.origin ? parsedUrl.href : null;
+}
+
+/** Opens a tab at the press of a person, and says whether the browser did. With `noopener` a browser would never say it. */
+export function openTab(tabAddress) {
+	const openedTab = window.open(tabAddress, "_blank");
+	if (!openedTab) {
+		return false;
+	}
+	openedTab.opener = null;
+	return true;
 }
 
 /**

@@ -124,6 +124,12 @@ export function createLiveRig(hubModel, apiAddress, readRole) {
 				id: `${stuckKind}:${sourceId}`, kind: stuckKind, source: sourceId, name: stuckName, member: stuckKind === "run" ? stuckState : waitsFor, state: stuckKind === "session" ? stuckState : stuckKind === "run" ? "failed" : "",
 				since: stuckSince, holds: heldCount, device: sessionId, groups: productList ? productList.split(",").map((productId) => `product:${productId}`) : undefined })) };
 		},
+		/** The runs of one state, or with none those that failed lately, after the run `afterRun`. */
+		async runs(wantedState, afterRun) {
+			const { items: runItems, more: hasMore, unnamed: unnamedCount } = (await frameTransport.ask("runs-read", { state: wantedState, after: afterRun })).arguments;
+			return { more: hasMore, unnamed: unnamedCount, rows: runItems.map(({ run: runId, id: sessionId, member: memberName, routine: routineName, state: runState, started: startedAt, ended: endedAt }) => ({
+				id: runId, name: memberName, note: routineName, device: sessionId, runState, state: { going: "running", open: "unclosed" }[runState] ?? runState, started: startedAt, ended: endedAt })) };
+		},
 		/** The setup of the rig with its stamp, or nothing where it is the one with `keptStamp`. */
 		async readSetup(keptStamp) {
 			const { stamp: setupStamp, setup: rigSetup } = (await frameTransport.ask("setup-read", { stamp: keptStamp })).arguments;

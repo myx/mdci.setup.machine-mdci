@@ -152,7 +152,7 @@
 	:is([data-t="q-answer"], button.button-q-answer, label.label-q-answer, .menu-q-answer)::after { content: "Your answer"; }
 	:is([data-t="q-launch"], button.button-q-launch, label.label-q-launch, .menu-q-launch)::after { content: "Who, and what for"; }
 	:is([data-t="q-run"], button.button-q-run, label.label-q-run, .menu-q-run)::after { content: "Set the parameters"; }
-	:is([data-t="q-session-address"], button.button-q-session-address, label.label-q-session-address, .menu-q-session-address)::after { content: "This address opens the session in any window. Copy it:"; }
+	:is([data-t="q-session-address"], button.button-q-session-address, label.label-q-session-address, .menu-q-session-address)::after { content: "This address opens the session in any window:"; }
 	:is([data-t="email"], button.button-email, label.label-email, .menu-email)::after { content: "E-mail address"; }
 	:is([data-t="code"], button.button-code, label.label-code, .menu-code)::after { content: "Code from the message"; }
 	:is([data-t="password"], button.button-password, label.label-password, .menu-password)::after { content: "Password"; }
@@ -191,7 +191,28 @@
 	:is([data-t="confluence"], button.button-confluence, label.label-confluence, .menu-confluence)::after { content: "Confluence"; }
 	:is([data-t="s-searching"], button.button-s-searching, label.label-s-searching, .menu-s-searching)::after { content: "Searching …"; }
 	:is([data-t="s-stuck-none"], button.button-s-stuck-none, label.label-s-stuck-none, .menu-s-stuck-none)::after { content: "Everything moves."; }
+	:is([data-t="runs"], button.button-runs, label.label-runs, .menu-runs)::after { content: "Runs"; }
+	:is([data-t="runs-failed"], button.button-runs-failed, label.label-runs-failed, .menu-runs-failed)::after { content: "Failed in the last 7 days"; }
+	:is([data-t="runs-going"], button.button-runs-going, label.label-runs-going, .menu-runs-going)::after { content: "Going now"; }
+	:is([data-t="runs-starting"], button.button-runs-starting, label.label-runs-starting, .menu-runs-starting)::after { content: "Starting"; }
+	:is([data-t="runs-done"], button.button-runs-done, label.label-runs-done, .menu-runs-done)::after { content: "Ended well"; }
+	:is([data-t="runs-open"], button.button-runs-open, label.label-runs-open, .menu-runs-open)::after { content: "Gone without a close"; }
+	:is([data-t="s-runs-none-failed"], button.button-s-runs-none-failed, label.label-s-runs-none-failed, .menu-s-runs-none-failed)::after { content: "Nothing failed in the last 7 days."; }
+	:is([data-t="s-runs-none"], button.button-s-runs-none, label.label-s-runs-none, .menu-s-runs-none)::after { content: "No such run."; }
+	:is([data-t="s-runs-unnamed"], button.button-s-runs-unnamed, label.label-s-runs-unnamed, .menu-s-runs-unnamed)::after { content: "Failed runs that name no session and cannot be opened:"; }
+	:is([data-t="s-under-minute"], button.button-s-under-minute, label.label-s-under-minute, .menu-s-under-minute)::after { content: "under a minute"; }
+	:is([data-t="unit-d"], button.button-unit-d, label.label-unit-d, .menu-unit-d)::after { content: "d"; }
+	:is([data-t="unit-h"], button.button-unit-h, label.label-unit-h, .menu-unit-h)::after { content: "h"; }
+	:is([data-t="unit-min"], button.button-unit-min, label.label-unit-min, .menu-unit-min)::after { content: "min"; }
+	:is([data-t="start-again"], button.button-start-again, label.label-start-again, .menu-start-again)::after { content: "Start again"; }
+	:is([data-t="q-start-again"], button.button-q-start-again, label.label-q-start-again, .menu-q-start-again)::after { content: "Start this run again?"; }
+	:is([data-t="s-run-started"], button.button-s-run-started, label.label-s-run-started, .menu-s-run-started)::after { content: "The run was started."; }
+	:is([data-t="run-started"], button.button-run-started, label.label-run-started, .menu-run-started)::after { content: "Started"; }
+	:is([data-t="run-ended"], button.button-run-ended, label.label-run-ended, .menu-run-ended)::after { content: "Ended"; }
+	:is([data-t="run-lasted"], button.button-run-lasted, label.label-run-lasted, .menu-run-lasted)::after { content: "How long"; }
+	:is([data-t="run-number"], button.button-run-number, label.label-run-number, .menu-run-number)::after { content: "Number of the run"; }
 	:is([data-t="s-no-answer"], button.button-s-no-answer, label.label-s-no-answer, .menu-s-no-answer)::after { content: "It did not answer."; }
+	:is([data-t="s-tab-blocked"], button.button-s-tab-blocked, label.label-s-tab-blocked, .menu-s-tab-blocked)::after { content: "The browser opened no tab. Open it by this link:"; }
 	:is([data-t="said-at"], button.button-said-at, label.label-said-at, .menu-said-at)::after { content: "Said"; }
 	:is([data-t="s-part-failed"], button.button-s-part-failed, label.label-s-part-failed, .menu-s-part-failed)::after { content: "This tool did not answer"; }
 	:is([data-t="s-features-shown"], button.button-s-features-shown, label.label-s-features-shown, .menu-s-features-shown)::after { content: "You may ask for these"; }
@@ -390,7 +411,8 @@
 	form[data-form=add-key] label.label-key::after { content: "Public key, one line"; }
 	form-review label.label-word::after { content: "To go on, type:"; }
 	:is([data-t="copy"], button.button-copy, label.label-copy, .menu-copy)::after { content: "Copy"; }
-	form-copy.copied > button.button-copy::after { content: "Copied"; }
+	form-copy.copied::after { content: "Copied"; }
+	form-copy.blocked::after { content: "The browser opened no tab, so the address is copied."; }
 	[data-state="running"]::after { content: "running"; }
 	[data-state="unknown"]::after { content: "end unknown"; }
 	[data-state="waiting"]::after { content: "waits for you"; }

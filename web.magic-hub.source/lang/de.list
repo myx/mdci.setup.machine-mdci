@@ -150,7 +150,7 @@ q-message|Nachricht
 q-answer|Ihre Antwort
 q-launch|Wer und wofür
 q-run|Parameter festlegen
-q-session-address|Diese Adresse öffnet die Sitzung in jedem Fenster. Zum Kopieren:
+q-session-address|Diese Adresse öffnet die Sitzung in jedem Fenster:
 email|E-Mail-Adresse
 code|Code aus der Nachricht
 password|Passwort
@@ -189,7 +189,28 @@ jira|Jira
 confluence|Confluence
 s-searching|Suche läuft …
 s-stuck-none|Alles läuft.
+runs|Läufe
+runs-failed|In den letzten 7 Tagen gescheitert
+runs-going|Läuft gerade
+runs-starting|Startet
+runs-done|Gut beendet
+runs-open|Ohne Abschluss verschwunden
+s-runs-none-failed|In den letzten 7 Tagen ist nichts gescheitert.
+s-runs-none|Kein solcher Lauf.
+s-runs-unnamed|Gescheiterte Läufe, die keine Sitzung nennen und sich nicht öffnen lassen:
+s-under-minute|unter einer Minute
+unit-d|T
+unit-h|Std.
+unit-min|Min.
+start-again|Erneut starten
+q-start-again|Diesen Lauf erneut starten?
+s-run-started|Der Lauf wurde gestartet.
+run-started|Begonnen
+run-ended|Beendet
+run-lasted|Dauer
+run-number|Nummer des Laufs
 s-no-answer|Keine Antwort.
+s-tab-blocked|Der Browser hat keinen Tab geöffnet. Öffnen Sie ihn über diesen Link:
 said-at|Gesagt
 s-part-failed|Dieses Werkzeug hat nicht geantwortet
 s-features-shown|Darum können Sie bitten
@@ -389,6 +410,7 @@ form:add-key-line|Öffentlicher Schlüssel, eine Zeile
 form:review-word|Zum Fortfahren eingeben:
 copy|Kopieren
 form:copied|Kopiert
+form:blocked|Der Browser hat keinen Tab geöffnet, daher ist die Adresse kopiert.
 state:running|läuft
 state:unknown|Ende unbekannt
 state:waiting|wartet auf Sie

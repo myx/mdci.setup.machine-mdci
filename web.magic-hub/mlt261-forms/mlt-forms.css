@@ -88,14 +88,36 @@
 
 	form-copy {
 		display: flex;
-		gap: var(--lt-gap);
+		flex-wrap: wrap;
+		align-items: center;
+		row-gap: var(--lt-gap);
 	}
 
-	form-copy > input {
+	form-copy > a {
 		flex: 1;
 		min-inline-size: 0;
+		overflow-wrap: anywhere;
 		user-select: text;
 		-webkit-user-select: text;
+	}
+
+	form-copy > .button-copy {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		flex: none;
+		gap: 0;
+		inline-size: auto;
+		min-inline-size: 2em;
+		min-block-size: 2em;
+		margin-inline-start: var(--lt-gap);
+		padding: 0;
+	}
+
+	form-copy.copied::after {
+		contain: inline-size;
+		flex-basis: 100%;
+		font-size: .85em;
 	}
 
 	form-value {

@@ -16,6 +16,7 @@
 	:is([data-i="message"], [data-icon="message"])::before { mask-image: url(i/message.svg); }
 	:is([data-i="pause"], [data-icon="pause"])::before { mask-image: url(i/pause.svg); }
 	:is([data-i="run"], [data-icon="run"])::before { mask-image: url(i/run.svg); }
+	:is([data-i="runs"], [data-icon="runs"])::before { mask-image: url(i/runs.svg); }
 	:is([data-i="stop"], [data-icon="stop"])::before { mask-image: url(i/stop.svg); }
 	:is([data-i="add"], [data-icon="add"])::before { mask-image: url(i/add.svg); }
 	:is([data-i="remove"], [data-icon="remove"])::before { mask-image: url(i/remove.svg); }
@@ -29,6 +30,7 @@
 	:is([data-i="debug"], [data-icon="debug"])::before { mask-image: url(i/debug.svg); }
 	:is([data-i="search"], [data-icon="search"])::before { mask-image: url(i/search.svg); }
 	:is([data-i="check"], [data-icon="check"])::before { mask-image: url(i/check.svg); }
+	:is([data-i="copy"], [data-icon="copy"])::before { mask-image: url(i/copy.svg); }
 	:is([data-i="trash"], [data-icon="trash"])::before { mask-image: url(i/trash.svg); }
 	:is([data-i="link"], [data-icon="link"])::before { mask-image: url(i/link.svg); }
 	:is([data-i="look"], [data-icon="look"])::before { mask-image: url(i/look.svg); }

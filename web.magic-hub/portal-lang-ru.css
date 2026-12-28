@@ -152,7 +152,7 @@
 	:is([data-t="q-answer"], button.button-q-answer, label.label-q-answer, .menu-q-answer)::after { content: "Ваш ответ"; }
 	:is([data-t="q-launch"], button.button-q-launch, label.label-q-launch, .menu-q-launch)::after { content: "Кто и для чего"; }
 	:is([data-t="q-run"], button.button-q-run, label.label-q-run, .menu-q-run)::after { content: "Задайте параметры"; }
-	:is([data-t="q-session-address"], button.button-q-session-address, label.label-q-session-address, .menu-q-session-address)::after { content: "Этот адрес открывает сеанс в любом окне. Скопируйте его:"; }
+	:is([data-t="q-session-address"], button.button-q-session-address, label.label-q-session-address, .menu-q-session-address)::after { content: "Этот адрес открывает сеанс в любом окне:"; }
 	:is([data-t="email"], button.button-email, label.label-email, .menu-email)::after { content: "Адрес e-mail"; }
 	:is([data-t="code"], button.button-code, label.label-code, .menu-code)::after { content: "Код из письма"; }
 	:is([data-t="password"], button.button-password, label.label-password, .menu-password)::after { content: "Пароль"; }
@@ -191,7 +191,28 @@
 	:is([data-t="confluence"], button.button-confluence, label.label-confluence, .menu-confluence)::after { content: "Confluence"; }
 	:is([data-t="s-searching"], button.button-s-searching, label.label-s-searching, .menu-s-searching)::after { content: "Идёт поиск …"; }
 	:is([data-t="s-stuck-none"], button.button-s-stuck-none, label.label-s-stuck-none, .menu-s-stuck-none)::after { content: "Всё движется."; }
+	:is([data-t="runs"], button.button-runs, label.label-runs, .menu-runs)::after { content: "Запуски"; }
+	:is([data-t="runs-failed"], button.button-runs-failed, label.label-runs-failed, .menu-runs-failed)::after { content: "Неудачные за последние 7 дней"; }
+	:is([data-t="runs-going"], button.button-runs-going, label.label-runs-going, .menu-runs-going)::after { content: "Идут сейчас"; }
+	:is([data-t="runs-starting"], button.button-runs-starting, label.label-runs-starting, .menu-runs-starting)::after { content: "Начинаются"; }
+	:is([data-t="runs-done"], button.button-runs-done, label.label-runs-done, .menu-runs-done)::after { content: "Завершились успешно"; }
+	:is([data-t="runs-open"], button.button-runs-open, label.label-runs-open, .menu-runs-open)::after { content: "Пропали без закрытия"; }
+	:is([data-t="s-runs-none-failed"], button.button-s-runs-none-failed, label.label-s-runs-none-failed, .menu-s-runs-none-failed)::after { content: "За последние 7 дней неудач не было."; }
+	:is([data-t="s-runs-none"], button.button-s-runs-none, label.label-s-runs-none, .menu-s-runs-none)::after { content: "Таких запусков нет."; }
+	:is([data-t="s-runs-unnamed"], button.button-s-runs-unnamed, label.label-s-runs-unnamed, .menu-s-runs-unnamed)::after { content: "Неудачные запуски без сеанса, открыть их нельзя:"; }
+	:is([data-t="s-under-minute"], button.button-s-under-minute, label.label-s-under-minute, .menu-s-under-minute)::after { content: "меньше минуты"; }
+	:is([data-t="unit-d"], button.button-unit-d, label.label-unit-d, .menu-unit-d)::after { content: "д"; }
+	:is([data-t="unit-h"], button.button-unit-h, label.label-unit-h, .menu-unit-h)::after { content: "ч"; }
+	:is([data-t="unit-min"], button.button-unit-min, label.label-unit-min, .menu-unit-min)::after { content: "мин"; }
+	:is([data-t="start-again"], button.button-start-again, label.label-start-again, .menu-start-again)::after { content: "Запустить заново"; }
+	:is([data-t="q-start-again"], button.button-q-start-again, label.label-q-start-again, .menu-q-start-again)::after { content: "Запустить это заново?"; }
+	:is([data-t="s-run-started"], button.button-s-run-started, label.label-s-run-started, .menu-s-run-started)::after { content: "Запуск начат."; }
+	:is([data-t="run-started"], button.button-run-started, label.label-run-started, .menu-run-started)::after { content: "Начат"; }
+	:is([data-t="run-ended"], button.button-run-ended, label.label-run-ended, .menu-run-ended)::after { content: "Окончен"; }
+	:is([data-t="run-lasted"], button.button-run-lasted, label.label-run-lasted, .menu-run-lasted)::after { content: "Длительность"; }
+	:is([data-t="run-number"], button.button-run-number, label.label-run-number, .menu-run-number)::after { content: "Номер запуска"; }
 	:is([data-t="s-no-answer"], button.button-s-no-answer, label.label-s-no-answer, .menu-s-no-answer)::after { content: "Ответа нет."; }
+	:is([data-t="s-tab-blocked"], button.button-s-tab-blocked, label.label-s-tab-blocked, .menu-s-tab-blocked)::after { content: "Браузер не открыл вкладку. Откройте её по этой ссылке:"; }
 	:is([data-t="said-at"], button.button-said-at, label.label-said-at, .menu-said-at)::after { content: "Сказано"; }
 	:is([data-t="s-part-failed"], button.button-s-part-failed, label.label-s-part-failed, .menu-s-part-failed)::after { content: "Инструмент не ответил"; }
 	:is([data-t="s-features-shown"], button.button-s-features-shown, label.label-s-features-shown, .menu-s-features-shown)::after { content: "Это можно запросить"; }
@@ -390,7 +411,8 @@
 	form[data-form=add-key] label.label-key::after { content: "Открытый ключ, одна строка"; }
 	form-review label.label-word::after { content: "Чтобы продолжить, напишите:"; }
 	:is([data-t="copy"], button.button-copy, label.label-copy, .menu-copy)::after { content: "Копировать"; }
-	form-copy.copied > button.button-copy::after { content: "Скопировано"; }
+	form-copy.copied::after { content: "Скопировано"; }
+	form-copy.blocked::after { content: "Браузер не открыл вкладку, поэтому адрес скопирован."; }
 	[data-state="running"]::after { content: "работает"; }
 	[data-state="unknown"]::after { content: "конец неизвестен"; }
 	[data-state="waiting"]::after { content: "ждёт вас"; }

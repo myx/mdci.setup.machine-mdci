@@ -22,6 +22,7 @@ export {
 	replaceChildren,
 	removeNode,
 	safeUrl,
+	openTab,
 	installTrustedTypes
 } from "./markup.js";
 export { valueNode, linkNode, momentDate, momentNode, textNodes, optionId, optionName } from "./values.js";

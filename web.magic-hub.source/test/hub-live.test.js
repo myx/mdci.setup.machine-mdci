@@ -7,11 +7,11 @@ const TEXT_START = "The hall is mended first. ".repeat(3);
 
 const TIER_NAMES = ["tier-moot", "tier-contact", "tier-client", "tier-admin", "tier-owner"];
 /** What the service lets a role have, a row each: the lowest tier, whose tier counts, whether a look has it, the feature, then the names. */
-const LIST_ROWS = [["tier-contact", "role", "look", "", "home"], ["tier-contact", "role", "look", "hub-groups", "groups"], ["tier-contact", "role", "look", "hub-sessions", "sessions"], ["tier-contact", "role", "look", "hub-people", "people"], ["tier-contact", "role", "look", "", "questions"], ["tier-contact", "role", "look", "", "stuck"], ["tier-contact", "role", "look", "hub-dispatch", "dispatch"], ["tier-contact", "role", "look", "hub-actions", "actions"], ["tier-admin", "rig", "look", "hub-tasks", "tasks"], ["tier-contact", "role", "look", "", "nodes"], ["tier-contact", "role", "look", "hub-actions", "actions-tree"], ...["data", "places", "consoles", "config", "manuals"].map((listName) => ["tier-contact", "role", "look", `hub-${listName}`, listName])];
+const LIST_ROWS = [["tier-contact", "role", "look", "", "home"], ["tier-contact", "role", "look", "hub-groups", "groups"], ["tier-contact", "role", "look", "hub-sessions", "sessions"], ["tier-contact", "role", "look", "hub-people", "people"], ["tier-contact", "role", "look", "hub-runs", "runs"], ["tier-contact", "role", "look", "", "questions"], ["tier-contact", "role", "look", "", "stuck"], ["tier-contact", "role", "look", "hub-dispatch", "dispatch"], ["tier-contact", "role", "look", "hub-actions", "actions"], ["tier-admin", "rig", "look", "hub-tasks", "tasks"], ["tier-contact", "role", "look", "", "nodes"], ["tier-contact", "role", "look", "hub-actions", "actions-tree"], ...["data", "places", "consoles", "config", "manuals"].map((listName) => ["tier-contact", "role", "look", `hub-${listName}`, listName])];
 const COMMAND_ROWS = [
-	["tier-contact", "role", "look", "hub-sessions", "try-manage"], ["tier-client", "role", "own", "hub-sessions", "execute-action:message"], ["tier-admin", "role", "own", "hub-sessions", "execute-action:pause", "execute-action:resume", "execute-action:stop"], ["tier-admin", "rig", "own", "hub-sessions", "execute-action:launch"],
+	["tier-contact", "role", "look", "hub-sessions", "try-manage"], ["tier-client", "role", "own", "hub-sessions", "execute-action:message"], ["tier-admin", "role", "own", "hub-sessions", "execute-action:pause", "execute-action:resume", "execute-action:stop", "execute-action:restart"], ["tier-admin", "rig", "own", "hub-sessions", "execute-action:launch"],
 	["tier-contact", "role", "look", "hub-knowledge", "knowledge-search"], ["tier-client", "role", "look", "hub-knowledge", "question-words"], ["tier-owner", "role", "look", "hub-talk", "talk-search"], ["tier-admin", "rig", "look", "hub-outside", "outside-search"],
-	["tier-contact", "role", "look", "", "stuck-read"],
+	["tier-contact", "role", "look", "", "stuck-read"], ["tier-contact", "role", "look", "hub-runs", "runs-read"],
 	["tier-contact", "role", "look", "hub-dispatch", "dispatch-read"], ["tier-admin", "role", "look", "hub-dispatch", "dispatch-open"], ["tier-admin", "role", "own", "hub-dispatch", "dispatch-ask"], ["tier-admin", "rig", "look", "hub-tasks", "tasks-read", "task-output"], ["tier-admin", "rig", "own", "hub-tasks", "task-stop"],
 	["tier-moot", "rig", "look", "", "act-as", "look-end", "parts-read", "part-call", "question-read", "person-access"], ["tier-moot", "rig", "own", "", "question-answer", "feature-request"], ["tier-contact", "rig", "own", "", "account-keys", "account-save", "account-key-add", "account-key-drop", "drop-account"],
 	["tier-admin", "rig", "look", "", "person-read", "access-holders"], ["tier-admin", "rig", "own", "", "look-at", "person-save", "person-drop", "person-keyword", "person-suspend", "person-request-answer", "person-request-drop", "access-request-drop", "feature-request-drop"], ["tier-owner", "rig", "own", "", "person-save:tier-owner"]];
@@ -69,8 +69,20 @@ const STUCK_ITEMS = [
 const stuckAnswer = (stuckItems = STUCK_ITEMS, hasMore = false, stuckCounts = { item: stuckItems.length }) => ["stuck-items", { counts: stuckCounts, items: stuckItems, more: hasMore }];
 const STUCK_TILES = "index-list button.tile[data-arg^='stuck/']";
 
+/** One run in the wire form. */
+const runItem = (runId, runState, runData = {}) => ({ run: runId, id: "s1", member: "Bert", routine: "sweep", state: runState, started: "2026-12-26 09:10 +0200", ended: "2026-12-26 09:22 +0200", ...runData });
+const RUN_ITEMS = [runItem("71", "failed"), runItem("70", "failed", { id: "gone", member: "Cleo", routine: "night-count" })];
+const runsAnswer = (runItems = RUN_ITEMS, hasMore = false, unnamedCount = undefined) => ["runs", { items: runItems, more: hasMore, unnamed: unnamedCount }];
+const RUN_TILES = "index-list button.tile[data-arg^='runs/']";
+/** The groups of the runs, each with whether it is open. */
+const runGroups = (hubStage) => hubStage.findAll("index-list button.fold").map((foldNode) => [foldNode.dataset.t, foldNode.getAttribute("aria-expanded")]);
+const openRunGroup = (hubStage, stateName) => hubStage.press(`index-list button.fold[data-arg=${stateName}]`);
+/** How long a row says its run took: its numbers, and the keys of its words. */
+const runLength = (periodNode) => periodNode ? periodNode.dataset.t ?? [...periodNode.childNodes].map((partNode) => partNode.dataset?.t ?? partNode.textContent).join("") : "";
+
 const ANSWERS = {
 	"stuck-read": () => stuckAnswer(),
+	"runs-read": () => runsAnswer(),
 	"setup-read": () => ["setup-data", { stamp: "", setup: {} }],
 	"restore-session": ({ role: askedRole }) => ["session-data", createSession({}, { role: askedRole })],
 	"act-as": ({ role: askedRole }) => ["session-data", createSession({}, { role: askedRole })],
@@ -779,6 +791,212 @@ await runCases({
 		assertEqual(hubStage.findAll("index-list [data-t=s-stuck-none], index-list [data-t=s-searching]").length, 0, "no other word");
 	},
 
+	async "runs: the first request is for the failed ones, with no state, and each state has its group"(hubStage) {
+		const hubService = createService();
+		await hubStage.open(hubService.openOptions);
+		await pressMode(hubStage, "runs");
+		await hubStage.showTexts(`${RUN_TILES} b`, ["Bert", "Cleo"]);
+		assertEqual(hubService.asked("runs-read"), [{}], "the request");
+		assertEqual(runGroups(hubStage), [["runs-failed", "true"], ["runs-going", "false"], ["runs-starting", "false"], ["runs-done", "false"], ["runs-open", "false"]], "the groups");
+		assertEqual(hubStage.texts("index-list index-header small"), ["", "", "", "", ""], "no numbers");
+		assertEqual(hubStage.findAll(RUN_TILES).map((tileNode) => [tileNode.querySelector("span").textContent, tileNode.querySelector("time")?.title, tileNode.querySelector("i.state")?.dataset.state]), [["sweep", "2026-12-26 09:10 +0200", "failed"], ["night-count", "2026-12-26 09:10 +0200", "failed"]], "what a row says");
+	},
+
+	async "runs: a press on a group closes the other one and asks for its state"(hubStage) {
+		const hubService = createService({ "runs-read": ({ state: runState }) => runsAnswer(runState ? [runItem("9", runState, { member: runState })] : RUN_ITEMS) });
+		await hubStage.open(hubService.openOptions);
+		await pressMode(hubStage, "runs");
+		await hubStage.showTexts(`${RUN_TILES} b`, ["Bert", "Cleo"]);
+		for (const [stateName, stateMark] of [["going", "running"], ["starting", "starting"], ["done", "done"], ["open", "unclosed"]]) {
+			await openRunGroup(hubStage, stateName);
+			await hubStage.showTexts(`${RUN_TILES} b`, [stateName]);
+			assertEqual(runGroups(hubStage).filter(([, isOpen]) => isOpen === "true"), [[`runs-${stateName}`, "true"]], "one group open");
+			assertEqual(hubStage.findAll(`${RUN_TILES} i.state`).map((markNode) => markNode.dataset.state), [stateMark], stateName);
+		}
+		await openRunGroup(hubStage, "failed");
+		await hubStage.showTexts(`${RUN_TILES} b`, ["Bert", "Cleo"]);
+		assertEqual(hubService.asked("runs-read"), [{}, { state: "going" }, { state: "starting" }, { state: "done" }, { state: "open" }, {}], "the requests");
+	},
+
+	async "runs: Show more asks for what comes after the last run, and adds it"(hubStage) {
+		const hubService = createService({ "runs-read": ({ after: afterRun }) => afterRun ? runsAnswer([runItem("60", "failed", { member: "Dora" })]) : runsAnswer(RUN_ITEMS, true) });
+		await hubStage.open(hubService.openOptions);
+		await pressMode(hubStage, "runs");
+		await hubStage.press("index-list button[data-t=show-more]");
+		await hubStage.showTexts(`${RUN_TILES} b`, ["Bert", "Cleo", "Dora"]);
+		await hubStage.absent("index-list button[data-t=show-more]");
+		assertEqual(hubService.asked("runs-read"), [{}, { after: "70" }], "the requests");
+	},
+
+	async "runs: Show more of a state asks with the state and the last run"(hubStage) {
+		const hubService = createService({ "runs-read": ({ state: runState, after: afterRun }) => runsAnswer([runItem(afterRun ? "8" : "9", runState ?? "failed", { member: afterRun ? "Dora" : "Cleo" })], !afterRun) });
+		await hubStage.open(hubService.openOptions);
+		await pressMode(hubStage, "runs");
+		await openRunGroup(hubStage, "done");
+		await hubStage.find(`${RUN_TILES} i.state[data-state=done]`);
+		await hubStage.press("index-list button[data-t=show-more]");
+		await hubStage.showTexts(`${RUN_TILES} b`, ["Cleo", "Dora"]);
+		assertEqual(hubService.asked("runs-read").at(-1), { state: "done", after: "9" }, "the request");
+	},
+
+	async "runs: a row says how long the run took, or goes so far"(hubStage) {
+		const since = (minuteCount) => new Date(Date.now() - minuteCount * 60000).toISOString();
+		const lengthRows = [["2026-12-26 09:10 +0200", "s-under-minute"], ["2026-12-26 09:22 +0200", "12 unit-min"], ["2026-12-26 11:10 +0200", "2 unit-h"], ["2026-12-26 11:15 +0200", "2 unit-h 5 unit-min"], ["2026-12-29 13:10 +0200", "3 unit-d 4 unit-h"]];
+		await hubStage.open(createService({ "runs-read": () => runsAnswer([...lengthRows.map(([endedAt], rowIndex) => runItem(`${rowIndex}`, "failed", { ended: endedAt })),
+			runItem("going", "going", { started: since(90), ended: "" }), runItem("starting", "starting", { started: since(0), ended: "" }), runItem("open", "open", { ended: "" })]) }).openOptions);
+		await pressMode(hubStage, "runs");
+		await hubStage.find(RUN_TILES);
+		assertEqual(hubStage.findAll(RUN_TILES).map((tileNode) => runLength(tileNode.querySelector("i.count > span"))), lengthRows.map(([, saidLength]) => saidLength), "the failed ones");
+		for (const [stateName, saidLength] of [["going", "1 unit-h 30 unit-min"], ["starting", "s-under-minute"], ["open", ""]]) {
+			await openRunGroup(hubStage, stateName);
+			await hubStage.until(() => hubStage.findAll(`index-list button.tile[data-arg="runs/${stateName}"]`).length === 1, stateName);
+			assertEqual(runLength(hubStage.findAll(RUN_TILES)[0].querySelector("i.count > span")), saidLength, stateName);
+		}
+	},
+
+	async "runs: it searches while the answer is on its way, and a group with no run says so"(hubStage) {
+		let giveAnswer = null;
+		await hubStage.open(createService({ "runs-read": () => new Promise((resolve) => { giveAnswer = resolve; }) }).openOptions);
+		await pressMode(hubStage, "runs");
+		await hubStage.find("index-list p[data-t=s-searching]");
+		await hubStage.until(() => giveAnswer, "the list is asked for");
+		giveAnswer(runsAnswer([]));
+		await hubStage.find("index-list p[data-t=s-runs-none-failed]");
+		await hubStage.absent("index-list [data-t=s-searching]");
+		giveAnswer = null;
+		await openRunGroup(hubStage, "done");
+		await hubStage.until(() => giveAnswer, "the state is asked for");
+		giveAnswer(runsAnswer([]));
+		await hubStage.find("index-list p[data-t=s-runs-none]");
+		await hubStage.absent("index-list [data-t=s-runs-none-failed]");
+	},
+
+	async "runs: failed runs with no session are counted at the end of the failed group alone"(hubStage) {
+		let unnamedCount = 3;
+		await hubStage.open(createService({ "runs-read": () => runsAnswer(RUN_ITEMS, false, unnamedCount) }).openOptions);
+		await pressMode(hubStage, "runs");
+		await hubStage.find("index-list [data-t=s-runs-unnamed]");
+		const countLine = hubStage.findAll("index-list [data-t=s-runs-unnamed]")[0].parentNode;
+		assertEqual([countLine.lastElementChild.textContent, countLine.previousElementSibling.dataset.arg], ["3", "runs/70"], "the number, after the last run");
+		await openRunGroup(hubStage, "done");
+		await hubStage.find("index-list p[data-t=s-runs-none]");
+		await hubStage.absent("index-list [data-t=s-runs-unnamed]");
+		for (const unsaidCount of [0, undefined]) {
+			unnamedCount = unsaidCount;
+			await openRunGroup(hubStage, "failed");
+			await hubStage.showTexts(`${RUN_TILES} b`, ["Bert", "Cleo"]);
+			await hubStage.absent("index-list [data-t=s-runs-unnamed]");
+		}
+	},
+
+	async "runs: the menu says the facts, and opens the session by its entry and by a second press"(hubStage) {
+		await hubStage.open(createService().openOptions);
+		for (const isByEntry of [true, false]) {
+			await pressMode(hubStage, "runs");
+			await pressTile(hubStage, "runs/71");
+			await hubStage.showTexts("[data-menu=runs] pane-block > *", ["Bert", "sweep", ""]);
+			for (const headingId of ["run-started", "run-ended", "run-lasted", "run-number"]) {
+				await hubStage.find(`[data-menu=runs] .menu-${headingId}`);
+			}
+			assertEqual([hubStage.findAll("[data-menu=runs] time").length, hubStage.findAll("[data-menu=runs] [data-t=unit-min]").length, hubStage.texts("[data-menu=runs]")[0].includes("71")], [2, 1, true], "the moments, how long and the number");
+			await (isByEntry ? hubStage.pressEntry("runs/open:71") : pressTile(hubStage, "runs/71"));
+			await hubStage.showTexts("screen.session header-body b", ["Mend the lamp"]);
+			await hubStage.press("screen header-side button[data-t=close]");
+		}
+	},
+
+	async "runs: a run whose session the page does not hold has no entry to open"(hubStage) {
+		await hubStage.open(createService().openOptions);
+		await pressMode(hubStage, "runs");
+		await pressTile(hubStage, "runs/70");
+		await hubStage.showTexts("[data-menu=runs] pane-block > b", ["Cleo"]);
+		assertEqual(hubStage.entryKeys("runs"), ["start-again:70"], "the entries");
+		await hubStage.press("context-body button[data-t=close]");
+		await hubStage.absent(".-lt-open");
+		await pressTile(hubStage, "runs/70");
+		await hubStage.find(".-lt-open");
+		assertEqual(hubStage.findAll("screen.index").length, 1, "the list stays");
+	},
+
+	async "runs: Start again is offered for the failed and for those gone without a close"(hubStage) {
+		await hubStage.open(createService({ "runs-read": ({ state: runState = "failed" }) => runsAnswer([runItem(runState, runState)]) }).openOptions);
+		await pressMode(hubStage, "runs");
+		for (const [stateName, isOffered] of [["failed", true], ["going", false], ["starting", false], ["done", false], ["open", true]]) {
+			await openRunGroup(hubStage, stateName);
+			await pressTile(hubStage, `runs/${stateName}`);
+			await hubStage.find(`[data-menu-key="runs/open:${stateName}"]`);
+			assertEqual(hubStage.entryKeys("runs").includes(`start-again:${stateName}`), isOffered, stateName);
+		}
+	},
+
+	async "runs: Start again is not offered where the service has no such command"(hubStage) {
+		await hubStage.open(createService({ "restore-session": () => ["session-data", createSession({ type: "tier-client" })] }).openOptions);
+		await pressMode(hubStage, "runs");
+		await pressTile(hubStage, "runs/71");
+		await hubStage.find("[data-menu-key=\"runs/open:71\"]");
+		assertEqual(hubStage.entryKeys("runs"), ["open:71"], "the entries");
+	},
+
+	async "runs: Start again asks first, sends the restart, reads the list again and says so"(hubStage) {
+		const hubService = createService();
+		await hubStage.open(hubService.openOptions);
+		await pressMode(hubStage, "runs");
+		await pressTile(hubStage, "runs/71");
+		await hubStage.pressEntry("runs/start-again:71");
+		await hubStage.showTexts("modal-screen pane-block > *", ["Bert", "sweep", ""]);
+		assertEqual(hubService.asked("execute-action"), [], "nothing sent before the person says so");
+		await hubStage.press("modal-screen button.button-start-again");
+		await hubStage.find("modal-screen [data-t=s-run-started]");
+		await hubStage.until(() => hubService.asked("runs-read").length === 2, "the list is read again");
+		assertEqual(hubService.asked("execute-action"), [{ action: "restart", device: "s1", run: "71" }], "the restart");
+		await hubStage.press("modal-screen view-commands button");
+		await hubStage.absent("modal-screen");
+	},
+
+	async "runs: a refused restart stays in its box with the reason"(hubStage) {
+		const hubService = createService({ "execute-action": () => ["notify-error", { message: "execute-action", detail: "That run still goes." }] });
+		await hubStage.open(hubService.openOptions);
+		await pressMode(hubStage, "runs");
+		await pressTile(hubStage, "runs/71");
+		await hubStage.pressEntry("runs/start-again:71");
+		await hubStage.press("modal-screen button.button-start-again");
+		await hubStage.until(() => hubStage.texts("modal-screen").some((boxText) => boxText.includes("That run still goes.")), "the refusal");
+		await hubStage.find("modal-screen button.button-start-again");
+		assertEqual(hubService.asked("runs-read").length, 1, "the list is not read again");
+		await hubStage.press("modal-screen button[data-t=cancel]");
+		await hubStage.absent("modal-screen");
+	},
+
+	async "runs: the answer for a role left meanwhile is dropped"(hubStage) {
+		const heldAnswers = [];
+		await hubStage.open(createService({ "runs-read": () => new Promise((resolve) => { heldAnswers.push(resolve); }) }).openOptions);
+		await pressMode(hubStage, "runs");
+		await hubStage.until(() => heldAnswers.length === 1, "asked in the first role");
+		await hubStage.actIn("tier-client:product:lamps");
+		await hubStage.until(() => heldAnswers.length === 2, "asked in the new role");
+		heldAnswers[0](runsAnswer([runItem("1", "failed", { member: "Of the role before" })]));
+		await new Promise((resolve) => setTimeout(resolve, 100));
+		assertEqual([hubStage.findAll(RUN_TILES).length, hubStage.findAll("index-list [data-t=s-searching]").length], [0, 1], "nothing of the role before");
+		heldAnswers[1](runsAnswer([runItem("2", "failed", { member: "Of this role" })]));
+		await hubStage.showTexts(`${RUN_TILES} b`, ["Of this role"]);
+	},
+
+	async "runs: a refusal of the read shows its box"(hubStage) {
+		await hubStage.open(createService({ "runs-read": () => ["notify-error", { message: "runs-read", detail: "no runs" }] }).openOptions);
+		await pressMode(hubStage, "runs");
+		await closeRefusal(hubStage, "no runs");
+		await hubStage.find("index-list p[data-t=s-no-answer]");
+		assertEqual(hubStage.findAll("index-list [data-t^=s-runs], index-list [data-t=s-searching]").length, 0, "no other word");
+	},
+
+	async "runs: a service that does not name the list shows none"(hubStage) {
+		const ownSession = createSession(), hubService = createService({ "restore-session": () => ["session-data", { ...ownSession, user: { ...ownSession.user, lists: ["home", "questions"] } }] });
+		await hubStage.open({ ...hubService.openOptions, keptValues: { "portal.mode": "runs" } });
+		await hubStage.find("index-menu button[data-arg=home][aria-pressed=true]");
+		assertEqual(hubStage.entryKeys("index-mode").filter((entryKey) => entryKey.startsWith("runs")), [], "no entry");
+		assertEqual(hubService.asked("runs-read"), [], "nothing asked");
+	},
+
 	async "work is asked for, with a member wished or none, and the person is told who decides"(hubStage) {
 		const hubService = createService({ "dispatch-ask": () => ["command-done", {}] });
 		await hubStage.open(hubService.openOptions);
@@ -1319,9 +1537,9 @@ await runCases({
 		await hubStage.press('button.tile[data-arg^="jira/"]');
 		assertEqual(hubStage.entryKeys("outside"), ["open:jira/RMM-7", "open-tab:jira/RMM-7"], "the menu of a find");
 		const leftAddresses = catchLeaving(hubStage), openedTabs = [];
-		hubStage.frameWindow.open = (...openWords) => { openedTabs.push(openWords); };
+		hubStage.frameWindow.open = (...openWords) => { openedTabs.push(openWords); return {}; };
 		await hubStage.pressEntry("outside/open-tab:jira/RMM-7");
-		assertEqual([openedTabs, leftAddresses], [[["https://acme.example.org/browse/RMM-7", "_blank", "noopener"]], []], "the new tab of a find, and where this one goes");
+		assertEqual([openedTabs, leftAddresses], [[["https://acme.example.org/browse/RMM-7", "_blank"]], []], "the new tab of a find, and where this one goes");
 		await hubStage.pressEntry("outside/open:jira/RMM-7");
 		await hubStage.press('button.tile[data-arg^="jira/"]');
 		assertEqual(leftAddresses, Array(2).fill("https://acme.example.org/browse/RMM-7"), "where this tab goes, by the entry and by a second press");
@@ -1390,12 +1608,20 @@ await runCases({
 		await pressMode(hubStage, "sessions");
 		await pressTile(hubStage, "sessions/s1");
 		const leftAddresses = catchLeaving(hubStage);
-		hubStage.frameWindow.open = (...openWords) => { openedTabs.push(openWords); };
+		const openedTab = { opener: hubStage.frameWindow };
+		hubStage.frameWindow.open = (...openWords) => { openedTabs.push(openWords); return openedTab; };
 		await hubStage.pressEntry("session/open-tab:sessions/s1");
-		assertEqual([openedTabs, leftAddresses], [[[`${location.origin}/index.html#manage:s1`, "_blank", "noopener"]], []], "the new tab of a session, and where this one goes");
+		assertEqual([openedTabs, leftAddresses, openedTab.opener], [[[`${location.origin}/index.html#manage:s1`, "_blank"]], [], null], "the new tab of a session, and where this one goes");
+		await hubStage.absent("modal-screen");
+		hubStage.frameWindow.open = () => null;
+		await hubStage.pressEntry("session/open-tab:sessions/s1");
+		assertEqual((await hubStage.find("modal-screen form-copy > a")).href, `${location.origin}/index.html#manage:s1`, "a tab the browser blocks leaves the link in a box");
+		await hubStage.find("modal-screen [data-t=s-tab-blocked]");
+		await hubStage.press("modal-screen view-commands button");
+		await hubStage.absent("modal-screen");
 	},
 
-	async "the address of a session is copied by its button"(hubStage) {
+	async "the address of a session is a link with a button that copies it"(hubStage) {
 		const hubService = createService(), copiedTexts = [];
 		const { addressTail, prepareWindow } = hubService.openOptions;
 		await hubStage.open({ addressTail, prepareWindow(frameWindow) {
@@ -1405,13 +1631,26 @@ await runCases({
 		await pressMode(hubStage, "sessions");
 		await pressTile(hubStage, "sessions/s1");
 		await hubStage.pressEntry("session/session-address:s1");
-		const shownAddress = (await hubStage.find("modal-screen form-copy input")).value;
-		assertEqual(shownAddress.endsWith("/index.html#manage:s1"), true, "the address in the box ends as the address of the session");
-		const buttonWord = () => hubStage.frameWindow.getComputedStyle(hubStage.findAll("modal-screen form-copy > button")[0], "::after").content;
-		assertEqual(buttonWord(), '"Copy"', "the word on the button");
+		const linkNode = await hubStage.find("modal-screen form-copy > a"), shownAddress = linkNode.textContent;
+		assertEqual([linkNode.href, linkNode.target, shownAddress, hubStage.frameWindow.document.activeElement === linkNode], [`${location.origin}/index.html#manage:s1`, "_blank", `${location.origin}/index.html#manage:s1`, true], "the link of the session, and the focus on it");
+		const buttonWord = () => { const { content, fontSize } = hubStage.frameWindow.getComputedStyle(hubStage.findAll("modal-screen form-copy > button")[0], "::after"); return [content, fontSize === "0px"]; };
+		assertEqual([buttonWord(), hubStage.findAll("modal-screen form-copy > button")[0].dataset.i], [['"Copy"', true], "copy"], "the button is an icon, and its word is for a reader of the screen");
+		const buttonBox = () => hubStage.findAll("modal-screen form-copy > button")[0].getBoundingClientRect(), iconWidth = buttonBox().width;
+		const { columnGap, justifyContent, paddingInlineStart } = hubStage.frameWindow.getComputedStyle(hubStage.findAll("modal-screen form-copy > button")[0]);
+		assertEqual([buttonBox().height >= 30, iconWidth <= 40, Math.abs(iconWidth - buttonBox().height) < 1], [true, true, true], "the button is a small square, large enough to press");
+		assertEqual([columnGap, justifyContent, paddingInlineStart], ["0px", "center", "0px"], "the icon stands in its middle");
+		const boxWidth = () => hubStage.findAll("modal-screen form-copy")[0].getBoundingClientRect().width, startWidth = boxWidth();
+		const copyWord = () => hubStage.frameWindow.getComputedStyle(hubStage.findAll("modal-screen form-copy")[0], "::after").content;
+		assertEqual(copyWord(), "none", "nothing is said before a press");
 		await hubStage.press("modal-screen form-copy > button");
-		await hubStage.until(() => buttonWord() === '"Copied"', "the button says it is copied");
+		await hubStage.until(() => copyWord() === '"Copied"', "a line below the address says it is copied");
+		assertEqual([hubStage.findAll("modal-screen form-copy > button")[0].dataset.i, buttonWord()[1], buttonBox().width], ["check", true, iconWidth], "the button stays an icon of the same width");
+		assertEqual(boxWidth(), startWidth, "the word does not widen the box");
 		assertEqual(copiedTexts, [shownAddress], "the address given to the clipboard, once, as shown");
+		hubStage.frameWindow.open = () => null;
+		await hubStage.press("modal-screen form-copy > a");
+		await hubStage.until(() => copyWord().includes("no tab"), "the box says the tab was blocked and the address is copied");
+		assertEqual(copiedTexts, [shownAddress, shownAddress], "copied again for the blocked tab");
 		await hubStage.press("modal-screen view-commands button");
 		await hubStage.absent("modal-screen");
 	},
@@ -1766,7 +2005,7 @@ await runCases({
 		await hubStage.actIn("role:role:quiet");
 		await hubStage.absent("screen.session");
 		await hubStage.find("index-list");
-		assertEqual(shownModes(), ["home", "people", "questions", "stuck", "dispatch", "actions", "tasks"], "the lists of the role");
+		assertEqual(shownModes(), ["home", "people", "questions", "stuck", "runs", "dispatch", "actions", "tasks"], "the lists of the role");
 		await hubStage.until(() => hubStage.findAll("index-list index-header > span[data-t]").map((headNode) => headNode.dataset.t).join() === "waiting,parts", "the first screen");
 		assertEqual(hubStage.entryKeys("index-mode").filter((entryKey) => /session|groups|launch|config/.test(entryKey)), [], "no entry leads to what is hidden");
 		assertEqual(hubStage.entryKeys("this-rig").filter((entryKey) => /config/.test(entryKey)), [], "nor one of the rig");
@@ -1778,7 +2017,7 @@ await runCases({
 		assertEqual([pathsIn("sessions"), pathsIn("groups")], [0, 0], "nothing hidden is found");
 		await hubStage.actIn("tier-owner:");
 		await hubStage.until(() => pathsIn("sessions") > 0, "the sessions are found again");
-		assertEqual(shownModes(), ["home", "groups", "sessions", "people", "questions", "stuck", "dispatch", "actions", "tasks"], "the lists of the team");
+		assertEqual(shownModes(), ["home", "groups", "sessions", "people", "questions", "stuck", "runs", "dispatch", "actions", "tasks"], "the lists of the team");
 	},
 
 	async "an address of a hidden session is that of none, and a list kept from the last time gives way to the first screen"(hubStage) {

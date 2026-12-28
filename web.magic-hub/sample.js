@@ -1,4 +1,6 @@
 // Made-up rows. Nothing here was read from a rig.
+/** The runs are dated back from now, so that what goes has gone for a believable time. */
+const SAMPLE_NOW = Date.now() / 1000;
 export const SAMPLE_ROWS = {
 	groups: [{ id: "g1", name: "Farm", mine: false }, { id: "g2", name: "Web services", mine: false }, { id: "g3", name: "My watch list", mine: true }],
 	people: [
@@ -37,6 +39,12 @@ export const SAMPLE_ROWS = {
 		{ id: "question:q1", kind: "question", source: "q1", name: "Which mode opens first?", member: "Rig owner", state: "", since: 1798236000, holds: 0, device: "s2", groups: ["g2"] },
 		{ id: "review:b3", kind: "review", source: "b3", name: "Draw the inbox", member: "magic-coordinator", state: "", since: "2026-12-26 16:00 +0200", holds: 0, device: "", groups: ["g2"] },
 		{ id: "run:s1", kind: "run", source: "s1", name: "magic-devops", member: "night-build", state: "failed", since: 1798256000, holds: 0, device: "s1", groups: ["g1"] }],
+	runs: [
+		{ id: "45", name: "magic-frontender", note: "portal-screens", device: "s2", runState: "starting", state: "starting", started: SAMPLE_NOW - 20, ended: "" },
+		{ id: "44", name: "magic-devops", note: "night-build", device: "s1", runState: "going", state: "running", started: SAMPLE_NOW - 2520, ended: "" },
+		{ id: "41", name: "magic-devops", note: "certificate-renewal", device: "s3", runState: "failed", state: "failed", started: SAMPLE_NOW - 7200, ended: SAMPLE_NOW - 6480 },
+		{ id: "40", name: "magic-coordinator", note: "weekly-review-of-the-board-and-of-every-note-left-on-it", device: "s4", runState: "done", state: "done", started: SAMPLE_NOW - 345600, ended: SAMPLE_NOW - 72000 },
+		{ id: "39", name: "magic-frontender", note: "draw-the-inbox", device: "s2", runState: "open", state: "unclosed", started: SAMPLE_NOW - 90000, ended: "" }],
 	board: [
 		{ id: "b1", name: "Renew the certificates of the farm", title: "Renew the certificates of the farm", member: "magic-devops", owner: "magic-devops", note: "waits for the DNS change", waits: "waits for the DNS change", state: "blocked", groups: ["g2"], blockedBy: "b2" },
 		{ id: "b2", name: "Change the DNS of the web front", title: "Change the DNS of the web front", member: "magic-devops", owner: "magic-devops", note: "started this morning", state: "running", groups: ["g2"] },

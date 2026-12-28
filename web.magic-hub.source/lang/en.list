@@ -150,7 +150,7 @@ q-message|Message
 q-answer|Your answer
 q-launch|Who, and what for
 q-run|Set the parameters
-q-session-address|This address opens the session in any window. Copy it:
+q-session-address|This address opens the session in any window:
 email|E-mail address
 code|Code from the message
 password|Password
@@ -189,7 +189,28 @@ jira|Jira
 confluence|Confluence
 s-searching|Searching …
 s-stuck-none|Everything moves.
+runs|Runs
+runs-failed|Failed in the last 7 days
+runs-going|Going now
+runs-starting|Starting
+runs-done|Ended well
+runs-open|Gone without a close
+s-runs-none-failed|Nothing failed in the last 7 days.
+s-runs-none|No such run.
+s-runs-unnamed|Failed runs that name no session and cannot be opened:
+s-under-minute|under a minute
+unit-d|d
+unit-h|h
+unit-min|min
+start-again|Start again
+q-start-again|Start this run again?
+s-run-started|The run was started.
+run-started|Started
+run-ended|Ended
+run-lasted|How long
+run-number|Number of the run
 s-no-answer|It did not answer.
+s-tab-blocked|The browser opened no tab. Open it by this link:
 said-at|Said
 s-part-failed|This tool did not answer
 s-features-shown|You may ask for these
@@ -389,6 +410,7 @@ form:add-key-line|Public key, one line
 form:review-word|To go on, type:
 copy|Copy
 form:copied|Copied
+form:blocked|The browser opened no tab, so the address is copied.
 state:running|running
 state:unknown|end unknown
 state:waiting|waits for you

@@ -150,7 +150,7 @@ q-message|Messaggio
 q-answer|La tua risposta
 q-launch|Chi e per che cosa
 q-run|Imposta i parametri
-q-session-address|Questo indirizzo apre la sessione in qualsiasi finestra. Copialo:
+q-session-address|Questo indirizzo apre la sessione in qualsiasi finestra:
 email|Indirizzo e-mail
 code|Codice del messaggio
 password|Password
@@ -189,7 +189,28 @@ jira|Jira
 confluence|Confluence
 s-searching|Ricerca in corso …
 s-stuck-none|Tutto procede.
+runs|Esecuzioni
+runs-failed|Fallite negli ultimi 7 giorni
+runs-going|In corso
+runs-starting|In avvio
+runs-done|Finite bene
+runs-open|Scomparse senza chiusura
+s-runs-none-failed|Nulla è fallito negli ultimi 7 giorni.
+s-runs-none|Nessuna esecuzione di questo tipo.
+s-runs-unnamed|Esecuzioni fallite che non indicano una sessione e non si possono aprire:
+s-under-minute|meno di un minuto
+unit-d|g
+unit-h|h
+unit-min|min
+start-again|Avvia di nuovo
+q-start-again|Avviare di nuovo questa esecuzione?
+s-run-started|L’esecuzione è stata avviata.
+run-started|Iniziata
+run-ended|Terminata
+run-lasted|Durata
+run-number|Numero dell’esecuzione
 s-no-answer|Non ha risposto.
+s-tab-blocked|Il browser non ha aperto la scheda. Aprila con questo link:
 said-at|Detto
 s-part-failed|Questo strumento non ha risposto
 s-features-shown|Puoi chiedere queste
@@ -389,6 +410,7 @@ form:add-key-line|Chiave pubblica, una riga
 form:review-word|Per continuare, scrivi:
 copy|Copia
 form:copied|Copiato
+form:blocked|Il browser non ha aperto la scheda, quindi l’indirizzo è copiato.
 state:running|in corso
 state:unknown|fine sconosciuta
 state:waiting|attende te

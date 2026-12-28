@@ -150,7 +150,7 @@ q-message|Сообщение
 q-answer|Ваш ответ
 q-launch|Кто и для чего
 q-run|Задайте параметры
-q-session-address|Этот адрес открывает сеанс в любом окне. Скопируйте его:
+q-session-address|Этот адрес открывает сеанс в любом окне:
 email|Адрес e-mail
 code|Код из письма
 password|Пароль
@@ -189,7 +189,28 @@ jira|Jira
 confluence|Confluence
 s-searching|Идёт поиск …
 s-stuck-none|Всё движется.
+runs|Запуски
+runs-failed|Неудачные за последние 7 дней
+runs-going|Идут сейчас
+runs-starting|Начинаются
+runs-done|Завершились успешно
+runs-open|Пропали без закрытия
+s-runs-none-failed|За последние 7 дней неудач не было.
+s-runs-none|Таких запусков нет.
+s-runs-unnamed|Неудачные запуски без сеанса, открыть их нельзя:
+s-under-minute|меньше минуты
+unit-d|д
+unit-h|ч
+unit-min|мин
+start-again|Запустить заново
+q-start-again|Запустить это заново?
+s-run-started|Запуск начат.
+run-started|Начат
+run-ended|Окончен
+run-lasted|Длительность
+run-number|Номер запуска
 s-no-answer|Ответа нет.
+s-tab-blocked|Браузер не открыл вкладку. Откройте её по этой ссылке:
 said-at|Сказано
 s-part-failed|Инструмент не ответил
 s-features-shown|Это можно запросить
@@ -389,6 +410,7 @@ form:add-key-line|Открытый ключ, одна строка
 form:review-word|Чтобы продолжить, напишите:
 copy|Копировать
 form:copied|Скопировано
+form:blocked|Браузер не открыл вкладку, поэтому адрес скопирован.
 state:running|работает
 state:unknown|конец неизвестен
 state:waiting|ждёт вас

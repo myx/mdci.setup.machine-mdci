@@ -28,7 +28,7 @@ await runCases({
 		assertEqual(hubStage.texts("index-header small"), ["3", "1", "2", "3"], "counts");
 		assertEqual(hubStage.findAll("index-list > index-header > span").map((headNode) => headNode.dataset.t), ["waiting", "parts", "running", "lines"], "headings");
 		await hubStage.showTexts("index-list > part-place index-header > span", ["Lamps"]);
-		assertEqual(hubStage.findAll("index-menu button").map((modeNode) => modeNode.dataset.arg), ["home", "groups", "sessions", "people", "questions", "stuck", "dispatch", "actions", "tasks"], "modes");
+		assertEqual(hubStage.findAll("index-menu button").map((modeNode) => modeNode.dataset.arg), ["home", "groups", "sessions", "people", "questions", "stuck", "runs", "dispatch", "actions", "tasks"], "modes");
 		assertEqual(hubStage.findAll("index-menu button[aria-pressed=true]").map((modeNode) => modeNode.dataset.arg), ["home"], "the mode that is open");
 		assertEqual(hubStage.texts("screen.index header-logo"), ["Magic Hub"], "name");
 		assertEqual(hubStage.texts("index-list button.tile:first-of-type span").slice(0, 1), ["magic-devops, Certificate renewal"], "what a row says under its name");
@@ -171,7 +171,7 @@ await runCases({
 		await hubStage.open();
 		await pickTile(hubStage, "sessions", "sessions/s1");
 		await hubStage.pressEntry("session/session-address:s1");
-		assertEqual((await hubStage.find("modal-screen form-copy input")).value, `${location.origin}/index.html#manage:s1`, "the address in the box");
+		assertEqual((await hubStage.find("modal-screen form-copy > a")).href, `${location.origin}/index.html#manage:s1`, "the address in the box");
 		await hubStage.press("modal-screen view-commands button");
 		await hubStage.absent("modal-screen");
 	},
@@ -382,6 +382,24 @@ await runCases({
 			await pressTile(hubStage, `stuck/${rowId}`);
 			await hubStage.find(`[data-menu-key="stuck/open:${rowId}"]`);
 		}
+	},
+
+	async "runs: the sample has a run in each state, and a failed one opens and starts again"(hubStage) {
+		const runTiles = "index-list button.tile[data-arg^='runs/']";
+		await hubStage.open();
+		await pressMode(hubStage, "runs");
+		for (const stateName of ["going", "starting", "done", "open", "failed"]) {
+			await hubStage.press(`index-list button.fold[data-arg=${stateName}]`);
+			await hubStage.until(() => hubStage.findAll(runTiles).length > 0, `a run that is ${stateName}`);
+		}
+		await hubStage.press(runTiles);
+		await hubStage.pressEntry("runs/start-again:41");
+		await hubStage.press("modal-screen button.button-start-again");
+		await hubStage.find("modal-screen [data-t=s-run-started]");
+		await hubStage.press("modal-screen view-commands button");
+		await hubStage.absent("modal-screen");
+		await hubStage.pressEntry("runs/open:41");
+		await hubStage.showTexts("screen.session header-body b", ["Certificate renewal"]);
 	},
 
 	async "the board: its states, an item, and what the item leads to"(hubStage) {
