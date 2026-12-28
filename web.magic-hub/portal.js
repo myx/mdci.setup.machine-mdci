@@ -35,11 +35,16 @@ const EDGE_SETS = { person: "people", group: "groups", session: "sessions", node
 const keptValues = {
 	get: (keptKey, fallbackText) => localStorage.getItem(`portal.${keptKey}`) ?? fallbackText,
 	set: (keptKey, keptText) => localStorage.setItem(`portal.${keptKey}`, keptText),
-	clear: () => Object.keys(localStorage).filter((keptKey) => keptKey.startsWith("portal.")).forEach((keptKey) => localStorage.removeItem(keptKey))
+	clear: () => [localStorage, sessionStorage].forEach((keptStore) => Object.keys(keptStore).filter((keptKey) => keptKey.startsWith("portal.")).forEach((keptKey) => keptStore.removeItem(keptKey)))
+};
+/** The same for what each window has of its own: a new window starts with what was chosen last in any of them. */
+const windowValues = {
+	get: (keptKey, fallbackText) => sessionStorage.getItem(`portal.${keptKey}`) ?? keptValues.get(keptKey, fallbackText),
+	set: (keptKey, keptText) => { sessionStorage.setItem(`portal.${keptKey}`, keptText); keptValues.set(keptKey, keptText); }
 };
 /** The role to start in: the one chosen last, and in a look the one of that look. */
-const keptRole = () => signedPerson.lookedId ? hubState.roleId : keptValues.get("role", "");
-const hubState = { outsideWords: new Map(), indexMode: [...INDEX_MODES, ...MORE_MODES].find((modeName) => modeName === keptValues.get("mode")) ?? "home", onlyGroup: keptValues.get("only", ""), findText: "", findKind: "", pickedPath: null, openGroup: "", openFolders: new Set(), boardState: "running", boardPage: { counts: {}, more: false }, partList: [], openPart: null, partBrought: new Map(), broughtLoads: new Map(), heldItems: new Map(), loadFaults: new Map(), roleList: [], roleId: "", openWindows: [], loginStep: "initial", loginEmail: "" };
+const keptRole = () => signedPerson.lookedId ? hubState.roleId : windowValues.get("role", "");
+const hubState = { outsideWords: new Map(), indexMode: [...INDEX_MODES, ...MORE_MODES].find((modeName) => modeName === keptValues.get("mode")) ?? "home", onlyGroup: windowValues.get("only", ""), findText: "", findKind: "", pickedPath: null, openGroup: "", openFolders: new Set(), boardState: "running", boardPage: { counts: {}, more: false }, partList: [], openPart: null, partBrought: new Map(), broughtLoads: new Map(), heldItems: new Map(), loadFaults: new Map(), roleList: [], roleId: "", openWindows: [], loginStep: "initial", loginEmail: "" };
 /** Whether the service gives the role no such list. What a search finds and what a part brings has no list of its own. */
 const isHidden = (setName) => [...INDEX_MODES, ...MORE_MODES].includes(setName) && !signedPerson.lists.includes(setName);
 /** Whether the service carries out this command in the role held. It alone decides, and says so with the session. */
@@ -992,7 +997,7 @@ const commandActions = {
 	"find-kind": (setName) => { hubState.findKind = hubState.findKind === setName ? "" : setName; drawAll(); },
 	"clear-find": () => { hubState.findText = ""; hubState.findKind = ""; const findInput = currentScreen.screen.querySelector("input"); findInput.value = ""; findInput.focus(); drawAll(); },
 	"group-focus": (groupId) => commandActions.scope(hubState.onlyGroup === groupId ? "" : groupId),
-	scope: (groupId = "") => { hubState.onlyGroup = groupId; signedPerson.lookedId || keptValues.set("only", groupId); hubState.pickedPath = null; hubState.openGroup = ""; drawAll(); },
+	scope: (groupId = "") => { hubState.onlyGroup = groupId; signedPerson.lookedId || windowValues.set("only", groupId); hubState.pickedPath = null; hubState.openGroup = ""; drawAll(); },
 	role: (roleId) => hubRig.actAs(roleId),
 	"open-entry": async (rowPath) => {
 		const { part: partId, call: callName, values: callValues } = rowOf(rowPath), { blocks: answeredBlocks } = await hubRig.callPart(partId, callName, callValues ?? {});
@@ -1260,7 +1265,7 @@ hubRig.open({
 		if (isLookChanged) {
 			stateScreens.connecting();
 			leavePerson();
-			Object.assign(hubState, { showAgain: showIndex, roleId: "", ...!lookedId && { roleId: keptValues.get("role", ""), onlyGroup: keptValues.get("only", "") } });
+			Object.assign(hubState, { showAgain: showIndex, roleId: "", ...!lookedId && { roleId: windowValues.get("role", ""), onlyGroup: windowValues.get("only", "") } });
 			dropBrought([]);
 			[...FOUND_SETS, "board", "actions"].forEach((setName) => hubModel.fill(setName, []));
 		}
@@ -1270,7 +1275,7 @@ hubRig.open({
 		Object.assign(hubState, { loadFaults: new Map(), pickedPath: null, openGroup: "", shownAccess: null, roleId: signedUser.role, roleList: signedUser.roles.map((roleRow) => ({ ...roleRow, group: hubModel.get("groups", roleRow.id)?.id ?? "" })) });
 		hubState.onlyGroup = roleNow()?.group || (isKept && rowOf(`groups/${hubState.onlyGroup}`) ? hubState.onlyGroup : "");
 		// in a look the own choice stays kept for the way back
-		if (!lookedId) { keptValues.set("role", signedUser.role); keptValues.set("only", hubState.onlyGroup); }
+		if (!lookedId) { windowValues.set("role", signedUser.role); windowValues.set("only", hubState.onlyGroup); }
 		if (isHidden(hubState.indexMode)) { hubState.indexMode = "home"; }
 		// what was asked for in the role before goes, and is asked for again
 		if (isRoleChanged) {

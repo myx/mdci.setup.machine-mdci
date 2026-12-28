@@ -1970,6 +1970,31 @@ await runCases({
 		assertEqual(hubStage.entryKeys("index-mode").filter((entryKey) => entryKey.startsWith("open-part")), ["open-part:lamps"], "the parts of the role now held");
 	},
 
+	async "a window comes back in its own role, whatever another window chose"(hubStage) {
+		const hubService = createService();
+		await hubStage.open(hubService.openOptions);
+		await hubStage.pressEntry("top/acting");
+		await hubStage.pressEntry("top/acting/tier-client:product:lamps");
+		await hubStage.until(() => localStorage.getItem("portal.role") === "product:lamps", "the role kept");
+		localStorage.setItem("portal.role", "");
+		hubService.breakConnection();
+		hubService.isReachable = true;
+		await hubStage.press("screen.offline button[data-t=retry]");
+		await hubStage.until(() => hubService.asked("restore-session").length === 2, "the session asked for again");
+		assertEqual(hubService.asked("restore-session").at(-1).role, "product:lamps", "the role of this window");
+	},
+
+	async "the reset forgets what this window kept"(hubStage) {
+		await openWithWorker(hubStage, createService());
+		await hubStage.pressEntry("account/settings");
+		await hubStage.pressEntry("account/settings/reset");
+		sessionStorage.setItem("portal.role", "product:lamps");
+		const oldDocument = hubStage.frameWindow.document;
+		await hubStage.press("modal-screen button.button-reset");
+		await hubStage.until(() => hubStage.frameWindow.document !== oldDocument, "the new start");
+		assertEqual(sessionStorage.getItem("portal.role"), null, "the role of this window");
+	},
+
 	async "a served page talks to the service it names, whatever its address says"(hubStage) {
 		const hubService = createService({ "restore-session": signedOut });
 		const { prepareWindow: prepareSocket } = hubService.openOptions;
