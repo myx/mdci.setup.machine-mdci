@@ -17,9 +17,9 @@ export const CLOCK_SHAPE = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
 export const MAIL_SHAPE = /^[^\s@]+@[^\s@]+$/;
 export const PHONE_SHAPE = /^(?=(?:\D*\d){3})[\d +().-]+$/;
 
-/** An option is a text, or a record with `id` and `name`. */
+/** An option is a text, or a record with `id` and `name`. One with no name shows its id. */
 export const optionId = (optionData) => String(optionData?.id ?? optionData);
-export const optionName = (optionData) => String(optionData?.name ?? optionData);
+export const optionName = (optionData) => String(optionData?.name ?? optionId(optionData));
 
 /** A moment is `{ time }` or a number, both in seconds since 1970, or a text such as `2026-05-04T09:30:00.000Z` or `2026-05-04 11:30 +0200`. */
 export function momentDate(momentValue) {

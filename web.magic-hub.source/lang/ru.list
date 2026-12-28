@@ -432,6 +432,8 @@ form:copied|Скопировано
 form:blocked|Браузер не открыл вкладку, поэтому адрес скопирован.
 form:refused|Выделено. Скопируйте с клавиатуры.
 form:no-option|Не выбрано
+form:all-options|Все
+form:nothing-found|Ничего не найдено
 form:yes|Да
 form:no|Нет
 form:map-name|Имя

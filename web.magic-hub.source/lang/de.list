@@ -432,6 +432,8 @@ form:copied|Kopiert
 form:blocked|Der Browser hat keinen Tab geöffnet, daher ist die Adresse kopiert.
 form:refused|Markiert. Kopieren Sie es mit der Tastatur.
 form:no-option|Keine Auswahl
+form:all-options|Alle
+form:nothing-found|Nichts gefunden
 form:yes|Ja
 form:no|Nein
 form:map-name|Name

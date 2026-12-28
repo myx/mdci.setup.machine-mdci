@@ -433,7 +433,9 @@
 	form-copy.copied::after { content: "Kopiert"; }
 	form-copy.blocked::after { content: "Der Browser hat keinen Tab geöffnet, daher ist die Adresse kopiert."; }
 	form-copy.refused::after { content: "Markiert. Kopieren Sie es mit der Tastatur."; }
-	label.option-none > option-name::after { content: "Keine Auswahl"; }
+	:is(label, list-option).option-none > option-name::after { content: "Keine Auswahl"; }
+	label.option-all > option-name::after { content: "Alle"; }
+	search-none::after { content: "Nichts gefunden"; }
 	label.option-yes > option-name::after { content: "Ja"; }
 	label.option-no > option-name::after { content: "Nein"; }
 	label.label-mapName::after { content: "Name"; }

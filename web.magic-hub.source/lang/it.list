@@ -432,6 +432,8 @@ form:copied|Copiato
 form:blocked|Il browser non ha aperto la scheda, quindi l’indirizzo è copiato.
 form:refused|Selezionato. Copialo con la tastiera.
 form:no-option|Nessuna scelta
+form:all-options|Tutto
+form:nothing-found|Nessun risultato
 form:yes|Sì
 form:no|No
 form:map-name|Nome

@@ -433,7 +433,9 @@
 	form-copy.copied::after { content: "Скопировано"; }
 	form-copy.blocked::after { content: "Браузер не открыл вкладку, поэтому адрес скопирован."; }
 	form-copy.refused::after { content: "Выделено. Скопируйте с клавиатуры."; }
-	label.option-none > option-name::after { content: "Не выбрано"; }
+	:is(label, list-option).option-none > option-name::after { content: "Не выбрано"; }
+	label.option-all > option-name::after { content: "Все"; }
+	search-none::after { content: "Ничего не найдено"; }
 	label.option-yes > option-name::after { content: "Да"; }
 	label.option-no > option-name::after { content: "Нет"; }
 	label.label-mapName::after { content: "Имя"; }

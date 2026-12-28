@@ -433,7 +433,9 @@
 	form-copy.copied::after { content: "Copiato"; }
 	form-copy.blocked::after { content: "Il browser non ha aperto la scheda, quindi l’indirizzo è copiato."; }
 	form-copy.refused::after { content: "Selezionato. Copialo con la tastiera."; }
-	label.option-none > option-name::after { content: "Nessuna scelta"; }
+	:is(label, list-option).option-none > option-name::after { content: "Nessuna scelta"; }
+	label.option-all > option-name::after { content: "Tutto"; }
+	search-none::after { content: "Nessun risultato"; }
 	label.option-yes > option-name::after { content: "Sì"; }
 	label.option-no > option-name::after { content: "No"; }
 	label.label-mapName::after { content: "Nome"; }
