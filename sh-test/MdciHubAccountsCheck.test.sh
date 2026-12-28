@@ -29,7 +29,7 @@ rigProject(){ ## project, Requires, Provides, Declares -- each a list of values
 	} > "$rigTmp/source/$1/project.inf"
 }
 ## the index rows the way IndexNoCacheDistroOwned.include cuts them
-DistroSystemContext(){
+rigRows(){
 	local indexKey indexStart=2
 	case "$1" in
 		--index-requires) indexKey=PRJ-REQ- ; indexStart=1 ;;
@@ -46,6 +46,20 @@ DistroSystemContext(){
 			for (partNo = indexStart ; partNo <= partCount ; partNo++) print partList[1] " " partList[partNo] ;
 		}
 	'
+}
+## $1 index, then the command, as the system context runs it: cached, the command takes the index file
+## last; with rigNoCache set, the rows come on stdin and echo answers /dev/stdin
+DistroSystemContext(){
+	local indexName="$1" ; shift
+	echo "$indexName $1" >> "$rigTmp/index-reads"
+	if [ -z "${rigNoCache:-}" ] ; then
+		rigRows "$indexName" > "$rigTmp/index$indexName" && "$@" "$rigTmp/index$indexName"
+	elif [ "$1" = echo ] ; then
+		printf '%s' /dev/stdin
+	else
+		[ "$indexName" != "${rigFailIndex:-}" ] || { rigRows "$indexName" | "$@" ; return 1 ; }
+		rigRows "$indexName" | "$@"
+	fi
 }
 rigBuild(){ ## -- runs the builder as the prepare stage does: status in rigRc, its words in the file log
 	rm -rf -- "$rigTmp/export" ; rigRc=0
@@ -69,6 +83,20 @@ rigBuild
 rigAssert "the accounts the host names are listed, groups followed, each with its addresses, and nobody else" "$rigRc $( cat "$rigTmp/export/fx/setup.instance-hub/accounts.list" 2>&1 )" \
 	$'0 delta\td@fx.test\nalpha\ta.alpha@fx.test\nalpha\tAlpha@Old.test\nalpha\tal@fx.test\nb.bravo\tb@fx.test'
 rigAssert "a host that names no accounts gets no list" "$( find "$rigTmp/export" -type f )" "$rigTmp/export/fx/setup.instance-hub/accounts.list"
+rigAssert "no index is copied through cat" "$( grep -c ' cat$' "$rigTmp/index-reads" )" "0"
+
+## two hosts and no cache: each turn reads every index again
+rigProject fx/setup.instance-more "" "" "image-prepare:hub-accounts:accounts/user.bravo"
+rigNoCache=1
+rigBuild
+rigNoCache=
+rigAssert "with no cache every host still gets its list" "$rigRc $( cat "$rigTmp/export/fx/setup.instance-hub/accounts.list" "$rigTmp/export/fx/setup.instance-more/accounts.list" 2>&1 )" \
+	$'0 delta\td@fx.test\nalpha\ta.alpha@fx.test\nalpha\tAlpha@Old.test\nalpha\tal@fx.test\nb.bravo\tb@fx.test\nb.bravo\tb@fx.test'
+rigNoCache=1 rigFailIndex=--index-provides
+rigBuild
+rigNoCache= rigFailIndex=
+rigAssert "with no cache a failed index stops the build" "$rigRc" 1
+rm -rf -- "$rigTmp/source/fx/setup.instance-more"
 
 rigProject fx/user.delta "" "accounts/user.delta" "mdci-account:username:delta mdci-account:email:alpha@old.test"
 rigRefused "an address two accounts declare in another case stops the build" "address Alpha@Old.test is declared twice: fx/user.delta, fx/user.alpha"
