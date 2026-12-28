@@ -12,6 +12,7 @@ Provides: \
 	\
 	image-install:context-variable:OS_PACKAGES:insert:git \
 	image-install:context-variable:OS_PACKAGES:insert:python3 \
+	image-install:context-variable:OS_PACKAGES:insert:uv \
 	image-install:context-variable:OS_PACKAGES:insert:python312 \
 	image-install:context-variable:OS_PACKAGES:insert:py312-pip \
 	image-install:context-variable:OS_PACKAGES:insert:py312-lancedb \
