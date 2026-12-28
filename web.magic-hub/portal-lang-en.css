@@ -19,6 +19,7 @@
 	:is([data-t="sessions"], button.button-sessions, label.label-sessions, .menu-sessions)::after { content: "Sessions"; }
 	:is([data-t="people"], button.button-people, label.label-people, .menu-people)::after { content: "People"; }
 	:is([data-t="questions"], button.button-questions, label.label-questions, .menu-questions)::after { content: "Inbox"; }
+	:is([data-t="stuck"], button.button-stuck, label.label-stuck, .menu-stuck)::after { content: "What is stuck"; }
 	:is([data-t="actions"], button.button-actions, label.label-actions, .menu-actions)::after { content: "Actions"; }
 	:is([data-t="tasks"], button.button-tasks, label.label-tasks, .menu-tasks)::after { content: "Tasks and lines"; }
 	:is([data-t="actions-tree"], button.button-actions-tree, label.label-actions-tree, .menu-actions-tree)::after { content: "All actions by address"; }
@@ -137,6 +138,7 @@
 	:is([data-t="s-demo"], button.button-s-demo, label.label-s-demo, .menu-s-demo)::after { content: "These records are made up. Nothing here is of this rig."; }
 	:is([data-t="s-new-version"], button.button-s-new-version, label.label-s-new-version, .menu-s-new-version)::after { content: "A new version is ready."; }
 	:is([data-t="q-new-version"], button.button-q-new-version, label.label-q-new-version, .menu-q-new-version)::after { content: "What you have typed is not sent yet and will be lost. Start the new version?"; }
+	:is([data-t="q-role"], button.button-q-role, label.label-q-role, .menu-q-role)::after { content: "What you have typed is not sent yet and will be lost. Take the other role?"; }
 	:is([data-t="q-drop-account"], button.button-q-drop-account, label.label-q-drop-account, .menu-q-drop-account)::after { content: "Your sign-in is removed. The rig keeps the contact record."; }
 	:is([data-t="q-stop"], button.button-q-stop, label.label-q-stop, .menu-q-stop)::after { content: "Stop this? What it has written so far is kept."; }
 	:is([data-t="q-unlink"], button.button-q-unlink, label.label-q-unlink, .menu-q-unlink)::after { content: "Remove this from your list? The session itself goes on."; }
@@ -188,6 +190,7 @@
 	:is([data-t="jira"], button.button-jira, label.label-jira, .menu-jira)::after { content: "Jira"; }
 	:is([data-t="confluence"], button.button-confluence, label.label-confluence, .menu-confluence)::after { content: "Confluence"; }
 	:is([data-t="s-searching"], button.button-s-searching, label.label-s-searching, .menu-s-searching)::after { content: "Searching …"; }
+	:is([data-t="s-stuck-none"], button.button-s-stuck-none, label.label-s-stuck-none, .menu-s-stuck-none)::after { content: "Everything moves."; }
 	:is([data-t="s-no-answer"], button.button-s-no-answer, label.label-s-no-answer, .menu-s-no-answer)::after { content: "It did not answer."; }
 	:is([data-t="said-at"], button.button-said-at, label.label-said-at, .menu-said-at)::after { content: "Said"; }
 	:is([data-t="s-part-failed"], button.button-s-part-failed, label.label-s-part-failed, .menu-s-part-failed)::after { content: "This tool did not answer"; }
@@ -214,7 +217,13 @@
 	:is([data-t="board-blocked"], button.button-board-blocked, label.label-board-blocked, .menu-board-blocked)::after { content: "Blocked"; }
 	:is([data-t="board-backlog"], button.button-board-backlog, label.label-board-backlog, .menu-board-backlog)::after { content: "Planned"; }
 	:is([data-t="board-parked"], button.button-board-parked, label.label-board-parked, .menu-board-parked)::after { content: "Put aside"; }
+	:is([data-t="stuck-question"], button.button-stuck-question, label.label-stuck-question, .menu-stuck-question)::after { content: "Question"; }
+	:is([data-t="stuck-review"], button.button-stuck-review, label.label-stuck-review, .menu-stuck-review)::after { content: "To be accepted"; }
+	:is([data-t="stuck-item"], button.button-stuck-item, label.label-stuck-item, .menu-stuck-item)::after { content: "Blocked work"; }
+	:is([data-t="stuck-session"], button.button-stuck-session, label.label-stuck-session, .menu-stuck-session)::after { content: "Session that stands still"; }
+	:is([data-t="stuck-run"], button.button-stuck-run, label.label-stuck-run, .menu-stuck-run)::after { content: "Failed run"; }
 	:is([data-t="waits-for"], button.button-waits-for, label.label-waits-for, .menu-waits-for)::after { content: "Waits for"; }
+	:is([data-t="waits-you"], button.button-waits-you, label.label-waits-you, .menu-waits-you)::after { content: "waits for you"; }
 	:is([data-t="blocked-by"], button.button-blocked-by, label.label-blocked-by, .menu-blocked-by)::after { content: "Blocked by"; }
 	:is([data-t="owned-by"], button.button-owned-by, label.label-owned-by, .menu-owned-by)::after { content: "Done by"; }
 	:is([data-t="s-cut"], button.button-s-cut, label.label-s-cut, .menu-s-cut)::after { content: "The text is longer. This is its beginning."; }
@@ -228,6 +237,10 @@
 	:is([data-t="documents"], button.button-documents, label.label-documents, .menu-documents)::after { content: "Documents"; }
 	:is([data-t="document"], button.button-document, label.label-document, .menu-document)::after { content: "Document"; }
 	:is([data-t="acting"], button.button-acting, label.label-acting, .menu-acting)::after { content: "Acting as"; }
+	:is([data-t="roles"], button.button-roles, label.label-roles, .menu-roles)::after { content: "Choose a role"; }
+	:is([data-t="roles-products"], button.button-roles-products, label.label-roles-products, .menu-roles-products)::after { content: "On products"; }
+	:is([data-t="roles-keywords"], button.button-roles-keywords, label.label-roles-keywords, .menu-roles-keywords)::after { content: "Working roles"; }
+	:is([data-t="take-role"], button.button-take-role, label.label-take-role, .menu-take-role)::after { content: "Take the role"; }
 	:is([data-t="scope"], button.button-scope, label.label-scope, .menu-scope)::after { content: "Workspace"; }
 	:is([data-t="everything"], button.button-everything, label.label-everything, .menu-everything)::after { content: "Everything"; }
 	:is([data-t="kind-workspace"], button.button-kind-workspace, label.label-kind-workspace, .menu-kind-workspace)::after { content: "Workspaces"; }

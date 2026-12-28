@@ -125,6 +125,12 @@ class HubStage {
 		return this.press(`context-body [data-menu-key="${entryKey}"]`);
 	}
 
+	/** Takes another role, as a person does: by the entry of the pane, then in the card of the roles. */
+	async actIn(roleKey) {
+		await this.pressEntry("top/acting");
+		await this.pressEntry(`roles/${roleKey}`);
+	}
+
 	/** The keys of the entries of one menu, without the name of the menu. */
 	entryKeys(menuName) {
 		return this.findAll(`context-body [data-menu="${menuName}"] menu-block [data-menu-key]`).map((entryNode) => entryNode.dataset.menuKey.slice(menuName.length + 1));

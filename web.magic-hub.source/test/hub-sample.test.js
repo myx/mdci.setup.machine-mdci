@@ -28,7 +28,7 @@ await runCases({
 		assertEqual(hubStage.texts("index-header small"), ["3", "1", "2", "3"], "counts");
 		assertEqual(hubStage.findAll("index-list > index-header > span").map((headNode) => headNode.dataset.t), ["waiting", "parts", "running", "lines"], "headings");
 		await hubStage.showTexts("index-list > part-place index-header > span", ["Lamps"]);
-		assertEqual(hubStage.findAll("index-menu button").map((modeNode) => modeNode.dataset.arg), ["home", "groups", "sessions", "people", "questions", "dispatch", "actions", "tasks"], "modes");
+		assertEqual(hubStage.findAll("index-menu button").map((modeNode) => modeNode.dataset.arg), ["home", "groups", "sessions", "people", "questions", "stuck", "dispatch", "actions", "tasks"], "modes");
 		assertEqual(hubStage.findAll("index-menu button[aria-pressed=true]").map((modeNode) => modeNode.dataset.arg), ["home"], "the mode that is open");
 		assertEqual(hubStage.texts("screen.index header-logo"), ["Magic Hub"], "name");
 		assertEqual(hubStage.texts("index-list button.tile:first-of-type span").slice(0, 1), ["magic-devops, Certificate renewal"], "what a row says under its name");
@@ -373,6 +373,17 @@ await runCases({
 		await hubStage.showTexts(HEAD_NAMES, ["Farm", "Web services", "My watch list", "New farm"]);
 	},
 
+	async "what is stuck: the list of the sample shows its five kinds, and each leads somewhere"(hubStage) {
+		await hubStage.open();
+		await pressMode(hubStage, "stuck");
+		await hubStage.until(() => hubStage.findAll("index-list button.tile").length === 5, "the rows");
+		assertEqual(hubStage.findAll("index-list button.tile > span:first-of-type > [data-t^=stuck-]").map((kindNode) => kindNode.dataset.t), ["stuck-session", "stuck-item", "stuck-question", "stuck-review", "stuck-run"], "the kinds");
+		for (const rowId of ["session:s3", "item:b1", "question:q1", "review:b3", "run:s1"]) {
+			await pressTile(hubStage, `stuck/${rowId}`);
+			await hubStage.find(`[data-menu-key="stuck/open:${rowId}"]`);
+		}
+	},
+
 	async "the board: its states, an item, and what the item leads to"(hubStage) {
 		await hubStage.open();
 		await pressMode(hubStage, "dispatch");
@@ -461,19 +472,19 @@ await runCases({
 		await hubStage.open();
 		await pressMode(hubStage, "sessions");
 		await hubStage.pressEntry("top/acting");
-		await hubStage.showTexts("[data-menu=top] menu-entries menu-value", [" [Farm]", " [Web services]"]);
-		await hubStage.pressEntry("top/acting/tier-client:g1");
+		assertEqual([hubStage.entryKeys("roles"), hubStage.texts("[data-menu=roles] menu-label")], [["tier-owner:", "tier-client:g1", "tier-contact:g2"], ["Farm", "Web services"]], "the roles offered");
+		await hubStage.pressEntry("roles/tier-client:g1");
 		await hubStage.showTexts(TILE_NAMES, ["Night build of the farm", "Weekly review"]);
 		await hubStage.showTexts("[data-menu-key=\"top/acting\"] menu-value", [" [Farm]"]);
 		await pressMode(hubStage, "actions");
 		await hubStage.showTexts(TILE_NAMES, ["Sync sources", "Build changed projects", "Add a lamp", "Find a lamp"]);
 		await pressTile(hubStage, "actions/a1");
 		await hubStage.find("[data-menu-key=\"action/run:a1\"]");
-		await hubStage.pressEntry("top/acting/tier-contact:g2");
+		await hubStage.actIn("tier-contact:g2");
 		await hubStage.showTexts(TILE_NAMES, ["Add a lamp", "Find a lamp"]);
-		await hubStage.pressEntry("top/acting/tier-owner:");
+		await hubStage.actIn("tier-owner:");
 		await hubStage.showTexts(TILE_NAMES, ["Sync sources", "Build changed projects", "Deploy to a host", "Publish the library", "Restart a host", "Add a lamp", "Find a lamp"]);
-		await hubStage.pressEntry("top/acting/tier-client:g1");
+		await hubStage.actIn("tier-client:g1");
 		await pressMode(hubStage, "sessions");
 		await hubStage.showTexts(TILE_NAMES, ["Night build of the farm", "Weekly review"]);
 		assertEqual(hubStage.entryKeys("index-mode").filter((entryKey) => entryKey.startsWith("launch")), [], "a client launches nothing");
@@ -483,11 +494,10 @@ await runCases({
 		await hubStage.open();
 		await pickTile(hubStage, "sessions", "sessions/s1");
 		await hubStage.pressEntry("session/pause:s1/pause");
-		await hubStage.pressEntry("top/acting");
-		await hubStage.pressEntry("top/acting/tier-client:g1");
+		await hubStage.actIn("tier-client:g1");
 		await pickTile(hubStage, "sessions", "sessions/s1");
 		await hubStage.find("[data-menu-key=\"session/open:s1\"]");
-		await hubStage.pressEntry("top/acting/tier-owner:");
+		await hubStage.actIn("tier-owner:");
 		await pickTile(hubStage, "sessions", "sessions/s1");
 		assertEqual(hubStage.entryKeys("session").includes("resume:s1/resume"), true, "the session is paused still");
 	},
@@ -574,8 +584,7 @@ await runCases({
 		await hubStage.press("screen.part header-side button[data-t=reload]");
 		await hubStage.showTexts("screen.part [data-kind=table] td:first-child", ["Big hall", "Office"]);
 		await hubStage.find("[data-menu-key=\"index-mode/open-part:lamps\"][aria-pressed=true]");
-		await hubStage.pressEntry("top/acting");
-		await hubStage.pressEntry("top/acting/tier-client:g1");
+		await hubStage.actIn("tier-client:g1");
 		await hubStage.showTexts("screen.part [data-kind=table] td:first-child", ["Big hall", "Office"]);
 		await hubStage.press("screen.part header-side button[data-t=close]");
 		await hubStage.find("screen.index");

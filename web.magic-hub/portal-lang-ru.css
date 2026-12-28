@@ -19,6 +19,7 @@
 	:is([data-t="sessions"], button.button-sessions, label.label-sessions, .menu-sessions)::after { content: "Сеансы"; }
 	:is([data-t="people"], button.button-people, label.label-people, .menu-people)::after { content: "Участники"; }
 	:is([data-t="questions"], button.button-questions, label.label-questions, .menu-questions)::after { content: "Входящие"; }
+	:is([data-t="stuck"], button.button-stuck, label.label-stuck, .menu-stuck)::after { content: "Что стоит"; }
 	:is([data-t="actions"], button.button-actions, label.label-actions, .menu-actions)::after { content: "Действия"; }
 	:is([data-t="tasks"], button.button-tasks, label.label-tasks, .menu-tasks)::after { content: "Задачи и очереди"; }
 	:is([data-t="actions-tree"], button.button-actions-tree, label.label-actions-tree, .menu-actions-tree)::after { content: "Все действия по адресам"; }
@@ -137,6 +138,7 @@
 	:is([data-t="s-demo"], button.button-s-demo, label.label-s-demo, .menu-s-demo)::after { content: "Эти записи вымышлены. Здесь нет ничего с этой машины."; }
 	:is([data-t="s-new-version"], button.button-s-new-version, label.label-s-new-version, .menu-s-new-version)::after { content: "Готова новая версия."; }
 	:is([data-t="q-new-version"], button.button-q-new-version, label.label-q-new-version, .menu-q-new-version)::after { content: "Набранный текст ещё не отправлен и пропадёт. Запустить новую версию?"; }
+	:is([data-t="q-role"], button.button-q-role, label.label-q-role, .menu-q-role)::after { content: "Набранный текст ещё не отправлен и пропадёт. Перейти к другой роли?"; }
 	:is([data-t="q-drop-account"], button.button-q-drop-account, label.label-q-drop-account, .menu-q-drop-account)::after { content: "Ваш вход будет удалён. Запись контакта на машине останется."; }
 	:is([data-t="q-stop"], button.button-q-stop, label.label-q-stop, .menu-q-stop)::after { content: "Остановить? Уже записанное сохранится."; }
 	:is([data-t="q-unlink"], button.button-q-unlink, label.label-q-unlink, .menu-q-unlink)::after { content: "Убрать из списка? Сам сеанс продолжится."; }
@@ -188,6 +190,7 @@
 	:is([data-t="jira"], button.button-jira, label.label-jira, .menu-jira)::after { content: "Jira"; }
 	:is([data-t="confluence"], button.button-confluence, label.label-confluence, .menu-confluence)::after { content: "Confluence"; }
 	:is([data-t="s-searching"], button.button-s-searching, label.label-s-searching, .menu-s-searching)::after { content: "Идёт поиск …"; }
+	:is([data-t="s-stuck-none"], button.button-s-stuck-none, label.label-s-stuck-none, .menu-s-stuck-none)::after { content: "Всё движется."; }
 	:is([data-t="s-no-answer"], button.button-s-no-answer, label.label-s-no-answer, .menu-s-no-answer)::after { content: "Ответа нет."; }
 	:is([data-t="said-at"], button.button-said-at, label.label-said-at, .menu-said-at)::after { content: "Сказано"; }
 	:is([data-t="s-part-failed"], button.button-s-part-failed, label.label-s-part-failed, .menu-s-part-failed)::after { content: "Инструмент не ответил"; }
@@ -214,7 +217,13 @@
 	:is([data-t="board-blocked"], button.button-board-blocked, label.label-board-blocked, .menu-board-blocked)::after { content: "Остановлено"; }
 	:is([data-t="board-backlog"], button.button-board-backlog, label.label-board-backlog, .menu-board-backlog)::after { content: "Запланировано"; }
 	:is([data-t="board-parked"], button.button-board-parked, label.label-board-parked, .menu-board-parked)::after { content: "Отложено"; }
+	:is([data-t="stuck-question"], button.button-stuck-question, label.label-stuck-question, .menu-stuck-question)::after { content: "Вопрос"; }
+	:is([data-t="stuck-review"], button.button-stuck-review, label.label-stuck-review, .menu-stuck-review)::after { content: "На приёмку"; }
+	:is([data-t="stuck-item"], button.button-stuck-item, label.label-stuck-item, .menu-stuck-item)::after { content: "Работа ждёт"; }
+	:is([data-t="stuck-session"], button.button-stuck-session, label.label-stuck-session, .menu-stuck-session)::after { content: "Сеанс стоит"; }
+	:is([data-t="stuck-run"], button.button-stuck-run, label.label-stuck-run, .menu-stuck-run)::after { content: "Запуск не удался"; }
 	:is([data-t="waits-for"], button.button-waits-for, label.label-waits-for, .menu-waits-for)::after { content: "Ждёт"; }
+	:is([data-t="waits-you"], button.button-waits-you, label.label-waits-you, .menu-waits-you)::after { content: "ждёт вас"; }
 	:is([data-t="blocked-by"], button.button-blocked-by, label.label-blocked-by, .menu-blocked-by)::after { content: "Мешает"; }
 	:is([data-t="owned-by"], button.button-owned-by, label.label-owned-by, .menu-owned-by)::after { content: "Делает"; }
 	:is([data-t="s-cut"], button.button-s-cut, label.label-s-cut, .menu-s-cut)::after { content: "Текст длиннее. Показано начало."; }
@@ -228,6 +237,10 @@
 	:is([data-t="documents"], button.button-documents, label.label-documents, .menu-documents)::after { content: "Документы"; }
 	:is([data-t="document"], button.button-document, label.label-document, .menu-document)::after { content: "Документ"; }
 	:is([data-t="acting"], button.button-acting, label.label-acting, .menu-acting)::after { content: "Роль"; }
+	:is([data-t="roles"], button.button-roles, label.label-roles, .menu-roles)::after { content: "Выбрать роль"; }
+	:is([data-t="roles-products"], button.button-roles-products, label.label-roles-products, .menu-roles-products)::after { content: "По продуктам"; }
+	:is([data-t="roles-keywords"], button.button-roles-keywords, label.label-roles-keywords, .menu-roles-keywords)::after { content: "Рабочие роли"; }
+	:is([data-t="take-role"], button.button-take-role, label.label-take-role, .menu-take-role)::after { content: "Перейти к роли"; }
 	:is([data-t="scope"], button.button-scope, label.label-scope, .menu-scope)::after { content: "Место"; }
 	:is([data-t="everything"], button.button-everything, label.label-everything, .menu-everything)::after { content: "Всё"; }
 	:is([data-t="kind-workspace"], button.button-kind-workspace, label.label-kind-workspace, .menu-kind-workspace)::after { content: "Рабочие места"; }

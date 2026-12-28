@@ -19,6 +19,7 @@
 	:is([data-t="sessions"], button.button-sessions, label.label-sessions, .menu-sessions)::after { content: "Sessioni"; }
 	:is([data-t="people"], button.button-people, label.label-people, .menu-people)::after { content: "Persone"; }
 	:is([data-t="questions"], button.button-questions, label.label-questions, .menu-questions)::after { content: "In arrivo"; }
+	:is([data-t="stuck"], button.button-stuck, label.label-stuck, .menu-stuck)::after { content: "Cosa è fermo"; }
 	:is([data-t="actions"], button.button-actions, label.label-actions, .menu-actions)::after { content: "Azioni"; }
 	:is([data-t="tasks"], button.button-tasks, label.label-tasks, .menu-tasks)::after { content: "Attività e code"; }
 	:is([data-t="actions-tree"], button.button-actions-tree, label.label-actions-tree, .menu-actions-tree)::after { content: "Tutte le azioni per indirizzo"; }
@@ -137,6 +138,7 @@
 	:is([data-t="s-demo"], button.button-s-demo, label.label-s-demo, .menu-s-demo)::after { content: "Queste voci sono inventate. Qui non c’è nulla di questa macchina."; }
 	:is([data-t="s-new-version"], button.button-s-new-version, label.label-s-new-version, .menu-s-new-version)::after { content: "È pronta una nuova versione."; }
 	:is([data-t="q-new-version"], button.button-q-new-version, label.label-q-new-version, .menu-q-new-version)::after { content: "Ciò che hai scritto non è ancora inviato e andrà perso. Avviare la nuova versione?"; }
+	:is([data-t="q-role"], button.button-q-role, label.label-q-role, .menu-q-role)::after { content: "Ciò che hai scritto non è ancora inviato e andrà perso. Passare all’altro ruolo?"; }
 	:is([data-t="q-drop-account"], button.button-q-drop-account, label.label-q-drop-account, .menu-q-drop-account)::after { content: "Il tuo accesso viene rimosso. La macchina conserva la scheda del contatto."; }
 	:is([data-t="q-stop"], button.button-q-stop, label.label-q-stop, .menu-q-stop)::after { content: "Fermare? Ciò che è già scritto resta."; }
 	:is([data-t="q-unlink"], button.button-q-unlink, label.label-q-unlink, .menu-q-unlink)::after { content: "Togliere dal tuo elenco? La sessione continua."; }
@@ -188,6 +190,7 @@
 	:is([data-t="jira"], button.button-jira, label.label-jira, .menu-jira)::after { content: "Jira"; }
 	:is([data-t="confluence"], button.button-confluence, label.label-confluence, .menu-confluence)::after { content: "Confluence"; }
 	:is([data-t="s-searching"], button.button-s-searching, label.label-s-searching, .menu-s-searching)::after { content: "Ricerca in corso …"; }
+	:is([data-t="s-stuck-none"], button.button-s-stuck-none, label.label-s-stuck-none, .menu-s-stuck-none)::after { content: "Tutto procede."; }
 	:is([data-t="s-no-answer"], button.button-s-no-answer, label.label-s-no-answer, .menu-s-no-answer)::after { content: "Non ha risposto."; }
 	:is([data-t="said-at"], button.button-said-at, label.label-said-at, .menu-said-at)::after { content: "Detto"; }
 	:is([data-t="s-part-failed"], button.button-s-part-failed, label.label-s-part-failed, .menu-s-part-failed)::after { content: "Questo strumento non ha risposto"; }
@@ -214,7 +217,13 @@
 	:is([data-t="board-blocked"], button.button-board-blocked, label.label-board-blocked, .menu-board-blocked)::after { content: "Bloccato"; }
 	:is([data-t="board-backlog"], button.button-board-backlog, label.label-board-backlog, .menu-board-backlog)::after { content: "Pianificato"; }
 	:is([data-t="board-parked"], button.button-board-parked, label.label-board-parked, .menu-board-parked)::after { content: "Messo da parte"; }
+	:is([data-t="stuck-question"], button.button-stuck-question, label.label-stuck-question, .menu-stuck-question)::after { content: "Domanda"; }
+	:is([data-t="stuck-review"], button.button-stuck-review, label.label-stuck-review, .menu-stuck-review)::after { content: "Da accettare"; }
+	:is([data-t="stuck-item"], button.button-stuck-item, label.label-stuck-item, .menu-stuck-item)::after { content: "Lavoro bloccato"; }
+	:is([data-t="stuck-session"], button.button-stuck-session, label.label-stuck-session, .menu-stuck-session)::after { content: "Sessione ferma"; }
+	:is([data-t="stuck-run"], button.button-stuck-run, label.label-stuck-run, .menu-stuck-run)::after { content: "Esecuzione non riuscita"; }
 	:is([data-t="waits-for"], button.button-waits-for, label.label-waits-for, .menu-waits-for)::after { content: "Attende"; }
+	:is([data-t="waits-you"], button.button-waits-you, label.label-waits-you, .menu-waits-you)::after { content: "attende te"; }
 	:is([data-t="blocked-by"], button.button-blocked-by, label.label-blocked-by, .menu-blocked-by)::after { content: "Bloccato da"; }
 	:is([data-t="owned-by"], button.button-owned-by, label.label-owned-by, .menu-owned-by)::after { content: "Lo fa"; }
 	:is([data-t="s-cut"], button.button-s-cut, label.label-s-cut, .menu-s-cut)::after { content: "Il testo è più lungo. Questo è l’inizio."; }
@@ -228,6 +237,10 @@
 	:is([data-t="documents"], button.button-documents, label.label-documents, .menu-documents)::after { content: "Documenti"; }
 	:is([data-t="document"], button.button-document, label.label-document, .menu-document)::after { content: "Documento"; }
 	:is([data-t="acting"], button.button-acting, label.label-acting, .menu-acting)::after { content: "Agisci da"; }
+	:is([data-t="roles"], button.button-roles, label.label-roles, .menu-roles)::after { content: "Scegli un ruolo"; }
+	:is([data-t="roles-products"], button.button-roles-products, label.label-roles-products, .menu-roles-products)::after { content: "Sui prodotti"; }
+	:is([data-t="roles-keywords"], button.button-roles-keywords, label.label-roles-keywords, .menu-roles-keywords)::after { content: "Ruoli di lavoro"; }
+	:is([data-t="take-role"], button.button-take-role, label.label-take-role, .menu-take-role)::after { content: "Passa al ruolo"; }
 	:is([data-t="scope"], button.button-scope, label.label-scope, .menu-scope)::after { content: "Ambito"; }
 	:is([data-t="everything"], button.button-everything, label.label-everything, .menu-everything)::after { content: "Tutto"; }
 	:is([data-t="kind-workspace"], button.button-kind-workspace, label.label-kind-workspace, .menu-kind-workspace)::after { content: "Aree di lavoro"; }

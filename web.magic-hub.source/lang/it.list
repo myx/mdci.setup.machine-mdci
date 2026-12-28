@@ -17,6 +17,7 @@ groups|Aree di lavoro
 sessions|Sessioni
 people|Persone
 questions|In arrivo
+stuck|Cosa è fermo
 actions|Azioni
 tasks|Attività e code
 actions-tree|Tutte le azioni per indirizzo
@@ -135,6 +136,7 @@ new-version|Avvia la nuova versione
 s-demo|Queste voci sono inventate. Qui non c’è nulla di questa macchina.
 s-new-version|È pronta una nuova versione.
 q-new-version|Ciò che hai scritto non è ancora inviato e andrà perso. Avviare la nuova versione?
+q-role|Ciò che hai scritto non è ancora inviato e andrà perso. Passare all’altro ruolo?
 q-drop-account|Il tuo accesso viene rimosso. La macchina conserva la scheda del contatto.
 q-stop|Fermare? Ciò che è già scritto resta.
 q-unlink|Togliere dal tuo elenco? La sessione continua.
@@ -186,6 +188,7 @@ outside|Risultato della ricerca
 jira|Jira
 confluence|Confluence
 s-searching|Ricerca in corso …
+s-stuck-none|Tutto procede.
 s-no-answer|Non ha risposto.
 said-at|Detto
 s-part-failed|Questo strumento non ha risposto
@@ -212,7 +215,13 @@ board-review|Da accettare
 board-blocked|Bloccato
 board-backlog|Pianificato
 board-parked|Messo da parte
+stuck-question|Domanda
+stuck-review|Da accettare
+stuck-item|Lavoro bloccato
+stuck-session|Sessione ferma
+stuck-run|Esecuzione non riuscita
 waits-for|Attende
+waits-you|attende te
 blocked-by|Bloccato da
 owned-by|Lo fa
 s-cut|Il testo è più lungo. Questo è l’inizio.
@@ -226,6 +235,10 @@ review-by|Lo accetta
 documents|Documenti
 document|Documento
 acting|Agisci da
+roles|Scegli un ruolo
+roles-products|Sui prodotti
+roles-keywords|Ruoli di lavoro
+take-role|Passa al ruolo
 scope|Ambito
 everything|Tutto
 kind-workspace|Aree di lavoro

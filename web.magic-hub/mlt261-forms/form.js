@@ -125,7 +125,7 @@ export class Form {
 			this.#setState("open");
 			this.#closeReview();
 			const otherTexts = this.#fieldGroup.refuse(sendError.fields ?? {});
-			this.#messageNode.textContent = (sendError.fields ? otherTexts : [sendError.detail ?? sendError.message]).join("\n");
+			this.#messageNode.textContent = (sendError.fields ? [...otherTexts, sendError.detail].filter(Boolean) : [sendError.detail ?? sendError.message]).join("\n");
 			sendError.fields && this.focus();
 			return { isSent: false };
 		}

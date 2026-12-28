@@ -61,7 +61,7 @@
 	menu-section:is([data-menu=this-rig], [data-menu=status]) { --menu-tone: var(--tone-head-setup); }
 
 	net-line { position: absolute; inset: 0 0 auto; z-index: 900; padding: .3em .8em; text-align: center; display: none; }
-	plane:is([data-net=offline], [data-net=connecting]) > net-line:not(.version, .demo, .look) { display: block; }
+	plane:is([data-net=offline], [data-net=connecting]) > net-line.offline { display: flex; justify-content: center; align-items: center; gap: .8em; }
 	/* above the line to write in, which stands at the bottom of a session */
 	net-line:is(.version, .demo, .look) { inset: auto 0 5em; margin-inline: auto; inline-size: fit-content; max-inline-size: 94%; align-items: center; gap: .8em; border-radius: .4em; }
 	plane[data-version=new] > net-line.version, plane[data-demo=open] > net-line.demo, plane[data-look=open] > net-line.look { display: flex; } net-line:is(.demo, .look) { inset-block-end: .6em; } net-line > .command { inline-size: auto; }
@@ -77,6 +77,11 @@
 	noscript { display: contents; } noscript > screen { z-index: 9999; }
 	header-body { display: flex; align-items: center; gap: .5em; }
 	header-body > b { overflow: hidden; text-overflow: ellipsis; }
+	.role-chip { display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; flex: none; max-inline-size: 11em; min-block-size: 2.4em; padding-inline: .5em; line-height: 1.2; border-radius: var(--lt-radius); }
+	.role-chip > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .role-chip > small { font-size: .75em; opacity: .8; }
+	.role-chip:active:not(:disabled) { color: var(--ui-head); background-color: var(--ui-head-ink); } .role-chip:disabled { cursor: default; } .role-chip[aria-busy] { opacity: .6; } .role-chip[hidden] { display: none; }
+	button[data-t=clear][hidden] { display: none; }
+	@container plane (inline-size < 480px) { .role-chip { max-inline-size: 7.5em; } }
 
 	field-box { position: relative; display: block; flex: 1; min-inline-size: 0; }
 	field-box > input, field-box > select, field-box > textarea { inline-size: 100%; min-block-size: 2.3em; padding: .3em .8em; border: 1px solid currentColor; border-radius: var(--lt-radius); user-select: text; }
@@ -100,6 +105,7 @@
 	.tile > span:has(time) { white-space: normal; }
 	.tile > span { font-size: .8em; opacity: .8; } .tile > b:not(:has(~ span)) { grid-row: 1 / 4; }
 	.tile > i { grid-column: 3; grid-row: 1 / 4; font-style: normal; }
+	.tile > .state:has(+ .count) { grid-row: 1 / 3; } .tile > .state + .count { grid-row: 3; } .tile > i { justify-self: end; }
 	.state, .count { font-size: .75em; font-style: normal; padding: .2em .6em; border-radius: 1em; white-space: nowrap; } .count { color: var(--ui-ask); background-color: var(--ui-ask-back); }
 
 	menu-head .bare { flex: none; min-inline-size: 2.4em; justify-content: center; } menu-head .bare::after { font-size: 0; }

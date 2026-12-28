@@ -92,7 +92,7 @@ export function createLiveRig(hubModel, apiAddress, readRole) {
 		isLive: true,
 		open({ onConnect, onSession, onAccount, onState }) {
 			let lastState = "offline";
-			frameTransport.addEventListener("session", ({ detail: { groups: groupRows, members: memberRows, links: linkRows, status: statusRows, inbox: inboxRows, notices: noticeRows = [], user: signedUser } }) => { wireLists = { groups: groupRows, members: memberRows, links: linkRows, status: statusRows, inbox: inboxRows, notices: noticeRows }; for (const sessionId of openedSessions.keys()) { linkRows.some((linkRow) => linkRow.device === sessionId) || openedSessions.delete(sessionId); } fillModel(); openedTask?.isShown && signedUser.offers.includes("task-output") && followTask().catch(() => {}); onSession(signedUser); });
+			frameTransport.addEventListener("session", ({ detail: { groups: groupRows, members: memberRows, links: linkRows, status: statusRows, inbox: inboxRows, notices: noticeRows = [], user: signedUser } }) => { wireLists = { groups: groupRows, members: memberRows, links: linkRows, status: statusRows, inbox: inboxRows, notices: noticeRows }; for (const sessionId of openedSessions.keys()) { linkRows.some((linkRow) => linkRow.device === sessionId) ? openSession(sessionId).catch(() => {}) : openedSessions.delete(sessionId); } fillModel(); openedTask?.isShown && signedUser.offers.includes("task-output") && followTask().catch(() => {}); onSession(signedUser); });
 			frameTransport.addEventListener("notice", ({ detail: noticeFrame }) => { noticeFrame.command === "notify-user" ? onSession(noticeFrame.arguments.user) : takeNotice(noticeFrame); });
 			frameTransport.addEventListener("account", ({ detail: accountFrame }) => {
 				// nothing of the person who leaves stays for the next one
@@ -117,6 +117,13 @@ export function createLiveRig(hubModel, apiAddress, readRole) {
 			return { counts: stateCounts, more: hasMore, rows: boardItems.map((boardItem) => ({ ...boardItem, name: boardItem.title, note: boardItem.waits || boardItem.date, member: boardItem.owner, groups: boardItem.products ? boardItem.products.split(",").map((productId) => `product:${productId}`) : undefined })) };
 		},
 		openItem: async (itemId) => (await frameTransport.ask("dispatch-open", { item: itemId })).arguments,
+		/** What does not move, in the order of the service, and the number of each kind. */
+		async stuck() {
+			const { counts: kindCounts, items: stuckItems, more: hasMore } = (await frameTransport.ask("stuck-read")).arguments;
+			return { counts: kindCounts, more: hasMore, rows: stuckItems.map(({ kind: stuckKind, id: sourceId, name: stuckName, state: stuckState, since: stuckSince, waits: waitsFor, holds: heldCount, products: productList, device: sessionId }) => ({
+				id: `${stuckKind}:${sourceId}`, kind: stuckKind, source: sourceId, name: stuckName, member: stuckKind === "run" ? stuckState : waitsFor, state: stuckKind === "session" ? stuckState : stuckKind === "run" ? "failed" : "",
+				since: stuckSince, holds: heldCount, device: sessionId, groups: productList ? productList.split(",").map((productId) => `product:${productId}`) : undefined })) };
+		},
 		/** The setup of the rig with its stamp, or nothing where it is the one with `keptStamp`. */
 		async readSetup(keptStamp) {
 			const { stamp: setupStamp, setup: rigSetup } = (await frameTransport.ask("setup-read", { stamp: keptStamp })).arguments;
@@ -183,7 +190,7 @@ export function createLiveRig(hubModel, apiAddress, readRole) {
 		browserKeyLine: async () => (await BrowserKey.load()).publicLine,
 		/** With a key of this browser. Answers nothing, or the public line of a key the rig refused, which its owner registers. Any other way is an address of the service, which sends the browser on. */
 		async signIn(wayName) {
-			if (wayName !== "key" && wayName !== "passkey") { location.assign(`${apiAddress}/sign-in/${encodeURIComponent(wayName)}`); return ""; }
+			if (wayName !== "key" && wayName !== "passkey") { location.assign(`${apiAddress}/sign-in/${encodeURIComponent(wayName)}?keep=week`); return ""; }
 			const ownKey = wayName === "key" ? await BrowserKey.load() : await Passkey.load() ?? await Passkey.create(location.hostname);
 			try {
 				await signInWithKey(frameTransport, ownKey);
@@ -191,14 +198,14 @@ export function createLiveRig(hubModel, apiAddress, readRole) {
 				if (signError instanceof FrameError && signError.command === "sign-in-verify" && signError.detail === "refused") { return ownKey.publicLine; }
 				throw signError;
 			}
-			await frameTransport.keepSession("visit");
+			await frameTransport.keepSession("week");
 			return "";
 		},
 		/** A code goes to the address by e-mail, where a contact holds it. Answers the token of this ask, and the same for an address nobody holds. */
 		askCode: async (emailAddress) => (await frameTransport.ask("sign-in-challenge", { provider: "email", email: emailAddress })).arguments.request,
 		async signInByCode(codeRequest, typedCode) {
 			await frameTransport.ask("sign-in-verify", { provider: "email", ...codeRequest, code: typedCode });
-			await frameTransport.keepSession("visit");
+			await frameTransport.keepSession("week");
 		},
 		async signOut() { await frameTransport.keepSession("none"); await frameTransport.ask("invalidate-session"); },
 		send: async (commandName, commandValues) => (await frameTransport.ask(commandName, commandValues)).arguments

@@ -89,8 +89,7 @@ await runCases({
 		await hubStage.find("index-menu button[data-arg=config][aria-pressed=true]");
 		await hubStage.pressEntry("this-rig/hub-setup");
 		await hubStage.find("screen.setup");
-		await hubStage.pressEntry("top/acting");
-		await hubStage.pressEntry("top/acting/tier-client:g1");
+		await hubStage.actIn("tier-client:g1");
 		await hubStage.find("screen.index");
 		await hubStage.absent("[data-menu=this-rig]");
 	},
@@ -163,7 +162,7 @@ await runCases({
 		await hubStage.press("screen.setup header-side button[data-t=close]");
 		const logoNode = await hubStage.find("screen.index header-logo img");
 		await logoNode.decode();
-		assertEqual([logoNode.alt, logoNode.className, logoNode.naturalWidth, hubStage.texts("screen.index header-logo")], ["Magic Hub", "tinted", 40, [""]], "the logo shown");
+		assertEqual([logoNode.alt, logoNode.title, logoNode.className, logoNode.naturalWidth, hubStage.texts("screen.index header-logo")], ["Magic Hub", "Magic Hub", "tinted", 40, [""]], "the logo shown");
 		await hubStage.pressEntry("this-rig/hub-setup");
 		await hubStage.press(fieldInput("drop-logo"));
 		assertEqual((await saveSetup(hubStage)).logo, undefined, "the logo gone");

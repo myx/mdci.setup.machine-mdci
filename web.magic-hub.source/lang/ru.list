@@ -17,6 +17,7 @@ groups|Рабочие места
 sessions|Сеансы
 people|Участники
 questions|Входящие
+stuck|Что стоит
 actions|Действия
 tasks|Задачи и очереди
 actions-tree|Все действия по адресам
@@ -135,6 +136,7 @@ new-version|Запустить новую версию
 s-demo|Эти записи вымышлены. Здесь нет ничего с этой машины.
 s-new-version|Готова новая версия.
 q-new-version|Набранный текст ещё не отправлен и пропадёт. Запустить новую версию?
+q-role|Набранный текст ещё не отправлен и пропадёт. Перейти к другой роли?
 q-drop-account|Ваш вход будет удалён. Запись контакта на машине останется.
 q-stop|Остановить? Уже записанное сохранится.
 q-unlink|Убрать из списка? Сам сеанс продолжится.
@@ -186,6 +188,7 @@ outside|Результат поиска
 jira|Jira
 confluence|Confluence
 s-searching|Идёт поиск …
+s-stuck-none|Всё движется.
 s-no-answer|Ответа нет.
 said-at|Сказано
 s-part-failed|Инструмент не ответил
@@ -212,7 +215,13 @@ board-review|Ждёт приёмки
 board-blocked|Остановлено
 board-backlog|Запланировано
 board-parked|Отложено
+stuck-question|Вопрос
+stuck-review|На приёмку
+stuck-item|Работа ждёт
+stuck-session|Сеанс стоит
+stuck-run|Запуск не удался
 waits-for|Ждёт
+waits-you|ждёт вас
 blocked-by|Мешает
 owned-by|Делает
 s-cut|Текст длиннее. Показано начало.
@@ -226,6 +235,10 @@ review-by|Примет
 documents|Документы
 document|Документ
 acting|Роль
+roles|Выбрать роль
+roles-products|По продуктам
+roles-keywords|Рабочие роли
+take-role|Перейти к роли
 scope|Место
 everything|Всё
 kind-workspace|Рабочие места

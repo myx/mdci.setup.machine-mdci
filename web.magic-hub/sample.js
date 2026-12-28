@@ -31,6 +31,12 @@ export const SAMPLE_ROWS = {
 	consoles: [{ id: "c1", name: "Source console", note: "sync, prepare, ingest" }, { id: "c2", name: "Deploy console", note: "deploy side" }],
 	config: [{ id: "o1", name: "Working hours", note: "09:00 to 18:00" }, { id: "o2", name: "Models", note: "one for each tier" }],
 	manuals: [{ id: "m1", name: "How a session works", note: "manual" }],
+	stuck: [
+		{ id: "session:s3", kind: "session", source: "s3", name: "Certificate renewal", member: "Rig owner", state: "paused", since: 1798226000, holds: 2, device: "s3", groups: ["g2"] },
+		{ id: "item:b1", kind: "item", source: "b1", name: "Renew the certificates of the farm", member: "the DNS change", state: "", since: "2026-12-25 09:00 +0200", holds: 1, device: "", groups: ["g2"] },
+		{ id: "question:q1", kind: "question", source: "q1", name: "Which mode opens first?", member: "Rig owner", state: "", since: 1798236000, holds: 0, device: "s2", groups: ["g2"] },
+		{ id: "review:b3", kind: "review", source: "b3", name: "Draw the inbox", member: "magic-coordinator", state: "", since: "2026-12-26 16:00 +0200", holds: 0, device: "", groups: ["g2"] },
+		{ id: "run:s1", kind: "run", source: "s1", name: "magic-devops", member: "night-build", state: "failed", since: 1798256000, holds: 0, device: "s1", groups: ["g1"] }],
 	board: [
 		{ id: "b1", name: "Renew the certificates of the farm", title: "Renew the certificates of the farm", member: "magic-devops", owner: "magic-devops", note: "waits for the DNS change", waits: "waits for the DNS change", state: "blocked", groups: ["g2"], blockedBy: "b2" },
 		{ id: "b2", name: "Change the DNS of the web front", title: "Change the DNS of the web front", member: "magic-devops", owner: "magic-devops", note: "started this morning", state: "running", groups: ["g2"] },

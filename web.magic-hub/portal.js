@@ -1,4 +1,4 @@
-import { Plane, MenuStack, TemplateSet, ScreenFullView, ScreenModal, StyleChannel, el, setText, replaceChildren, valueNode, textNodes } from "./mlt261/index.js";
+import { Plane, MenuStack, TemplateSet, ScreenFullView, ScreenModal, StyleChannel, el, setText, replaceChildren, valueNode, textNodes, momentNode } from "./mlt261/index.js";
 import { Model, syncList } from "./mlt261-model/index.js";
 import { Form, FIELD_KINDS } from "./mlt261-forms/index.js";
 import { blockNode } from "./mlt261-blocks/index.js";
@@ -9,7 +9,7 @@ import { createLiveRig } from "./rig-live.js";
 const hubTemplates = new TemplateSet();
 hubTemplates.adopt(document);
 const hubPlane = new Plane(document.getElementById("app"), { templates: hubTemplates, contextTemplate: "context-pane" });
-hubPlane.element.append(el("pane-shade", { "mlt-click": "close" }), el("net-line", { "data-t": "s-offline", role: "status" }));
+hubPlane.element.append(el("pane-shade", { "mlt-click": "close" }));
 const hubModel = new Model();
 /** `?api=/api` runs the portal on a service. With none it runs on made-up rows. */
 // a served page names its service itself, so that no link can send a person to the service of another
@@ -23,12 +23,14 @@ const lookChannel = new StyleChannel({ id: "look", names: LOOK_NAMES, fallback: 
 const LANG_NAMES = ["en", "de", "it", "ru"];
 const langChannel = new StyleChannel({ id: "lang", names: LANG_NAMES, fallback: "en", href: (langName) => new URL(`portal-lang-${langName}.css`, import.meta.url).href });
 
-const INDEX_MODES = ["home", "groups", "sessions", "people", "questions", "dispatch", "actions", "tasks"];
+const INDEX_MODES = ["home", "groups", "sessions", "people", "questions", "stuck", "dispatch", "actions", "tasks"];
 const BOARD_STATES = ["running", "pending", "review", "blocked", "backlog", "parked"];
 const MORE_MODES = ["nodes", "actions-tree", "data", "places", "consoles", "config", "manuals"];
-const MODE_ICON = { home: "home", groups: "group", sessions: "session", people: "person", questions: "question", actions: "action", tasks: "task", dispatch: "line" };
+const MODE_ICON = { home: "home", groups: "group", sessions: "session", people: "person", questions: "question", actions: "action", tasks: "task", dispatch: "line", stuck: "warn" };
 /** What parts bring stands in these places, and each list of the index asks for the places it shows. */
 const PART_PLACES = ["inbox", "dashboard", "directory"];
+/** The screens a person works on: each has the whole pane, and says the role. */
+const WORK_SCREENS = ["index", "session", "task", "lines", "document", "part", "setup"];
 const MODE_PLACES = { home: ["inbox", "dashboard"], questions: ["inbox"], groups: ["directory"], people: ["directory"], nodes: ["directory"] };
 /** The end of an edge, by the word a part writes. */
 const EDGE_SETS = { person: "people", group: "groups", session: "sessions", node: "nodes" };
@@ -44,7 +46,7 @@ const windowValues = {
 };
 /** The role to start in: the one chosen last, and in a look the one of that look. */
 const keptRole = () => signedPerson.lookedId ? hubState.roleId : windowValues.get("role", "");
-const hubState = { outsideWords: new Map(), indexMode: [...INDEX_MODES, ...MORE_MODES].find((modeName) => modeName === keptValues.get("mode")) ?? "home", onlyGroup: windowValues.get("only", ""), findText: "", findKind: "", pickedPath: null, openGroup: "", openFolders: new Set(), boardState: "running", boardPage: { counts: {}, more: false }, partList: [], openPart: null, partBrought: new Map(), broughtLoads: new Map(), heldItems: new Map(), loadFaults: new Map(), roleList: [], roleId: "", openWindows: [], loginStep: "initial", loginEmail: "" };
+const hubState = { outsideWords: new Map(), indexMode: [...INDEX_MODES, ...MORE_MODES].find((modeName) => modeName === keptValues.get("mode")) ?? "home", onlyGroup: windowValues.get("only", ""), findText: "", findKind: "", pickedPath: null, openGroup: "", openFolders: new Set(), boardState: "running", boardPage: { counts: {}, more: false }, stuckPage: null, partList: [], openPart: null, partBrought: new Map(), broughtLoads: new Map(), heldItems: new Map(), loadFaults: new Map(), roleList: [], roleId: "", askedRole: null, openWindows: [], roleFind: "", loginStep: "initial", loginEmail: "" };
 /** Whether the service gives the role no such list. What a search finds and what a part brings has no list of its own. */
 const isHidden = (setName) => [...INDEX_MODES, ...MORE_MODES].includes(setName) && !signedPerson.lists.includes(setName);
 /** Whether the service carries out this command in the role held. It alone decides, and says so with the session. */
@@ -77,7 +79,7 @@ const hubName = document.querySelector("meta[name=application-name]").content;
 /** A logo of one colour is a mask, so it takes the text colour of the head it stands in. */
 const drawLogo = (logoPlace) => {
 	if (!hubSetup.logo) { return replaceChildren(logoPlace, hubName); }
-	const logoNode = el("img", { alt: hubName, class: hubSetup.isLogoTinted ? "tinted" : null, style: hubSetup.isLogoTinted ? { "mask-image": `url("${hubSetup.logo}")` } : null });
+	const logoNode = el("img", { alt: hubName, title: hubName, class: hubSetup.isLogoTinted ? "tinted" : null, style: hubSetup.isLogoTinted ? { "mask-image": `url("${hubSetup.logo}")` } : null });
 	// `el` refuses a data URL. A picture shown by `img` runs nothing, so it is set here.
 	logoNode.src = hubSetup.logo;
 	replaceChildren(logoPlace, logoNode);
@@ -164,6 +166,8 @@ function showSetup() {
 }
 
 /* ---- screens ---- */
+// one for all screens: each new screen takes it over
+const roleChip = el("button", { type: "button", class: "role-chip", "mlt-click": "open-roles" });
 class Screen extends ScreenFullView {
 	#name;
 	constructor(screenName, buildScreen) {
@@ -173,6 +177,7 @@ class Screen extends ScreenFullView {
 		this.screen.classList.add(screenName);
 		[this.headBar, this.mainBody] = ["header-body", "screen-body"].map((partTag) => this.screen.querySelector(partTag));
 		this.sideBar = this.screen.querySelector("header-side");
+		this.sideBar.before(roleChip);
 		drawLogo(this.screen.querySelector("header-logo"));
 		buildScreen(this);
 		this.mainBody.append(el("screen-foot", null, hubSetup.footLine ?? ""));
@@ -214,6 +219,9 @@ const stateScreens = {
 
 /** The e-mail field brings the e-mail keyboard of a phone: a control of the application under the name of the field. */
 const formControls = { byName: { email: (fieldSpec) => { const textControl = FIELD_KINDS.text(fieldSpec); textControl.node.type = "email"; textControl.node.autocomplete = "email"; return textControl; } } };
+/** The forms whose typed text is asked about before it is lost: those of a box and of a part, by their node. Not those of signing in, which leaves the page on purpose. */
+const keptForms = new WeakMap();
+const hasTouchedForm = (holderNode) => [...holderNode.querySelectorAll("form")].some((foundNode) => keptForms.get(foundNode)?.isTouched);
 function loginForm(formId, formFields, okName, onValues, ...otherNodes) {
 	const loginNode = new Form({ id: formId, fields: formFields, commands: [{ name: okName }] }, { templates: hubTemplates, controls: formControls, send: async (_, formValues) => onValues(formValues) });
 	loginNode.node.querySelector("form-commands").prepend(...otherNodes);
@@ -243,7 +251,7 @@ function showLogin() {
 		validate: () => [el("h1", null, hubState.loginEmail), loginForm("sign-in-code", [{ name: "code", kind: "text", required: true }, { name: "password", kind: "password", required: true }], "login", () => commandActions["sign-in"]("client"), newButton("back", "login-step", { arg: "confirm" }), newButton("resend", "login-step", { arg: "confirm" }))]
 	};
 	replaceChildren(loginScreen.formPlace, ...stepNodes[hubState.loginStep]());
-	["validate", "mail-code"].includes(hubState.loginStep) && loginScreen.formPlace.querySelector("input").focus();
+	loginScreen.formPlace.querySelector("input")?.focus();
 	resetPane();
 }
 
@@ -256,7 +264,8 @@ function showIndex() {
 			findBox.firstChild.value = hubState.findText;
 			findBox.firstChild.addEventListener("input", (inputEvent) => { hubState.findText = inputEvent.target.value; drawAll(); searchRig(); });
 			screenParts.headBar.append(findBox);
-			screenParts.sideBar.append(newButton("clear", "clear-find", { icon: "close" }), menuButton());
+			screenParts.clearButton = newButton("clear", "clear-find", { icon: "close" });
+			screenParts.sideBar.append(screenParts.clearButton, menuButton());
 			screenParts.modeList = el("index-menu");
 			screenParts.itemList = el("index-list");
 			screenParts.mainBody.append(screenParts.modeList, screenParts.itemList);
@@ -271,6 +280,7 @@ function showIndex() {
 const SET_ICON = { groups: "group", people: "person", sessions: "session", questions: "question", actions: "action", tasks: "task", talk: "message" };
 /** The picture of a head, where its rows are not of the kind of the open mode. */
 const HEAD_ICON = { ...SET_ICON, waiting: "question", parts: "action", running: "session", lines: "task", answers: "message" };
+const STUCK_ICON = { question: "question", review: "record", item: "record", session: "session", run: "task" };
 /** What the service finds by the words typed. A row of these opens as its whole text. */
 const OUTSIDE_SETS = ["jira", "confluence"];
 const FOUND_SETS = ["answers", "documents", "talk", ...OUTSIDE_SETS];
@@ -314,6 +324,23 @@ async function loadBoard(afterItem = "") {
 	if (!foundBoard.counts[wantedState]) {
 		const filledState = BOARD_STATES.find((stateName) => foundBoard.counts[stateName]);
 		if (filledState) { hubState.boardState = filledState; return loadBoard(); }
+	}
+	drawAll();
+}
+/** What does not move is asked for when its list opens, never polled. An answer or a refusal for a role left meanwhile is dropped. */
+async function loadStuck() {
+	const wantedRole = hubState.roleId;
+	// asked anew after a refusal, the list searches again
+	hubState.stuckPage?.isRefused && (hubState.stuckPage = null);
+	try {
+		const { counts: kindCounts, more: hasMore, rows: stuckRows } = await hubRig.stuck();
+		if (wantedRole !== hubState.roleId) { return; }
+		hubState.stuckPage = { counts: kindCounts, more: hasMore };
+		hubModel.fill("stuck", stuckRows);
+	} catch (loadError) {
+		if (wantedRole !== hubState.roleId || loadError.isUnsent) { return; }
+		hubState.stuckPage ??= { isRefused: true };
+		openBox({ title: "refused", icon: "warn", extra: el("p", null, loadError.detail ?? loadError.message) });
 	}
 	drawAll();
 }
@@ -422,6 +449,14 @@ function modeItems() {
 			headItem(`board-${stateName}`, { arg: stateName, count: hubState.boardPage.counts[stateName], isBoard: true }),
 			...(stateName === hubState.boardState ? [...rowsOf("board", (boardItem) => boardItem.state === stateName), ...(hubState.boardPage.more ? [{ key: `more/${stateName}`, stamp: "", moreCommand: "board-more" }] : [])] : [])]);
 	}
+	if (openMode === "stuck") {
+		const { stuckPage } = hubState;
+		if (!stuckPage) { return [{ key: "state/stuck", stamp: "s-searching", stateWord: "s-searching" }]; }
+		if (stuckPage.isRefused) { return [{ key: "state/stuck", stamp: "s-no-answer", stateWord: "s-no-answer" }]; }
+		const stuckItems = rowsOf(openMode).map((indexItem) => ({ ...indexItem, stamp: `${indexItem.stamp}/${indexItem.row.since}/${indexItem.row.holds}` }));
+		return [headItem(openMode, { count: stuckPage.more ? `${stuckItems.length} / ${Object.values(stuckPage.counts).reduce((countSum, kindCount) => countSum + kindCount, 0)}` : stuckItems.length }),
+			...(stuckItems.length ? stuckItems : [hubModel.all(openMode).length ? { key: "none/stuck", stamp: "", none: true } : { key: "state/stuck", stamp: "s-stuck-none", stateWord: "s-stuck-none" }])];
+	}
 	if (openMode === "people" && !isHidden("groups")) {
 		const kindOrder = ["organisation", "product", "workspace"], personItems = rowsUnder("people", (modelRow) => modelRow.groups);
 		return [...hubModel.all("groups").filter((groupRow) => !hubState.onlyGroup || groupRow.id === hubState.onlyGroup).toSorted((oneGroup, otherGroup) => kindOrder.indexOf(oneGroup.kind) - kindOrder.indexOf(otherGroup.kind)).flatMap((groupRow) => {
@@ -457,6 +492,13 @@ function buildItem(indexItem) {
 			indexItem.arg ? el("title-side", null, newButton(hubState.onlyGroup === indexItem.arg ? "group-unfocus" : "group-focus", "group-focus", { arg: indexItem.arg, icon: hubState.onlyGroup === indexItem.arg ? "group" : "search" }), newButton("menu", "menu-group", { arg: indexItem.arg, icon: "menu" })) : null);
 	}
 	const modelRow = indexItem.row;
+	if (indexItem.set === "stuck") {
+		// a question that stands in the inbox of the person is theirs, whatever name it was put to
+		const waitsNode = modelRow.kind === "question" && rowOf(`questions/${modelRow.source}`) || modelRow.kind !== "run" && modelRow.member === signedPerson.account ? el("span", { "data-t": "waits-you" }) : modelRow.member && el("span", null, modelRow.member);
+		return el("button", { type: "button", class: "tile", "data-i": STUCK_ICON[modelRow.kind], "data-arg": indexItem.key.split("/").slice(-2).join("/"), "mlt-click": "pick", "aria-pressed": String(indexItem.pressed) },
+			el("b", modelRow.name ? null : { "data-t": `stuck-${modelRow.kind}` }, modelRow.name), el("span", null, el("span", { "data-t": `stuck-${modelRow.kind}` }), ...(waitsNode ? [", ", waitsNode] : [])),
+			el("span", null, momentNode(modelRow.since)), stateIcon(modelRow), modelRow.holds ? el("i", { class: "count" }, el("span", { "data-t": "holds-up" }), " ", modelRow.holds) : null);
+	}
 	if (indexItem.isTool) { return el("button", { type: "button", class: "tile", "data-i": modelRow.icon, "data-arg": modelRow.id, "mlt-click": "open-part" }, el("b", null, modelRow.name), indexItem.waitingCount && el("i", { class: "count" }, indexItem.waitingCount)); }
 	return el("button", { type: "button", class: "tile", "data-i": SET_ICON[indexItem.set] || "record", "data-arg": indexItem.key.split("/").slice(-2).join("/"), "data-group": indexItem.key.split("/").length > 2 && !indexItem.key.startsWith("also/") ? indexItem.key.split("/")[0] : null, "mlt-click": "pick", "aria-pressed": String(indexItem.pressed) },
 		el("b", null, modelRow.name), el("span", null, noteNodes(modelRow.member || modelRow.note)), modelRow.member ? el("span", null, noteNodes(modelRow.note)) : null, stateIcon(modelRow));
@@ -531,8 +573,12 @@ const PART_TOOLS = {
 		return namedButton(menuItem.name, "part-item", { icon: menuItem.icon ?? "more", arg: itemPath });
 	},
 	/** Its values go to a call of the part. Without fields of its own it takes those the call is described with. */
-	formNode: (partBlock) => new Form({ id: `part-${hubState.openPart.id}-${partBlock.call}`, fields: partBlock.fields ?? hubModel.get("actions", `${hubState.openPart.id}:${partBlock.call}`)?.fields, commands: [{ name: "part-form", label: partBlock.command, isDanger: partBlock.isDanger, word: partBlock.word, plan: partBlock.plan }] },
-		{ templates: hubTemplates, controls: formControls, plan: planOfPart(partBlock.values), send: (_, formValues) => callPart(partBlock.call, { ...partBlock.values, ...formValues }) }).node
+	formNode: (partBlock) => {
+		const partForm = new Form({ id: `part-${hubState.openPart.id}-${partBlock.call}`, fields: partBlock.fields ?? hubModel.get("actions", `${hubState.openPart.id}:${partBlock.call}`)?.fields, commands: [{ name: "part-form", label: partBlock.command, isDanger: partBlock.isDanger, word: partBlock.word, plan: partBlock.plan }] },
+			{ templates: hubTemplates, controls: formControls, plan: planOfPart(partBlock.values), send: (_, formValues) => callPart(partBlock.call, { ...partBlock.values, ...formValues }) });
+		keptForms.set(partForm.node, partForm);
+		return partForm.node;
+	}
 };
 /** A plan, an answer on the command line and a place on the dashboard are there to be read: a menu, a button or a form in it is not drawn. */
 const PLAN_TOOLS = { menuNode: () => null, itemNode: () => null, formNode: () => null };
@@ -719,7 +765,7 @@ async function typeLine(typedText) {
 		try {
 			return addLine({ kind: "answer", ...await hubRig.callPart(calledAction.part, calledAction.call, lineValues) });
 		} catch (callError) {
-			return addLine({ kind: "text", level: "error", text: callError.detail ?? callError.message });
+			return addLine({ kind: "text", level: "error", text: [...Object.entries(callError.fields ?? {}).map(([fieldName, fieldReason]) => `${fieldName}= ${fieldReason}`), callError.detail ?? callError.message].join("\n") });
 		}
 	}
 	const taskId = startTask(calledAction.id, `by ${signedPerson.name}, command line`);
@@ -734,10 +780,12 @@ function drawAll() {
 	if (shownScreen?.name === "setup" && !mayCall("person-read")) { return showIndex(); }
 	if (isHidden(shownScreen?.shownSet)) { return showIndex(); }
 	if (shownScreen?.name === "index") {
+		shownScreen.clearButton.hidden = !hubState.findText && !hubState.findKind;
 		drawList(shownScreen.modeList, [...INDEX_MODES.filter((modeName) => !isHidden(modeName)), ...(MORE_MODES.includes(hubState.indexMode) ? [hubState.indexMode] : [])].map((modeName) => ({ key: modeName, stamp: String(modeName === hubState.indexMode) })), ({ key: modeName }) => newButton(modeName, "mode", { arg: modeName, icon: MODE_ICON[modeName] || "record", pressed: modeName === hubState.indexMode }));
 		if (shownScreen.shownMode !== hubState.indexMode) {
 			shownScreen.shownMode = hubState.indexMode;
 			shownScreen.modeList.querySelector("[aria-pressed=true]").scrollIntoView({ block: "nearest", inline: "center" });
+			hubState.indexMode === "stuck" && loadStuck();
 		}
 		drawList(shownScreen.itemList, indexItems(), buildItem);
 	}
@@ -759,6 +807,16 @@ function drawAll() {
 		drawList(shownScreen.logView, hubModel.all("lines").filter((lineRow) => lineRow.at > (shownScreen.shownFrom || "")).sort((oneLine, otherLine) => (oneLine.at < otherLine.at ? -1 : 1)).slice(-LOG_KEPT).map((lineRow) => ({ key: lineRow.id, stamp: "", lineRow })), ({ lineRow }) => lineRow.kind === "typed" ? el("div", { class: "typed" }, el("small", null, `${lineRow.who} `, el("time", { datetime: lineRow.at, title: lineRow.at }, new Date(lineRow.at).toLocaleTimeString(document.documentElement.lang))), el("b", null, lineRow.text)) : lineRow.kind === "answer" ? el("div", { class: "answer" }, ...lineRow.blocks.map((answeredBlock, blockIndex) => blockNode(answeredBlock, `${lineRow.id}/${blockIndex}`, PLAN_TOOLS))) : blockNode(lineRow, 0, LINE_TOOLS));
 		shownScreen.showEnd();
 	}
+	// the role asked for stands in the head until the server answers. `""` is a role, so only `null` is none
+	const roleRow = hubState.askedRole === null ? roleNow() : hubState.roleList.find((listedRole) => listedRole.id === hubState.askedRole);
+	hubState.askedRole === null ? roleChip.removeAttribute("aria-busy") : roleChip.setAttribute("aria-busy", "true");
+	roleChip.hidden = !roleRow || !WORK_SCREENS.includes(shownScreen?.name);
+	roleChip.disabled = hubState.roleList.length === 1;
+	if (roleRow) {
+		const chipNodes = [isKeywordRole(roleRow) ? el("b", null, roleRow.title) : el("b", { "data-t": roleRow.tier }), placeOf(roleRow) && el("small", null, roleRow.title)].filter(Boolean);
+		// left as it is where nothing changed, so that a press under way is not lost
+		roleChip.innerHTML === chipNodes.map((chipNode) => chipNode.outerHTML).join("") || replaceChildren(roleChip, ...chipNodes);
+	}
 	paneMenus.draw();
 }
 
@@ -770,7 +828,7 @@ const openPane = () => hubPlane.context.classList.add("-lt-open");
 const resetPane = () => paneMenus.show(menusShown);
 /** `lookedId` names the person or the role whose Hub an admin looks at in this window, and is empty in the own one. */
 let signedPerson = { id: "me", name: "", note: "", lookedId: "", lists: [], offers: [] };
-const aboutBlock = (iconName, modelRow) => modelRow ? el("pane-block", { "data-i": iconName }, el("b", null, modelRow.name), el("span", null, noteNodes(modelRow.member || modelRow.note)), modelRow.member ? el("span", null, noteNodes(modelRow.note)) : null, stateIcon(modelRow)) : null;
+const aboutBlock = (iconName, modelRow, nameKey) => modelRow ? el("pane-block", { "data-i": iconName }, el("b", nameKey && !modelRow.name ? { "data-t": nameKey } : null, modelRow.name), el("span", null, noteNodes(modelRow.member || modelRow.note)), modelRow.member ? el("span", null, noteNodes(modelRow.note)) : null, stateIcon(modelRow)) : null;
 const rowOf = (rowPath) => { const [setName, rowId] = (rowPath || "/").split("/"); return isHidden(setName) ? undefined : hubModel.get(setName, rowId); };
 /** An entry: its word, the command it raises, and what else it says. */
 const menuEntry = (entryId, commandName = entryId, iconName = "more", entryOptions = {}) => ({ id: entryId, command: commandName, icon: iconName, isAsking: commandName.startsWith("ask-"), ...entryOptions });
@@ -794,8 +852,20 @@ const debugBranch = () => menuBranch("debug", "debug", () => [
 const roleNow = () => hubState.roleList.find((roleRow) => roleRow.id === hubState.roleId);
 const isKeywordRole = (roleRow) => roleRow.id.startsWith("role:");
 const placeOf = (roleRow) => roleRow.title && !isKeywordRole(roleRow) ? ` [${roleRow.title}]` : null;
-const roleBranch = () => menuBranch("acting", "person", () => hubState.roleList.map((roleRow) => menuEntry(isKeywordRole(roleRow) ? "role" : roleRow.tier, "role", null, { argument: roleRow.id, label: isKeywordRole(roleRow) ? roleRow.title : undefined, value: placeOf(roleRow), isChosen: roleRow.id === hubState.roleId })),
-	{ value: roleNow() && el("span", null, isKeywordRole(roleNow()) ? roleNow().title : el("span", { "data-t": roleNow().tier }), placeOf(roleNow())) });
+/** The card of the roles: those of the whole rig, then those of products and the working roles, by title. */
+const rolesMenu = () => {
+	if (!roleNow()) { return null; }
+	const findBox = hubState.roleList.length >= 9 && inputField("role-find", "search", "never", "search");
+	findBox && findBox.firstChild.addEventListener("input", (inputEvent) => { hubState.roleFind = inputEvent.target.value; paneMenus.draw(); });
+	const wantedText = findBox ? hubState.roleFind.toLowerCase() : "";
+	const roleChoice = (entryId, roleRow, entryOptions) => menuEntry(entryId, "role", null, { argument: roleRow.id, isChosen: roleRow.id === hubState.roleId, ...entryOptions });
+	const titledRows = hubState.roleList.filter((roleRow) => roleRow.title && roleRow.title.toLowerCase().includes(wantedText)).sort((oneRole, otherRole) => oneRole.title.localeCompare(otherRole.title));
+	return { id: "roles", icon: "person", about: findBox || null, blocks: [
+		hubState.roleList.filter((roleRow) => !roleRow.title).map((roleRow) => roleChoice(roleRow.tier, roleRow)),
+		...wantedText && !titledRows.length ? [[{ id: "s-empty", isHeading: true }]] : [
+			edgeList("roles-products", titledRows.filter((roleRow) => !isKeywordRole(roleRow)).map((roleRow) => roleChoice(roleRow.tier, roleRow, { label: roleRow.title, value: el("span", { "data-t": roleRow.tier }) }))),
+			edgeList("roles-keywords", titledRows.filter(isKeywordRole).map((roleRow) => roleChoice("role", roleRow, { label: roleRow.title })))]] };
+};
 /** What an admin does with an act on another admin: the last word of each counts while it is open, and the asker takes it back. */
 const personAskEntries = ({ id: requestId, action: actName, arguments: askedValues, answer: ownAnswer, requestState, isOwn }) => requestState === "open" || requestState === "stuck"
 	? [{ id: { "person-drop": "s-wants-drop", "person-keyword": askedValues.id.startsWith("role:") ? "s-wants-role" : "s-wants-keyword", "person-suspend": `s-wants-${askedValues.act}` }[actName] ?? "s-wants-save", isHeading: true }, ownAnswer && { id: `s-said-${ownAnswer}`, isHeading: true }, requestState === "stuck" && { id: "s-person-stuck", isHeading: true },
@@ -845,6 +915,16 @@ const MENU_MAKERS = {
 			boardItem?.reviewBy ? edgeList("review-by", [itemReviewer ? nodeEdge("people", itemReviewer, "person") : { id: "reviewer", isHeading: true, label: boardItem.reviewBy }]) : [],
 			boardItem?.blockedBy ? edgeList("blocked-by", [itemBlocker ? nodeEdge("board", itemBlocker, "record") : { id: "blocker", isHeading: true, label: boardItem.blockedBy }]) : [],
 			itemOwner ? edgeList("owned-by", [nodeEdge("people", itemOwner, "person")]) : [], groupEdges(boardItem)] };
+	},
+	stuck: (rowPath) => {
+		const stuckRow = rowOf(rowPath);
+		return { about: aboutBlock(STUCK_ICON[stuckRow?.kind], stuckRow, `stuck-${stuckRow?.kind}`), blocks: [
+			[stuckWay(stuckRow) && menuEntry("open", "open-stuck", "open", { argument: stuckRow.id })],
+			// the second word of a run is its routine, not whom it waits for
+			stuckRow?.member && stuckRow.kind !== "run" ? edgeList("waits-for", [{ id: "waits", isHeading: true, label: stuckRow.member }]) : [],
+			stuckRow?.since ? edgeList("waits-since", [{ id: "moment", isHeading: true, label: momentNode(stuckRow.since) }]) : [],
+			stuckRow?.holds ? edgeList("holds-up", [{ id: "held", isHeading: true, label: String(stuckRow.holds) }]) : [],
+			groupEdges(stuckRow)] };
 	},
 	/** A node that a part gave. An edge to what the person cannot see is left out. */
 	node: (rowPath) => {
@@ -924,17 +1004,19 @@ const askKeyword = (keywordText, actWord) => {
 			return keywordAnswer;
 		}, done: personAsked });
 };
-const SET_MENU = { nodes: "node", sessions: "session", people: "person", questions: "question", actions: "action", tasks: "task", groups: "group", answers: "document", documents: "document", talk: "said", jira: "outside", confluence: "outside", board: "item" };
-const MENU_ICON = { "index-mode": "menu", "this-rig": "settings", status: "settings", account: "person", item: "record", document: "record", node: "record", said: "message", outside: "open" };
+const SET_MENU = { nodes: "node", sessions: "session", people: "person", questions: "question", actions: "action", tasks: "task", groups: "group", answers: "document", documents: "document", talk: "said", jira: "outside", confluence: "outside", board: "item", stuck: "stuck" };
+const MENU_ICON = { "index-mode": "menu", "this-rig": "settings", status: "settings", account: "person", item: "record", document: "record", node: "record", said: "message", outside: "open", stuck: "warn" };
 const menuOf = (menuName, menuArgument, menuOptions = {}) => ({ id: menuName, icon: MENU_ICON[menuName] ?? menuName, ...MENU_MAKERS[menuName](menuArgument), ...menuOptions });
 /** What the pane shows at once, from the nearest to the widest: the role, the open window, the item picked, its workspace, the index, the account. */
 function menusShown() {
 	const topMenu = { id: "top", hasNoHead: true, about: el("menu-head", { class: "when-narrow" }, el("menu-title", { "data-t": "menu" }), newButton("close", "close", { icon: "close", class: "bare" })) };
-	if (!["index", "session", "task", "lines", "document", "part", "setup"].includes(currentScreen?.name)) { return [topMenu, menuOf("status")]; }
+	if (!WORK_SCREENS.includes(currentScreen?.name)) { return [topMenu, menuOf("status")]; }
 	const openPath = ["session", "task"].includes(currentScreen.name) ? `${currentScreen.name}s/${currentScreen.recordId}` : null;
 	const [setName, rowId] = (hubState.pickedPath || "/").split("/"), groupId = setName === "groups" ? rowId : hubState.openGroup || hubState.onlyGroup;
 	const isPicked = hubState.openGroup || setName === "groups";
-	return [{ ...topMenu, blocks: [[roleBranch()]] }, openPath && menuOf(currentScreen.name, openPath),
+	const roleRow = roleNow(), roleValue = roleRow && el("span", null, isKeywordRole(roleRow) ? roleRow.title : el("span", { "data-t": roleRow.tier }), placeOf(roleRow));
+	// one role alone is only said: there is nothing to choose
+	return [{ ...topMenu, blocks: [[hubState.roleList.length > 1 ? menuEntry("acting", "open-roles", "person", { value: roleValue }) : { id: "acting", isHeading: true, label: el("span", null, el("span", { "data-t": "acting" }), ": ", roleValue) }]] }, openPath && menuOf(currentScreen.name, openPath),
 		hubState.pickedPath && hubState.pickedPath !== openPath && setName !== "groups" && menuOf(SET_MENU[setName] || "record", hubState.pickedPath, { clearCommand: "unpick" }),
 		groupId && rowOf(`groups/${groupId}`) && menuOf("group", groupId, isPicked ? { clearCommand: "unpick" } : {}), menuOf("index-mode"), mayCall("person-read") && menuOf("this-rig"), menuOf("account")];
 }
@@ -956,6 +1038,7 @@ function openBox({ id: formId = null, title: titleKey, name: titleName = null, t
 	}
 	const boxForm = new Form({ id: formId ?? titleKey, fields: formFields, commands: [{ name: okName, icon: iconName, isDanger, word: neededWord, plan: planName }] }, { templates: hubTemplates, controls: formControls, values: formValues, plan: planOf, send: async (_, sentValues) => { const sentAnswer = await onValues(sentValues); closeBox(); const nextBox = typeof doneBox === "function" ? doneBox(sentAnswer) : doneBox; nextBox && openBox(nextBox); } });
 	boxForm.node.querySelector("form-commands").prepend(newButton("cancel", "close", { icon: "close" }));
+	keptForms.set(boxForm.node, boxForm);
 	formPlace.replaceWith(boxForm.node);
 	hubPlane.enter(boxScreen);
 	// a box that cannot be undone starts on Cancel, so a stray Enter key does nothing
@@ -966,6 +1049,15 @@ function openBox({ id: formId = null, title: titleKey, name: titleName = null, t
 const closeBox = () => { if (hubPlane.view !== currentScreen) { hubPlane.enter(currentScreen); } };
 
 /* ---- commands ---- */
+/** The way to where a row of what does not move is settled, for the entry of its menu and for a second press. A row with no way gives nothing. */
+function stuckWay(stuckRow) {
+	if (!stuckRow) { return undefined; }
+	const { kind: stuckKind, source: sourceId, device: deviceId } = stuckRow;
+	if (stuckKind === "question" && rowOf(`questions/${sourceId}`)) { return () => { commandActions.mode("questions"); commandActions.pick(`questions/${sourceId}`); }; }
+	if (stuckKind === "review" || stuckKind === "item") { return mayCall("dispatch-open") ? () => showItem(sourceId) : undefined; }
+	const sessionId = [deviceId, stuckKind === "question" ? "" : sourceId].find((knownId) => rowOf(`sessions/${knownId}`));
+	return sessionId ? () => showSession(sessionId) : undefined;
+}
 const startTask = (actionId, startedBy) => {
 	const actionRow = hubModel.get("actions", actionId), taskId = `t${Date.now()}`;
 	const isBusy = hubModel.all("tasks").some((taskRow) => taskRow.line === actionRow.line && taskRow.state === "running");
@@ -975,7 +1067,13 @@ const startTask = (actionId, startedBy) => {
 const sessionAddress = (sessionId) => `${location.origin}${location.pathname}#manage:${sessionId}`;
 const commandActions = {
 	close: () => { if (hubPlane.view !== currentScreen) { closeBox(); } else { closePane(); } },
-	"click-button-close": () => commandActions.close(),
+	// Escape, and a click beside a box: neither throws away what a box holds, its own buttons do. On a screen it clears the search, and else takes the selection off.
+	"click-button-close": (_, pressedNode) => {
+		if (hubPlane.view !== currentScreen) { return hasTouchedForm(hubPlane.view.screen) || closeBox(); }
+		if (pressedNode?.type === "search" && pressedNode.value) { return commandActions["clear-find"](); }
+		closePane();
+		commandActions.unpick();
+	},
 	menu: () => openPane(),
 	"menu-language": () => { paneMenus.open("status/language"); openPane(); },
 	"menu-group": (groupId) => { hubState.pickedPath = null; hubState.openGroup = groupId; openPane(); drawAll(); },
@@ -986,7 +1084,7 @@ const commandActions = {
 	"board-state": (stateName) => { hubState.boardState = stateName; return loadBoard(); },
 	pick: (rowPath, pressedNode) => {
 		const [setName, rowId] = rowPath.split("/");
-		if (hubState.pickedPath === rowPath) { return setName === "sessions" ? showSession(rowId) : setName === "tasks" ? showTask(rowId) : OUTSIDE_SETS.includes(setName) ? commandActions["open-outside"](rowPath) : FOUND_SETS.includes(setName) ? showDocument(rowPath) : setName === "board" && mayCall("dispatch-open") ? showItem(rowId) : openPane(); }
+		if (hubState.pickedPath === rowPath) { return setName === "stuck" ? (stuckWay(rowOf(rowPath)) ?? openPane)() : setName === "sessions" ? showSession(rowId) : setName === "tasks" ? showTask(rowId) : OUTSIDE_SETS.includes(setName) ? commandActions["open-outside"](rowPath) : FOUND_SETS.includes(setName) ? showDocument(rowPath) : setName === "board" && mayCall("dispatch-open") ? showItem(rowId) : openPane(); }
 		hubState.pickedPath = rowPath; hubState.openGroup = pressedNode?.dataset?.group || "";
 		resetPane();
 		openPane();
@@ -998,7 +1096,25 @@ const commandActions = {
 	"clear-find": () => { hubState.findText = ""; hubState.findKind = ""; const findInput = currentScreen.screen.querySelector("input"); findInput.value = ""; findInput.focus(); drawAll(); },
 	"group-focus": (groupId) => commandActions.scope(hubState.onlyGroup === groupId ? "" : groupId),
 	scope: (groupId = "") => { hubState.onlyGroup = groupId; signedPerson.lookedId || windowValues.set("only", groupId); hubState.pickedPath = null; hubState.openGroup = ""; drawAll(); },
-	role: (roleId) => hubRig.actAs(roleId),
+	"open-roles": () => {
+		resetPane();
+		openPane();
+		hubState.roleFind = "";
+		paneMenus.openCard(rolesMenu);
+		hubPlane.contextBody.querySelector("[aria-checked=true]").focus();
+	},
+	role: (roleId) => {
+		resetPane();
+		closePane();
+		if (roleId === hubState.roleId || hubState.askedRole !== null) { return undefined; }
+		if (hasUnsentText()) { return openBox({ title: "roles", icon: "warn", text: "q-role", ok: "take-role", then: () => commandActions["take-role"](roleId) }); }
+		return commandActions["take-role"](roleId);
+	},
+	"take-role": async (roleId) => {
+		hubState.askedRole = roleId;
+		drawAll();
+		try { await hubRig.actAs(roleId); } finally { hubState.askedRole = null; drawAll(); }
+	},
 	"open-entry": async (rowPath) => {
 		const { part: partId, call: callName, values: callValues } = rowOf(rowPath), { blocks: answeredBlocks } = await hubRig.callPart(partId, callName, callValues ?? {});
 		closePane();
@@ -1020,7 +1136,7 @@ const commandActions = {
 		return openBox({ id: `part-${hubState.openPart.id}-${menuItem.call}`, title: "confirm", name: menuItem.name, ok: "confirm", danger: menuItem.isDanger, extra: menuItem.text && el("p", null, menuItem.text), fields: menuItem.fields, word: menuItem.word, plan: menuItem.plan, planOf: planOfPart(menuItem.values), then: (formValues) => callPart(menuItem.call, { ...menuItem.values, ...formValues }) });
 	},
 	unpick: () => { if (hubState.pickedPath || hubState.openGroup) { hubState.pickedPath = null; hubState.openGroup = ""; drawAll(); } },
-	"open-session": (rowId) => showSession(rowId), "open-task": (rowId) => showTask(rowId), "open-document": (rowPath) => showDocument(rowPath), "open-outside": (rowPath) => { location.assign(rowOf(rowPath).link); }, "open-item": (rowId) => showItem(rowId),
+	"open-session": (rowId) => showSession(rowId), "open-task": (rowId) => showTask(rowId), "open-document": (rowPath) => showDocument(rowPath), "open-outside": (rowPath) => { location.assign(rowOf(rowPath).link); }, "open-item": (rowId) => showItem(rowId), "open-stuck": (rowId) => stuckWay(rowOf(`stuck/${rowId}`))?.(),
 	"show-address": (sessionId) => openBox({ title: "session-address", icon: "link", text: "q-session-address", extra: el("p", { class: "address" }, sessionAddress(sessionId)) }),
 	// The person asks for this new tab: it is the only place where the Hub opens one.
 	"open-tab": (rowPath) => { const [setName, rowId] = rowPath.split("/"); window.open(setName === "sessions" ? sessionAddress(rowId) : rowOf(rowPath).link, "_blank", "noopener"); },
@@ -1069,7 +1185,7 @@ const commandActions = {
 	"open-setup-link": (linkKey) => { location.assign(hubSetup[linkKey]); },
 	soon: () => openBox({ title: "menu", text: "q-soon" }),
 	"ask-logout": () => openBox({ title: "logout", icon: "logout", text: "q-logout", ok: "logout", then: async () => { await hubRig.signOut(); hubRig.isLive || commandActions.login(); } }),
-	"ask-reset": () => openBox({ title: "reset", icon: "reset", text: "q-reset", ok: "reset", danger: true, then: async () => { await dropFiles(); keptValues.clear(); location.hash = ""; location.reload(); } }),
+	"ask-reset": () => openBox({ title: "reset", icon: "reset", text: "q-reset", ok: "reset", danger: true, then: async () => { removeEventListener("beforeunload", askLeaving); await dropFiles(); keptValues.clear(); location.hash = ""; location.reload(); } }),
 	"clear-caches": async () => { await dropFiles(); location.reload(); },
 	"new-version": () => isTyping() ? openBox({ title: "new-version", icon: "reset", text: "q-new-version", ok: "new-version", then: startVersion }) : startVersion(),
 	"ask-key-add": async () => {
@@ -1184,9 +1300,11 @@ hubModel.addEventListener("change", () => navigator.setAppBadge?.(hubModel.all("
 
 /* ---- the files kept in the browser, and a new version of them ---- */
 let hubWorker = null;
-const isTyping = () => currentScreen && (hubPlane.view !== currentScreen || currentScreen.screen.querySelector("[name=say]")?.value);
-/** A half-typed text is asked about before another page takes the place of this one. What a box does was asked there. */
-const askLeaving = (leaveEvent) => { hubPlane.view === currentScreen && currentScreen.screen.querySelector("[name=say]")?.value && leaveEvent.preventDefault(); };
+/** Whether the line of a session, or a form anywhere in the page, holds text that is not sent. */
+const hasUnsentText = () => currentScreen?.screen.querySelector("[name=say]")?.value || hasTouchedForm(hubPlane.element);
+const isTyping = () => currentScreen && (hubPlane.view !== currentScreen || hasUnsentText());
+/** A text not sent is asked about before another page takes the place of this one. */
+const askLeaving = (leaveEvent) => { hasUnsentText() && leaveEvent.preventDefault(); };
 const dropFiles = async () => {
 	const cacheNames = await globalThis.caches?.keys() ?? [];
 	await Promise.all([hubWorker?.unregister(), ...cacheNames.filter((cacheName) => cacheName.startsWith("hub-files:")).map((cacheName) => caches.delete(cacheName))]);
@@ -1205,6 +1323,7 @@ const watchWorker = () => {
 	// the first worker of a browser brings nothing new
 	hubWorker.active && newWorker?.addEventListener("statechange", () => newWorker.state === "installed" && offerVersion());
 };
+hubPlane.element.append(el("net-line", { class: "offline", role: "status" }, el("span", { "data-t": "s-offline" }), newButton("retry", "retry", { icon: "retry", class: "command" })));
 hubPlane.element.append(el("net-line", { class: "version", role: "status" }, el("span", { "data-t": "s-new-version" }), newButton("new-version", "new-version", { icon: "reset", class: "command" })));
 const lookedName = el("b");
 hubPlane.element.append(el("net-line", { class: "look", role: "status" }, el("span", { "data-t": "s-looking" }), lookedName, newButton("look-end", "look-end", { icon: "back", class: "command" })));
@@ -1249,7 +1368,7 @@ const showRefusal = () => {
 /** Nothing that a person has chosen, opened or found stays for the next one. */
 const leavePerson = () => {
 	clearTimeout(searchTimer);
-	Object.assign(hubState, { outsideWords: new Map(), showAgain: null, findText: "", findKind: "", pickedPath: null, openGroup: "", onlyGroup: "", openFolders: new Set(), openWindows: [], roleList: [], boardState: "running", boardPage: { counts: {}, more: false }, partList: [], openPart: null, partBrought: new Map(), broughtLoads: new Map(), heldItems: new Map(), loadFaults: new Map() });
+	Object.assign(hubState, { outsideWords: new Map(), showAgain: null, findText: "", findKind: "", pickedPath: null, openGroup: "", onlyGroup: "", openFolders: new Set(), openWindows: [], roleList: [], boardState: "running", boardPage: { counts: {}, more: false }, stuckPage: null, partList: [], openPart: null, partBrought: new Map(), broughtLoads: new Map(), heldItems: new Map(), loadFaults: new Map() });
 };
 hubRig.open({
 	// nobody waits for it: the setup kept from last time is on screen already, and stays where the rig cannot read its own
@@ -1267,7 +1386,7 @@ hubRig.open({
 			leavePerson();
 			Object.assign(hubState, { showAgain: showIndex, roleId: "", ...!lookedId && { roleId: windowValues.get("role", ""), onlyGroup: windowValues.get("only", "") } });
 			dropBrought([]);
-			[...FOUND_SETS, "board", "actions"].forEach((setName) => hubModel.fill(setName, []));
+			[...FOUND_SETS, "board", "stuck", "actions"].forEach((setName) => hubModel.fill(setName, []));
 		}
 		const isKept = signedUser.role === keptRole(), isRoleChanged = signedUser.role !== hubState.roleId;
 		signedPerson = { id: "me", account: signedUser.account, name: signedUser.name, note: signedUser.email, tier: signedUser.type, lists: signedUser.lists, offers: signedUser.offers, lookedId };
@@ -1279,12 +1398,14 @@ hubRig.open({
 		if (isHidden(hubState.indexMode)) { hubState.indexMode = "home"; }
 		// what was asked for in the role before goes, and is asked for again
 		if (isRoleChanged) {
-			Object.assign(hubState, { heldItems: new Map(), partList: [] });
+			Object.assign(hubState, { heldItems: new Map(), partList: [], stuckPage: null });
 			dropBrought([]);
-			if (hubRig.isLive) { [...FOUND_SETS, "board"].forEach((setName) => hubModel.fill(setName, [])); searchRig(); }
+			if (hubRig.isLive) { [...FOUND_SETS, "board", "stuck"].forEach((setName) => hubModel.fill(setName, [])); searchRig(); }
 			(currentScreen?.name === "document" || (currentScreen?.name === "session" && !rowOf(`sessions/${currentScreen.recordId}`))) && showIndex();
 		}
 		if (signedUser.type === "tier-moot") { stateScreens.account(); return showRefusal(); }
+		// a list on screen counts as opened anew, so it is asked for again
+		currentScreen?.name === "index" && (currentScreen.shownMode = "");
 		["index", "session", "task", "lines", "document", "part"].includes(currentScreen?.name) ? drawAll() : (hubState.showAgain ?? openAddress)();
 		showRefusal();
 		// nobody asked for these by hand, so one that fails is said on the dashboard and covers nothing
@@ -1307,8 +1428,8 @@ hubRig.open({
 	},
 	onState(netState) {
 		hubPlane.element.dataset.net = netState;
-		// a box or a half-typed text stays on screen, with a line that says there is no connection
-		if (netState === "offline" && !isTyping() && currentScreen?.name !== "offline") { stateScreens.offline(); }
+		// what the person reads or types stays on screen, with a line that says there is no connection
+		if (netState === "offline" && !hubState.showAgain && !isTyping() && currentScreen?.name !== "offline") { stateScreens.offline(); }
 		if (netState === "connecting" && !currentScreen) { stateScreens.connecting(); }
 	}
 });

@@ -17,6 +17,7 @@ groups|Workspaces
 sessions|Sessions
 people|People
 questions|Inbox
+stuck|What is stuck
 actions|Actions
 tasks|Tasks and lines
 actions-tree|All actions by address
@@ -135,6 +136,7 @@ new-version|Start the new version
 s-demo|These records are made up. Nothing here is of this rig.
 s-new-version|A new version is ready.
 q-new-version|What you have typed is not sent yet and will be lost. Start the new version?
+q-role|What you have typed is not sent yet and will be lost. Take the other role?
 q-drop-account|Your sign-in is removed. The rig keeps the contact record.
 q-stop|Stop this? What it has written so far is kept.
 q-unlink|Remove this from your list? The session itself goes on.
@@ -186,6 +188,7 @@ outside|Search result
 jira|Jira
 confluence|Confluence
 s-searching|Searching …
+s-stuck-none|Everything moves.
 s-no-answer|It did not answer.
 said-at|Said
 s-part-failed|This tool did not answer
@@ -212,7 +215,13 @@ board-review|To accept
 board-blocked|Blocked
 board-backlog|Planned
 board-parked|Put aside
+stuck-question|Question
+stuck-review|To be accepted
+stuck-item|Blocked work
+stuck-session|Session that stands still
+stuck-run|Failed run
 waits-for|Waits for
+waits-you|waits for you
 blocked-by|Blocked by
 owned-by|Done by
 s-cut|The text is longer. This is its beginning.
@@ -226,6 +235,10 @@ review-by|To be accepted by
 documents|Documents
 document|Document
 acting|Acting as
+roles|Choose a role
+roles-products|On products
+roles-keywords|Working roles
+take-role|Take the role
 scope|Workspace
 everything|Everything
 kind-workspace|Workspaces

@@ -17,6 +17,7 @@ groups|Arbeitsbereiche
 sessions|Sitzungen
 people|Personen
 questions|Eingang
+stuck|Was feststeckt
 actions|Aktionen
 tasks|Aufgaben und Warteschlangen
 actions-tree|Alle Aktionen nach Adresse
@@ -135,6 +136,7 @@ new-version|Neue Version starten
 s-demo|Diese Einträge sind erfunden. Nichts davon stammt von dieser Maschine.
 s-new-version|Eine neue Version ist bereit.
 q-new-version|Was Sie eingegeben haben, ist noch nicht gesendet und geht verloren. Die neue Version starten?
+q-role|Was Sie eingegeben haben, ist noch nicht gesendet und geht verloren. Die andere Rolle übernehmen?
 q-drop-account|Ihre Anmeldung wird entfernt. Die Maschine behält den Kontakteintrag.
 q-stop|Dies beenden? Was bisher geschrieben wurde, bleibt erhalten.
 q-unlink|Aus Ihrer Liste entfernen? Die Sitzung selbst läuft weiter.
@@ -186,6 +188,7 @@ outside|Suchergebnis
 jira|Jira
 confluence|Confluence
 s-searching|Suche läuft …
+s-stuck-none|Alles läuft.
 s-no-answer|Keine Antwort.
 said-at|Gesagt
 s-part-failed|Dieses Werkzeug hat nicht geantwortet
@@ -212,7 +215,13 @@ board-review|Abzunehmen
 board-blocked|Blockiert
 board-backlog|Geplant
 board-parked|Zurückgestellt
+stuck-question|Frage
+stuck-review|Zur Abnahme
+stuck-item|Blockierte Arbeit
+stuck-session|Stehende Sitzung
+stuck-run|Fehlgeschlagener Lauf
 waits-for|Wartet auf
+waits-you|wartet auf Sie
 blocked-by|Blockiert durch
 owned-by|Zuständig
 s-cut|Der Text ist länger. Dies ist sein Anfang.
@@ -226,6 +235,10 @@ review-by|Abnahme durch
 documents|Dokumente
 document|Dokument
 acting|Handeln als
+roles|Rolle wählen
+roles-products|Für Produkte
+roles-keywords|Arbeitsrollen
+take-role|Rolle übernehmen
 scope|Bereich
 everything|Alles
 kind-workspace|Arbeitsbereiche
