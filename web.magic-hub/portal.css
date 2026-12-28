@@ -116,7 +116,7 @@
 	/* a long text of Markdown in the pane scrolls in its own places, and never widens it */
 	menu-heading:has(> view-block) { opacity: 1; user-select: text; min-inline-size: 0; }
 	menu-heading > view-block { grid-template-columns: minmax(0, 1fr); min-inline-size: 0; }
-	index-header title-side > button:not([data-i]) { padding-inline: .7em; border: 1px solid currentColor; }
+	index-header title-side > button:not([data-i]) { margin-block: .3em; padding-inline: .7em; border: 1px solid currentColor; }
 	menu-section[data-menu=ask] menu-block button { min-block-size: 2.4em; }
 	menu-heading:is([class*="menu-source-"], :has(> .access-way)) { font-size: .85em; font-weight: 400; opacity: .8; }
 	menu-section[data-menu=top] button { justify-content: flex-start; }

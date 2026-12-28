@@ -559,7 +559,7 @@ function buildItem(indexItem) {
 	if (indexItem.stateWord) { return el("p", { "data-t": indexItem.stateWord }); }
 	if (indexItem.none) { return el("p", { "data-t": "s-empty" }); }
 	if (indexItem.head !== undefined) {
-		return el("index-header", { "data-i": HEAD_ICON[indexItem.head] ?? (indexItem.arg ? "group" : indexItem.kindSet ? "record" : MODE_ICON[hubState.indexMode] ?? "record") }, indexItem.head ? el("span", { "data-t": indexItem.head }) : el("span", null, indexItem.name), el("small", null, indexItem.count), indexItem.way ? el("small", { "data-t": `way-${indexItem.way}` }) : null,
+		return el("index-header", { "data-i": HEAD_ICON[indexItem.head] ?? (indexItem.arg ? "group" : indexItem.kindSet ? "record" : MODE_ICON[hubState.indexMode] ?? "record") }, indexItem.head ? el("span", { "data-t": indexItem.head }) : el("span", null, indexItem.name), indexItem.count === undefined ? null : el("small", null, indexItem.count), indexItem.way ? el("small", { "data-t": `way-${indexItem.way}` }) : null,
 			indexItem.command ? el("title-side", null, newButton(indexItem.command, indexItem.command)) : null,
 			indexItem.kindSet ? el("title-side", null, newButton(indexItem.isPressed ? "group-unfocus" : "group-focus", "find-kind", { arg: indexItem.kindSet, icon: indexItem.isPressed ? "close" : "search" })) : null,
 			indexItem.arg ? el("title-side", null, newButton(hubState.onlyGroup === indexItem.arg ? "group-unfocus" : "group-focus", "group-focus", { arg: indexItem.arg, icon: hubState.onlyGroup === indexItem.arg ? "group" : "search" }), newButton("menu", "menu-group", { arg: indexItem.arg, icon: "menu" })) : null);

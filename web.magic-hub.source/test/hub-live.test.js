@@ -782,7 +782,7 @@ await runCases({
 		const ownSession = createSession(), hubService = createService({ "restore-session": () => ["session-data", { ...ownSession, user: { ...ownSession.user, lists: ["home", "questions"] } }] });
 		await hubStage.open({ ...hubService.openOptions, keptValues: { "portal.mode": "stuck" } });
 		await hubStage.find("index-menu button[data-arg=home][aria-pressed=true]");
-		assertEqual(hubStage.findAll("index-menu button").map((modeNode) => modeNode.dataset.arg), ["home", "questions"], "the lists");
+		assertEqual(hubStage.findAll("index-menu button").map((modeNode) => modeNode.dataset.arg), ["home", "questions", "asks"], "the lists");
 		assertEqual(hubStage.entryKeys("index-mode").filter((entryKey) => entryKey.startsWith("stuck")), [], "no entry");
 		assertEqual(hubService.asked("stuck-read"), [], "nothing asked");
 	},
@@ -827,6 +827,8 @@ await runCases({
 		await hubStage.press("index-list button.fold[data-arg=open]");
 		await hubStage.showTexts(`${ASK_TILES} b`, ["Ask a3", "Ask a4", "Ask a1", "Ask a2"]);
 		assertEqual(hubStage.findAll("index-list [data-t=show-more]").length, 0, "no more to show");
+		const askButton = hubStage.findAll("index-header [mlt-click=ask-team]")[0], askHead = askButton.closest("index-header"), [buttonBox, headBox] = [askButton, askHead].map((boxNode) => boxNode.getBoundingClientRect());
+		assertEqual([askHead.querySelectorAll("small").length, buttonBox.top - headBox.top > 2, headBox.bottom - buttonBox.bottom > 2], [0, true, true], "no mark of a count that is not there, and room above and below the button");
 	},
 
 	async "asks: a group with no row starts closed"(hubStage) {
@@ -1973,6 +1975,27 @@ await runCases({
 		await hubStage.find("screen.part h2[data-t=s-part-failed]");
 	},
 
+	async "a long choice is found by typing and rows of a table are ticked in the box of a call, in the words of the page"(hubStage) {
+		const hubService = createService({
+			"parts-read": () => ["parts-data", { parts: [{ id: "lamps", name: "Lamps", icon: "action", start: "home", described: [{ call: "move", mode: "write", purpose: "Move a lamp", fields: [
+				{ name: "place", kind: "choice", label: "Place", options: Array.from({ length: 30 }, (emptyItem, placeIndex) => ({ id: `p${placeIndex}`, name: `Place ${placeIndex}` })) },
+				{ name: "lamps", kind: "several", label: "Lamps", columns: ["Lamp", { name: "watts", label: "Watts", kind: "number" }], options: [{ id: "a", cells: ["Hall", 60] }, { id: "b", cells: ["Office", 40] }] }
+			] }] }] }],
+			"part-call": () => ["part-result", { blocks: [{ kind: "text", text: "Moved" }] }]
+		});
+		const wordOf = (wordPlace) => hubStage.frameWindow.getComputedStyle(hubStage.findAll(`modal-screen ${wordPlace}`)[0], "::after").content;
+		await hubStage.open({ ...hubService.openOptions, addressTail: `?api=/api#run:${encodeURIComponent("/lamps/move")}` });
+		const searchInput = await hubStage.find("modal-screen form-search > input");
+		await hubStage.type("modal-screen form-search > input", "nowhere");
+		assertEqual([wordOf("search-none"), wordOf("list-option.option-none > option-name"), wordOf(".option-all > option-name")], ["\"Nothing found\"", "\"None\"", "\"All\""], "the words");
+		await hubStage.type("modal-screen form-search > input", "place 17");
+		searchInput.dispatchEvent(new hubStage.frameWindow.KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+		await hubStage.press("modal-screen form-row [data-shows=table] tbody input");
+		await hubStage.press("modal-screen form button[type=submit]");
+		await hubStage.until(() => hubService.asked("part-call").length, "the call is asked");
+		assertEqual(hubService.asked("part-call")[0].values, { place: "p17", lamps: ["a"] }, "what is sent");
+	},
+
 	async "a call its project describes is asked for with its values, and a refusal stays in its box"(hubStage) {
 		let isRefused = true;
 		const hubService = createService({
@@ -2222,7 +2245,7 @@ await runCases({
 		await hubStage.actIn("role:role:quiet");
 		await hubStage.absent("screen.session");
 		await hubStage.find("index-list");
-		assertEqual(shownModes(), ["home", "people", "questions", "stuck", "runs", "dispatch", "actions", "tasks"], "the lists of the role");
+		assertEqual(shownModes(), ["home", "people", "questions", "stuck", "runs", "asks", "dispatch", "actions", "tasks"], "the lists of the role");
 		await hubStage.until(() => hubStage.findAll("index-list index-header > span[data-t]").map((headNode) => headNode.dataset.t).join() === "waiting,parts", "the first screen");
 		assertEqual(hubStage.entryKeys("index-mode").filter((entryKey) => /session|groups|launch|config/.test(entryKey)), [], "no entry leads to what is hidden");
 		assertEqual(hubStage.entryKeys("this-rig").filter((entryKey) => /config/.test(entryKey)), [], "nor one of the rig");
@@ -2234,7 +2257,7 @@ await runCases({
 		assertEqual([pathsIn("sessions"), pathsIn("groups")], [0, 0], "nothing hidden is found");
 		await hubStage.actIn("tier-owner:");
 		await hubStage.until(() => pathsIn("sessions") > 0, "the sessions are found again");
-		assertEqual(shownModes(), ["home", "groups", "sessions", "people", "questions", "stuck", "runs", "dispatch", "actions", "tasks"], "the lists of the team");
+		assertEqual(shownModes(), ["home", "groups", "sessions", "people", "questions", "stuck", "runs", "asks", "dispatch", "actions", "tasks"], "the lists of the team");
 	},
 
 	async "an address of a hidden session is that of none, and a list kept from the last time gives way to the first screen"(hubStage) {
