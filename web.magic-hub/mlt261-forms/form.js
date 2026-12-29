@@ -1,5 +1,6 @@
 // A form built from its declaration, on a template of the application where there is one. See README.
 
+import { buttonIcon } from "../mlt261/buttons.js";
 import { el } from "../mlt261/markup.js";
 import { FieldGroup } from "./field-group.js";
 
@@ -32,7 +33,7 @@ export class Form {
 		this.#commandList = formData.commands ?? [{ name: "confirm" }];
 		this.#fieldGroup = new FieldGroup(formData.fields, { controls: ownControls, records: readRecords, blocks: readBlocks }, startValues);
 		const commandNodes = this.#commandList.map((commandData) =>
-			el("button", { type: "submit", value: commandData.name, "data-icon": commandData.icon, class: [commandData.label ? "" : `button-${commandData.name}`, commandData.isDanger ? "danger" : ""].filter(Boolean).join(" ") || null }, commandData.label));
+			el("button", { type: "submit", value: commandData.name, "data-icon": commandData.icon ?? (commandData.label ? null : buttonIcon(commandData.name)), class: [commandData.label ? "" : `button-${commandData.name}`, commandData.isDanger ? "danger" : ""].filter(Boolean).join(" ") || null }, commandData.label));
 		const freeNodes = new Map([
 			...[...this.#fieldGroup.nodes].map(([fieldName, rowNode]) => [`form-field ${fieldName}`, rowNode]),
 			["form-message", this.#messageNode],

@@ -143,7 +143,13 @@ const VALUE_WRITERS = {
 		// the address is set here, since `el` keeps no `data:` or `blob:` address, and after `loading`, which holds only so
 		return Object.assign(el("img", { alt: imageValue.text ?? "", loading: "lazy", decoding: "async", referrerpolicy: "no-referrer" }), { src: imageAddress });
 	},
-	link: (linkValue) => linkNode(linkValue.address ?? linkValue, linkValue.name ?? linkValue.address ?? linkValue),
+	link(linkValue) {
+		const madeNode = linkNode(linkValue.address ?? linkValue, linkValue.name ?? linkValue.address ?? linkValue);
+		if (linkValue.icon) {
+			madeNode.dataset.icon = linkValue.icon;
+		}
+		return madeNode;
+	},
 	code: (codeText, fieldData) => el("code", { "data-language": fieldData.language }, codeText),
 	bytes: bytesText,
 	period: periodText,

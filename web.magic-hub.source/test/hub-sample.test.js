@@ -121,11 +121,11 @@ await runCases({
 		await hubStage.open();
 		await pickTile(hubStage, "sessions", "sessions/s2");
 		await hubStage.pressEntry("session/open:sessions/s2");
-		await hubStage.press("screen.session header-side button[data-t=minimise]");
+		await hubStage.press("screen.session header-side button.button-minimise");
 		await hubStage.pressEntry("index-mode/open:sessions/s2");
 		await hubStage.showTexts("screen.session header-body b", ["Portal screens"]);
 		assertEqual(hubStage.entryKeys("session").slice(0, 2), ["minimise", "close:s2"], "entries of an open session");
-		await hubStage.press("screen.session header-side button[data-t=close]");
+		await hubStage.press("screen.session header-side button.button-close");
 		await hubStage.find("screen.index");
 		await hubStage.absent("[data-menu-key=\"index-mode/open:sessions/s2\"]");
 	},
@@ -194,7 +194,7 @@ await runCases({
 		await hubStage.press("screen.part block-items button");
 		await hubStage.press("modal-screen button.button-confirm");
 		await hubStage.find("screen.part [data-kind=table]");
-		await hubStage.press("screen.part button[data-t=close]");
+		await hubStage.press("screen.part button.button-close");
 		await hubStage.showTexts(TILE_NAMES, ["shop/office-tools"]);
 		await pressTile(hubStage, "questions/project:shop:office-tools");
 		await hubStage.pressEntry("question/look-project:shop/office-tools");
@@ -231,12 +231,12 @@ await runCases({
 		assertEqual(hubStage.repeatedBodies.length, 1, "what stands in for pushed changes");
 		hubStage.repeatedBodies[0]();
 		await hubStage.showTexts(LOG_LINES, ["Started.", "Step 1 of 14 is done."]);
-		await hubStage.press("screen.task header-side button[data-t=close]");
+		await hubStage.press("screen.task header-side button.button-close");
 		await pressTile(hubStage, "actions/a2");
 		await hubStage.pressEntry("action/run:a2");
 		await hubStage.confirmBox("run");
 		await hubStage.find("screen.task .state[data-state=queued]");
-		await hubStage.press("screen.task header-side button[data-t=close]");
+		await hubStage.press("screen.task header-side button.button-close");
 		await pressMode(hubStage, "tasks");
 		await pressTile(hubStage, "tasks/t4");
 		await hubStage.find("[data-menu=task] [data-state=queued]");
@@ -328,7 +328,7 @@ await runCases({
 		await hubStage.pressKey("input[name=line]", "ArrowDown");
 		assertEqual(hubStage.findAll("input[name=line]")[0].value, "/deploy/host host=web-1", "one line on");
 		await hubStage.press("screen.lines block-items button[data-arg=a3]");
-		await hubStage.press("modal-screen form-commands button[data-t=cancel]");
+		await hubStage.press("modal-screen form-commands button.button-cancel");
 		await hubStage.absent("modal-screen");
 		await runLine(hubStage, "clear");
 		await hubStage.absent("screen.lines .log > *");
@@ -361,7 +361,7 @@ await runCases({
 		await hubStage.confirmBox("run");
 		await hubStage.showTexts("screen.part [data-kind=record] > dl > dd:first-of-type", ["Office"]);
 		assertEqual(hubStage.texts("screen.part header-body b"), ["Lamps"], "the part it belongs to");
-		await hubStage.press("screen.part header-side button[data-t=close]");
+		await hubStage.press("screen.part header-side button.button-close");
 		await pressMode(hubStage, "actions");
 		await pressTile(hubStage, "actions/lamps:add");
 		await hubStage.pressEntry("action/run:lamps:add");
@@ -375,7 +375,7 @@ await runCases({
 	async "a workspace alone on screen, and all of them again"(hubStage) {
 		await hubStage.open();
 		await pressMode(hubStage, "groups");
-		await hubStage.press("index-header button[data-t=group-focus][data-arg=g1]");
+		await hubStage.press("index-header button.button-group-focus[data-arg=g1]");
 		await hubStage.showTexts(HEAD_NAMES, ["Farm"]);
 		assertEqual(localStorage.getItem("portal.only"), "g1", "the workspace kept");
 		await pressMode(hubStage, "questions");
@@ -391,7 +391,7 @@ await runCases({
 	async "the menu of a workspace: its people and sessions, invite, leave"(hubStage) {
 		await hubStage.open();
 		await pressMode(hubStage, "groups");
-		await hubStage.press("index-header button[data-t=menu][data-arg=g3]");
+		await hubStage.press("index-header button.button-menu[data-arg=g3]");
 		await hubStage.find("context-pane, .-lt-context-pane.-lt-open");
 		await hubStage.showTexts("[data-menu=group] menu-label", ["Rig owner", "Night build of the farm", "Portal screens"]);
 		await hubStage.pressEntry("group/invite:g3");
@@ -472,7 +472,7 @@ await runCases({
 		await hubStage.open();
 		await hubStage.pressEntry("account/logout");
 		await hubStage.confirmBox("logout");
-		await hubStage.press("screen.login button[data-t=demo]");
+		await hubStage.press("screen.login button.button-demo");
 		await hubStage.find("screen.index");
 		await hubStage.pressEntry("index-mode/ask-team");
 		await hubStage.type("modal-screen textarea", "When is the office lit?");
@@ -495,7 +495,7 @@ await runCases({
 		await hubStage.showTexts("screen.document header-body b", ["Renew the certificates of the farm"]);
 		await hubStage.showTexts("screen.document .address", ["b1"]);
 		await hubStage.showTexts("screen.document view-block > *", ["Renew the certificates of the farm", "What is to be done, and when it is done:", "the list of hostsone run on web-1", "A run that fails changes nothing."]);
-		await hubStage.press("screen.document header-side button[data-t=close]");
+		await hubStage.press("screen.document header-side button.button-close");
 		await hubStage.find("button.fold[data-arg=blocked][aria-expanded=true]");
 	},
 
@@ -508,9 +508,9 @@ await runCases({
 		await hubStage.find("[data-menu=document]");
 		await pressTile(hubStage, "documents/k3");
 		await hubStage.showTexts("screen.document header-body b", ["Who answers for the farm"]);
-		await hubStage.press("screen.document header-side button[data-t=close]");
+		await hubStage.press("screen.document header-side button.button-close");
 		assertEqual(hubStage.findAll("input[name=find]")[0].value, "farm", "the words after Close");
-		await hubStage.press("header-side button[data-t=clear]");
+		await hubStage.press("header-side button.button-clear");
 		await hubStage.showTexts(TILE_NAMES, ["Night build of the farm", "Portal screens", "Certificate renewal", "Weekly review"]);
 		assertEqual(hubStage.frameWindow.document.activeElement.name, "find", "the focus after Clear");
 		await hubStage.type("screen.index input[name=find]", "zz");
@@ -537,7 +537,7 @@ await runCases({
 		await hubStage.type("screen.index input[name=find]", "farm");
 		await hubStage.until(() => hubStage.texts(TILE_NAMES).length === 6, "every kind again");
 		await hubStage.press("index-header button[data-arg=documents]");
-		await hubStage.press("header-side button[data-t=clear]");
+		await hubStage.press("header-side button.button-clear");
 		await hubStage.type("screen.index input[name=find]", "farm");
 		await hubStage.until(() => hubStage.texts(TILE_NAMES).length === 6, "every kind after Clear");
 	},
@@ -559,7 +559,7 @@ await runCases({
 		await pressTile(hubStage, "documents/k3");
 		await hubStage.find("[data-menu=document]");
 		await pressTile(hubStage, "documents/k3");
-		await hubStage.press("screen.document header-side button[data-t=find]");
+		await hubStage.press("screen.document header-side button.button-find");
 		await hubStage.find("screen.index");
 		const findInput = hubStage.frameWindow.document.activeElement;
 		assertEqual([findInput.name, findInput.value], ["find", "farm"], "the field in focus, and its words");
@@ -678,12 +678,12 @@ await runCases({
 		await hubStage.type("modal-screen input", "Big hall");
 		await hubStage.confirmBox("confirm");
 		await hubStage.showTexts("screen.part [data-kind=table] td:first-child", ["Big hall", "Office"]);
-		await hubStage.press("screen.part header-side button[data-t=reload]");
+		await hubStage.press("screen.part header-side button.button-reload");
 		await hubStage.showTexts("screen.part [data-kind=table] td:first-child", ["Big hall", "Office"]);
 		await hubStage.find("[data-menu-key=\"index-mode/open-part:lamps\"][aria-pressed=true]");
 		await hubStage.actIn("tier-client:g1");
 		await hubStage.showTexts("screen.part [data-kind=table] td:first-child", ["Big hall", "Office"]);
-		await hubStage.press("screen.part header-side button[data-t=close]");
+		await hubStage.press("screen.part header-side button.button-close");
 		await hubStage.find("screen.index");
 	},
 
@@ -755,14 +755,14 @@ await runCases({
 		const colourOf = (nodeSelector) => hubStage.frameWindow.getComputedStyle(hubStage.findAll(nodeSelector)[0]).backgroundColor;
 		assertEqual([hubStage.findAll("modal-screen")[0].dataset.tone, hubStage.findAll("modal-screen view-image")[0].dataset.i], ["group", "group"], "of a workspace");
 		assertEqual([colourOf("modal-screen"), colourOf("modal-head")], ["rgb(204, 255, 255)", "rgb(0, 51, 85)"], "its colours");
-		await hubStage.press("modal-screen button[data-t=cancel]");
+		await hubStage.press("modal-screen button.button-cancel");
 		await hubStage.pressEntry("account/logout");
 		assertEqual(hubStage.findAll("modal-screen")[0].dataset.tone, "logout", "of leaving");
-		await hubStage.press("modal-screen button[data-t=cancel]");
+		await hubStage.press("modal-screen button.button-cancel");
 		await pickTile(hubStage, "sessions", "sessions/s1");
 		await hubStage.pressEntry("session/stop:sessions/s1");
 		assertEqual([hubStage.findAll("modal-screen")[0].dataset.tone, colourOf("modal-head")], ["warn", "rgb(119, 0, 0)"], "of what cannot be undone");
-		await hubStage.press("modal-screen button[data-t=cancel]");
+		await hubStage.press("modal-screen button.button-cancel");
 	},
 
 	async "a row has an arrow to its menu, and the search field its glass"(hubStage) {
@@ -814,10 +814,10 @@ await runCases({
 		await hubStage.find("screen.index");
 		await hubStage.pressEntry("account/debug/show-screen/show-account:account");
 		await hubStage.showTexts("screen.account view-commands b", ["Rig owner"]);
-		await hubStage.press("screen.account button[data-t=language]");
+		await hubStage.press("screen.account button.button-language");
 		await hubStage.find("[data-menu-key=\"status/language\"][aria-expanded=true]");
 		await hubStage.pressEntry("status/debug/show-screen/show-error:error");
-		await hubStage.press("screen.error button[data-t=retry]");
+		await hubStage.press("screen.error button.button-retry");
 		await hubStage.find("screen.connecting");
 		await hubStage.find("screen.index");
 	},
@@ -826,7 +826,7 @@ await runCases({
 		await hubStage.open();
 		await hubStage.pressEntry("account/logout");
 		await hubStage.confirmBox("logout");
-		await hubStage.press("screen.login button[data-t=demo]");
+		await hubStage.press("screen.login button.button-demo");
 		await hubStage.find("screen.index");
 		assertEqual(hubStage.entryKeys("index-mode").slice(-3), ["open-part:lamps", "command-line", "ask-team"], "the entries of the lists");
 		await pickTile(hubStage, "sessions", "sessions/s1");
@@ -839,10 +839,10 @@ await runCases({
 		await hubStage.type("screen.login input", "ada@example.org");
 		await hubStage.press("screen.login button.button-continue");
 		await hubStage.showTexts("screen.login h1", ["ada@example.org"]);
-		await hubStage.press("screen.login button[data-t=send-code]");
+		await hubStage.press("screen.login button.button-send-code");
 		await hubStage.until(() => hubStage.findAll("screen.login input")[0] === hubStage.frameWindow.document.activeElement, "the focus in the code");
-		await hubStage.press("screen.login button[data-t=back]");
-		await hubStage.press("screen.login button[data-t=have-code]");
+		await hubStage.press("screen.login button.button-back");
+		await hubStage.press("screen.login button.button-have-code");
 		await hubStage.type("form-row:nth-of-type(1) input", "123456");
 		await hubStage.type("form-row:nth-of-type(2) input", "secret");
 		await hubStage.press("screen.login button.button-login");
@@ -856,7 +856,7 @@ await runCases({
 		await hubStage.open();
 		await hubStage.pressEntry("account/logout");
 		await hubStage.confirmBox("logout");
-		assertEqual((await hubStage.until(() => hubStage.findAll("screen.login login-ways button").length === 6 && hubStage.findAll("screen.login login-ways button"), "the ways to sign in")).map((wayNode) => wayNode.dataset.t), ["key", "passkey", "google", "keycloak", "facebook", "demo"], "ways");
+		assertEqual((await hubStage.until(() => hubStage.findAll("screen.login login-ways button").length === 6 && hubStage.findAll("screen.login login-ways button"), "the ways to sign in")).map((wayNode) => wayNode.classList[0].slice(7)), ["key", "passkey", "google", "keycloak", "facebook", "demo"], "ways");
 		await hubStage.type("screen.login input", "no address");
 		await hubStage.press("screen.login button.button-continue");
 		await hubStage.find("screen.login form-error.wrong");
@@ -864,10 +864,10 @@ await runCases({
 		await hubStage.type("screen.login input", "ada@example.org");
 		await hubStage.press("screen.login button.button-continue");
 		await hubStage.showTexts("screen.login h1", ["ada@example.org"]);
-		await hubStage.press("screen.login button[data-t=send-code]");
+		await hubStage.press("screen.login button.button-send-code");
 		await hubStage.until(() => hubStage.findAll("screen.login input")[0] === hubStage.frameWindow.document.activeElement, "the focus in the code");
-		await hubStage.press("screen.login button[data-t=back]");
-		await hubStage.press("screen.login button[data-t=have-code]");
+		await hubStage.press("screen.login button.button-back");
+		await hubStage.press("screen.login button.button-have-code");
 		await hubStage.type("form-row:nth-of-type(1) input", "123456");
 		await hubStage.type("form-row:nth-of-type(2) input", "secret");
 		await hubStage.press("screen.login button.button-login");
@@ -876,7 +876,7 @@ await runCases({
 		assertEqual(hubStage.entryKeys("index-mode").includes("launch"), false, "a client launches nothing");
 		await hubStage.pressEntry("account/debug");
 		await hubStage.pressEntry("account/debug/login");
-		await hubStage.press("screen.login button[data-t=demo]");
+		await hubStage.press("screen.login button.button-demo");
 		await hubStage.find("screen.index");
 	},
 
@@ -911,7 +911,7 @@ await runCases({
 	async "a reset forgets what the browser kept, and starts anew"(hubStage) {
 		await hubStage.open({ addressTail: "#manage:s1" });
 		await hubStage.find("screen.session");
-		await hubStage.press("screen.session header-side button[data-t=minimise]");
+		await hubStage.press("screen.session header-side button.button-minimise");
 		await pressMode(hubStage, "tasks");
 		localStorage.setItem("other", "stays");
 		await hubStage.pressEntry("account/settings");
@@ -927,7 +927,7 @@ await runCases({
 		await hubStage.showTexts("screen.session header-body b", ["Portal screens"]);
 		hubStage.frameWindow.location.hash = `#run:${encodeURIComponent("/deploy/host?host=web-2")}`;
 		assertEqual((await hubStage.find("modal-screen select")).value, "web-2", "the value given");
-		await hubStage.press("modal-screen form-commands button[data-t=cancel]");
+		await hubStage.press("modal-screen form-commands button.button-cancel");
 		await hubStage.find("index-menu button[data-arg=actions][aria-pressed=true]");
 		for (const wrongHash of ["#run:/no/such", "#manage:none", "#other"]) {
 			hubStage.frameWindow.location.hash = "";
@@ -939,11 +939,11 @@ await runCases({
 
 	async "the pane opens and closes"(hubStage) {
 		await hubStage.open();
-		await hubStage.press("screen.index header-side button[data-t=menu]");
+		await hubStage.press("screen.index header-side button.button-menu");
 		await hubStage.find(".-lt-context-pane.-lt-open");
-		await hubStage.press("[data-menu=top] menu-head button[data-t=close]");
+		await hubStage.press("[data-menu=top] menu-head button.button-close");
 		await hubStage.absent(".-lt-context-pane.-lt-open");
-		await hubStage.press("screen.index header-side button[data-t=menu]");
+		await hubStage.press("screen.index header-side button.button-menu");
 		await hubStage.press("pane-shade");
 		await hubStage.absent(".-lt-context-pane.-lt-open");
 	}

@@ -63,6 +63,9 @@ contact|Связаться с нами
 drop-account|Удалить аккаунт
 reset|Сбросить
 retry|Повторить
+add|Добавить
+remove|Убрать
+refresh|Обновить
 back|Назад
 close|Закрыть
 minimise|Свернуть
@@ -471,6 +474,9 @@ form:yes|Да
 form:no|Нет
 form:map-name|Имя
 form:map-value|Значение
+form:more-items|Ещё
+form:more-detail|Подробности
+form:all-fields|Все поля
 form:unanswered|Без ответа
 state:running|работает
 state:unknown|конец неизвестен

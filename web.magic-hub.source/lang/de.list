@@ -63,6 +63,9 @@ contact|Kontakt aufnehmen
 drop-account|Konto löschen
 reset|Zurücksetzen
 retry|Erneut versuchen
+add|Hinzufügen
+remove|Entfernen
+refresh|Aktualisieren
 back|Zurück
 close|Schließen
 minimise|Minimieren
@@ -471,6 +474,9 @@ form:yes|Ja
 form:no|Nein
 form:map-name|Name
 form:map-value|Wert
+form:more-items|Mehr
+form:more-detail|Einzelheiten
+form:all-fields|Alle Felder
 form:unanswered|Nicht beantwortet
 state:running|läuft
 state:unknown|Ende unbekannt

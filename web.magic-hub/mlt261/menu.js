@@ -1,5 +1,6 @@
 // The context pane as a stack of menus, all shown at once, each described as plain data. See README, "The menu stack".
 
+import { buttonIcon } from "./buttons.js";
 import { el } from "./markup.js";
 
 /** The words of an entry: a text of the application's data, or a class the stylesheet of the language gives words to. */
@@ -142,9 +143,9 @@ export class MenuStack {
 			: el("button", { type: "button", ...labelProps(menuData), "data-icon": menuData.icon, "data-menu-key": menuData.id, "data-menu-toggle": menuData.id, "aria-expanded": String(!isFolded) }, menuData.label, el("menu-arrow"));
 		return el("menu-section", { "data-menu": menuData.id },
 			menuData.hasNoHead ? null : el("menu-head", null,
-				isCard ? el("button", { type: "button", class: "button-back", "data-menu-key": "back", "data-menu-back": true }) : null,
+				isCard ? el("button", { type: "button", class: "button-back", "data-i": buttonIcon("back"), "data-menu-key": "back", "data-menu-back": true }) : null,
 				titleNode,
-				menuData.clearCommand && !isCard ? el("button", { type: "button", class: "button-clear", "data-menu-key": `${menuData.id}/clear`, "mlt-click": menuData.clearCommand }) : null),
+				menuData.clearCommand && !isCard ? el("button", { type: "button", class: "button-clear", "data-i": buttonIcon("clear"), "data-menu-key": `${menuData.id}/clear`, "mlt-click": menuData.clearCommand }) : null),
 			...(isFolded ? [] : [
 				menuData.about,
 				menuData.facts?.some(Boolean) ? el("dl", { class: "card menu-facts" }, ...menuData.facts.filter(Boolean).map((factData) => el("div", { class: factData.isLong ? "long" : null },
@@ -164,7 +165,7 @@ export class MenuStack {
 			type: "button",
 			class: [entryData.label ? "" : `menu-word menu-${entryData.id}`, entryData.isDanger ? "danger" : ""].filter(Boolean).join(" ") || null,
 			"data-menu-key": entryKey,
-			"data-icon": entryData.icon,
+			"data-icon": entryData.icon ?? (entryData.label ? null : buttonIcon(entryData.id)),
 			"data-arg": entryData.argument,
 			"mlt-click": entryData.entries === undefined ? entryData.command ?? entryData.id : null,
 			"data-menu-toggle": entryData.entries === undefined ? null : entryKey,

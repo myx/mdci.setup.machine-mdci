@@ -65,6 +65,9 @@
 	:is([data-t="drop-account"], button.button-drop-account, label.label-drop-account, .menu-drop-account)::after { content: "Delete the account"; }
 	:is([data-t="reset"], button.button-reset, label.label-reset, .menu-reset)::after { content: "Reset"; }
 	:is([data-t="retry"], button.button-retry, label.label-retry, .menu-retry)::after { content: "Try again"; }
+	:is([data-t="add"], button.button-add, label.label-add, .menu-add)::after { content: "Add"; }
+	:is([data-t="remove"], button.button-remove, label.label-remove, .menu-remove)::after { content: "Remove"; }
+	:is([data-t="refresh"], button.button-refresh, label.label-refresh, .menu-refresh)::after { content: "Refresh"; }
 	:is([data-t="back"], button.button-back, label.label-back, .menu-back)::after { content: "Back"; }
 	:is([data-t="close"], button.button-close, label.label-close, .menu-close)::after { content: "Close"; }
 	:is([data-t="minimise"], button.button-minimise, label.label-minimise, .menu-minimise)::after { content: "Minimise"; }
@@ -473,6 +476,9 @@
 	label.option-no > option-name::after { content: "No"; }
 	label.label-mapName::after { content: "Name"; }
 	label.label-mapValue::after { content: "Value"; }
+	summary.more-items::after { content: "More"; }
+	summary.more-detail::after { content: "Details"; }
+	summary.all-fields::after { content: "All fields"; }
 	span.flag-unanswered::after { content: "Not answered"; }
 	[data-state="running"]::after { content: "running"; }
 	[data-state="unknown"]::after { content: "end unknown"; }

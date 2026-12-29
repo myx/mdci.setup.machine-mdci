@@ -22,7 +22,7 @@
 		white-space: normal;
 	}
 
-	view-block[data-kind="record"] > dl {
+	view-block[data-kind="record"] > dl, view-block[data-kind="record"] > details > dl {
 		display: grid;
 		grid-template-columns: max-content minmax(0, 1fr);
 		gap: calc(var(--lt-gap) / 2) calc(var(--lt-gap) * 2);
@@ -30,6 +30,44 @@
 
 	view-block dt {
 		opacity: .75;
+	}
+
+	view-block dt.marked, view-block dt.marked + dd {
+		font-weight: bold;
+		opacity: 1;
+	}
+
+	/* a hint stands on a line of its own, below what it explains */
+	view-block dd > small {
+		display: block;
+		font-weight: normal;
+		opacity: .75;
+	}
+
+	view-block[data-kind="link"] > a {
+		justify-self: start;
+	}
+
+	/* the picture of an icon is the application's, its place in a line of text is here */
+	view-block :is(a, b, dt)[data-icon]::before {
+		display: inline-block;
+		margin-inline-end: .4em;
+		vertical-align: text-bottom;
+	}
+
+	message-head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: calc(var(--lt-gap) / 2);
+	}
+
+	block-value {
+		display: block;
+	}
+
+	block-items > details[open] {
+		flex-basis: 100%;
 	}
 
 	view-block block-items, view-block[data-kind="figures"] > dl {

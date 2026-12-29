@@ -21,6 +21,9 @@
 
 	/* values */
 	span.flag-unanswered::after { content: "Not answered"; }
+	summary.more-items::after { content: "More"; }
+	summary.more-detail::after { content: "Details"; }
+	summary.all-fields::after { content: "All fields"; }
 	button.button-copy::before { content: "⧉"; content: "⧉" / "Copy"; }
 	value-copy.copied > button.button-copy::before { content: "✓"; content: "✓" / "Copy"; }
 	value-copy.copied::after { content: "Copied"; }

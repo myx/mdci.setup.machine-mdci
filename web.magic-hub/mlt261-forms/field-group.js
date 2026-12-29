@@ -1,5 +1,6 @@
 // The fields that stand together: those of a form, or those of one row in a list of rows. See README.
 
+import { buttonNode } from "../mlt261/buttons.js";
 import { el, replaceChildren } from "../mlt261/markup.js";
 import { optionId } from "../mlt261/values.js";
 import { FIELD_KINDS } from "./field-kinds.js";
@@ -114,7 +115,7 @@ export class FieldGroup {
 				}
 				replaceChildren(blockNode, shownContent);
 			} catch (readError) {
-				const retryNode = el("button", { type: "button", class: "button-retry command" });
+				const retryNode = buttonNode("retry", null, { look: "command" });
 				retryNode.addEventListener("click", () => {
 					// the pressed button goes away, so the block holds the focus while it is read again
 					blockNode.tabIndex = -1;

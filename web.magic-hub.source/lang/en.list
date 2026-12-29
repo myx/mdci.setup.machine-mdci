@@ -63,6 +63,9 @@ contact|Contact us
 drop-account|Delete the account
 reset|Reset
 retry|Try again
+add|Add
+remove|Remove
+refresh|Refresh
 back|Back
 close|Close
 minimise|Minimise
@@ -471,6 +474,9 @@ form:yes|Yes
 form:no|No
 form:map-name|Name
 form:map-value|Value
+form:more-items|More
+form:more-detail|Details
+form:all-fields|All fields
 form:unanswered|Not answered
 state:running|running
 state:unknown|end unknown

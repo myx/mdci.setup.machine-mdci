@@ -65,6 +65,9 @@
 	:is([data-t="drop-account"], button.button-drop-account, label.label-drop-account, .menu-drop-account)::after { content: "Konto löschen"; }
 	:is([data-t="reset"], button.button-reset, label.label-reset, .menu-reset)::after { content: "Zurücksetzen"; }
 	:is([data-t="retry"], button.button-retry, label.label-retry, .menu-retry)::after { content: "Erneut versuchen"; }
+	:is([data-t="add"], button.button-add, label.label-add, .menu-add)::after { content: "Hinzufügen"; }
+	:is([data-t="remove"], button.button-remove, label.label-remove, .menu-remove)::after { content: "Entfernen"; }
+	:is([data-t="refresh"], button.button-refresh, label.label-refresh, .menu-refresh)::after { content: "Aktualisieren"; }
 	:is([data-t="back"], button.button-back, label.label-back, .menu-back)::after { content: "Zurück"; }
 	:is([data-t="close"], button.button-close, label.label-close, .menu-close)::after { content: "Schließen"; }
 	:is([data-t="minimise"], button.button-minimise, label.label-minimise, .menu-minimise)::after { content: "Minimieren"; }
@@ -473,6 +476,9 @@
 	label.option-no > option-name::after { content: "Nein"; }
 	label.label-mapName::after { content: "Name"; }
 	label.label-mapValue::after { content: "Wert"; }
+	summary.more-items::after { content: "Mehr"; }
+	summary.more-detail::after { content: "Einzelheiten"; }
+	summary.all-fields::after { content: "Alle Felder"; }
 	span.flag-unanswered::after { content: "Nicht beantwortet"; }
 	[data-state="running"]::after { content: "läuft"; }
 	[data-state="unknown"]::after { content: "Ende unbekannt"; }

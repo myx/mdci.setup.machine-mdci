@@ -1,5 +1,6 @@
 // The controls of the known kinds of field. See README, "A control of your own", for what a control is.
 
+import { buttonNode } from "../mlt261/buttons.js";
 import { copyNode } from "../mlt261/copy.js";
 import { el, replaceChildren } from "../mlt261/markup.js";
 import { CLOCK_SHAPE, DAY_SHAPE, MAIL_SHAPE, PHONE_SHAPE, momentDate, optionId, optionName, valueNode } from "../mlt261/values.js";
@@ -549,12 +550,12 @@ export const FIELD_KINDS = {
 		const rowGroups = new Map();
 		const addRow = (rowValues) => {
 			const rowGroup = new FieldGroup(fieldData.fields, formTools, rowValues);
-			const rowNode = el("form-item", null, ...rowGroup.nodes.values(), el("button", { type: "button", class: "button-remove command" }));
+			const rowNode = el("form-item", null, ...rowGroup.nodes.values(), buttonNode("remove", null, { look: "command" }));
 			rowGroups.set(rowNode, rowGroup);
 			listNode.append(rowNode);
 			return rowNode;
 		};
-		const rowsNode = el("form-rows", null, listNode, el("button", { type: "button", class: "button-add command" }));
+		const rowsNode = el("form-rows", null, listNode, buttonNode("add", null, { look: "command" }));
 		rowsNode.addEventListener("click", (clickEvent) => {
 			const buttonNode = clickEvent.target.closest("button");
 			if (buttonNode?.parentNode === rowsNode) {

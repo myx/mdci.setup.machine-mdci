@@ -26,6 +26,7 @@ export {
 	openTab,
 	installTrustedTypes
 } from "./markup.js";
+export { addButtons, buttonIcon, buttonNode } from "./buttons.js";
 export { copyNode } from "./copy.js";
 export { itemNode, openEntries } from "./items.js";
 export { valueNode, linkNode, momentDate, momentNode, textNodes, optionId, optionName } from "./values.js";

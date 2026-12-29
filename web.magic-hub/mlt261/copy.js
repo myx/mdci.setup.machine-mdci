@@ -1,5 +1,6 @@
 // A text with the button that copies it. See README, "One link".
 
+import { buttonNode } from "./buttons.js";
 import { el, openTab } from "./markup.js";
 import { linkNode } from "./values.js";
 
@@ -7,7 +8,7 @@ import { linkNode } from "./values.js";
 export function copyNode(copiedText) {
 	const shownText = String(copiedText ?? ""), linkedNode = linkNode(shownText, shownText.replace(/^(?:mailto|tel):([^?]*).*$/i, "$1"));
 	const textNode = linkedNode.localName === "a" ? linkedNode : el("span", null, shownText);
-	const copyButton = el("button", { type: "button", class: "button-copy command", "data-i": "copy" });
+	const copyButton = buttonNode("copy", null, { look: "command" });
 	const madeNode = el("value-copy", null, textNode, copyButton);
 	madeNode.addEventListener("click", async (clickEvent) => {
 		const isLink = textNode.target === "_blank" && textNode.contains(clickEvent.target);

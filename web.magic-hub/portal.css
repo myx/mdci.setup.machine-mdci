@@ -72,7 +72,7 @@
 	[data-i]::before, [data-icon]::before { content: ""; flex: none; inline-size: 1.25em; block-size: 1.25em; background: currentColor; mask: center / contain no-repeat; }
 	header-logo { inline-size: auto !important; block-size: auto; font-size: 1.15em; letter-spacing: .02em; }
 	:is(header-side, title-side, pane-head, td.row-menu) > button { display: inline-flex; align-items: center; justify-content: center; min-inline-size: 2.4em; min-block-size: 2.4em; border-radius: var(--lt-radius); }
-	:is(header-side, title-side, pane-head, td.row-menu, value-copy) > button[data-i]::after { font-size: 0; }
+	:is(header-side, title-side, pane-head, td.row-menu, value-copy) > button[data-i]:not(.worded)::after { font-size: 0; }
 	value-copy > .button-copy { justify-content: center; gap: 0; inline-size: auto; min-inline-size: 2em; min-block-size: 2em; padding: 0; }
 	header-logo > img { display: block; max-inline-size: 9em; max-block-size: 1.7em; } header-logo > img.tinted { object-position: -100vw; background: currentColor; mask: center / contain no-repeat; }
 	noscript { display: contents; } noscript > screen { z-index: 9999; }
@@ -81,7 +81,7 @@
 	.role-chip { display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; flex: none; max-inline-size: 11em; min-block-size: 2.4em; padding-inline: .5em; line-height: 1.2; border-radius: var(--lt-radius); }
 	.role-chip > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .role-chip > small { font-size: .75em; opacity: .8; }
 	.role-chip:active:not(:disabled) { color: var(--ui-head); background-color: var(--ui-head-ink); } .role-chip:disabled { cursor: default; } .role-chip[aria-busy] { opacity: .6; transition: none; } .role-chip[hidden] { display: none; }
-	button[data-t=clear][hidden] { display: none; }
+	.button-clear[hidden] { display: none; }
 	@container plane (inline-size < 480px) { .role-chip { max-inline-size: 7.5em; } }
 
 	field-box { position: relative; display: block; flex: 1; min-inline-size: 0; }
@@ -112,12 +112,12 @@
 	menu-head .bare { flex: none; min-inline-size: 2.4em; justify-content: center; } menu-head .bare::after { font-size: 0; }
 	menu-head > button.button-back, menu-head > button.button-clear { flex: none; min-inline-size: 2.4em; justify-content: center; }
 	menu-head > :is(.button-back, .button-clear)::after { font-size: 0; }
-	menu-head > :is(.button-back, .button-clear)::before { content: ""; flex: none; inline-size: 1.25em; block-size: 1.25em; background: currentColor; mask: url(i/close.svg) center / contain no-repeat; } menu-head > .button-back::before { mask-image: url(i/back.svg); } menu-heading { overflow-wrap: anywhere; opacity: .8; padding-block-start: .2em; }
+	menu-heading { overflow-wrap: anywhere; opacity: .8; padding-block-start: .2em; }
 	/* a long text of Markdown in the pane scrolls in its own places, and never widens it */
 	menu-heading:has(> view-block) { opacity: 1; user-select: text; min-inline-size: 0; }
 	:is(menu-heading, .menu-facts dd) > view-block { grid-template-columns: minmax(0, 1fr); min-inline-size: 0; }
 	.card.menu-facts { gap: 0; margin: .6em; padding: 0; }
-	index-header title-side > button:not([data-i]) { margin-block: .3em; padding-inline: .7em; border: 1px solid currentColor; }
+	index-header title-side > button.worded { gap: .4em; margin-block: .3em; padding-inline: .7em; border: 1px solid currentColor; }
 	menu-section[data-menu=ask] menu-block button { min-block-size: 2.4em; }
 	menu-heading:is([class*="menu-source-"], :has(> .access-way)) { font-size: .85em; font-weight: 400; opacity: .8; }
 	menu-section[data-menu=top] button { justify-content: flex-start; }

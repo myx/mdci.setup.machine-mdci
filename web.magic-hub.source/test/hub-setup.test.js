@@ -159,7 +159,7 @@ await runCases({
 		const savedSetup = await saveSetup(hubStage);
 		assertEqual([savedSetup.logo, savedSetup.isLogoTinted], [`data:image/svg+xml;base64,${btoa(SVG_LOGO)}`, true], "the logo kept");
 		assertEqual(hubStage.findAll("header-logo").filter((logoPlace) => !logoPlace.querySelector("img")).length, 0, "heads left without the logo");
-		await hubStage.press("screen.setup header-side button[data-t=close]");
+		await hubStage.press("screen.setup header-side button.button-close");
 		const logoNode = await hubStage.find("screen.index header-logo img");
 		await logoNode.decode();
 		assertEqual([logoNode.alt, logoNode.title, logoNode.className, logoNode.naturalWidth, hubStage.texts("screen.index header-logo")], ["Magic Hub", "Magic Hub", "tinted", 40, [""]], "the logo shown");
@@ -184,7 +184,7 @@ await runCases({
 		await hubStage.type(fieldInput("foot-line"), "© House <b>of</b> Lamps");
 		assertEqual((await saveSetup(hubStage)).footLine, "© House <b>of</b> Lamps", "the line kept");
 		await hubStage.showTexts("screen.setup screen-foot", ["© House <b>of</b> Lamps"]);
-		await hubStage.press("screen.setup header-side button[data-t=close]");
+		await hubStage.press("screen.setup header-side button.button-close");
 		await hubStage.showTexts("screen.index screen-foot", ["© House <b>of</b> Lamps"]);
 		await hubStage.press("index-menu button[data-arg=questions]");
 		const [footBottom, bodyBottom] = ["screen-foot", "screen-body"].map((partTag) => Math.round(hubStage.findAll(`screen.index ${partTag}`)[0].getBoundingClientRect().bottom));
@@ -225,7 +225,7 @@ await runCases({
 			if (!hubStage.findAll(`screen.${screenName}`).length) { await hubStage.press(tileSelector); }
 			await hubStage.find(`screen.${screenName}`);
 			shownFeet[screenName] = styleOf(hubStage, `screen.${screenName} screen-foot`).display;
-			await hubStage.press(`screen.${screenName} header-side button[data-t=close]`);
+			await hubStage.press(`screen.${screenName} header-side button.button-close`);
 			await hubStage.find("screen.index");
 		}
 		await hubStage.pressEntry("index-mode/command-line");

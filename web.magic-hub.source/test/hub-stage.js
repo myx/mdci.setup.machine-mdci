@@ -111,13 +111,13 @@ class HubStage {
 		});
 	}
 
-	/** Presses a node. Whatever stands on the page at that moment has its words. */
+	/** Presses a node. Whatever stands on the page at that moment has its words, and each button its picture. */
 	async press(nodeSelector) {
 		const pressedNode = await this.find(nodeSelector);
-		const muteNodes = this.findAll(".menu-word, [data-t]").filter((wordNode) => this.frameWindow.getComputedStyle(wordNode, "::after").content === "none");
-		if (muteNodes.length > 0) {
-			throw new Error(`no text for ${muteNodes.map((wordNode) => wordNode.dataset.t ?? wordNode.className).join(", ")}`);
-		}
+		const lacksOf = (nodeSelector, partName, styleName) => this.findAll(nodeSelector).filter((shownNode) => this.frameWindow.getComputedStyle(shownNode, partName)[styleName] === "none").map((shownNode) => `${styleName} of ${shownNode.dataset.t ?? shownNode.className}`);
+		// the stylesheets may still be on their way
+		const bareNames = () => [...lacksOf(".menu-word, [data-t], [class*=button-]", "::after", "content"), ...lacksOf("button:is(.menu-word:not([role=radio]), [class*=button-])", "::before", "maskImage")];
+		await this.until(() => bareNames().length === 0, "words and pictures").catch((waitError) => { throw new Error(`${waitError.message} Missing: ${bareNames().join(", ")}`); });
 		pressedNode.click();
 	}
 

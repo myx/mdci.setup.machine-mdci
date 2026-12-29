@@ -13,7 +13,7 @@ export function itemNode({ icon: iconName, name: shownName, lines: shownLines = 
 
 /** The entries that open an item: here, in a tab beside, and by its address. Each menu shows these, and only those that are possible. */
 export const openEntries = ({ argument: itemArgument, isOpenable = false, address: itemAddress = "" }) => [
-	isOpenable && { id: "open", icon: "open", argument: itemArgument },
-	itemAddress && { id: "open-tab", icon: "open", argument: itemArgument },
-	itemAddress && { id: "open-address", icon: "link", argument: itemArgument }
+	isOpenable && { id: "open", argument: itemArgument },
+	itemAddress && { id: "open-tab", argument: itemArgument },
+	itemAddress && { id: "open-address", argument: itemArgument }
 ].filter(Boolean);

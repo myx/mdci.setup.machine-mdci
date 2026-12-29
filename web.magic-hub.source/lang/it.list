@@ -63,6 +63,9 @@ contact|Contattaci
 drop-account|Elimina l’account
 reset|Reimposta
 retry|Riprova
+add|Aggiungi
+remove|Rimuovi
+refresh|Aggiorna
 back|Indietro
 close|Chiudi
 minimise|Riduci
@@ -471,6 +474,9 @@ form:yes|Sì
 form:no|No
 form:map-name|Nome
 form:map-value|Valore
+form:more-items|Altro
+form:more-detail|Dettagli
+form:all-fields|Tutti i campi
 form:unanswered|Senza risposta
 state:running|in corso
 state:unknown|fine sconosciuta
