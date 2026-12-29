@@ -64,11 +64,11 @@ runCases({
 		assertEqual(installFault, "TypeError", "the install");
 	},
 
-	async "the page opens from what is kept, whatever its query says"() {
+	async "the page opens from what is kept, whatever its query and its hash say"() {
 		const workerRig = await startWorker();
 		await workerRig.raise("install");
-		assertEqual([await workerRig.ask("/?sign-in=refused", "navigate"), await workerRig.ask("/portal.js"), await workerRig.ask("https://cdn.example/hub/portal.css")],
-			[`kept ${HUB_ORIGIN}/`, `kept ${HUB_ORIGIN}/portal.js`, "kept https://cdn.example/hub/portal.css"], "the answers");
+		assertEqual([await workerRig.ask("/?sign-in=refused", "navigate"), await workerRig.ask("/#open:app", "navigate"), await workerRig.ask("/?a=b#task:t1", "navigate"), await workerRig.ask("/portal.js"), await workerRig.ask("https://cdn.example/hub/portal.css")],
+			[`kept ${HUB_ORIGIN}/`, `kept ${HUB_ORIGIN}/`, `kept ${HUB_ORIGIN}/`, `kept ${HUB_ORIGIN}/portal.js`, "kept https://cdn.example/hub/portal.css"], "the answers");
 	},
 
 	async "the service, the return of a sign-in and an unknown address are left to the network"() {

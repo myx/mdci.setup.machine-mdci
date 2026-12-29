@@ -75,6 +75,7 @@
 	:is([data-t="ok"], button.button-ok, label.label-ok, .menu-ok)::after { content: "OK"; }
 	:is([data-t="menu"], button.button-menu, label.label-menu, .menu-menu)::after { content: "Menu"; }
 	:is([data-t="clear"], button.button-clear, label.label-clear, .menu-clear)::after { content: "Svuota"; }
+	:is([data-t="clear-find"], button.button-clear-find, label.label-clear-find, .menu-clear-find)::after { content: "Svuota la ricerca"; }
 	:is([data-t="login"], button.button-login, label.label-login, .menu-login)::after { content: "Accedi"; }
 	:is([data-t="continue"], button.button-continue, label.label-continue, .menu-continue)::after { content: "Continua"; }
 	:is([data-t="have-code"], button.button-have-code, label.label-have-code, .menu-have-code)::after { content: "Ho un codice"; }
@@ -123,6 +124,7 @@
 	:is([data-t="s-obsolete"], button.button-s-obsolete, label.label-s-obsolete, .menu-s-obsolete)::after { content: "Aggiorna il browser."; }
 	:is([data-t="s-wait"], button.button-s-wait, label.label-s-wait, .menu-s-wait)::after { content: "La chiave di questo browser non è ancora registrata. Chiedi al proprietario della macchina di approvarla."; }
 	:is([data-t="s-empty"], button.button-s-empty, label.label-s-empty, .menu-s-empty)::after { content: "Qui non c’è nulla."; }
+	:is([data-t="s-find-nothing"], button.button-s-find-nothing, label.label-s-find-nothing, .menu-s-find-nothing)::after { content: "Niente corrisponde alla ricerca."; }
 	:is([data-t="s-no-sessions"], button.button-s-no-sessions, label.label-s-no-sessions, .menu-s-no-sessions)::after { content: "Qui non è in corso nessuna sessione."; }
 	:is([data-t="s-inbox-none"], button.button-s-inbox-none, label.label-s-inbox-none, .menu-s-inbox-none)::after { content: "Niente ti aspetta. Qui arrivano le domande per te, le richieste di accesso e ciò che portano i tuoi strumenti."; }
 	:is([data-t="s-running-none"], button.button-s-running-none, label.label-s-running-none, .menu-s-running-none)::after { content: "Ora non è in corso nessuna sessione. Qui stanno quelle al lavoro e quelle che aspettano qualcuno."; }
@@ -249,6 +251,7 @@
 	:is([data-t="s-team-disabled"], button.button-s-team-disabled, label.label-s-team-disabled, .menu-s-team-disabled)::after { content: "I servizi del team su questa macchina sono disattivati, quindi qui non parte nulla di nuovo"; }
 	:is([data-t="s-parts-fault"], button.button-s-parts-fault, label.label-s-parts-fault, .menu-s-parts-fault)::after { content: "Non è stato possibile leggere gli strumenti dei progetti"; }
 	:is([data-t="s-tasks-fault"], button.button-s-tasks-fault, label.label-s-tasks-fault, .menu-s-tasks-fault)::after { content: "Non è stato possibile leggere le attività"; }
+	:is([data-t="s-asks-fault"], button.button-s-asks-fault, label.label-s-asks-fault, .menu-s-asks-fault)::after { content: "Non è stato possibile leggere ciò che hai chiesto"; }
 	:is([data-t="board"], button.button-board, label.label-board, .menu-board)::after { content: "Lavoro pianificato"; }
 	:is([data-t="give-work"], button.button-give-work, label.label-give-work, .menu-give-work)::after { content: "Chiedi un lavoro"; }
 	:is([data-t="work-order"], button.button-work-order, label.label-work-order, .menu-work-order)::after { content: "Chiedi un altro ordine"; }
@@ -271,13 +274,18 @@
 	:is([data-t="ask-asked"], button.button-ask-asked, label.label-ask-asked, .menu-ask-asked)::after { content: "Chiesto il"; }
 	:is([data-t="ask-answered"], button.button-ask-answered, label.label-ask-answered, .menu-ask-answered)::after { content: "Risposto il"; }
 	:is([data-t="ask-by"], button.button-ask-by, label.label-ask-by, .menu-ask-by)::after { content: "Ha risposto"; }
+	:is([data-t="answered-by"], button.button-answered-by, label.label-answered-by, .menu-answered-by)::after { content: "Risposta di"; }
+	:is([data-t="exit-status"], button.button-exit-status, label.label-exit-status, .menu-exit-status)::after { content: "stato di uscita"; }
 	:is([data-t="ask-words"], button.button-ask-words, label.label-ask-words, .menu-ask-words)::after { content: "Le tue parole"; }
 	:is([data-t="ask-answer"], button.button-ask-answer, label.label-ask-answer, .menu-ask-answer)::after { content: "La risposta"; }
 	:is([data-t="ask-team"], button.button-ask-team, label.label-ask-team, .menu-ask-team)::after { content: "Chiedi al team"; }
+	:is([data-t="answer-seen"], button.button-answer-seen, label.label-answer-seen, .menu-answer-seen)::after { content: "Segna come letto"; }
 	:is([data-t="q-ask-team"], button.button-q-ask-team, label.label-q-ask-team, .menu-q-ask-team)::after { content: "Che cosa vuoi chiedere?"; }
 	:is([data-t="s-no-steps"], button.button-s-no-steps, label.label-s-no-steps, .menu-s-no-steps)::after { content: "Questa sessione non ha una lista di controllo."; }
 	:is([data-t="s-no-said"], button.button-s-no-said, label.label-s-no-said, .menu-s-no-said)::after { content: "Qui non è ancora stato detto o fatto nulla."; }
 	:is([data-t="s-unstarted"], button.button-s-unstarted, label.label-s-unstarted, .menu-s-unstarted)::after { content: "Questa sessione è stata avviata ma non è cominciata: non è stato detto o fatto nulla."; }
+	:is([data-t="s-pause-asked"], button.button-s-pause-asked, label.label-s-pause-asked, .menu-s-pause-asked)::after { content: "La sospensione è richiesta. Le esecuzioni si fermano al prossimo punto di arresto."; }
+	:is([data-t="s-pause-held"], button.button-s-pause-held, label.label-s-pause-held, .menu-s-pause-held)::after { content: "È già sospesa."; }
 	:is([data-t="s-asks-none"], button.button-s-asks-none, label.label-s-asks-none, .menu-s-asks-none)::after { content: "Non hai ancora chiesto nulla."; }
 	:is([data-t="item"], button.button-item, label.label-item, .menu-item)::after { content: "Voce del piano"; }
 	:is([data-t="board-running"], button.button-board-running, label.label-board-running, .menu-board-running)::after { content: "In corso"; }
@@ -296,6 +304,7 @@
 	:is([data-t="blocked-by"], button.button-blocked-by, label.label-blocked-by, .menu-blocked-by)::after { content: "Bloccato da"; }
 	:is([data-t="owned-by"], button.button-owned-by, label.label-owned-by, .menu-owned-by)::after { content: "Lo fa"; }
 	:is([data-t="s-cut"], button.button-s-cut, label.label-s-cut, .menu-s-cut)::after { content: "Il testo è più lungo. Questo è l’inizio."; }
+	:is([data-t="s-said-cut"], button.button-s-said-cut, label.label-s-said-cut, .menu-s-said-cut)::after { content: "Non tutti i commenti sono mostrati. Gli altri sono all’indirizzo in alto."; }
 	:is([data-t="s-cut-start"], button.button-s-cut-start, label.label-s-cut-start, .menu-s-cut-start)::after { content: "L’output è più lungo. Queste sono le ultime righe."; }
 	:is([data-t="way-parallel"], button.button-way-parallel, label.label-way-parallel, .menu-way-parallel)::after { content: "tutti insieme"; }
 	:is([data-t="way-one-at-time"], button.button-way-one-at-time, label.label-way-one-at-time, .menu-way-one-at-time)::after { content: "uno alla volta, senza coda"; }
@@ -304,6 +313,8 @@
 	:is([data-t="show-more"], button.button-show-more, label.label-show-more, .menu-show-more)::after { content: "Mostra altro"; }
 	:is([data-t="review-by"], button.button-review-by, label.label-review-by, .menu-review-by)::after { content: "Lo accetta"; }
 	:is([data-t="documents"], button.button-documents, label.label-documents, .menu-documents)::after { content: "Documenti"; }
+	:is([data-t="version"], button.button-version, label.label-version, .menu-version)::after { content: "Versione"; }
+	:is([data-t="comments"], button.button-comments, label.label-comments, .menu-comments)::after { content: "Commenti"; }
 	:is([data-t="document"], button.button-document, label.label-document, .menu-document)::after { content: "Documento"; }
 	:is([data-t="acting"], button.button-acting, label.label-acting, .menu-acting)::after { content: "Agisci da"; }
 	:is([data-t="roles"], button.button-roles, label.label-roles, .menu-roles)::after { content: "Scegli un ruolo"; }
@@ -484,6 +495,10 @@
 	form[data-form=add-key] label.label-key::after { content: "Chiave pubblica, una riga"; }
 	form-review label.label-word::after { content: "Per continuare, scrivi:"; }
 	:is([data-t="copy"], button.button-copy, label.label-copy, .menu-copy)::after { content: "Copia"; }
+	:is([data-t="install"], button.button-install, label.label-install, .menu-install)::after { content: "Installa l’Hub"; }
+	:is([data-t="s-install-ios"], button.button-s-install-ios, label.label-s-install-ios, .menu-s-install-ios)::after { content: "Apri il menu Condividi del browser e scegli «Aggiungi alla schermata Home»."; }
+	:is([data-t="s-install-mac"], button.button-s-install-mac, label.label-s-install-mac, .menu-s-install-mac)::after { content: "Apri il menu File di Safari e scegli «Aggiungi al Dock»."; }
+	:is([data-t="s-install-other"], button.button-s-install-other, label.label-s-install-other, .menu-s-install-other)::after { content: "Scegli «Installa» o «Aggiungi a schermata Home» nel menu di questo browser. Se non c’è, apri l’Hub in Chrome, Edge o Safari."; }
 	value-copy.copied::after { content: "Copiato"; }
 	value-copy.blocked::after { content: "Il browser non ha aperto la scheda, quindi l’indirizzo è copiato."; }
 	value-copy.refused::after { content: "Selezionato. Copialo con la tastiera."; }
@@ -515,7 +530,7 @@
 	[data-state="backlog"]::after { content: "pianificato"; }
 	[data-state="pending"]::after { content: "a breve"; }
 	[data-state="parked"]::after { content: "da parte"; }
-	[data-state="failed"]::after { content: "non riuscito"; }
+	[data-state="failed"]::after { content: "non riuscita"; }
 	[data-state="stopped"]::after { content: "fermata"; }
 	[data-state="suspended"]::after { content: "accesso sospeso"; }
 	[data-state="idle"]::after { content: "inattiva"; }

@@ -154,6 +154,7 @@ EOF_MUWS_HTTP
 			text/css css;
 			text/javascript js;
 			image/svg+xml svg;
+			image/png png;
 			application/manifest+json webmanifest;
 		}
 		add_header Cache-Control no-cache always;

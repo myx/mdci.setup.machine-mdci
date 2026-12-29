@@ -4,10 +4,14 @@
 <!-- A template: prepare writes the host of the rig and the address of its CDN over the example names, and with no CDN the files beside this page are used. -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://static.example.org/magic-hub/; style-src 'self' https://static.example.org/magic-hub/; img-src 'self' https://static.example.org/magic-hub/ data:; connect-src 'self' wss://magic.example.org; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://static.example.org/magic-hub/; style-src 'self' https://static.example.org/magic-hub/; img-src 'self' https://static.example.org/magic-hub/ data:; frame-src https://frames.example.org; connect-src 'self' wss://magic.example.org; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="hub-service" content="/rig/portal">
 <title>Magic Hub, magic.example.org</title>
 <meta name="application-name" content="Magic Hub">
+<meta name="theme-color" content="#737392">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Magic Hub">
+<link rel="apple-touch-icon" href="https://static.example.org/magic-hub/i/hub-mark-180.png">
 <!-- The manifest is of this host, so it is never taken from the CDN. -->
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="https://static.example.org/magic-hub/i/hub-mark.svg">

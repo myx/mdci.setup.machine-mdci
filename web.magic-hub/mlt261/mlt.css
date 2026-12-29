@@ -173,7 +173,6 @@
 	screen {
 		padding-inline-start: calc(var(--lt-right-context-sz) * var(--lt-pane-start));
 		padding-inline-end: calc(var(--lt-right-context-sz) * (1 - var(--lt-pane-start)));
-		transition: padding-inline 200ms ease;
 	}
 
 	screen-head, modal-head {
@@ -323,7 +322,6 @@
 	button[aria-busy="true"] {
 		cursor: progress;
 		opacity: .55;
-		transition: opacity 150ms ease 250ms;
 	}
 
 	plane-note {
@@ -362,7 +360,6 @@
 		inline-size: var(--lt-right-context-sz);
 		display: block;
 		overflow: hidden;
-		transition: inline-size 200ms ease;
 	}
 
 	context-screen:dir(rtl) {
@@ -519,6 +516,20 @@
 		margin-inline-start: calc(var(--lt-gap) * -1.5);
 	}
 
+	/* the reason stands under the word, over the whole width */
+	menu-section button[aria-disabled="true"] {
+		flex-wrap: wrap;
+		pointer-events: none;
+	}
+
+	menu-refusal {
+		order: 3;
+		flex: 0 0 100%;
+		font-size: 0.85em;
+		font-weight: 400;
+		overflow-wrap: anywhere;
+	}
+
 	menu-arrow {
 		order: 2;
 		flex: none;
@@ -589,11 +600,11 @@
 @layer mlt.motion {
 	@media (prefers-reduced-motion: no-preference) {
 		.ui-appear {
-			animation: mlt-appear 180ms ease-out;
+			animation: mlt-appear 155ms ease-out;
 		}
 
 		.ui-disappear {
-			animation: mlt-disappear 180ms ease-in forwards;
+			animation: mlt-disappear 175ms ease-in forwards;
 		}
 
 		modal-screen.ui-appear {
@@ -602,6 +613,73 @@
 
 		modal-screen.ui-disappear {
 			animation-name: mlt-shrink;
+		}
+
+		:is(.command, menu-block button, header-side > button, index-menu > button, .tile),
+		:is(view-commands, form-commands) > :is(button, a) {
+			transition: color .14s, background-color .14s, border-color .14s, box-shadow .14s, transform .14s, translate .14s, opacity .22s;
+		}
+
+		/* what cannot be used never lifts or gives */
+		@media (hover: hover) {
+			:is(.command, menu-block button):not([aria-disabled="true"], :disabled):hover,
+			:is(view-commands, form-commands) > :is(button, a):not([aria-disabled="true"], :disabled):hover,
+			.tile:not([aria-disabled="true"], :disabled):hover {
+				transform: translate(-.035em, -.035em);
+			}
+		}
+
+		:is(.command, menu-block button):not([aria-disabled="true"], :disabled):active,
+		:is(view-commands, form-commands) > :is(button, a):not([aria-disabled="true"], :disabled):active,
+		.tile:not([aria-disabled="true"], :disabled):active {
+			transform: translate(.065em, .065em);
+		}
+
+		menu-section, menu-entries, .card {
+			transition: transform 155ms ease-out, opacity 155ms;
+		}
+
+		@starting-style {
+			.tile, menu-section, menu-entries, .card {
+				opacity: 0;
+			}
+
+			.tile {
+				transform: scale(.94);
+			}
+
+			menu-section {
+				transform: translateX(2em);
+			}
+
+			menu-entries {
+				transform: translateY(-.8em);
+			}
+
+			.card {
+				transform: translateY(.8em);
+			}
+		}
+
+		/* a change takes the time of the state it goes to: these close the pane, the open state below opens it */
+		screen {
+			transition: padding-inline 225ms ease-in;
+		}
+
+		context-screen {
+			transition: inline-size 225ms ease-in, transform 225ms ease-in, visibility 225ms ease-in;
+		}
+
+		plane:has(> context-screen.-lt-open) screen {
+			transition: padding-inline 165ms ease-out;
+		}
+
+		context-screen.-lt-open {
+			transition: inline-size 165ms ease-out, transform 165ms ease-out, visibility 165ms ease-out;
+		}
+
+		button[aria-busy="true"] {
+			transition: opacity 150ms ease 250ms;
 		}
 	}
 

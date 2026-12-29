@@ -24,6 +24,7 @@ ICON = {
  "question": "M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2M12 18v.5M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20", "action": "M13 2 5 14h6l-1 8 9-13h-6z",
  "task": "M5 4h14v16H5zM8 9h8M8 13h8M8 17h4", "record": "M6 3h9l4 4v14H6zM14 3v5h5", "home": "M3 11 12 4l9 7v9h-6v-6H9v6H3z",
  "menu": "M4 6h16M4 12h16M4 18h16", "close": "M5 5l14 14M19 5 5 19", "back": "M20 12H5M11 5l-7 7 7 7", "minimise": "M5 18h14",
+ "install": "M12 3v12M7 10l5 5 5-5M4 20h16",
  "more": "M9 5l7 7-7 7", "open": "M4 4h16v16H4zM9 15l6-6M10 9h5v5", "message": "M3 5h18v13H3zM3 6l9 7 9-7", "pause": "M8 5v14M16 5v14",
  "run": "M7 4l13 8-13 8z", "runs": "M3 12a9 9 0 1 0 3-6.7M3 4v5h5M12 7v5l3 2", "stop": "M6 6h12v12H6z", "add": "M12 5v14M5 12h14", "remove": "M5 12h14", "logout": "M14 4h6v16h-6M4 12h11M11 8l4 4-4 4",
  "settings": "M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4", "language": "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M3 12h18M12 3c-5 5-5 13 0 18 5-5 5-13 0-18",

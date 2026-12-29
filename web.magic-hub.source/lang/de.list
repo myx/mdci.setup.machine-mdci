@@ -73,6 +73,7 @@ cancel|Abbrechen
 ok|OK
 menu|Menü
 clear|Leeren
+clear-find|Suche leeren
 login|Anmelden
 continue|Weiter
 have-code|Ich habe einen Code
@@ -121,6 +122,7 @@ s-unknown|Unter dieser Adresse gibt es nichts.
 s-obsolete|Bitte aktualisieren Sie Ihren Browser.
 s-wait|Der Schlüssel dieses Browsers ist noch nicht registriert. Bitten Sie den Eigentümer der Maschine, ihn zu bestätigen.
 s-empty|Hier ist nichts.
+s-find-nothing|Nichts passt zur Suche.
 s-no-sessions|Hier läuft keine Sitzung.
 s-inbox-none|Nichts wartet auf Sie. Hier erscheinen Fragen an Sie, Bitten um Zugang und was Ihre Werkzeuge bringen.
 s-running-none|Zurzeit läuft keine Sitzung. Hier stehen die, die arbeiten, und die, die auf jemanden warten.
@@ -247,6 +249,7 @@ s-feature-dismissed|Ihre Anfrage wurde verworfen.
 s-team-disabled|Die Teamdienste dieser Maschine sind abgeschaltet, daher beginnt hier nichts Neues
 s-parts-fault|Die Werkzeuge der Projekte konnten nicht gelesen werden
 s-tasks-fault|Die Aufgaben konnten nicht gelesen werden
+s-asks-fault|Was Sie gefragt haben, konnte nicht gelesen werden
 board|Geplante Arbeit
 give-work|Um Arbeit bitten
 work-order|Um eine andere Reihenfolge bitten
@@ -269,13 +272,18 @@ ask-state|Stand
 ask-asked|Gefragt am
 ask-answered|Beantwortet am
 ask-by|Beantwortet von
+answered-by|Beantwortet von
+exit-status|Exit-Status
 ask-words|Ihre Worte
 ask-answer|Die Antwort
 ask-team|Das Team fragen
+answer-seen|Als gelesen markieren
 q-ask-team|Was möchten Sie fragen?
 s-no-steps|Diese Sitzung hat keine Checkliste.
 s-no-said|Hier wurde noch nichts gesagt oder getan.
 s-unstarted|Diese Sitzung wurde gestartet, hat aber nicht begonnen: Es wurde nichts gesagt oder getan.
+s-pause-asked|Eine Pause ist angefordert. Die Läufe halten am nächsten Haltepunkt an.
+s-pause-held|Sie ist schon angehalten.
 s-asks-none|Sie haben noch nichts gefragt.
 item|Planeintrag
 board-running|In Arbeit
@@ -294,6 +302,7 @@ waits-you|wartet auf Sie
 blocked-by|Blockiert durch
 owned-by|Zuständig
 s-cut|Der Text ist länger. Dies ist sein Anfang.
+s-said-cut|Nicht alle Kommentare werden gezeigt. Die übrigen stehen unter der Adresse oben.
 s-cut-start|Die Ausgabe ist länger. Dies sind ihre letzten Zeilen.
 way-parallel|alle gleichzeitig
 way-one-at-time|einzeln, ohne Warteschlange
@@ -302,6 +311,8 @@ way-queue-latest|nur das Neueste wartet
 show-more|Mehr zeigen
 review-by|Abnahme durch
 documents|Dokumente
+version|Version
+comments|Kommentare
 document|Dokument
 acting|Handeln als
 roles|Rolle wählen
@@ -482,6 +493,10 @@ form:person-name|Name
 form:add-key-line|Öffentlicher Schlüssel, eine Zeile
 form:review-word|Zum Fortfahren eingeben:
 copy|Kopieren
+install|Hub installieren
+s-install-ios|Öffnen Sie das Teilen-Menü des Browsers und wählen Sie „Zum Home-Bildschirm“.
+s-install-mac|Öffnen Sie in Safari das Menü „Ablage“ und wählen Sie „Zum Dock hinzufügen“.
+s-install-other|Wählen Sie im Menü dieses Browsers „Installieren“ oder „Zum Startbildschirm hinzufügen“. Fehlt beides, öffnen Sie den Hub in Chrome, Edge oder Safari.
 form:copied|Kopiert
 form:blocked|Der Browser hat keinen Tab geöffnet, daher ist die Adresse kopiert.
 form:refused|Markiert. Kopieren Sie es mit der Tastatur.

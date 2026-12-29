@@ -7,21 +7,21 @@ const TIER_NAMES = ["tier-contact", "tier-client", "tier-admin", "tier-owner"];
 /** What each tier has beside what the ones below it have. */
 const TIER_LISTS = { "tier-contact": ["home", "groups", "sessions", "people", "questions", "stuck", "runs", "dispatch", "actions", "nodes", "actions-tree", "data", "places", "consoles", "config", "manuals"], "tier-admin": ["tasks"] };
 const TIER_OFFERS = {
-	"tier-contact": ["knowledge-search", "product-read", "stuck-read", "runs-read", "closed-read", "question-ask", "asks-read", "dispatch-read", "account-keys", "account-save", "drop-account", "leave-group"],
+	"tier-contact": ["knowledge-search", "product-read", "stuck-read", "runs-read", "closed-read", "question-ask", "ask-seen", "asks-read", "dispatch-read", "account-keys", "account-save", "drop-account", "leave-group"],
 	"tier-client": ["question-words", "execute-action:message", "create-group", "link-device", "unlink-device"],
-	"tier-admin": ["execute-action:pause", "execute-action:resume", "execute-action:stop", "execute-action:restart", "execute-action:launch", "stop-plan", "dispatch-open", "dispatch-ask", "tasks-read", "task-stop", "person-read", "group-invite-member", "drop-membership", "try-link"],
+	"tier-admin": ["execute-action:pause", "execute-action:resume", "execute-action:stop", "execute-action:restart", "execute-action:launch", "stop-plan", "outside-read", "outside-picture", "outside-sites", "dispatch-open", "dispatch-ask", "tasks-read", "task-stop", "person-read", "group-invite-member", "drop-membership", "try-link"],
 	"tier-owner": ["talk-search", "question-answer", "project-read", "project-approve", "project-drop"]
 };
 /** The rows of these are for a tier and the ones above it. */
-const SET_TIERS = { tasks: "tier-admin", talk: "tier-owner" };
+const SET_TIERS = { tasks: "tier-admin", jira: "tier-admin", confluence: "tier-admin", talk: "tier-owner" };
 
 /** `isVisitor`: a guest of a real rig looks round, so nobody is the owner and the setup of that rig stays. `readRole` gives the role to start in. */
 export function createSampleRig(hubModel, isVisitor = false, readRole) {
 	const patchSession = (sessionId, changeRow) => hubModel.put("sessions", { id: sessionId, ...changeRow(hubModel.get("sessions", sessionId)) });
 	const SESSION_ACTIONS = {
 		message: ({ device: sessionId, text: saidText }) => patchSession(sessionId, (sessionRow) => ({ said: [...sessionRow.said, ["Rig owner", saidText]] })),
-		pause: ({ device: sessionId }) => patchSession(sessionId, () => ({ state: "paused" })),
-		resume: ({ device: sessionId }) => patchSession(sessionId, () => ({ state: "running" })),
+		pause: ({ device: sessionId }) => patchSession(sessionId, () => ({ state: "paused", pause: "held" })),
+		resume: ({ device: sessionId }) => patchSession(sessionId, () => ({ state: "running", pause: "" })),
 		stop: ({ device: sessionId }) => patchSession(sessionId, () => ({ state: "closed" })),
 		restart: ({ run: runId }) => { hubModel.put("runs", { ...hubModel.get("runs", runId), id: `${Date.now()}`, runState: "starting", state: "starting", started: Date.now() / 1000, ended: "" }); },
 		launch: ({ member: memberName, goal: goalText }) => {
@@ -55,6 +55,7 @@ export function createSampleRig(hubModel, isVisitor = false, readRole) {
 			{ id: "owner-laptop", name: "Laptop", state: "active", fingerprint: "SHA256:7dGq0fV3mXyT1uKc", isUsed: true }, { id: "owner-old-phone", name: "Old phone", state: "revoked", fingerprint: "SHA256:Qb9rL2sWnE8aZp4H", isUsed: false }] }),
 		"group-invite-member": () => {},
 		"dispatch-ask": () => {},
+		"ask-seen": () => {},
 		"question-ask": ({ text: askText }) => { hubModel.put("asks", { id: `ask-${Date.now()}`, kind: "question", name: askText.trim().split("\n")[0].slice(0, 80), text: askText, asked: new Date().toISOString(), askState: "open", answer: "", answered: "", by: "" }); },
 		"try-link": () => {},
 		"stop-plan": ({ device: sessionId }) => ({ id: sessionId, runs: hubModel.all("runs").filter((runRow) => runRow.device === sessionId && (runRow.runState === "going" || runRow.runState === "starting"))
@@ -93,6 +94,9 @@ export function createSampleRig(hubModel, isVisitor = false, readRole) {
 		async questionWords() { return []; },
 		async searchTalk() { return null; },
 		async searchOutside() { return []; },
+		readOutside: async (sourceName, documentId) => hubModel.get(sourceName, documentId),
+		readSites: async () => ({ jira: "https://acme.example.org", confluence: "https://acme.example.org" }),
+		readPicture: async () => "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAABaCAIAAACe4euXAAABCklEQVR42u3SQQkAIBREwZ/PUqayluDBuwUMsMrAC7AsU3Nt6Vq5QHAIDsEhOASH4BAcgkNwCA4JDsEhOASH4BAcgiOj1kdCcMABBxxwwAEHHHDAAQcccMABBxxwwAEHHHDAAQcccMABBxxwwAEHHHDAAQcccMABBxxwwAEHHHDAAQcccMABBxxwwAEHHD/hCNkMBxxwwAEHHHDAAQcccMABBxxwwAEHHHDAAQcccMABBxxwwAFHDg5Hw+Fom+GwGQ6b4bAZDjjggAMOOOCAAw5Hw+FoOBwNh6NthsNmOGyGw2Y44IADDjjggMPRcDgaDkfD4Wib4bAZDpvhsBkOOOCAAw444HD0y5sPD0B61xaucW4AAAAASUVORK5CYII=",
 		async board() {
 			const stateCounts = {};
 			for (const { state: itemState } of hubModel.all("board")) { stateCounts[itemState] = (stateCounts[itemState] ?? 0) + 1; }

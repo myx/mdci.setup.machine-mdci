@@ -1,23 +1,23 @@
 // Made-up rows. Nothing here was read from a rig.
-/** The runs are dated back from now, so that what goes has gone for a believable time. */
+/** Every moment is counted back from now, so that what goes and what waits do so for a believable time. */
 const SAMPLE_NOW = Date.now() / 1000;
 export const SAMPLE_ROWS = {
 	groups: [{ id: "g1", name: "Farm", kind: "product", mine: false }, { id: "g2", name: "Web services", kind: "product", mine: false }, { id: "g3", name: "My watch list", mine: true }],
 	people: [
 		{ id: "p1", name: "Rig owner", note: "owner@example.org", role: "owner", groups: ["g1", "g2", "g3"] },
 		{ id: "p2", name: "Guest reviewer", note: "guest@example.org", role: "contact", groups: ["g2"] },
-		{ id: "p3", name: "magic-coordinator", note: "team member", role: "member", groups: ["g1", "g2"] },
-		{ id: "p4", name: "magic-devops", note: "team member", role: "member", groups: ["g1"] },
-		{ id: "p5", name: "magic-frontender", note: "team member", role: "member", groups: ["g2"] }],
+		{ id: "p3", name: "magic-coordinator", note: "member", tiers: {}, role: "member", groups: ["g1", "g2"] },
+		{ id: "p4", name: "magic-devops", note: "member", tiers: {}, role: "member", groups: ["g1"] },
+		{ id: "p5", name: "magic-frontender", note: "member", tiers: {}, role: "member", groups: ["g2"] }],
 	sessions: [
-		{ id: "s1", name: "Night build of the farm", member: "magic-devops", note: "opus, 42 min", state: "running", groups: ["g1", "g3"], steps: [["done", "Pull the sources"], ["done", "Prepare the index"], ["now", "Build the images"], ["", "Report the result"]], said: [["magic-devops", "Sources pulled, 3 projects changed."], ["magic-devops", "Building the images now."]] },
-		{ id: "s2", name: "Portal screens", member: "magic-frontender", note: "opus, 8 min", state: "waiting", groups: ["g2", "g3"], steps: [["done", "Read the floor"], ["now", "Draw the index"], ["", "Draw one session"]], said: [["magic-frontender", "I need a choice on the order of the modes."]] },
-		{ id: "s3", name: "Certificate renewal", member: "magic-devops", note: "sonnet, paused 2 h ago", state: "paused", groups: ["g2"], steps: [["now", "Wait for the DNS change"]], said: [["magic-devops", "Paused until the DNS change is out."]] },
-		{ id: "s4", name: "Weekly review", member: "magic-coordinator", note: "opus, closed yesterday", state: "closed", groups: ["g1"], steps: [["done", "Read the board"], ["done", "Post the summary"]], said: [["magic-coordinator", "Done. The summary is posted."]] }],
+		{ id: "s1", name: "Night build of the farm", member: "magic-devops", note: "opus", state: "running", groups: ["g1", "g3"], steps: [["done", "Pull the sources"], ["done", "Prepare the index"], ["now", "Build the images"], ["", "Report the result"]], said: [["magic-devops", "Sources pulled, 3 projects changed."], ["magic-devops", "Building the images now."]] },
+		{ id: "s2", name: "Portal screens", member: "magic-frontender", note: "opus", state: "waiting", groups: ["g2", "g3"], steps: [["done", "Read the floor"], ["now", "Draw the index"], ["", "Draw one session"]], said: [["magic-frontender", "I need a choice on the order of the modes."]] },
+		{ id: "s3", name: "Certificate renewal", member: "magic-devops", note: "sonnet", state: "paused", pause: "held", groups: ["g2"], steps: [["now", "Wait for the DNS change"]], said: [["magic-devops", "Paused until the DNS change is out."]] },
+		{ id: "s4", name: "Weekly review", member: "magic-coordinator", note: "opus", state: "closed", groups: ["g1"], steps: [["done", "Read the board"], ["done", "Post the summary"]], said: [["magic-coordinator", "Done. The summary is posted."]] }],
 	questions: [
-		{ id: "q1", device: "s2", name: "Which mode opens first?", note: "magic-frontender, Portal screens", since: 1766700000, state: "waiting", kind: "choice", options: ["Dashboard", "Sessions", "As I left it"], text: "The index can open on the dashboard, on the sessions, or where the person left it." },
-		{ id: "q2", device: "s3", name: "May I restart the web server?", note: "magic-devops, Certificate renewal", item: "b2", since: 1766703600, state: "waiting", kind: "permission", text: "The new certificate is read only at a restart. It takes about two seconds." },
-		{ id: "project:shop:office-tools", kind: "project", tier: "tier-owner", name: "shop/office-tools", noteKey: "s-project-changed", since: 1766703700, state: "waiting", options: [] }],
+		{ id: "q1", device: "s2", name: "Which mode opens first?", note: "magic-frontender, Portal screens", since: SAMPLE_NOW - 9000, state: "waiting", kind: "choice", options: ["Dashboard", "Sessions", "As I left it"], text: "The index can open on the dashboard, on the sessions, or where the person left it." },
+		{ id: "q2", device: "s3", name: "May I restart the web server?", note: "magic-devops, Certificate renewal", item: "b2", since: SAMPLE_NOW - 5400, state: "waiting", kind: "permission", text: "The new certificate is read only at a restart. It takes about two seconds." },
+		{ id: "project:shop:office-tools", kind: "project", tier: "tier-owner", name: "shop/office-tools", noteKey: "s-project-changed", since: SAMPLE_NOW - 5300, state: "waiting", options: [] }],
 	actions: [
 		{ id: "a1", groups: ["g1"], path: "/source/sync", name: "Sync sources", note: "shared, line source, queue", group: "Sources", line: "source", tier: "tier-client", fields: [] },
 		{ id: "a2", groups: ["g1", "g2"], path: "/build/changed", name: "Build changed projects", note: "shared, line build, keep the latest", group: "Build", line: "build", tier: "tier-client", fields: [] },
@@ -25,21 +25,21 @@ export const SAMPLE_ROWS = {
 		{ id: "a4", groups: ["g2"], path: "/deploy/publish", name: "Publish the library", note: "web-ui, line publish, queue", group: "Deploy", line: "publish", tier: "tier-owner", fields: [{ name: "version", kind: "text", label: "Version", required: true }, { name: "tell", kind: "flag", label: "Tell the team" }, { name: "room", kind: "choice", label: "Where", options: ["web", "all"], required: true, when: { field: "tell", is: [true] } }] },
 		{ id: "a5", groups: ["g1"], path: "/deploy/host/restart", name: "Restart a host", note: "shared, line deploy, one at a time", group: "Deploy", line: "deploy", tier: "tier-owner", fields: [{ name: "host", kind: "choice", label: "Host", options: ["web-1", "web-2"], required: true }] }],
 	tasks: [
-		{ id: "t3", name: "Build changed projects", action: "a2", line: "build", note: "by a change in 3 projects", state: "running", log: ["Pulled 3 changed projects.", "Building farm/images ..."] },
-		{ id: "t4", name: "Build changed projects", action: "a2", line: "build", note: "by a webhook, waits for the one above", state: "queued", log: [] },
-		{ id: "t2", name: "Deploy to a host", action: "a3", line: "deploy", note: "by Rig owner, exit status 1", state: "failed", log: ["Connecting to web-2 ...", "web-2: no space left on the disk.", "Exit status 1."] },
-		{ id: "t1", name: "Sync sources", action: "a1", line: "source", note: "by the schedule, 41 s", state: "done", log: ["12 repositories read, 3 changed.", "Exit status 0."] }],
+		{ id: "t3", name: "Build changed projects", action: "a2", line: "build", note: "webhook", state: "running", log: ["Pulled 3 changed projects.", "Building farm/images ..."] },
+		{ id: "t4", name: "Build changed projects", action: "a2", line: "build", note: "webhook", state: "queued", log: [] },
+		{ id: "t2", name: "Deploy to a host", action: "a3", line: "deploy", note: "Rig owner", exitStatus: 1, state: "failed", log: ["Connecting to web-2 ...", "web-2: no space left on the disk.", "Exit status 1."] },
+		{ id: "t1", name: "Sync sources", action: "a1", line: "source", note: "schedule", exitStatus: 0, state: "done", log: ["12 repositories read, 3 changed.", "Exit status 0."] }],
 	data: [{ id: "d1", name: "Backlog", note: "31 items" }, { id: "d2", name: "Vault", note: "12 epics" }],
 	places: [{ id: "l1", name: "This rig", note: "local" }, { id: "l2", name: "web-1", note: "by SSH" }],
 	consoles: [{ id: "c1", name: "Source console", note: "sync, prepare, ingest" }, { id: "c2", name: "Deploy console", note: "deploy side" }],
 	config: [{ id: "o1", name: "Working hours", note: "09:00 to 18:00" }, { id: "o2", name: "Models", note: "one for each tier" }],
 	manuals: [{ id: "m1", name: "How a session works", note: "manual" }],
 	stuck: [
-		{ id: "session:s3", kind: "session", source: "s3", name: "Certificate renewal", member: "Rig owner", state: "paused", since: 1798226000, holds: 2, device: "s3", groups: ["g2"] },
-		{ id: "item:b1", kind: "item", source: "b1", name: "Renew the certificates of the farm", member: "the DNS change", state: "", since: "2026-12-25 09:00 +0200", holds: 1, device: "", groups: ["g2"] },
-		{ id: "question:q1", kind: "question", source: "q1", name: "Which mode opens first?", member: "Rig owner", state: "", since: 1798236000, holds: 0, device: "s2", groups: ["g2"] },
-		{ id: "review:b3", kind: "review", source: "b3", name: "Draw the inbox", member: "magic-coordinator", state: "", since: "2026-12-26 16:00 +0200", holds: 0, device: "", groups: ["g2"] },
-		{ id: "run:s3", kind: "run", source: "s3", name: "magic-devops", member: "certificate-renewal", state: "failed", since: 1798256000, holds: 0, device: "s3", run: "41", groups: ["g2"] }],
+		{ id: "session:s3", kind: "session", source: "s3", name: "Certificate renewal", member: "Rig owner", state: "paused", since: SAMPLE_NOW - 7000, holds: 2, device: "s3", groups: ["g2"] },
+		{ id: "item:b1", kind: "item", source: "b1", name: "Renew the certificates of the farm", member: "the DNS change", state: "", since: SAMPLE_NOW - 280000, holds: 1, device: "", groups: ["g2"] },
+		{ id: "question:q1", kind: "question", source: "q1", name: "Which mode opens first?", member: "Rig owner", state: "", since: SAMPLE_NOW - 9000, holds: 0, device: "s2", groups: ["g2"] },
+		{ id: "review:b3", kind: "review", source: "b3", name: "Draw the inbox", member: "magic-coordinator", state: "", since: SAMPLE_NOW - 86400, holds: 0, device: "", groups: ["g2"] },
+		{ id: "run:s3", kind: "run", source: "s3", name: "magic-devops", member: "certificate-renewal", state: "failed", since: SAMPLE_NOW - 6480, holds: 0, device: "s3", run: "41", groups: ["g2"] }],
 	runs: [
 		{ id: "45", name: "magic-frontender", note: "portal-screens", device: "s2", runState: "starting", state: "starting", started: SAMPLE_NOW - 20, ended: "" },
 		{ id: "44", name: "magic-devops", note: "night-build", device: "s1", runState: "going", state: "running", started: SAMPLE_NOW - 2520, ended: "" },
@@ -51,24 +51,31 @@ export const SAMPLE_ROWS = {
 		{ id: "c2", name: "magic-devops", note: "night-build", started: SAMPLE_NOW - 129600, closed: SAMPLE_NOW - 126000, word: "All images are built. 3 projects changed, none failed." },
 		{ id: "c1", name: "magic-coordinator", note: "weekly-review", started: SAMPLE_NOW - 608400, closed: SAMPLE_NOW - 604800, word: "The board is read and the summary is posted." }],
 	asks: [
-		{ id: "a4", kind: "question", name: "Is the certificate renewed?", text: "Is the certificate of the web server renewed?", asked: "2026-12-27 09:40 +0200", askState: "answered", answered: "2026-12-27 11:05 +0200", by: "magic-devops",
+		{ id: "a4", kind: "question", name: "Is the certificate renewed?", text: "Is the certificate of the web server renewed?", asked: SAMPLE_NOW - 19000, askState: "answered", answered: SAMPLE_NOW - 13900, by: "magic-devops", isSeen: false,
 			answer: "Not yet. It waits for one **change of the DNS**.\n\n## What happens next\n\n1. The DNS change goes out.\n2. The certificate is renewed the same night.\n\n- The web server is restarted once, which takes about two seconds.\n- Nothing is needed from you.\n\n| Host | Certificate ends |\n|---|---|\n| web-1 | in nine days |\n| web-2 | in nine days |\n\n> The old certificate stays in use until the new one is read." },
-		{ id: "a3", kind: "give", name: "Add a second lamp to the hall", text: "Add a second lamp to the hall, next to the door.", asked: "2026-12-26 16:00 +0200", askState: "open", answer: "", answered: "", by: "" },
-		{ id: "a2", kind: "order", name: "The hall plan before the night build", text: "Please draw the hall plan before the night build is measured.", asked: "2026-12-25 12:30 +0200", askState: "taken", answer: "", answered: "", by: "" },
-		{ id: "a1", kind: "withdraw", name: "The weekly summary is not needed", text: "Nobody reads the weekly summary any more.", asked: "2026-12-22 08:15 +0200", askState: "open", answer: "", answered: "", by: "" }],
+		{ id: "a3", kind: "give", name: "Add a second lamp to the hall", text: "Add a second lamp to the hall, next to the door.", asked: SAMPLE_NOW - 82800, askState: "open", answer: "", answered: "", by: "" },
+		{ id: "a2", kind: "order", name: "The hall plan before the night build", text: "Please draw the hall plan before the night build is measured.", asked: SAMPLE_NOW - 180000, askState: "taken", answer: "", answered: "", by: "" },
+		{ id: "a1", kind: "withdraw", name: "The weekly summary is not needed", text: "Nobody reads the weekly summary any more.", asked: SAMPLE_NOW - 450000, askState: "open", answer: "", answered: "", by: "" }],
 	board: [
 		{ id: "b1", name: "Renew the certificates of the farm", title: "Renew the certificates of the farm", member: "magic-devops", owner: "magic-devops", note: "waits for the DNS change", waits: "waits for the DNS change", state: "blocked", groups: ["g2"], blockedBy: "b2" },
 		{ id: "b2", name: "Change the DNS of the web front", title: "Change the DNS of the web front", member: "magic-devops", owner: "magic-devops", note: "started this morning", state: "running", groups: ["g2"] },
 		{ id: "b3", name: "Draw the inbox", title: "Draw the inbox", member: "magic-frontender", owner: "magic-frontender", note: "handed back, waits for its acceptance", state: "review", groups: ["g2"] },
 		{ id: "b4", name: "Measure the night build", title: "Measure the night build", member: "magic-tester", owner: "magic-tester", note: "groomed yesterday", state: "backlog", groups: ["g1"] }],
 	talk: [
-		{ id: "w1", device: "s3", name: "magic-devops", member: "The certificate of the web server ends in nine days. I renew it tonight.", note: "Certificate renewal", since: 1766700000, text: "The certificate of the web server ends in **nine days**. I renew it tonight." }],
+		{ id: "w1", device: "s3", name: "magic-devops", member: "The certificate of the web server ends in nine days. I renew it tonight.", note: "Certificate renewal", since: SAMPLE_NOW - 9000, text: "The certificate of the web server ends in **nine days**. I renew it tonight." }],
 	answers: [
 		{ id: "r1", name: "Renewal", member: "After a renewal the web server is restarted once, at night.", note: "Web services manual", text: "After a renewal the web server is **restarted once**, at night." }],
 	documents: [
 		{ id: "k1", name: "Certificates: how a renewal runs", note: "Web services manual, section Renewal: the web server is restarted once" },
 		{ id: "k2", name: "Deploy: one host at a time", note: "Farm manual, section Order: web-2 follows web-1" },
-		{ id: "k3", name: "Who answers for the farm", note: "Farm manual, section People: magic-devops" }]
+		{ id: "k3", name: "Who answers for the farm", note: "Farm manual, section People: magic-devops" }],
+	jira: [
+		{ id: "HALL-12", name: "The backup of web-2 is late", note: "HALL-12 · In Progress", since: SAMPLE_NOW - 59000, link: "https://acme.example.org/browse/HALL-12", kind: "Bug", state: "In Progress", person: "magic-devops",
+			text: "Since Sunday the backup of `web-2` ends **after** the morning load begins.\n\n1. Find what grew.\n2. Move the start, or split the run.\n\nThe hours are in [How the backup works](https://acme.example.org/wiki/spaces/HALL/pages/42).",
+			said: [{ member: "magic-devops", since: SAMPLE_NOW - 69000, text: "The logs of the web server grew three times." }, { member: "Rig owner", since: SAMPLE_NOW - 59000, text: "Then split the run." }] }],
+	confluence: [
+		{ id: "42", name: "How the backup works", note: "page", since: SAMPLE_NOW - 209000, link: "https://acme.example.org/wiki/spaces/HALL/pages/42", version: "7", said: [],
+			text: "## When it runs\n\n| Host | Hour |\n| --- | --- |\n| web-1 | 02:00 |\n| web-2 | 03:00 |\n\n> **Mind**\n>\n> Two hosts never run at once. See [HALL-12](https://acme.example.org/browse/HALL-12).\n\n```bash\nbackup --host web-2\n```\n\n![The load of one night](load.png)" }]
 };
 
 /** A made-up part of a project: what each of its calls answers. */
@@ -106,7 +113,7 @@ export const SAMPLE_PARTS = [{
 		{ call: "add", mode: "write", purpose: "Add a lamp", fields: [{ name: "name", kind: "text", label: "Lamp", required: true }, { name: "state", kind: "choice", label: "State", required: true, options: ["on", "off"] }, { name: "lit", kind: "number", label: "Seconds lit", required: false }] },
 		{ call: "find", mode: "read", purpose: "Find a lamp", fields: [{ name: "name", kind: "text", label: "Lamp", required: true }] }],
 	answers: {
-		waiting: () => SAMPLE_LAMPS.flatMap(([lampName, lampState], lampIndex) => lampState === "off" ? [{ id: lampName, name: `Is the lamp of ${lampName} broken?`, note: "dark since noon", since: 1766707200, text: "It was switched on at noon and gives no light.", call: "show", values: { lampIndex } }] : []),
+		waiting: () => SAMPLE_LAMPS.flatMap(([lampName, lampState], lampIndex) => lampState === "off" ? [{ id: lampName, name: `Is the lamp of ${lampName} broken?`, note: "dark since noon", since: SAMPLE_NOW - 1800, text: "It was switched on at noon and gives no light.", call: "show", values: { lampIndex } }] : []),
 		known: () => SAMPLE_LAMPS.map(([lampName, lampState], lampIndex) => ({ id: lampName, name: `Lamp of ${lampName}`, note: lampState, call: "show", values: { lampIndex }, edges: [{ name: "Stands in", group: "g1" }, { name: "Kept by", person: "p4" }] })),
 		show: ({ lampIndex }) => [lampView(lampIndex)],
 		today: () => [{ kind: "figures", items: [{ name: "Lamps", value: SAMPLE_LAMPS.length }, { name: "Used today", value: 1840, note: "watt hours" }, { name: "Broken", value: 0, note: "since Monday" }] }],

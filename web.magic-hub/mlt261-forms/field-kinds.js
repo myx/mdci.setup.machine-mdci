@@ -24,7 +24,7 @@ function createOptionLabel(inputNode, optionData, isShort) {
 }
 
 /** A text as the search compares it: case and accents left out. */
-const foldText = (plainText) => plainText.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+export const foldText = (plainText) => plainText.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
 /** Whether a `choice` or `several` is found by typing: asked for, or too long for its other shapes. */
 const takesSearch = (fieldData) => !fieldData.columns && (fieldData.shows ?? (fieldData.options.length > 20 ? "search" : null)) === "search";

@@ -73,6 +73,7 @@ cancel|Cancel
 ok|OK
 menu|Menu
 clear|Clear
+clear-find|Clear the search
 login|Sign in
 continue|Continue
 have-code|I have a code
@@ -121,6 +122,7 @@ s-unknown|There is nothing at this address.
 s-obsolete|Please update your browser.
 s-wait|This browser's key is not registered yet. Ask the owner of the rig to approve it.
 s-empty|Nothing here.
+s-find-nothing|Nothing fits the search.
 s-no-sessions|No session runs here.
 s-inbox-none|Nothing waits for you. Questions to you, requests for access and what your tools bring come here.
 s-running-none|No session runs now. Those at work, and those that wait for someone, stand here.
@@ -247,6 +249,7 @@ s-feature-dismissed|Your request was dismissed.
 s-team-disabled|The team services of this rig are disabled, so nothing new starts here
 s-parts-fault|The tools of the projects could not be read
 s-tasks-fault|The tasks could not be read
+s-asks-fault|What you asked could not be read
 board|Planned work
 give-work|Ask for work
 work-order|Ask for another order
@@ -269,13 +272,18 @@ ask-state|Where it stands
 ask-asked|Asked
 ask-answered|Answered on
 ask-by|Answered by
+answered-by|Answered by
+exit-status|exit status
 ask-words|Your words
 ask-answer|The answer
 ask-team|Ask the team
+answer-seen|Mark as read
 q-ask-team|What do you want to ask?
 s-no-steps|This session has no checklist.
 s-no-said|Nothing was said or done here yet.
 s-unstarted|This session was launched and has not begun: nothing was said or done in it.
+s-pause-asked|A pause is asked for. The runs stop at their next stopping point.
+s-pause-held|It is paused already.
 s-asks-none|You have not asked anything yet.
 item|Item
 board-running|Being done
@@ -294,6 +302,7 @@ waits-you|waits for you
 blocked-by|Blocked by
 owned-by|Done by
 s-cut|The text is longer. This is its beginning.
+s-said-cut|Not all comments are shown. The rest are at the address above.
 s-cut-start|The output is longer. These are its last lines.
 way-parallel|all at once
 way-one-at-time|one, no line
@@ -302,6 +311,8 @@ way-queue-latest|only the newest waits
 show-more|Show more
 review-by|To be accepted by
 documents|Documents
+version|Version
+comments|Comments
 document|Document
 acting|Acting as
 roles|Choose a role
@@ -482,6 +493,10 @@ form:person-name|Name
 form:add-key-line|Public key, one line
 form:review-word|To go on, type:
 copy|Copy
+install|Install the Hub
+s-install-ios|Open the Share menu of the browser and choose “Add to Home Screen”.
+s-install-mac|Open the File menu of Safari and choose “Add to Dock”.
+s-install-other|Choose “Install” or “Add to Home screen” in the menu of this browser. If it has neither, open the Hub in Chrome, Edge or Safari.
 form:copied|Copied
 form:blocked|The browser opened no tab, so the address is copied.
 form:refused|Selected. Copy it with the keyboard.

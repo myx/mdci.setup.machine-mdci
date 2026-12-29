@@ -15,7 +15,7 @@
 	}
 	context-screen {
 		inline-size: var(--pane-size); z-index: 700; visibility: hidden;
-		transform: translateX(calc(100% * (1 - 2 * var(--lt-pane-start)))); transition: transform 180ms ease, visibility 180ms;
+		transform: translateX(calc(100% * (1 - 2 * var(--lt-pane-start))));
 	}
 	context-screen.-lt-open { visibility: visible; transform: none; }
 	pane-shade { position: absolute; inset: 0; z-index: 650; background: rgb(0 0 0 / .4); display: none; }
@@ -25,7 +25,6 @@
 		context-screen.-lt-open ~ pane-shade { display: none; }
 		.when-narrow { display: none !important; }
 	}
-	@media (prefers-reduced-motion: reduce) { context-screen { transition: none; } }
 
 	/* What the Hub shows, in the tones of the style. A style with no tones leaves these unset, and paints all alike. */
 	:is([data-i=language], [data-icon=language], [data-tone=language]) { --tint: var(--tone-speech); --tint-ink: var(--tone-speech-ink); }
@@ -94,7 +93,7 @@
 	index-menu > button { display: inline-flex; align-items: center; gap: .4em; padding: .35em .8em; min-block-size: 2.2em; border: 1px solid transparent; border-radius: 2em; white-space: nowrap; font-size: .85em; }
 	index-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(16em, 100%), 1fr)); gap: .55em; padding: .6em; align-content: start; }
 	index-header { grid-column: 1 / -1; display: flex; align-items: center; gap: .5em; position: sticky; top: 0; z-index: 2; min-block-size: 2.4em; }
-	index-header > span { flex: 1; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1.15em; }
+	index-header > span { flex: 1; min-inline-size: 0; overflow-wrap: anywhere; font-size: 1.15em; }
 	index-header > .fold { flex: 1; display: flex; align-items: center; gap: .5em; min-block-size: 2.2em; text-align: start; font-size: 1.15em; font-weight: 600; } index-header > .fold > menu-arrow { margin-inline-start: 0; order: -1; }
 	index-header > small { opacity: .7; }
 	index-list > :is(part-place, rig-notice) { grid-column: 1 / -1; } rig-notice > [data-i] { display: flex; align-items: center; gap: .5em; } part-place > index-header { position: static; }
@@ -105,6 +104,7 @@
 	.tile > b, .tile > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; grid-column: 2; }
 	.tile > span:has(time) { white-space: normal; }
 	.tile > span { font-size: .8em; opacity: .8; } .tile > b:not(:has(~ span)) { grid-row: 1 / 4; }
+	@container plane (inline-size < 480px) { .tile > :is(b, span) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; white-space: normal; overflow-wrap: anywhere; } }
 	.tile > i { grid-column: 3; grid-row: 1 / 4; font-style: normal; }
 	.tile > .state:has(+ .count) { grid-row: 1 / 3; } .tile > .state + .count { grid-row: 3; } .tile > i { justify-self: end; }
 	.state, .count { font-size: .75em; font-style: normal; padding: .2em .6em; border-radius: 1em; white-space: nowrap; } .count { color: var(--ui-ask); background-color: var(--ui-ask-back); }
@@ -122,6 +122,8 @@
 	menu-heading:is([class*="menu-source-"], :has(> .access-way)) { font-size: .85em; font-weight: 400; opacity: .8; }
 	menu-section[data-menu=top] button { justify-content: flex-start; }
 	menu-block button { border: 1px solid transparent; font-weight: 500; }
+	/* the reason begins where the word does, after the picture */
+	button[data-icon] > menu-refusal { padding-inline-start: calc(1.25em / .85 + var(--lt-gap) * 1.5); }
 	pane-block { display: grid; grid-template-columns: 2em minmax(0, 1fr); column-gap: .6em; margin: .6em; padding: .6em; }
 	pane-block::before { grid-row: 1 / 6; inline-size: 1.8em; block-size: 1.8em; }
 	pane-block > * { grid-column: 2; overflow-wrap: anywhere; } pane-block > span { font-size: .8em; opacity: .8; } pane-block > .state { justify-self: start; margin-block-start: .3em; }
@@ -137,7 +139,7 @@
 	.view:empty { display: none; }
 	.feature { display: grid; grid-template-columns: 1fr auto; gap: .25em .8em; align-items: center; padding-block: .5em; border-block-start: 1px solid var(--ui-line); }
 	.feature > b, .feature > p { grid-column: 1; } .feature > p { opacity: .8; } .feature > button { grid-column: 2; grid-row: 1 / span 2; }
-	.chips { display: flex; flex-wrap: wrap; gap: .4em; }
+	.chips { display: flex; flex-wrap: wrap; align-items: center; gap: .4em; }
 	.chip { font-size: .85em; padding: .25em .7em; border: 1px solid var(--ui-line); border-radius: 2em; }
 	/* the runs a stop reaches: name and state, below them routine and moment */
 	.plan-runs { list-style: none; margin: 0; padding: 0; display: grid; gap: .6em; }
@@ -155,8 +157,9 @@
 	.log.lines { max-block-size: none; display: grid; gap: .5em; align-content: start; } .log.lines td:last-child { white-space: pre-wrap; overflow-wrap: break-word; }
 	.typed { display: flex; flex-wrap: wrap; gap: .2em .8em; } .typed > small { opacity: .7; } .lines .command { inline-size: auto; }
 	.fill { flex: 1; min-block-size: 0; overflow: auto; }
+	iframe { border: 0; }
 	:is(.sayline, value-copy, form-item, form-rows) > button { inline-size: auto; flex: none; }
-	@container plane (inline-size < 480px) { screen.session header-logo, screen.task header-logo { display: none; } }
+	@container plane (inline-size < 480px) { :is(screen.session, screen.task, screen.document, screen.frame) header-logo { display: none; } }
 	.sayline { flex: none; display: flex; gap: .5em; padding: .5em .7em calc(.5em + var(--lt-safe-bottom)); }
 
 	view-block :is(th, td, blockquote), view-block[data-kind=figures] > dl > div { border-color: var(--ui-line); } view-block th { font-size: .85em; } view-block thead th { opacity: .75; }
@@ -164,6 +167,7 @@
 	view-block pre { background: var(--ui-sunken); } view-block code { font: .9em/1.45 ui-monospace, Menlo, monospace; } chart-bar { color: var(--ui-title); }
 	view-block[data-kind=markdown] { gap: .6em; line-height: 1.45; } view-block[data-kind=markdown] > :is(h3, h4) { margin-block-start: .4em; } view-block a { color: var(--ui-title); }
 	view-block > h2 { font-size: .95em; }
+	view-block img { max-inline-size: 100%; block-size: auto; vertical-align: middle; }
 	details[open] > summary { margin-block-end: .6em; }
 	/* A form in the page stands as wide as the page lets it, so what it filters stays in sight. */
 	details > form[data-form] { grid-template-columns: repeat(auto-fit, minmax(min(16em, 100%), 1fr)); align-items: start; }

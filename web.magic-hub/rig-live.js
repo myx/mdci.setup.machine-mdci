@@ -45,7 +45,7 @@ export function createLiveRig(hubModel, apiAddress, readRole) {
 		// the newest first; a task that waits is `queued` here, as `waiting` is said of what waits for a person
 		hubModel.fill("tasks", [...wireTasks.values()].sort((oneTask, otherTask) => (oneTask.asked > otherTask.asked ? -1 : 1)).map((taskData) => ({
 			id: taskData.id, line: taskData.line, action: taskData.action, name: taskData.name ?? taskData.action ?? taskData.id, state: taskData.state === "waiting" ? "queued" : taskData.state,
-			note: [taskData.by ?? taskData.account ?? taskData.trigger, taskData.reason ?? (taskData.status === undefined ? "" : `exit status ${taskData.status}`)].filter(Boolean).join(", "), ...outputOf(taskData.id)
+			note: [taskData.by ?? taskData.account ?? taskData.trigger, taskData.reason].filter(Boolean).join(", "), exitStatus: taskData.reason ? undefined : taskData.status, ...outputOf(taskData.id)
 		})));
 	};
 	/** Takes the piece that follows what is here. One of another task, or for another position, is dropped. */
@@ -86,6 +86,8 @@ export function createLiveRig(hubModel, apiAddress, readRole) {
 			wireLists = { ...wireLists, ...noticeData };
 		} else if (commandName === "notify-tasks") {
 			return taskReader && takeTasks(noticeData);
+		} else if (commandName === "notify-ask-seen") {
+			return hubModel.get("asks", noticeData.ask) && hubModel.put("asks", { id: noticeData.ask, isSeen: true });
 		} else if (commandName === "notify-task-text") {
 			return takeOutput(noticeData);
 		} else {
@@ -171,6 +173,10 @@ export function createLiveRig(hubModel, apiAddress, readRole) {
 			const foundEntries = (await frameTransport.ask("outside-search", { source: sourceName, query: queryText })).arguments.entries;
 			return foundEntries.filter((foundEntry) => foundEntry.link.startsWith("https://")).map((foundEntry) => ({ id: foundEntry.id, name: foundEntry.name, note: foundEntry.note, link: foundEntry.link }));
 		},
+		/** One task of Jira or one page of Confluence, with its text. */
+		readOutside: async (sourceName, documentId) => (await frameTransport.ask("outside-read", { source: sourceName, id: documentId })).arguments,
+		readSites: async () => (await frameTransport.ask("outside-sites")).arguments,
+		readPicture: async (sourceName, documentId, pictureName) => (await frameTransport.ask("outside-picture", { source: sourceName, id: documentId, name: pictureName })).arguments.data,
 		/** The tasks, where the service offers them. It pushes each change from then on. */
 		async readTasks(signedUser) {
 			if (!signedUser.offers.includes("tasks-read")) {

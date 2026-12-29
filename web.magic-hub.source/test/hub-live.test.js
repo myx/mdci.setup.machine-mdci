@@ -10,10 +10,10 @@ const TIER_NAMES = ["tier-moot", "tier-contact", "tier-client", "tier-admin", "t
 const LIST_ROWS = [["tier-contact", "role", "look", "", "home"], ["tier-contact", "role", "look", "hub-groups", "groups"], ["tier-contact", "role", "look", "hub-sessions", "sessions"], ["tier-contact", "role", "look", "hub-people", "people"], ["tier-contact", "role", "look", "hub-runs", "runs"], ["tier-contact", "role", "look", "", "questions"], ["tier-contact", "role", "look", "", "stuck"], ["tier-contact", "role", "look", "hub-dispatch", "dispatch"], ["tier-contact", "role", "look", "hub-actions", "actions"], ["tier-admin", "rig", "look", "hub-tasks", "tasks"], ["tier-contact", "role", "look", "", "nodes"], ["tier-contact", "role", "look", "hub-actions", "actions-tree"], ...["data", "places", "consoles", "config", "manuals"].map((listName) => ["tier-contact", "role", "look", `hub-${listName}`, listName])];
 const COMMAND_ROWS = [
 	["tier-contact", "role", "look", "hub-sessions", "try-manage"], ["tier-client", "role", "own", "hub-sessions", "execute-action:message"], ["tier-admin", "role", "own", "hub-sessions", "execute-action:pause", "execute-action:resume", "execute-action:stop", "execute-action:restart"], ["tier-admin", "rig", "own", "hub-sessions", "execute-action:launch"],
-	["tier-contact", "role", "look", "hub-knowledge", "knowledge-search"], ["tier-client", "role", "look", "hub-knowledge", "question-words"], ["tier-owner", "role", "look", "hub-talk", "talk-search"], ["tier-admin", "rig", "look", "hub-outside", "outside-search"],
+	["tier-contact", "role", "look", "hub-knowledge", "knowledge-search"], ["tier-client", "role", "look", "hub-knowledge", "question-words"], ["tier-owner", "role", "look", "hub-talk", "talk-search"], ["tier-admin", "rig", "look", "hub-outside", "outside-search"], ["tier-admin", "rig", "look", "hub-outside", "outside-read"], ["tier-admin", "rig", "look", "hub-outside", "outside-picture"], ["tier-admin", "rig", "look", "hub-outside", "outside-sites"],
 	["tier-contact", "role", "look", "", "stuck-read"], ["tier-contact", "role", "look", "hub-runs", "runs-read", "closed-read", "session-open"], ["tier-admin", "role", "look", "hub-sessions", "stop-plan"],
 	["tier-contact", "role", "look", "hub-groups", "product-read"], ["tier-contact", "role", "look", "hub-dispatch", "dispatch-read"], ["tier-admin", "role", "look", "hub-dispatch", "dispatch-open"], ["tier-admin", "role", "own", "hub-dispatch", "dispatch-ask"], ["tier-admin", "rig", "look", "hub-tasks", "tasks-read", "task-output"], ["tier-admin", "rig", "own", "hub-tasks", "task-stop"],
-	["tier-moot", "rig", "look", "", "act-as", "look-end", "parts-read", "part-call", "question-read", "person-access"], ["tier-moot", "rig", "own", "", "question-answer", "feature-request"], ["tier-contact", "rig", "own", "", "question-ask"], ["tier-contact", "rig", "look", "", "asks-read"], ["tier-contact", "rig", "own", "", "account-keys", "account-save", "account-key-add", "account-key-drop", "drop-account"],
+	["tier-moot", "rig", "look", "", "act-as", "look-end", "parts-read", "part-call", "question-read", "person-access"], ["tier-moot", "rig", "own", "", "question-answer", "feature-request"], ["tier-contact", "rig", "own", "", "question-ask", "ask-seen"], ["tier-contact", "rig", "look", "", "asks-read"], ["tier-contact", "rig", "own", "", "account-keys", "account-save", "account-key-add", "account-key-drop", "drop-account"],
 	["tier-admin", "rig", "look", "", "person-read", "access-holders", "keyword-plan"], ["tier-admin", "rig", "own", "", "look-at", "person-save", "person-drop", "person-keyword", "person-suspend", "person-request-answer", "person-request-drop", "access-request-drop", "feature-request-drop"], ["tier-owner", "rig", "own", "", "person-save:tier-owner", "project-approve", "project-drop"], ["tier-owner", "rig", "look", "", "project-read"]];
 /** A limited project as an entry of the inbox, and as the service reads it. */
 const projectEntry = (stateName) => ({ id: "project:farm:lamps", account: "ada", kind: "project", name: "farm/lamps", note: stateName, device: "", since: "", item: "" });
@@ -131,8 +131,10 @@ const ASK_TILES = "index-list button.tile[data-arg^='asks/']";
 const withoutCommands = (...commandNames) => createService({ "restore-session": () => { const ownSession = createSession(); return ["session-data", { ...ownSession, user: { ...ownSession.user, offers: ownSession.user.offers.filter((commandName) => !commandNames.includes(commandName)) } }]; } });
 
 const ANSWERS = {
+	"outside-sites": () => ["outside-sites", { jira: "https://acme.example.org", confluence: "https://acme.example.org" }],
 	"asks-read": () => asksAnswer(),
 	"question-ask": () => ["command-done", {}],
+	"ask-seen": () => ["command-done", {}],
 	"stuck-read": () => stuckAnswer(),
 	"runs-read": () => runsAnswer(),
 	"closed-read": () => closedAnswer(),
@@ -360,10 +362,11 @@ await runCases({
 		const hubService = createService({ "tasks-read": readTasks });
 		await hubStage.open(hubService.openOptions);
 		await pressMode(hubStage, "tasks");
-		await hubStage.showTexts("index-list > *", ["build3", "/build/twoschedule", "Build oneada", "Build allbert, exit status 3", "deploy0", ""]);
+		await hubStage.showTexts("index-list > *", ["build3", "/build/twoschedule", "Build oneada", "Build allbert,  3", "deploy0", ""]);
+		assertEqual(hubStage.findAll("index-list button.tile span[data-t]").map((wordNode) => wordNode.dataset.t), ["exit-status"], "the word before the number, in the language of the person");
 		assertEqual(hubStage.findAll("index-list button.tile i").map((stateNode) => stateNode.dataset.state), ["queued", "running", "failed"], "the states");
 		hubService.push("notify-tasks", { lines: TASK_LINES, tasks: [{ ...TASK_ROWS[1], state: "done", status: 0 }, { ...TASK_ROWS[2], state: "running" }, { id: "task-0", line: "build", asked: "2026-12-26T10:00:04Z", state: "waiting" }], gone: ["task-1"] });
-		await hubStage.showTexts("index-list > *", ["build3", "task-0", "/build/twoschedule", "Build oneada, exit status 0", "deploy0", ""]);
+		await hubStage.showTexts("index-list > *", ["build3", "task-0", "/build/twoschedule", "Build oneada,  0", "deploy0", ""]);
 		assertEqual(hubStage.findAll("index-list button.tile i").map((stateNode) => stateNode.dataset.state), ["queued", "running", "done"], "the states after the change");
 		assertEqual(hubService.asked("tasks-read").length, 1, "how often the tasks were asked for");
 	},
@@ -605,13 +608,28 @@ await runCases({
 		await hubStage.confirmBox("send");
 		await hubStage.pressEntry("session/pause:s1/pause");
 		await hubStage.until(() => hubService.asked("execute-action").length === 2, "the pause");
-		hubService.push("notify-status", { device: "s1", state: "paused" });
+		hubService.push("notify-status", { device: "s1", state: "paused", pause: "held" });
 		await hubStage.pressEntry("session/resume:s1/resume");
 		await hubStage.pressEntry("session/stop:sessions/s1");
 		await hubStage.find("modal-screen form-review");
 		assertEqual(hubService.asked("execute-action").length, 3, "a stop is asked about first");
 		await hubStage.confirmBox("stop");
 		assertEqual(hubService.asked("execute-action"), [{ action: "message", device: "s1", text: "Light the hall" }, { action: "pause", device: "s1" }, { action: "resume", device: "s1" }, { action: "stop", device: "s1" }], "the acts");
+	},
+
+	async "a session that is paused, or is about to be, says why it cannot be paused, and can be resumed"(hubStage) {
+		const hubService = createService(), pauseEntry = () => hubStage.findAll('[data-menu-key="session/pause:s1/pause"]')[0], resumeEntries = () => hubStage.entryKeys("session").filter((entryKey) => entryKey.startsWith("resume")).length;
+		await hubStage.open(hubService.openOptions);
+		await pressMode(hubStage, "sessions");
+		await pressTile(hubStage, "sessions/s1");
+		assertEqual([pauseEntry().querySelectorAll("menu-refusal").length, resumeEntries()], [0, 0], "one that goes on");
+		for (const [pauseState, sessionState] of [["asked", "running"], ["held", "paused"]]) {
+			hubService.push("notify-status", { device: "s1", state: sessionState, pause: pauseState });
+			await hubStage.until(() => pauseEntry()?.querySelector(`menu-refusal [data-t=s-pause-${pauseState}]`), pauseState);
+			assertEqual([pauseEntry().getAttribute("aria-disabled"), resumeEntries()], ["true", 1], pauseState);
+			pauseEntry().click();
+		}
+		assertEqual(hubService.asked("execute-action"), [], "a refused entry does nothing");
 	},
 
 	async "a session is started for a member, and opens"(hubStage) {
@@ -773,8 +791,8 @@ await runCases({
 		await hubStage.find("index-list p[data-t=s-running-none]");
 		assertEqual(leadWords(), ["ask-team", "ask-launch", "ask-give-work"], "the first steps of an admin");
 		await hubStage.type("input[name=find]", "zz");
-		await hubStage.find("index-list p[data-t=s-empty]");
-		assertEqual([hubStage.findAll("index-list p[data-t$=-none]").length, leadWords()], [0, []], "a search that finds nothing says only that");
+		await hubStage.find("index-list p[data-t=s-find-nothing]");
+		assertEqual([hubStage.findAll("index-list p[data-t$=-none]").length, hubStage.findAll("index-list index-header").length, leadWords()], [0, 0, ["clear-find"]], "a search that finds nothing says only that, and offers to clear it");
 		const contactSession = createSession({ type: "tier-contact" });
 		await hubStage.open(createService({ "parts-read": () => ["parts-data", { parts: [] }], "restore-session": () => ["session-data", { ...contactSession, inbox: [], links: [], status: [], user: { ...contactSession.user, offers: contactSession.user.offers.filter((commandWord) => commandWord !== "question-ask") } }] }).openOptions);
 		await hubStage.find("index-list p[data-t=s-inbox-none]");
@@ -821,10 +839,45 @@ await runCases({
 		assertEqual(hubStage.findAll("index-list p > button").length, 0, "no way to a list the role does not have");
 	},
 
+	async "Inbox: an answer that is not read stands there and on the Dashboard, is counted, and goes once it is read"(hubStage) {
+		const seenAsks = new Set(["a2"]), answeredAsk = (askId) => askItem(askId, "answered", { answer: "It is **done**.", answered: "2026-12-27 10:00 +0200", by: "Bert", isSeen: seenAsks.has(askId) });
+		const hubService = createService({ "restore-session": () => ["session-data", { ...createSession(), inbox: [] }], "asks-read": () => asksAnswer([answeredAsk("a3"), answeredAsk("a2"), askItem("a1", "open", { isSeen: false }), answeredAsk("a5"), answeredAsk("a6")]), "ask-seen": ({ ask: askId }) => { seenAsks.add(askId); return ["command-done", {}]; } });
+		await hubStage.open(hubService.openOptions);
+		await hubStage.showTexts("index-list button.tile[data-arg^='asks/'] b", ["Ask a3", "Ask a5", "Ask a6"]);
+		assertEqual(hubStage.findAll("index-list p[data-t=s-inbox-none]").length, 0, "something waits");
+		await hubStage.showTexts("[data-menu-key='index-mode/questions:questions'] menu-value", ["3"]);
+		await pressMode(hubStage, "questions");
+		await hubStage.showTexts("index-list button.tile[data-arg^='asks/'] b", ["Ask a3", "Ask a5", "Ask a6"]);
+		await pressTile(hubStage, "asks/a3");
+		await hubStage.find("[data-menu=ask] strong");
+		assertEqual(hubService.asked("ask-seen"), [], "a look in passing keeps it");
+		await hubStage.pressEntry("ask/answer-seen:a3");
+		await hubStage.showTexts("index-list button.tile[data-arg^='asks/'] b", ["Ask a5", "Ask a6"]);
+		await pressTile(hubStage, "asks/a5");
+		await hubStage.pressEntry("ask/open:asks/a5");
+		await hubStage.find("index-menu button[data-arg=asks][aria-pressed=true]");
+		await hubStage.until(() => hubService.asked("ask-seen").length === 2, "opened in its list, it is read");
+		assertEqual(hubService.asked("ask-seen"), [{ ask: "a3" }, { ask: "a5" }], "what was said to be read");
+		await pressMode(hubStage, "questions");
+		hubService.push("notify-ask-seen", { ask: "a6" });
+		await hubStage.find("index-list p[data-t=s-inbox-none]");
+	},
+
+	async "Inbox: asks that could not be read are told on the Dashboard, and nothing is said to be empty"(hubStage) {
+		const refusedAnswers = { "restore-session": () => ["session-data", { ...createSession(), inbox: [] }], "asks-read": () => ["notify-error", { message: "asks-read", detail: "the rig could not answer" }] };
+		await hubStage.open(createService(refusedAnswers).openOptions);
+		await hubStage.find("rig-notice [data-t=s-asks-fault]");
+		await hubStage.absent("modal-screen");
+		assertEqual(hubStage.findAll("index-list p[data-t=s-inbox-none]").length, 0, "not said");
+		await pressMode(hubStage, "questions");
+		await hubStage.find("rig-notice [data-t=s-asks-fault]");
+		assertEqual(hubStage.findAll("index-list p[data-t=s-inbox-none]").length, 0, "not said in the Inbox either");
+	},
+
 	async "Inbox: a search that finds nothing does not say that nothing waits"(hubStage) {
 		await hubStage.open({ ...createService().openOptions, keptValues: { "portal.mode": "questions" } });
 		await hubStage.type("input[name=find]", "zz");
-		await hubStage.find("index-list p[data-t=s-empty]");
+		await hubStage.find("index-list p[data-t=s-find-nothing]");
 		assertEqual(hubStage.findAll("index-list p[data-t=s-inbox-none]").length, 0, "not said");
 	},
 
@@ -973,18 +1026,18 @@ await runCases({
 		assertEqual(hubStage.findAll("index-list [data-t=s-stuck-none], index-list [data-t=s-searching]").length, 0, "no other word");
 	},
 
-	async "asks: the list stands after the runs, is asked for when it opens, and is never polled"(hubStage) {
+	async "asks: the list stands after the runs, is asked for at the start and when it opens, and is never polled"(hubStage) {
 		const hubService = createService();
 		await hubStage.open(hubService.openOptions);
 		await hubStage.find(TILE_NAMES);
 		const modeNames = hubStage.findAll("index-menu button").map((modeNode) => modeNode.dataset.arg);
-		assertEqual([modeNames[modeNames.indexOf("runs") + 1], hubService.asked("asks-read").length], ["asks", 0], "its place, and nothing asked before it opens");
+		assertEqual([modeNames[modeNames.indexOf("runs") + 1], hubService.asked("asks-read").length], ["asks", 1], "its place, and asked once for the Inbox");
 		await pressMode(hubStage, "asks");
 		await hubStage.find(ASK_TILES);
-		assertEqual([hubService.asked("asks-read"), hubStage.repeatedBodies.length], [[{}], 0], "the request");
+		assertEqual([hubService.asked("asks-read"), hubStage.repeatedBodies.length], [[{}, {}], 0], "the requests");
 		await pressMode(hubStage, "home");
 		await pressMode(hubStage, "asks");
-		await hubStage.until(() => hubService.asked("asks-read").length === 2, "asked again when it opens again");
+		await hubStage.until(() => hubService.asked("asks-read").length === 3, "asked again when it opens again");
 	},
 
 	async "asks: the answered, the open and the taken stand in groups that fold, and a row says its kind, when, and who answered"(hubStage) {
@@ -993,7 +1046,7 @@ await runCases({
 		await hubStage.showTexts(`${ASK_TILES} b`, ["Ask a3", "Ask a4", "Ask a1", "Ask a2"]);
 		assertEqual(runGroups(hubStage), [["asks-answered", "true"], ["asks-open", "true"], ["asks-taken", "true"]], "the groups");
 		assertEqual(hubStage.findAll(`${ASK_TILES} [data-t^=ask-kind-]`).map((kindNode) => kindNode.dataset.t), ["ask-kind-question", "ask-kind-give", "ask-kind-withdraw", "ask-kind-order"], "the kinds in words");
-		assertEqual(hubStage.findAll(ASK_TILES).map((tileNode) => [tileNode.querySelectorAll("time").length, tileNode.querySelector("[data-t=ask-by]")?.parentNode.textContent.includes("Bert") ?? false]), [[2, true], [1, false], [1, false], [1, false]], "when asked, and who answered when");
+		assertEqual(hubStage.findAll(ASK_TILES).map((tileNode) => [tileNode.querySelectorAll("time").length, tileNode.querySelector("[data-t=answered-by]")?.parentNode.textContent.includes("Bert") ?? false]), [[2, true], [1, false], [1, false], [1, false]], "when asked, and who answered when");
 		await hubStage.press("index-list button.fold[data-arg=open]");
 		await hubStage.showTexts(`${ASK_TILES} b`, ["Ask a3", "Ask a2"]);
 		await hubStage.press("index-list button.fold[data-arg=open]");
@@ -1001,6 +1054,63 @@ await runCases({
 		assertEqual(hubStage.findAll("index-list .button-show-more").length, 0, "no more to show");
 		const askButton = hubStage.findAll("index-header [mlt-click=ask-team]")[0], askHead = askButton.closest("index-header"), [buttonBox, headBox] = [askButton, askHead].map((boxNode) => boxNode.getBoundingClientRect());
 		assertEqual([askHead.querySelectorAll("small").length, hubStage.frameWindow.getComputedStyle(askButton, "::after").fontSize !== "0px", buttonBox.top - headBox.top > 2, headBox.bottom - buttonBox.bottom > 2], [0, true, true, true], "no mark of a count that is not there, its word beside its picture, and room above and below the button");
+	},
+
+	async "a search finds a word with or without its accents, and one that fits nothing is cleared where that is said"(hubStage) {
+		let giveFinds = null;
+		const accentSession = createSession();
+		accentSession.links[0].name = "Réparer l’école";
+		const hubService = createService({ "restore-session": () => ["session-data", accentSession], "knowledge-search": ({ query }) => query === "zzz" ? new Promise((takeAnswer) => { giveFinds = () => takeAnswer(["knowledge-found", { more: false, entries: [] }]); }) : ["knowledge-found", { more: true, entries: [{ source: "docs/lamps.md", section: "", snippet: "lamp" }] }],
+			"talk-search": () => ["talk-found", { more: false, entries: [] }], "outside-search": ({ source, query }) => ["outside-found", { source, query, isServed: false, entries: [] }] });
+		await hubStage.open({ ...hubService.openOptions, keptValues: { "portal.mode": "sessions" } });
+		await hubStage.find("index-list button.tile[data-arg='sessions/s2']");
+		const sessionNames = () => hubStage.texts("index-list button.tile[data-arg^='sessions/'] b"), allNames = sessionNames();
+		for (const typedText of ["ecole", "ÉCOLE", "école rep"]) {
+			await hubStage.type("input[name=find]", typedText);
+			assertEqual(sessionNames(), ["Réparer l’école"], typedText);
+		}
+		await hubStage.until(() => hubStage.texts("index-list button[data-arg=documents]").length === 1 && [...hubStage.findAll("index-list index-header")].some((headNode) => headNode.querySelector("[data-t=documents]") && headNode.querySelector("small").textContent === "1+"), "more documents than are shown");
+		// the finds of the words before stay until the new ones come
+		await hubStage.type("input[name=find]", "zz");
+		await hubStage.type("input[name=find]", "zzz");
+		assertEqual([hubStage.findAll("index-list [data-t=s-searching]").length, hubStage.findAll("index-list [data-t=s-find-nothing]").length], [1, 0], "not said while the rig still looks");
+		await hubStage.until(() => giveFinds !== null, "the search");
+		giveFinds();
+		await hubStage.find("index-list p[data-t=s-find-nothing]");
+		assertEqual(hubStage.findAll("index-list > *").length, 2, "that alone, and the button");
+		await hubStage.press("index-list button.button-clear-find");
+		await hubStage.showTexts("index-list button.tile[data-arg^='sessions/'] b", allNames);
+		assertEqual([hubStage.findAll("input[name=find]")[0].value, hubStage.findAll("index-list .button-clear-find").length], ["", 0], "the search is empty");
+	},
+
+	async "Dashboard: that a search found nothing stands above what the tools show there"(hubStage) {
+		await hubStage.open(createService(BRINGING_PART).openOptions);
+		await hubStage.find("index-list part-place");
+		await hubStage.type("input[name=find]", "zz");
+		await hubStage.find("index-list p[data-t=s-find-nothing]");
+		assertEqual([...hubStage.findAll("index-list > *")].map((listNode) => listNode.dataset.t ?? listNode.localName), ["s-find-nothing", "p", "part-place", "part-place"], "the order: the Inbox of the tool, which did not answer, and its panel stand below");
+	},
+
+	async "a workspace chosen that has nothing in a list offers to show all of them"(hubStage) {
+		await hubStage.open({ ...createService().openOptions, keptValues: { "portal.mode": "sessions" } });
+		await hubStage.find("index-list button.tile[data-arg^='sessions/']");
+		const allNames = hubStage.texts("index-list button.tile b");
+		await pressMode(hubStage, "groups");
+		const emptyGroup = [...hubStage.findAll("index-list index-header")].find((headNode) => headNode.nextElementSibling?.dataset.t === "s-no-sessions");
+		await hubStage.press(`index-list button.button-group-focus[data-arg="${emptyGroup.querySelector(".button-group-focus").dataset.arg}"]`);
+		await pressMode(hubStage, "sessions");
+		await hubStage.find("index-list p[data-t=s-empty]");
+		await hubStage.press("index-list p button.button-group-unfocus");
+		await hubStage.showTexts("index-list button.tile b", allNames);
+	},
+
+	async "Dispatch says how many of the items of a state it shows"(hubStage) {
+		await hubStage.open(createService().openOptions);
+		await pressMode(hubStage, "dispatch");
+		const pendingCount = () => [...hubStage.findAll("index-list index-header")].find((headNode) => headNode.querySelector("[data-t=board-pending]"))?.querySelector("small").textContent;
+		await hubStage.until(() => pendingCount() === "2 / 3", "two of three");
+		await hubStage.press("index-list button.button-show-more");
+		await hubStage.until(() => pendingCount() === "3", "all of them");
 	},
 
 	async "asks: a group with no row starts closed"(hubStage) {
@@ -1051,7 +1161,7 @@ await runCases({
 		await hubStage.press("index-list button.button-show-more");
 		await hubStage.showTexts(`${ASK_TILES} b`, ["Ask a3", "Ask a4", "Ask a1", "Ask a2", "Ask a0"]);
 		await hubStage.absent("index-list .button-show-more");
-		assertEqual(hubService.asked("asks-read"), [{}, { after: "a1" }], "the requests");
+		assertEqual(hubService.asked("asks-read"), [{}, {}, { after: "a1" }], "the requests: at the start, as the list opens, and for more");
 	},
 
 	async "asks: a refusal of the read shows its box, and the list says it did not answer"(hubStage) {
@@ -1094,13 +1204,13 @@ await runCases({
 		await hubStage.confirmBox("send");
 		await hubStage.showTexts(`${ASK_TILES} b`, ["Is the hall lit?"]);
 		await hubStage.find("index-menu button[data-arg=asks][aria-pressed=true]");
-		assertEqual([hubService.asked("question-ask"), hubService.asked("asks-read").length], [[{ text: "Is the hall lit?" }], 1], "what was sent, and one read");
+		assertEqual([hubService.asked("question-ask"), hubService.asked("asks-read").length], [[{ text: "Is the hall lit?" }], 2], "what was sent, and one read after that of the start");
 		await hubStage.press("index-list button.fold[data-arg=open]");
 		await hubStage.press("index-list button.button-ask-team");
 		await hubStage.type("modal-screen textarea", "And the office?");
 		await hubStage.confirmBox("send");
 		await hubStage.showTexts(`${ASK_TILES} b`, ["And the office?", "Is the hall lit?"]);
-		assertEqual(hubService.asked("asks-read").length, 2, "read again where the list is open already");
+		assertEqual(hubService.asked("asks-read").length, 3, "read again where the list is open already");
 	},
 
 	async "asks: a refused question stays in its box, with its words and the reason"(hubStage) {
@@ -1110,7 +1220,7 @@ await runCases({
 		await hubStage.type("modal-screen textarea", "Kept words");
 		await hubStage.press("modal-screen button.button-send");
 		await hubStage.until(() => hubStage.texts("modal-screen").some((boxText) => boxText.includes("the text is empty")), "the refusal");
-		assertEqual([hubStage.findAll("modal-screen textarea")[0].value, hubService.asked("asks-read")], ["Kept words", []], "the words stay, and nothing is read");
+		assertEqual([hubStage.findAll("modal-screen textarea")[0].value, hubService.asked("asks-read")], ["Kept words", [{}]], "the words stay, and nothing is read after the start");
 		await hubStage.press("modal-screen button.button-cancel");
 		await hubStage.absent("modal-screen");
 	},
@@ -1123,14 +1233,14 @@ await runCases({
 		await hubStage.press("modal-screen button.button-send");
 		const saidNode = await hubStage.find("modal-screen [data-t=s-work-asked]");
 		assertEqual(hubStage.frameWindow.getComputedStyle(saidNode, "::after").content.includes("What I asked"), true, "where it stands");
-		await hubStage.until(() => hubService.asked("asks-read").length === 1, "read after the work asked for");
+		await hubStage.until(() => hubService.asked("asks-read").length === 2, "read after the work asked for");
 		await hubStage.press("modal-screen button.main");
 		await pressMode(hubStage, "dispatch");
 		await pressTile(hubStage, "board/i1");
 		await hubStage.pressEntry("item/work-order:i1");
 		await hubStage.type("modal-screen textarea", "Sooner");
 		await hubStage.press("modal-screen button.button-send");
-		await hubStage.until(() => hubService.asked("asks-read").length === 2, "read after the order asked for");
+		await hubStage.until(() => hubService.asked("asks-read").length === 3, "read after the order asked for");
 		await hubStage.press("modal-screen button.main");
 	},
 
@@ -1138,19 +1248,19 @@ await runCases({
 		const heldAnswers = [];
 		await hubStage.open(createService({ "asks-read": () => new Promise((resolve) => { heldAnswers.push(resolve); }) }).openOptions);
 		await pressMode(hubStage, "asks");
-		await hubStage.until(() => heldAnswers.length === 1, "asked in the first role");
-		heldAnswers[0](asksAnswer([askItem("a1", "open", { title: "Of the first role" })]));
+		await hubStage.until(() => heldAnswers.length === 2, "asked at the start, and as the list opens");
+		heldAnswers[1](asksAnswer([askItem("a1", "open", { title: "Of the first role" })]));
 		await hubStage.showTexts(`${ASK_TILES} b`, ["Of the first role"]);
 		await hubStage.actIn("tier-client:product:lamps");
-		await hubStage.until(() => heldAnswers.length === 2, "asked in the new role");
+		await hubStage.until(() => heldAnswers.length === 3, "asked in the new role");
 		await hubStage.find("index-list p[data-t=s-searching]");
 		assertEqual(hubStage.findAll(ASK_TILES).length, 0, "nothing of the role before stays");
 		await hubStage.actIn("tier-owner:");
-		await hubStage.until(() => heldAnswers.length === 3, "asked back in the first role");
-		heldAnswers[1](asksAnswer([askItem("a2", "open", { title: "Of the role left" })]));
+		await hubStage.until(() => heldAnswers.length === 4, "asked back in the first role, once");
+		heldAnswers[2](asksAnswer([askItem("a2", "open", { title: "Of the role left" })]));
 		await new Promise((resolve) => setTimeout(resolve, 100));
 		assertEqual([hubStage.findAll(ASK_TILES).length, hubStage.findAll("index-list [data-t=s-searching]").length], [0, 1], "the late answer");
-		heldAnswers[2](asksAnswer([askItem("a3", "open", { title: "Of this role" })]));
+		heldAnswers[3](asksAnswer([askItem("a3", "open", { title: "Of this role" })]));
 		await hubStage.showTexts(`${ASK_TILES} b`, ["Of this role"]);
 	},
 
@@ -2253,9 +2363,10 @@ await runCases({
 		assertEqual(hubService.asked("talk-search").length, 1, "requests in what was said");
 	},
 
-	async "Jira and Confluence answer each for itself, and a find opens beside the Hub"(hubStage) {
+	async "Jira and Confluence answer each for itself, and a find opens beside the Hub where the service reads none"(hubStage) {
 		let answerJira = null;
-		const hubService = createService({ "outside-search": ({ source, query }) => (source === "confluence" ? ["notify-error", { message: "outside-search", detail: "confluence did not answer" }]
+		const ownSession = createSession();
+		const hubService = createService({ "restore-session": () => ["session-data", { ...ownSession, user: { ...ownSession.user, offers: ownSession.user.offers.filter((commandName) => commandName !== "outside-read") } }], "outside-search": ({ source, query }) => (source === "confluence" ? ["notify-error", { message: "outside-search", detail: "confluence did not answer" }]
 			: new Promise((giveAnswer) => { answerJira = () => giveAnswer(["outside-found", { source, query, isServed: true, entries: [{ id: "RMM-7", name: "A lamp is out", note: "RMM-7 · Open", since: "2026-12-20T10:00:00.000+0200", link: "https://acme.example.org/browse/RMM-7" }, { id: "RMM-8", name: "No site", note: "", since: "", link: "javascript:alert(1)" }] }]); })) });
 		await hubStage.open(hubService.openOptions);
 		await hubStage.type("input[name=find]", "lamp");
@@ -2281,6 +2392,281 @@ await runCases({
 		await hubStage.press("modal-screen view-commands button");
 		await hubStage.absent("modal-screen");
 		assertEqual(leftAddresses, [], "where this tab goes after a blocked one");
+	},
+
+	async "a task of Jira and a page of Confluence are read in the Hub, with what the other system knows of them"(hubStage) {
+		const siteLinks = { jira: "https://acme.example.org/browse/RMM-7", confluence: "https://acme.example.org/wiki/spaces/HALL/pages/42" };
+		const hubService = createService({
+			"outside-search": ({ source, query }) => ["outside-found", { source, query, isServed: true, entries: [{ id: source === "jira" ? "RMM-7" : "42", name: `Lamp in ${source}`, note: "", since: "", link: siteLinks[source] }] }],
+			"outside-read": ({ source, id }) => ["outside-document", source === "jira"
+				? { source, id, name: "A lamp is out", kind: "Bug", state: "In Progress", person: "Ann Lee", version: "", since: "2026-12-20T10:00:00.000+0200", text: "It is **dark**.", said: [{ member: "Bo", since: "2026-12-19T09:00:00.000+0200", text: "I look at `it`." }], isCut: false, isSaidCut: true }
+				: { source, id, name: "All lamps", kind: "", state: "", person: "", version: "7", since: "2026-12-21T10:00:00.000Z", text: "## Hall", said: [], isCut: true, isSaidCut: false }]
+		});
+		await hubStage.open(hubService.openOptions);
+		const leftAddresses = catchLeaving(hubStage), openedTabs = [];
+		hubStage.frameWindow.open = (...openWords) => { openedTabs.push(openWords); return {}; };
+		await hubStage.type("input[name=find]", "lamp");
+		await hubStage.press('button.tile[data-arg="jira/RMM-7"]');
+		assertEqual(hubStage.entryKeys("outside"), ["open:jira/RMM-7", "open-tab:jira/RMM-7", "open-address:jira/RMM-7"], "the menu of a find");
+		await hubStage.pressEntry("outside/open:jira/RMM-7");
+		await hubStage.showTexts("screen.document strong", ["dark"]);
+		assertEqual(hubService.asked("outside-read"), [{ source: "jira", id: "RMM-7" }], "the read of a task");
+		await hubStage.showTexts("screen.document header-body b", ["A lamp is out"]);
+		await hubStage.showTexts("screen.document .chips > .chip", ["Bug", "In Progress", "Ann Lee"]);
+		assertEqual([hubStage.findAll("screen.document .chips time").length, hubStage.findAll("screen.document .address a").map((siteLink) => [siteLink.href, siteLink.target])], [1, [[siteLinks.jira, "_blank"]]], "when it changed, and the way to its own site");
+		await hubStage.showTexts("screen.document .said code", ["it"]);
+		assertEqual([hubStage.findAll("screen.document .said small").map((saidHead) => saidHead.textContent.split(",")[0]), hubStage.findAll("screen.document [data-t=s-cut]").length, hubStage.findAll("screen.document h2[data-t=comments]").length, hubStage.findAll("screen.document .card:last-of-type > [data-t=s-said-cut]").length], [["Bo"], 0, 1, 1], "who said it, the word of a cut text, the heading and the word of comments left out");
+		await hubStage.press("screen.document button.button-close");
+		await hubStage.press('button.tile[data-arg="confluence/42"]');
+		await hubStage.press('button.tile[data-arg="confluence/42"]');
+		await hubStage.showTexts("screen.document .chips > .chip", [" 7"]);
+		assertEqual([hubStage.findAll("screen.document .chip [data-t=version]").length, hubStage.findAll("screen.document [data-t=s-cut]").length, hubStage.findAll("screen.document [data-t=comments]").length], [1, 1, 0], "the word of the version, of a cut, and no heading over nothing said");
+		assertEqual([openedTabs, leftAddresses], [[], []], "the tabs opened, and where this one goes");
+	},
+
+	async "a site the host lets into a frame opens as a window that is minimised, brought back as it was and closed"(hubStage) {
+		const siteAddress = "https://frames.example.org/browse/RMM-7", ownSession = createSession();
+		await hubStage.open(createService({
+			"restore-session": () => ["session-data", { ...ownSession, user: { ...ownSession.user, offers: ownSession.user.offers.filter((commandName) => commandName !== "outside-read") } }],
+			"outside-search": ({ source, query }) => ["outside-found", { source, query, isServed: source === "jira", entries: source === "jira" ? [{ id: "RMM-7", name: "A lamp is out", note: "", since: "", link: siteAddress }] : [] }]
+		}).openOptions);
+		const leftAddresses = catchLeaving(hubStage), openedTabs = [];
+		hubStage.frameWindow.open = (...openWords) => { openedTabs.push(openWords); return {}; };
+		await hubStage.type("input[name=find]", "lamp");
+		await hubStage.press('button.tile[data-arg="jira/RMM-7"]');
+		assertEqual(hubStage.entryKeys("outside"), ["open:jira/RMM-7", "open-tab:jira/RMM-7", "open-address:jira/RMM-7"], "the menu of a find that a frame can show");
+		await hubStage.pressEntry("outside/open:jira/RMM-7");
+		const siteFrame = await hubStage.find("screen.frame iframe"), siteWindow = siteFrame.contentWindow;
+		await hubStage.showTexts("screen.frame header-body b", ["A lamp is out"]);
+		assertEqual([siteFrame.src, siteFrame.title, siteFrame.sandbox.contains("allow-scripts"), siteFrame.sandbox.contains("allow-top-navigation"), siteFrame.referrerPolicy], [siteAddress, "A lamp is out", true, false, "no-referrer"], "the frame, which cannot lead the Hub away");
+		hubStage.frameWindow.frameElement.style.width = "380px";
+		assertEqual(hubStage.findAll("screen.frame header-logo")[0].getClientRects().length, 0, "on a phone the name has the room of the mark");
+		hubStage.frameWindow.frameElement.style.width = "";
+		await hubStage.press("screen.frame button.button-open-tab");
+		assertEqual(openedTabs.map(([tabAddress]) => tabAddress), [siteAddress], "the way to a tab of its own");
+		await hubStage.press("screen.frame button.button-minimise");
+		await hubStage.find("screen.index");
+		assertEqual([siteFrame.isConnected, siteFrame.getClientRects().length], [true, 0], "minimised, it stays in the page out of sight");
+		await hubStage.pressEntry(`index-mode/open-frame:${siteAddress}`);
+		await hubStage.until(() => siteFrame.getClientRects().length === 1, "brought back");
+		assertEqual([siteFrame.contentWindow === siteWindow, hubStage.findAll("iframe").length], [true, 1], "the same frame, never loaded anew");
+		await hubStage.press("screen.frame button.button-close");
+		await hubStage.absent("iframe");
+		assertEqual([hubStage.entryKeys("index-mode").filter((entryKey) => entryKey.startsWith("open-frame")), leftAddresses], [[], []], "the windows left, and where this one goes");
+	},
+
+	async "a link in a text opens as a window where the host lets its site into a frame, and the windows go with the role"(hubStage) {
+		await hubStage.open(createService({
+			...rolesAnswers({}, {}), "outside-search": ({ source, query }) => ["outside-found", { source, query, isServed: true, entries: [{ id: source === "jira" ? "RMM-7" : "42", name: `Lamp in ${source}`, note: "", since: "", link: `https://acme.example.org/${source}` }] }],
+			"outside-read": ({ source, id }) => ["outside-document", { source, id, name: "A lamp is out", kind: "", state: "", person: "", version: "", since: "", text: "[Plan](https://frames.example.org/plan) https://frames.example.org/bare [Other](https://elsewhere.example.org/)", said: [], isCut: false, isSaidCut: false }]
+		}).openOptions);
+		const openDocument = async () => {
+			await hubStage.type("input[name=find]", "lamp");
+			await hubStage.press('button.tile[data-arg="jira/RMM-7"]');
+			await hubStage.pressEntry("outside/open:jira/RMM-7");
+			await hubStage.find("screen.document view-block a");
+		};
+		const pressLink = (linkIndex, pressKeys = {}) => {
+			const clickEvent = new hubStage.frameWindow.MouseEvent("click", { bubbles: true, cancelable: true, ...pressKeys });
+			let isTaken = null;
+			hubStage.frameWindow.addEventListener("click", (lastEvent) => { isTaken = lastEvent.defaultPrevented; lastEvent.preventDefault(); }, { once: true });
+			hubStage.findAll("screen.document view-block a")[linkIndex].dispatchEvent(clickEvent);
+			return isTaken;
+		};
+		await openDocument();
+		assertEqual([pressLink(2), pressLink(0, { metaKey: true }), pressLink(0, { ctrlKey: true }), hubStage.findAll("iframe").length], [false, false, false, 0], "another site, and a press that asks for a tab, are left to the browser");
+		assertEqual(pressLink(0), true, "a site of the frames is taken");
+		await hubStage.showTexts("screen.frame header-body b", ["Plan"]);
+		hubStage.frameWindow.history.back();
+		await hubStage.find("screen.document:not(.ui-hide)");
+		assertEqual(pressLink(0), true, "the same link again, from the document come back to");
+		await hubStage.find("screen.frame:not(.ui-hide)");
+		assertEqual(hubStage.findAll("iframe").length, 1, "one window for one address");
+		await hubStage.press("screen.frame button.button-minimise");
+		await openDocument();
+		assertEqual(pressLink(1), true, "a bare address too");
+		await hubStage.showTexts("screen.frame:not(.ui-hide) header-body b", ["frames.example.org"]);
+		assertEqual(hubStage.findAll("iframe").length, 2, "two windows");
+		await hubStage.pressEntry("top/acting");
+		await hubStage.pressEntry("roles/tier-client:product:lamps");
+		await hubStage.find("screen.index");
+		await hubStage.absent("iframe");
+		await hubStage.absent("screen.document");
+	},
+
+	async "a link in a document of another system opens the task or the page it names in the Hub"(hubStage) {
+		const siteText = ["browse/ROOF-2", "wiki/spaces/HALL/pages/77/All+lamps", "wiki/display/HALL/Plan+%28new%29", "wiki/display/HALL", "plain"].map((linkTail, linkIndex) => `[Link ${linkIndex}](https://acme.example.org/${linkTail})`).join(" ");
+		const hubService = createService({
+			"outside-search": ({ source, query }) => ["outside-found", { source, query, isServed: source === "jira", entries: source === "jira" ? [{ id: "RMM-7", name: "A lamp is out", note: "", since: "", link: "https://acme.example.org/browse/RMM-7" }] : [] }],
+			"outside-read": ({ source, id }) => ["outside-document", { source, id, name: `Read ${id}`, kind: "", state: "", person: "", version: "", since: "", text: `${siteText} [Alien](https://alien.example.org/browse/RMM-7)`, said: [], isCut: false, isSaidCut: false }]
+		});
+		await hubStage.open(hubService.openOptions);
+		await hubStage.type("input[name=find]", "lamp");
+		await hubStage.press('button.tile[data-arg="jira/RMM-7"]');
+		await hubStage.pressEntry("outside/open:jira/RMM-7");
+		await hubStage.showTexts("screen.document header-body b", ["Read RMM-7"]);
+		const pressLink = (linkIndex) => {
+			let isTaken = null;
+			hubStage.frameWindow.addEventListener("click", (lastEvent) => { isTaken = lastEvent.defaultPrevented; lastEvent.preventDefault(); }, { once: true });
+			hubStage.findAll("screen.document:not(.ui-hide) view-block a")[linkIndex].dispatchEvent(new hubStage.frameWindow.MouseEvent("click", { bubbles: true, cancelable: true }));
+			return isTaken;
+		};
+		assertEqual([3, 4, 5].map(pressLink), [false, false, false], "a space, another address of the site and another site are left to the browser");
+		for (const [linkIndex, readId] of [[0, "ROOF-2"], [1, "77"], [2, "HALL/Plan (new)"]]) {
+			assertEqual(pressLink(linkIndex), true, `link ${linkIndex} is taken`);
+			await hubStage.until(() => hubStage.texts("screen.document:not(.ui-hide) header-body b").join() === `Read ${readId}`, readId);
+		}
+		assertEqual(hubService.asked("outside-read").slice(1), [{ source: "jira", id: "ROOF-2" }, { source: "confluence", id: "77" }, { source: "confluence", id: "HALL/Plan (new)" }], "what was read");
+		assertEqual(hubStage.findAll("screen.document:not(.ui-hide) .address a").map((siteLink) => siteLink.href), ["https://acme.example.org/wiki/display/HALL/Plan+%28new%29"], "the address of the document read last");
+		for (const readId of ["77", "ROOF-2"]) {
+			hubStage.frameWindow.history.back();
+			await hubStage.until(() => hubStage.texts("screen.document:not(.ui-hide) header-body b").join() === `Read ${readId}`, `back at ${readId}`);
+		}
+		assertEqual(hubService.asked("outside-read").length, 4, "nothing is read anew on the way back");
+		assertEqual(pressLink(1), true, "a link of the document come back to");
+		await hubStage.until(() => hubStage.texts("screen.document:not(.ui-hide) header-body b").join() === "Read 77", "on again");
+		await hubStage.press("screen.document:not(.ui-hide) header-side button.button-close");
+		await hubStage.find('button.tile[data-arg="jira/RMM-7"]');
+		await hubStage.absent("screen.document");
+	},
+
+	async "a link to a task or a page of the rig's own sites opens in the Hub from any text"(hubStage) {
+		const ownText = ["tasks.example.org/browse/RMM-9", "pages.example.org/wiki/spaces/HALL/pages/77/Lamps", "pages.example.org/browse/RMM-9", "tasks.example.org/wiki/spaces/HALL/pages/77"].map((linkAddress, linkIndex) => `[Link ${linkIndex}](https://${linkAddress})`).join(" ");
+		const ownAnswers = {
+			...rolesAnswers({}, {}), "outside-sites": () => ["outside-sites", { jira: "https://tasks.example.org", confluence: "https://pages.example.org" }],
+			"knowledge-search": () => ["knowledge-found", { more: false, entries: [{ source: "docs/lamps.md", section: "", snippet: ownText }] }],
+			"outside-read": ({ source, id }) => ["outside-document", { source, id, name: `Read ${id}`, kind: "", state: "", person: "", version: "", since: "", text: "", said: [], isCut: false, isSaidCut: false }]
+		};
+		const hubService = createService(ownAnswers);
+		await hubStage.open(hubService.openOptions);
+		const openText = async () => {
+			await hubStage.type("input[name=find]", "lamp");
+			await hubStage.press("button.tile[data-arg='documents/docs:lamps.md#']");
+			await hubStage.press("button.tile[data-arg='documents/docs:lamps.md#']");
+			await hubStage.find("screen.document view-block a");
+		};
+		const pressLink = (linkIndex, pressKeys = {}, linkPlace = "view-block") => {
+			let isTaken = null;
+			hubStage.frameWindow.addEventListener("click", (lastEvent) => { isTaken = lastEvent.defaultPrevented; lastEvent.preventDefault(); }, { once: true });
+			hubStage.findAll(`screen.document:not(.ui-hide) ${linkPlace} a`)[linkIndex].dispatchEvent(new hubStage.frameWindow.MouseEvent("click", { bubbles: true, cancelable: true, ...pressKeys }));
+			return isTaken;
+		};
+		await openText();
+		assertEqual([pressLink(2), pressLink(3), pressLink(0, { metaKey: true })], [false, false, false], "a task's address on the site of the pages, a page's on that of the tasks, and a press that asks for a tab");
+		for (const [linkIndex, readId] of [[0, "RMM-9"], [1, "77"]]) {
+			assertEqual(pressLink(linkIndex), true, `link ${linkIndex} is taken`);
+			await hubStage.until(() => hubStage.texts("screen.document:not(.ui-hide) header-body b").join() === `Read ${readId}`, readId);
+			assertEqual(pressLink(0, {}, ".address"), false, "the address of what is on screen is left to the browser");
+			hubStage.frameWindow.history.back();
+			await hubStage.until(() => hubStage.texts("screen.document:not(.ui-hide) header-body b").join() !== `Read ${readId}`, "back at the text");
+		}
+		assertEqual([hubService.asked("outside-sites").length, hubService.asked("outside-read")], [1, [{ source: "jira", id: "RMM-9" }, { source: "confluence", id: "77" }]], "the sites are asked for once");
+		await hubStage.pressEntry("top/acting");
+		await hubStage.pressEntry("roles/tier-client:product:lamps");
+		await hubStage.find("screen.index");
+		await openText();
+		assertEqual([pressLink(0), hubService.asked("outside-sites").length], [false, 1], "in a role that reads nothing there the link is left to the browser");
+	},
+
+	async "Back from a linked document leads to the session, the tool or the task where the link stood, as it was left"(hubStage) {
+		const siteLink = "https://acme.example.org/browse/ROOF-2";
+		let giveAnswer = null;
+		const hubService = createService({
+			"try-manage": ({ device }) => ["management-start", { device, steps: [], said: [["Bert", `See [the roof](${siteLink}).`], ...Array.from({ length: 40 }, (_, saidIndex) => ["Bert", `Line ${saidIndex}`])] }],
+			"part-call": ({ call }) => {
+				const partAnswer = ["part-data", { blocks: [{ kind: "markdown", text: `[The roof](${siteLink}) after ${call}` }, { kind: "form", name: "Find", call: "find", command: "Search", fields: [{ name: "place", kind: "text" }] }] }];
+				return call === "find" ? new Promise((takeAnswer) => { giveAnswer = () => takeAnswer(partAnswer); }) : partAnswer;
+			},
+			"tasks-read": readTasks, "task-output": readOutput,
+			"outside-read": ({ source, id }) => ["outside-document", { source, id, name: `Read ${id}`, kind: "", state: "", person: "", version: "", since: "", text: "", said: [], isCut: false, isSaidCut: false }]
+		});
+		await hubStage.open(hubService.openOptions);
+		await hubStage.until(() => hubService.asked("outside-sites").length === 1, "the sites");
+		const goBack = async (screenName) => {
+			await hubStage.press(`screen.${screenName} a[href="${siteLink}"]`);
+			await hubStage.showTexts("screen.document header-body b", ["Read ROOF-2"]);
+			hubStage.frameWindow.history.back();
+			await hubStage.find(`screen.${screenName}:not(.ui-hide)`);
+			await hubStage.absent("screen.document");
+		};
+		await pressMode(hubStage, "sessions");
+		await pressTile(hubStage, "sessions/s1");
+		await pressTile(hubStage, "sessions/s1");
+		await hubStage.type("input[name=say]", "Half a line");
+		await hubStage.until(() => hubStage.findAll("screen.session .said").length === 41, "what was said");
+		hubStage.frameWindow.frameElement.style.height = "300px";
+		const saidPlace = () => [...hubStage.findAll("screen.session, screen.session *")].find((placeNode) => placeNode.scrollHeight > placeNode.clientHeight + 30 && hubStage.frameWindow.getComputedStyle(placeNode).overflowY === "auto");
+		await hubStage.until(() => { saidPlace()?.scrollTo(0, 30); return saidPlace()?.scrollTop === 30; }, "a session that scrolls");
+		const sessionEntries = hubStage.entryKeys("session");
+		assertEqual(sessionEntries.length > 1, true, "the session has a menu");
+		await goBack("session");
+		assertEqual([hubStage.findAll("input[name=say]")[0].value, saidPlace().scrollTop, hubService.asked("try-manage").length], ["Half a line", 30, 1], "the session as it was left, not read anew");
+		assertEqual(hubStage.entryKeys("session"), sessionEntries, "the menu of the session");
+		await hubStage.type("input[name=say]", "");
+		assertEqual(asksLeaving(hubStage), false, "nothing is left unsent once the line is empty");
+		hubStage.frameWindow.history.back();
+		await hubStage.find("screen.index");
+		await hubStage.absent("screen.session");
+
+		await pressMode(hubStage, "home");
+		await hubStage.pressEntry("index-mode/open-part:lamps");
+		await hubStage.type("form[data-form=part-lamps-find] input", "Hall");
+		await goBack("part");
+		assertEqual([hubStage.findAll("form[data-form=part-lamps-find] input")[0].value, hubService.asked("part-call").length], ["Hall", 1], "the form as it was left");
+		await hubStage.press("form[data-form=part-lamps-find] form-commands button");
+		await hubStage.until(() => giveAnswer !== null, "the call of the tool");
+		await hubStage.press(`screen.part a[href="${siteLink}"]`);
+		await hubStage.showTexts("screen.document header-body b", ["Read ROOF-2"]);
+		giveAnswer();
+		await hubStage.until(() => hubStage.texts("screen.part [data-kind=markdown]").join().includes("after find"), "an answer that comes while the document is read");
+		assertEqual(hubStage.texts("screen.document:not(.ui-hide) header-body b"), ["Read ROOF-2"], "the document stays on screen");
+		hubStage.frameWindow.history.back();
+		await hubStage.find("screen.part:not(.ui-hide)");
+		hubStage.frameWindow.history.back();
+		await hubStage.find("screen.index");
+
+		await openTask(hubStage, "task-2");
+		await hubStage.until(() => hubService.asked("task-output").length === 1, "the output is followed");
+		// the output of a task holds no link by itself, and what stands beside it may
+		const taskLink = hubStage.frameWindow.document.createElement("a");
+		Object.assign(taskLink, { href: siteLink, target: "_blank" });
+		hubStage.findAll("screen.task .card")[0].append(taskLink);
+		await goBack("task");
+		await hubStage.until(() => hubService.asked("task-output").length === 3, "the output is followed again");
+		assertEqual(hubService.asked("task-output"), [{ task: "task-2", position: 0 }, {}, { task: "task-2", position: 6 }], "from the place it had");
+	},
+
+	async "the pictures of a document come one after another, and one that does not come stays as its name"(hubStage) {
+		const lampPicture = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==";
+		const hubService = createService({
+			"outside-search": ({ source, query }) => ["outside-found", { source, query, isServed: source === "confluence", entries: source === "confluence" ? [{ id: "42", name: "Lamps", note: "", since: "", link: "https://acme.example.org/wiki/spaces/HALL/pages/42" }] : [] }],
+			"outside-read": ({ source, id }) => ["outside-document", { source, id, name: "Lamps", kind: "", state: "", person: "", version: "", since: "", text: "![The hall](hall%201.png)\n\n![Gone](gone.png)", said: [{ member: "Ann", since: "", text: "![Mine](mine.png)" }], isCut: false, isSaidCut: false }],
+			"outside-picture": ({ source, id, name }) => name === "gone.png" ? ["notify-error", { message: "outside-picture", detail: "confluence has no such picture" }] : ["outside-picture", { source, id, name, data: lampPicture }]
+		});
+		await hubStage.open(hubService.openOptions);
+		await hubStage.type("input[name=find]", "lamp");
+		await hubStage.press('button.tile[data-arg="confluence/42"]');
+		await hubStage.pressEntry("outside/open:confluence/42");
+		await hubStage.until(() => hubStage.findAll("screen.document view-block img").length === 2, "two pictures");
+		assertEqual(hubStage.findAll("screen.document view-block img").map((pictureNode) => [pictureNode.alt, pictureNode.src]), [["The hall", lampPicture], ["Mine", lampPicture]], "the pictures and their words");
+		assertEqual(hubService.asked("outside-picture").map(({ name: pictureName }) => pictureName), ["hall%201.png", "gone.png", "mine.png"], "what was asked for");
+		assertEqual(hubStage.findAll("screen.document view-block .picture-name").map((nameNode) => nameNode.textContent), ["Gone"], "the one that did not come");
+		await hubStage.absent("modal-screen");
+	},
+
+	async "a task of Jira that is not shown to the rig says so in a box, and the Hub stays where it was"(hubStage) {
+		const hubService = createService({
+			"outside-search": ({ source, query }) => ["outside-found", { source, query, isServed: source === "jira", entries: source === "jira" ? [{ id: "RMM-7", name: "A lamp is out", note: "", since: "", link: "https://acme.example.org/browse/RMM-7" }] : [] }],
+			"outside-read": () => ["notify-error", { message: "outside-read", detail: "jira has no RMM-7, or does not show it to this rig" }]
+		});
+		await hubStage.open(hubService.openOptions);
+		await hubStage.type("input[name=find]", "lamp");
+		await hubStage.press('button.tile[data-arg="jira/RMM-7"]');
+		await hubStage.pressEntry("outside/open:jira/RMM-7");
+		const siteLink = await hubStage.find("modal-screen modal-body .address a");
+		assertEqual([siteLink.href, siteLink.target], ["https://acme.example.org/browse/RMM-7", "_blank"], "the way to the site itself");
+		await closeRefusal(hubStage, "jira has no RMM-7, or does not show it to this rig");
+		assertEqual(hubStage.findAll('button.tile[data-arg="jira/RMM-7"]').length, 1, "the find, still in the list");
 	},
 
 	async "a click on empty space takes the selection off, and a click on a row still chooses it"(hubStage) {
@@ -4255,5 +4641,81 @@ await runCases({
 			await hubStage.until(() => hubStage.frameWindow.document !== oldDocument, `the new start: ${okName}`);
 			assertEqual([workerHost.calls.filter((workerCall) => /^(delete|unregister)/.test(workerCall)).sort(), localStorage.getItem("portal.mode")], [["delete hub-files:v1", "unregister"], okName ? null : "people"], `what is dropped: ${okName}`);
 		}
+	},
+
+	async "the icon of the installed Hub and its shortcuts open their place, and the address is clean again"(hubStage) {
+		const openPlace = async (openService, placeWord) => {
+			await hubStage.open({ ...openService.openOptions, addressTail: `?api=/api#open:${placeWord}` });
+			await hubStage.find("screen.index index-list > *");
+			assertEqual(hubStage.frameWindow.location.hash, "", `the address after ${placeWord}`);
+			return hubStage.find("index-menu button[aria-pressed=true]").then((pressedNode) => pressedNode.dataset.arg);
+		};
+		assertEqual(await openPlace(createService(), "app"), "home", "the start");
+		assertEqual(await openPlace(createService(), "questions"), "questions", "the inbox");
+		await openPlace(createService(), "find");
+		assertEqual(hubStage.frameWindow.document.activeElement.type, "search", "where the keyboard is");
+		await openPlace(createService(), "ask-team");
+		assertEqual((await hubStage.find("modal-screen header-body b")).dataset.t, "ask-team", "the box");
+		await hubStage.press("modal-screen button.button-cancel");
+		await hubStage.absent("modal-screen");
+		// the same shortcut again, while the Hub is open
+		hubStage.frameWindow.location.hash = "#open:ask-team";
+		await hubStage.press("modal-screen button.button-cancel");
+		await hubStage.absent("modal-screen");
+		await openPlace(withoutCommands("question-ask"), "ask-team");
+		assertEqual([hubStage.findAll("modal-screen").length, hubStage.findAll("screen.unknown").length], [0, 0], "for a person who may not ask");
+	},
+
+	async "a browser is offered the install, by its own prompt or by its steps, and the installed Hub is not"(hubStage) {
+		const openIn = async (userAgent, touchPoints, displayMode) => {
+			const { addressTail, prepareWindow } = createService().openOptions;
+			await hubStage.open({ addressTail, prepareWindow(frameWindow) {
+				prepareWindow(frameWindow);
+				Object.defineProperties(frameWindow.navigator, { userAgent: { value: userAgent }, maxTouchPoints: { value: touchPoints } });
+				const realMatch = frameWindow.matchMedia.bind(frameWindow);
+				frameWindow.matchMedia = (queryText) => queryText.includes("display-mode") ? { matches: queryText.includes(displayMode) } : realMatch(queryText);
+			} });
+			await hubStage.find('context-body [data-menu-key="account/logout"]');
+		};
+		const MAC_SAFARI = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15";
+		for (const [userAgent, touchPoints, stepsWord] of [["Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Safari/604.1", 5, "s-install-ios"], [MAC_SAFARI, 5, "s-install-ios"], [MAC_SAFARI, 0, "s-install-mac"], ["Mozilla/5.0 (Macintosh) Chrome/140.0 Safari/537.36", 0, "s-install-other"], ["Mozilla/5.0 (Android 15) Firefox/140.0", 5, "s-install-other"]]) {
+			await openIn(userAgent, touchPoints, "browser");
+			await hubStage.pressEntry("account/install");
+			assertEqual((await hubStage.find("modal-screen view-text")).dataset.t, stepsWord, `the steps in ${userAgent}`);
+			await hubStage.press("modal-screen view-commands > button");
+			await hubStage.absent("modal-screen");
+		}
+		const { frameWindow } = hubStage;
+		let promptCount = 0;
+		const offerEvent = Object.assign(new frameWindow.Event("beforeinstallprompt", { cancelable: true }), { prompt: async () => { promptCount += 1; } });
+		frameWindow.dispatchEvent(offerEvent);
+		assertEqual([offerEvent.defaultPrevented, promptCount], [true, 0], "nobody is asked unbidden");
+		await hubStage.pressEntry("account/install");
+		assertEqual([promptCount, hubStage.findAll("modal-screen").length], [1, 0], "the prompt of the browser");
+		// a prompt serves once
+		await hubStage.pressEntry("account/install");
+		await hubStage.press("modal-screen view-commands > button");
+		await hubStage.absent("modal-screen");
+		assertEqual(promptCount, 1, "prompts after the second press");
+		frameWindow.dispatchEvent(new frameWindow.Event("appinstalled"));
+		await hubStage.absent('[data-menu-key="account/install"]');
+		await openIn(MAC_SAFARI, 0, "standalone");
+		assertEqual(hubStage.entryKeys("account").includes("account/install"), false, "in the installed Hub");
+	},
+
+	async "the bar of the window has the colour of the head that stands under it"(hubStage) {
+		const barColour = () => hubStage.frameWindow.document.querySelector("meta[name=theme-color]").content;
+		const headColour = (screenName) => hubStage.frameWindow.getComputedStyle(hubStage.frameWindow.document.querySelector(`screen.${screenName} > screen-head`)).backgroundColor;
+		await hubStage.open(createService().openOptions);
+		await hubStage.find("screen.index index-list > *");
+		const listColour = barColour();
+		assertEqual(listColour, headColour("index"), "over a list");
+		await hubStage.open({ ...createService().openOptions, addressTail: "?api=/api#manage:s1" });
+		await hubStage.find("screen.session");
+		assertEqual([barColour(), barColour() === listColour], [headColour("session"), false], "over a session");
+		await hubStage.pressEntry("account/look");
+		await hubStage.pressEntry("account/look/look-simple:simple");
+		await hubStage.find('[data-menu-key="account/look/look-simple:simple"][aria-checked=true]');
+		assertEqual(barColour(), headColour("session"), "over a session in another skin");
 	}
 });

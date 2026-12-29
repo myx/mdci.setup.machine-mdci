@@ -31,6 +31,7 @@
 	pane-block, .card, .tile, modal-screen { color: var(--ui-ink); background-color: var(--ui-raised); }
 	:is(.command, menu-block button), :is(view-commands, form-commands) > :is(button, a) { color: var(--ui-command-ink); background-color: var(--ui-command); }
 	@media (hover: hover) { :is(.command, menu-block button):hover, :is(view-commands, form-commands) > :is(button, a):hover { color: var(--ui-ink); background-color: var(--ui-raised); border-color: var(--ui-line); } }
+	menu-block button[aria-disabled=true] { border-color: var(--ui-line); }
 	:is(.command, menu-block button).danger, :is(view-commands, form-commands) > button.danger { color: var(--ui-bad); background-color: var(--ui-bad-back); }
 	:is(view-commands > .main, form-commands > button[type=submit]:not(.danger)) { color: var(--ui-main-ink); background-color: var(--ui-main); }
 	index-header { color: var(--ui-title); background-color: var(--ui-back); }
@@ -39,9 +40,10 @@
 	.log { background-color: var(--ui-sunken); } view-block p[data-level=error] { color: var(--ui-bad); } view-block p[data-level=warn] { color: var(--ui-ask); } .typed > b { color: var(--ui-ok); }
 	.state { color: var(--ui-calm); background-color: var(--ui-calm-back); } .state[data-state=running], .state[data-state=done] { color: var(--ui-ok); background-color: var(--ui-ok-back); } .state[data-state=waiting], .state[data-state=queued] { color: var(--ui-ask); background-color: var(--ui-ask-back); } .state[data-state=failed], .state[data-state=suspended] { color: var(--ui-bad); background-color: var(--ui-bad-back); }
 }
-/* shared: the mark of a chosen command */
+/* shared: the mark of a chosen command, and the flat look of one that cannot be used */
 @layer mlt.look.decor {
 	:is(.command, menu-block button)[aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--ui-title); }
+	menu-block button[aria-disabled=true] { border-width: 1px; border-style: dashed; box-shadow: none; }
 }
 /* shared: the weight of texts */
 @layer mlt.look.element {
@@ -140,20 +142,13 @@
 	modal-head { border-start-start-radius: .3rem; border-start-end-radius: .3rem; }
 
 	@media (prefers-reduced-motion: no-preference) {
-		:is(.command, menu-block button, header-side > button, index-menu > button, .tile), :is(view-commands, form-commands) > :is(button, a), .tile::before, .tile::after { transition: color .14s, background-color .14s, border-color .14s, box-shadow .14s, transform .14s, translate .14s, opacity .22s; }
-		menu-section, menu-entries, .card { transition: transform .2s ease-out, opacity .2s; }
-		@starting-style { .tile { transform: scale(.94); } menu-section { transform: translateX(2em); } menu-entries { transform: translateY(-.8em); } .card { transform: translateY(.8em); } }
+		.tile::before, .tile::after { transition: color .14s, background-color .14s, border-color .14s, box-shadow .14s, transform .14s, translate .14s, opacity .22s; }
 		.tile:is(:hover, [aria-pressed=true])::after { translate: .25em 0; } .tile:hover::before { transform: scale(1.12); }
-		:is(.command, menu-block button):hover, :is(view-commands, form-commands) > :is(button, a):hover, .tile:hover { transform: translate(-.035em, -.035em); }
-		:is(.command, menu-block button):active, :is(view-commands, form-commands) > :is(button, a):active, .tile:active { transform: translate(.065em, .065em); }
 	}
 }
-/* baseline: the picture of a state in full, the picture and the arrow of a chosen row in full, and what arrives comes out of nothing */
+/* baseline: the picture of a state in full, and the picture and the arrow of a chosen row in full */
 @layer mlt.look.element {
 	view-image::before, .tile:is(:hover, [aria-pressed=true])::before, .tile:is(:hover, [aria-pressed=true])::after { opacity: 1; }
-	@media (prefers-reduced-motion: no-preference) {
-		@starting-style { .tile, menu-section, menu-entries, .card { opacity: 0; } }
-	}
 }
 /* baseline: a head stands over the body it throws a shadow on, and the strip of lists has room for the glow of the chosen one */
 @layer mlt.look.layout {

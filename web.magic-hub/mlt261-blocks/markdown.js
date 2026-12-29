@@ -39,7 +39,7 @@ function inlineNodes(lineText) {
 		} else if (markParts.longCode ?? markParts.shortCode) {
 			madeNodes.push(el("code", null, markParts.longCode ?? markParts.shortCode));
 		} else if (markParts.linkText) {
-			madeNodes.push(markMatch[0].startsWith("!") ? el("span", { title: markParts.linkAddress }, markParts.linkText) : linkNode(markParts.linkAddress, ...inlineNodes(markParts.linkText)));
+			madeNodes.push(markMatch[0].startsWith("!") ? el("span", { class: "picture-name", title: markParts.linkAddress }, markParts.linkText) : linkNode(markParts.linkAddress, ...inlineNodes(markParts.linkText)));
 		} else if (markParts.framedAddress ?? markParts.bareAddress) {
 			madeNodes.push(linkNode(markParts.framedAddress ?? markParts.bareAddress, markParts.framedAddress ?? markParts.bareAddress));
 		} else {

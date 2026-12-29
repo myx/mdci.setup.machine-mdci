@@ -1,0 +1,38 @@
+<!doctype html>
+<!-- The page make-icons.py opens to draw a mark. It takes the text of the mark and the colour, and lists a line a picture: its name and its PNG as a data address. -->
+<meta charset="utf-8">
+<ol id="testReport"></ol>
+<script type="module">
+const [markText, markColour] = [/* mark and colour */];
+try {
+	const markDocument = new DOMParser().parseFromString(markText, "image/svg+xml");
+	const markRoot = markDocument.documentElement;
+	if (markRoot.localName !== "svg" || markDocument.querySelector("parsererror")) {
+		throw new Error("no SVG");
+	}
+	// without a viewBox a new size would cut the mark, not scale it
+	if (!markRoot.hasAttribute("viewBox")) {
+		markRoot.setAttribute("viewBox", `0 0 ${parseFloat(markRoot.getAttribute("width"))} ${parseFloat(markRoot.getAttribute("height"))}`);
+	}
+	// a margin of a tenth keeps the mark inside the middle 80%, which no mask of a phone cuts off
+	for (const [pictureName, pictureSize, markMargin, groundColour] of [["192", 192, 0], ["512", 512, 0], ["maskable", 512, 52, markColour], ["180", 180, 18, markColour]]) {
+		const drawnSize = pictureSize - 2 * markMargin;
+		markRoot.setAttribute("width", drawnSize);
+		markRoot.setAttribute("height", drawnSize);
+		const markImage = new Image();
+		markImage.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(markRoot))}`;
+		await markImage.decode();
+		const pictureCanvas = Object.assign(document.createElement("canvas"), { width: pictureSize, height: pictureSize });
+		const drawContext = pictureCanvas.getContext("2d");
+		if (groundColour) {
+			drawContext.fillStyle = groundColour;
+			drawContext.fillRect(0, 0, pictureSize, pictureSize);
+		}
+		drawContext.drawImage(markImage, markMargin, markMargin, drawnSize, drawnSize);
+		document.getElementById("testReport").append(Object.assign(document.createElement("li"), { textContent: `${pictureName} ${pictureCanvas.toDataURL("image/png")}` }));
+	}
+	document.documentElement.dataset.testResult = "pass";
+} catch {
+	document.documentElement.dataset.testResult = "fail";
+}
+</script>

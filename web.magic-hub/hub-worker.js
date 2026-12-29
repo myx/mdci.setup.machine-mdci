@@ -16,8 +16,8 @@ addEventListener("message", (messageEvent) => { if (messageEvent.data === "take-
 
 addEventListener("fetch", (fetchEvent) => {
 	const askedRequest = fetchEvent.request;
-	// the page is the same whatever its query says
-	const askedAddress = askedRequest.mode === "navigate" ? askedRequest.url.split("?")[0] : askedRequest.url;
+	// the page is the same whatever its query and its hash say
+	const askedAddress = askedRequest.mode === "navigate" ? askedRequest.url.split(/[?#]/u)[0] : askedRequest.url;
 	if (askedRequest.method === "GET" && keptAddresses.has(askedAddress)) {
 		fetchEvent.respondWith(caches.open(versionCache).then((openedCache) => openedCache.match(askedAddress, { ignoreVary: true })).then((keptAnswer) => keptAnswer ?? fetch(askedRequest)));
 	}

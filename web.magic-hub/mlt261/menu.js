@@ -167,14 +167,15 @@ export class MenuStack {
 			"data-menu-key": entryKey,
 			"data-icon": entryData.icon ?? (entryData.label ? null : buttonIcon(entryData.id)),
 			"data-arg": entryData.argument,
-			"mlt-click": entryData.entries === undefined ? entryData.command ?? entryData.id : null,
+			"mlt-click": entryData.entries === undefined && !entryData.refusal ? entryData.command ?? entryData.id : null,
+			"aria-disabled": entryData.refusal ? "true" : null,
 			"data-menu-toggle": entryData.entries === undefined ? null : entryKey,
 			"aria-expanded": entryData.entries === undefined ? null : String(isOpen),
 			"aria-pressed": entryData.isPressed === undefined ? null : String(entryData.isPressed),
-			"aria-haspopup": entryData.isAsking ? "dialog" : null,
+			"aria-haspopup": entryData.isAsking && !entryData.refusal ? "dialog" : null,
 			role: entryData.isChosen === undefined ? null : "radio",
 			"aria-checked": entryData.isChosen === undefined ? null : String(entryData.isChosen)
-		}, entryData.label ? el("menu-label", null, entryData.label) : null, entryData.isAsking ? el("menu-asks", null, "…") : null, entryData.value ? el("menu-value", null, entryData.value) : null, entryData.entries === undefined ? null : el("menu-arrow"));
+		}, entryData.label ? el("menu-label", null, entryData.label) : null, entryData.isAsking ? el("menu-asks", null, "…") : null, entryData.value ? el("menu-value", null, entryData.value) : null, entryData.refusal ? el("menu-refusal", null, entryData.refusal) : null, entryData.entries === undefined ? null : el("menu-arrow"));
 		if (entryData.entries === undefined) {
 			return buttonNode;
 		}

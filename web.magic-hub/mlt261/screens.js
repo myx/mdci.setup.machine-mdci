@@ -41,6 +41,8 @@ export class ScreenAbstract {
 	plane = null;
 	parent = null;
 	screen = null;
+	/** true keeps the screen in the page, out of sight, when another takes its place: a frame that leaves the page starts anew. */
+	isKept = false;
 	_focusedElement = null;
 
 	get priority() {
@@ -153,7 +155,17 @@ export class ScreenAbstract {
 	onLeave() {}
 
 	onDestroy() {
+		if (this.isKept) {
+			this.screen.classList.add("ui-hide");
+			return;
+		}
 		this.screen && fadeAndRemove(this.screen);
+	}
+
+	/** A kept screen goes for good: at once where it is out of sight, else when it is left. */
+	release() {
+		this.isKept = false;
+		this.status === "initial" && this.screen.remove();
 	}
 
 	get focusedElement() {

@@ -117,7 +117,11 @@ export class Plane {
 		if (enteringScreen.parent === null) {
 			enteringScreen.parent = this.view;
 		}
-		enteringScreen.insert(this);
+		if (enteringScreen.isKept && enteringScreen.screen.isConnected) {
+			enteringScreen.screen.classList.remove("ui-hide");
+		} else {
+			enteringScreen.insert(this);
+		}
 		if (enteringScreen.isView) {
 			this.view && this.view.leave();
 			this.view = enteringScreen;

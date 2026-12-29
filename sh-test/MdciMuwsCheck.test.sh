@@ -162,7 +162,7 @@ rigAgain="$( rigVersion "$rigOut" )"
 rigPull other MDCI_MUWS_PAGE=web.magic-hub MDCI_MUWS_DOMAIN=other.rig.test
 rigAssert "the version stays while the files do, and is another one with another file" "${#rigFirst} $( [ "$rigFirst" = "$rigAgain" ] && echo same ) $( [ "$rigFirst" = "$( rigVersion "$rigOut" )" ] || echo other )" "64 same other"
 rigOut="$rigTmp/page-beside"
-rigAssert "with no CDN the page takes its files from its own host, whatever address it is shown at" "$( rigHas "$rigOut/index.html" 'src="/portal.js"' ) $( rigHas "$rigOut/index.html" "script-src 'self';" ) $( rigHas "$rigOut/manifest.webmanifest" '"src": "/i/' ) $( grep -oE '(src|href)="[^"]*"' "$rigOut/page-unknown.html" | grep -vc '="/' || : )" "1 1 1 0"
+rigAssert "with no CDN the page takes its files from its own host, whatever address it is shown at" "$( rigHas "$rigOut/index.html" 'src="/portal.js"' ) $( rigHas "$rigOut/index.html" "script-src 'self';" ) $( rigHas "$rigOut/manifest.webmanifest" '"src": "/i/' ) $( grep -oE '(src|href)="[^"]*"' "$rigOut/page-unknown.html" | grep -vc '="/' || : )" "1 1 4 0"
 rigAssert "the host stands in the policy and in the name of the application, and no example is left" "$( rigHas "$rigOut/index.html" ' wss://hub.rig.test;' ) $( rigHas "$rigOut/manifest.webmanifest" '"name": "Magic Hub, hub.rig.test"' ) $( grep -rl 'example\.org' "$rigOut" --include='*.html' --include='*.webmanifest' | grep -vc '/mlt261/' || : )" "1 1 0"
 ## a person asks for a tab by a press or a link, and each has its place in the library
 rigAssert "a tab is opened by the link of an address and by the one function of a press, and nowhere else" "$( grep -roE 'window\.open|_blank' "$rigOut" | sed "s,^$rigOut/,," | sort | tr '\n' '|' )" 'mlt261/copy.js:_blank|mlt261/markup.js:_blank|mlt261/markup.js:window.open|mlt261/values.js:_blank|'
@@ -176,10 +176,12 @@ rigAssert "every button of the set has its words" "$( grep -vxFf <( grep -oE 'bu
 rigAssert "every button of the set has its picture" "$( grep -oE '[a-z]+: \[' <<< "$rigButtons" | sed 's/: \[//' | sort -u | grep -vxFf <( grep -oE 'data-i="[a-z-]+"' "$rigOut/portal-icons.css" | sed 's/^data-i="//; s/"$//' ) | tr '\n' ' ' )" ""
 rigAssert "no button of the set is made by hand beside it" "$( grep -rhoE 'el\("button", \{[^}]*"?class"?: "button-[a-z-]+' "$rigOut" --include='*.js' | sed 's/.*"button-//' | sort | tr '\n' ' ' )" "back clear "
 rigPull cdn MDCI_MUWS_PAGE=web.magic-hub MDCI_MUWS_DOMAIN=hub.rig.test MDCI_MUWS_CDN=https://cdn.rig.test/hub-1/
-rigAssert "with a CDN every script, style and icon comes from it, save the words the host picks, and the policy names it" "$rigRc $( rigHas "$rigOut/index.html" 'src="https://cdn.rig.test/hub-1/portal.js"' ) $( grep -E '(src|rel="stylesheet".* href)="[^h]' "$rigOut/index.html" | grep -cvF 'href="words.css"' || : ) $( rigHas "$rigOut/index.html" "script-src 'self' https://cdn.rig.test/hub-1/;" ) $( rigHas "$rigOut/manifest.webmanifest" '"src": "https://cdn.rig.test/hub-1/i/' )" "0 1 0 1 1"
+rigAssert "with a CDN every script, style and icon comes from it, save the words the host picks, and the policy names it" "$rigRc $( rigHas "$rigOut/index.html" 'src="https://cdn.rig.test/hub-1/portal.js"' ) $( grep -E '(src|rel="stylesheet".* href)="[^h]' "$rigOut/index.html" | grep -cvF 'href="words.css"' || : ) $( rigHas "$rigOut/index.html" "script-src 'self' https://cdn.rig.test/hub-1/;" ) $( rigHas "$rigOut/manifest.webmanifest" '"src": "https://cdn.rig.test/hub-1/i/' )" "0 1 0 1 4"
 rigAssert "with a CDN the worker takes the page and the manifest from the host, and the rest from the CDN" "$( rigFiles "$rigOut" | grep -v '^https://cdn\.rig\.test/hub-1/' | sed 's/:sha256-.*//' | sort | tr '\n' ' ' )$( rigFiles "$rigOut" | grep -c '^https://cdn\.rig\.test/hub-1/portal\.js:sha256-' )" "/ /manifest.webmanifest 1"
 rigAssert "with a CDN the manifest stays with the host, and so does a copy of every file" "$( rigHas "$rigOut/index.html" 'href="manifest.webmanifest"' ) $( [ -f "$rigOut/portal.js" ] && echo there )" "1 there"
-for rigWrong in "MDCI_MUWS_DOMAIN=" "MDCI_MUWS_DOMAIN=a|b" "MDCI_MUWS_DOMAIN=hub.rig.test MDCI_MUWS_CDN=http://cdn.rig.test/" "MDCI_MUWS_DOMAIN=hub.rig.test MDCI_MUWS_CDN=https://cdn.rig.test/hub" "MDCI_MUWS_DOMAIN=hub.rig.test MDCI_MUWS_CDN=https://cdn.rig.test/a&b/" ; do
+rigPull frames MDCI_MUWS_PAGE=web.magic-hub MDCI_MUWS_DOMAIN=hub.rig.test MDCI_MUWS_FRAMES=https://wiki.rig.test,https://board.rig.test:8443
+rigAssert "the sites of MDCI_MUWS_FRAMES are let into a frame, and with none the page lets nobody" "$rigRc $( rigHas "$rigOut/index.html" "; frame-src https://wiki.rig.test https://board.rig.test:8443; " ) $( rigHas "$rigTmp/page-cdn/index.html" 'frame-src' )" "0 1 0"
+for rigWrong in "MDCI_MUWS_DOMAIN=" "MDCI_MUWS_DOMAIN=hub.rig.test MDCI_MUWS_FRAMES=http://wiki.rig.test" "MDCI_MUWS_DOMAIN=hub.rig.test MDCI_MUWS_FRAMES=https://wiki.rig.test/" "MDCI_MUWS_DOMAIN=hub.rig.test MDCI_MUWS_FRAMES=https://*.rig.test" "MDCI_MUWS_DOMAIN=hub.rig.test MDCI_MUWS_FRAMES=https://hub.rig.test" "MDCI_MUWS_DOMAIN=hub.rig.test MDCI_MUWS_FRAMES=https://a;b" "MDCI_MUWS_DOMAIN=a|b" "MDCI_MUWS_DOMAIN=hub.rig.test MDCI_MUWS_CDN=http://cdn.rig.test/" "MDCI_MUWS_DOMAIN=hub.rig.test MDCI_MUWS_CDN=https://cdn.rig.test/hub" "MDCI_MUWS_DOMAIN=hub.rig.test MDCI_MUWS_CDN=https://cdn.rig.test/a&b/" ; do
 	rm -rf -- "$rigTmp/page-refused"
 	# shellcheck disable=SC2086 -- each row is a list of settings
 	rigPull refused MDCI_MUWS_PAGE=web.magic-hub $rigWrong
@@ -214,6 +216,103 @@ rigAssert "a folder with no page is an ERROR line that names it" "$rigRc $( rigH
 mkdir -p "$rigTmp/other/web.other" ; printf '<a href="https://sign-in.example.org/">\n' > "$rigTmp/other/web.other/index.html" ; printf '{}\n' | tee "$rigTmp/other/web.other/page-unknown.html" > "$rigTmp/other/web.other/manifest.webmanifest"
 rigPull unfilled MDSC_SOURCE="$rigTmp/other" MDCI_MUWS_PAGE=web.other MDCI_MUWS_DOMAIN=hub.rig.test
 rigAssert "an example name that nothing filled is an ERROR line that names it" "$rigRc $( rigHas "$rigTmp/page-log" 'sign-in.example.org' )" "1 1"
+
+echo "-- the Hub installs as an application, with the icons, names and colours of the instance --"
+rigField(){ ## output folder, key of the manifest -- its text
+	sed -n "s/^[[:space:]]*\"$2\": \"\(.*\)\",\{0,1\}\$/\1/p" "$1/manifest.webmanifest"
+}
+rigFields(){ ## output folder -- every text field of the manifest, in one row
+	local rigKey
+	for rigKey in name short_name description lang background_color theme_color display scope start_url id ; do printf '%s|' "$( rigField "$1" "$rigKey" )" ; done
+}
+rigIcons(){ ## output folder -- address, size and purpose of each icon of the manifest
+	sed -n 's/.*"src": "\([^"]*\)".*"sizes": "\([^"]*\)", "purpose": "\([^"]*\)".*/\1 \2 \3/p' "$1/manifest.webmanifest" | sort | tr '\n' '|'
+}
+rigHead(){ ## output folder -- the tags of the page that an installed application reads
+	sed -n -e '/^<html /p' -e '/^<meta name="theme-color"/p' -e '/^<meta name="apple-mobile-web-app-title"/p' -e '/^<meta name="mobile-web-app-capable"/p' -e '/^<link rel="apple-touch-icon"/p' "$1/index.html" | sort | tr -d '\n'
+}
+rigShortcuts(){ ## output folder -- name and address of each shortcut of the icon
+	sed -n 's/.*"name": "\([^"]*\)", "url": "\([^"]*\)".*/\1 \2/p' "$1/manifest.webmanifest" | tr '\n' '|'
+}
+rigJson(){ ## output folder -- whether the manifest is JSON
+	python3 -m json.tool "$1/manifest.webmanifest" > /dev/null 2>&1 && echo json
+}
+mkdir -p "$rigTmp/fonted/rig.app"
+for rigMark in full bare part ; do cp "$rigTmp/fonted/rig.mark/mark.svg" "$rigTmp/fonted/rig.app/$rigMark.svg" ; done
+for rigSize in 192 512 maskable 180 ; do printf 'png %s\n' "$rigSize" > "$rigTmp/fonted/rig.app/full-$rigSize.png" ; done
+for rigSize in 192 512 maskable ; do printf 'png %s\n' "$rigSize" > "$rigTmp/fonted/rig.app/part-$rigSize.png" ; done
+rigAbout='Sessions and runs of the Söuth Street rig; 100% of Magic Hub #737392.'
+rigPull full MDSC_SOURCE="$rigTmp/fonted" MDCI_MUWS_PAGE=web.magic-hub MDCI_MUWS_DOMAIN=hub.rig.test MDCI_MUWS_NAME="$rigName" MDCI_MUWS_MARK=rig.app/full.svg MDCI_MUWS_COLOUR='#1a2B3c' \
+	MDCI_MUWS_SHORT='Söuth Hüb 12' MDCI_MUWS_ABOUT="$rigAbout" MDCI_MUWS_BACKGROUND='#0A0b0C' MDCI_MUWS_LANGUAGE=de
+rigAssert "with every icon and setting: prepared, with no warning, and the manifest is JSON" "$rigRc $( rigHas "$rigTmp/page-log" 'WARNING' ) $( rigJson "$rigOut" )" "0 0 json"
+rigAssert "the manifest has the names, the texts and the colours of the instance, and its id stays" "$( rigFields "$rigOut" )" "$rigName, hub.rig.test|Söuth Hüb 12|$rigAbout|de|#0A0b0C|#1a2B3c|standalone|/|/#open:app|/|"
+rigAssert "the manifest names the mark and its pictures, each with its size and purpose" "$( rigIcons "$rigOut" )" "/i/hub-mark-192.png 192x192 any|/i/hub-mark-512.png 512x512 any|/i/hub-mark-maskable.png 512x512 maskable|/i/hub-mark.svg any any|"
+rigAssert "the head of the page has the language, the colour, the short name and the icon of the instance" "$( rigHead "$rigOut" )" '<html lang="de"><link rel="apple-touch-icon" href="/i/hub-mark-180.png"><meta name="apple-mobile-web-app-title" content="Söuth Hüb 12"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#1a2B3c">'
+rigAssert "the shortcuts of the icon are named in the language of the instance, in the words of its page" "$( rigShortcuts "$rigOut" )" "Eingang /#open:questions|Das Team fragen /#open:ask-team|Suche /#open:find|"
+rigAssert "each icon of the instance is in the page, byte for byte" "$( for rigSize in 192 512 maskable 180 ; do cmp -s "$rigTmp/fonted/rig.app/full-$rigSize.png" "$rigOut/i/hub-mark-$rigSize.png" && printf '%s ' "$rigSize" ; done )" "192 512 maskable 180 "
+rigAssert "and the worker keeps each with its hash" "$( rigFiles "$rigOut" | grep '^/i/hub-mark-' | sort | tr '\n' ' ' )" "$( for rigSize in 180 192 512 maskable ; do printf '/i/hub-mark-%s.png:%s ' "$rigSize" "$( rigHash "$rigTmp/fonted/rig.app/full-$rigSize.png" )" ; done )"
+
+rigPull bare MDSC_SOURCE="$rigTmp/fonted" MDCI_MUWS_PAGE=web.magic-hub MDCI_MUWS_DOMAIN=hub.rig.test MDCI_MUWS_MARK=rig.app/bare.svg
+rigAssert "a mark with no pictures: prepared, one warning line on the error output for each, and the manifest is JSON" "$rigRc $( grep -c '^🙋 WARNING: mdci:muws-page: no rig\.app/bare-[a-z0-9]*\.png' "$rigTmp/page-log" || : ) $( rigJson "$rigOut" )" "0 4 json"
+rigAssert "with no new setting the fields are the ones of the package, and the id is the same" "$( rigFields "$rigOut" )" 'Magic Hub, hub.rig.test|Magic Hub|The team rig hub.rig.test|en|#ffffff|#737392|standalone|/|/#open:app|/|'
+rigAssert "and its shortcuts are named in English" "$( rigShortcuts "$rigOut" )" "Inbox /#open:questions|Ask the team /#open:ask-team|Search /#open:find|"
+rigAssert "the icon of the Hub never stands in: the manifest names the mark alone" "$( rigIcons "$rigOut" )" "/i/hub-mark.svg any any|"
+rigAssert "and no picture of the Hub is in the page or in the list of the worker" "$( find "$rigOut" -name '*.png' | wc -l | tr -d ' ' ) $( rigFiles "$rigOut" | grep -c '\.png:' || : )" "0 0"
+rigAssert "the head has no touch icon then, and the full name under it" "$( rigHead "$rigOut" )" '<html lang="en"><meta name="apple-mobile-web-app-title" content="Magic Hub"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#737392">'
+
+rigPull part MDSC_SOURCE="$rigTmp/fonted" MDCI_MUWS_PAGE=web.magic-hub MDCI_MUWS_DOMAIN=hub.rig.test MDCI_MUWS_MARK=rig.app/part.svg MDCI_MUWS_NAME="$rigName"
+rigAssert "one missing picture is left out alone, and the full name serves as the short one" "$rigRc $( rigHas "$rigTmp/page-log" 'WARNING' ) $( rigHas "$rigOut/index.html" 'apple-touch-icon' ) $( find "$rigOut" -name '*.png' | wc -l | tr -d ' ' ) $( rigField "$rigOut" short_name )" "0 1 0 3 $rigName"
+rigOut="$rigTmp/page-beside"
+rigAssert "with no mark of its own the instance has the icons of the Hub" "$( rigIcons "$rigOut" ) $( rigHas "$rigOut/index.html" '<link rel="apple-touch-icon" href="/i/hub-mark-180.png">' ) $( for rigSize in 192 512 maskable 180 ; do cmp -s "$rigFeature/web.magic-hub/i/hub-mark-$rigSize.png" "$rigOut/i/hub-mark-$rigSize.png" && printf '%s ' "$rigSize" ; done )" "/i/hub-mark-192.png 192x192 any|/i/hub-mark-512.png 512x512 any|/i/hub-mark-maskable.png 512x512 maskable|/i/hub-mark.svg any any| 1 192 512 maskable 180 "
+rigAssert "the pictures of the Hub have the sizes their headers say" "$( for rigSize in 192 512 maskable 180 ; do python3 -B "$rigHere/check-fixtures/png-pixels.py" "$rigFeature/web.magic-hub/i/hub-mark-$rigSize.png" 2> /dev/null | tr '\n' ' ' ; done )" "192x192 512x512 512x512 180x180 "
+
+rigRefused(){ ## NAME=value, the sentence after the name -- refused with it, and nothing pulled
+	rm -rf -- "$rigTmp/page-refused"
+	rigPull refused MDSC_SOURCE="$rigTmp/fonted" MDCI_MUWS_PAGE=web.magic-hub MDCI_MUWS_DOMAIN=hub.rig.test "$1"
+	rigAssert "refused, with its sentence: $1" "$rigRc $( rigHas "$rigTmp/page-log" "⛔ ERROR: mdci:muws-page: ${1%%=*} $2" ) $( find "$rigOut" -type f | wc -l | tr -d ' ' )" "1 1 0"
+}
+rigRefused 'MDCI_MUWS_SHORT=Söuth Hüb 123' 'is longer than 12 characters'
+for rigText in 'a"b' "a'b" 'a<b' 'a>b' 'a&b' 'a|b' 'a\b' $'a\tb' $'a\nb' ; do
+	rigRefused "MDCI_MUWS_SHORT=$rigText" 'holds one of'
+	rigRefused "MDCI_MUWS_ABOUT=$rigText" 'holds one of'
+done
+printf -v rigLong '%0200d' 0
+rigRefused "MDCI_MUWS_ABOUT=${rigLong}1" 'is longer than 200 characters'
+rigPull long MDCI_MUWS_PAGE=web.magic-hub MDCI_MUWS_DOMAIN=hub.rig.test MDCI_MUWS_ABOUT="$rigLong"
+rigAssert "a description of 200 characters is taken" "$rigRc $( rigField "$rigOut" description )" "0 $rigLong"
+for rigText in red '#12345' '#1234567' '#12345g' ; do rigRefused "MDCI_MUWS_BACKGROUND=$rigText" 'is not # and six hex digits' ; done
+for rigText in fr EN '../en' 'en.css' ; do rigRefused "MDCI_MUWS_LANGUAGE=$rigText" 'is no language of the page' ; done
+
+echo "-- make-icons.py draws the pictures of a mark --"
+if ! command -v osascript > /dev/null 2>&1 ; then
+	echo "   skipped: no osascript on this machine, so no picture was drawn"
+else
+	mkdir -p "$rigTmp/icons"
+	printf '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><circle cx="48" cy="48" r="48" fill="#ff0000"/></svg>\n' > "$rigTmp/icons/round.svg"
+	rigIconRun(){ ## words of make-icons.py -- status and said text in one row
+		local rigIconRc=0 rigSaid=""
+		rigSaid="$( python3 -B "$rigFeature/web.magic-hub.source/make-icons.py" "$@" 2>&1 )" || rigIconRc=$?
+		printf '%s %s' "$rigIconRc" "$rigSaid"
+	}
+	rigLook(){ ## size word, x y ... -- size and pixels of one written picture
+		python3 -B "$rigHere/check-fixtures/png-pixels.py" "$rigTmp/icons/round-$1.png" "${@:2}" 2> /dev/null
+	}
+	rigDrawn="$( rigIconRun "$rigTmp/icons/round.svg" '#1a2b3c' )"
+	rigAssert "it writes the four pictures beside the mark" "${rigDrawn%% *} $( cd "$rigTmp/icons" && echo *.png )" "0 round-180.png round-192.png round-512.png round-maskable.png"
+	rigAssert "192: the mark over the whole square, on a clear ground" "$( rigLook 192 0 0 191 0 0 191 191 191 96 96 96 3 )" "192x192 00000000 00000000 00000000 00000000 ff0000ff ff0000ff"
+	rigAssert "512: the same" "$( rigLook 512 0 0 511 511 256 256 256 8 )" "512x512 00000000 00000000 ff0000ff ff0000ff"
+	rigAssert "maskable: no clear corner, the colour around, the mark inside the middle 80%" "$( rigLook maskable 0 0 511 0 0 511 511 511 256 45 256 60 256 256 )" "512x512 1a2b3cff 1a2b3cff 1a2b3cff 1a2b3cff 1a2b3cff ff0000ff ff0000ff"
+	rigAssert "180: the square filled with the colour" "$( rigLook 180 0 0 179 0 0 179 179 179 90 90 )" "180x180 1a2b3cff 1a2b3cff 1a2b3cff 1a2b3cff ff0000ff"
+	printf '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10" fill="#00ff00"/></svg>\n' > "$rigTmp/icons/round.svg"
+	rigDrawn="$( rigIconRun "$rigTmp/icons/round.svg" '#1a2b3c' )"
+	rigAssert "a mark with a size and no viewBox is scaled, not cut" "${rigDrawn%% *} $( rigLook 192 0 0 191 191 )" "0 192x192 00ff00ff 00ff00ff"
+	rigAssert "with other than two words it says how it is run" "$( rigIconRun "$rigTmp/icons/round.svg" )" "2 usage: make-icons.py <mark.svg> <#rrggbb>"
+	rigAssert "a file that is not there is named" "$( rigIconRun "$rigTmp/icons/absent.svg" '#1a2b3c' )" "1 make-icons.py: no such file: $rigTmp/icons/absent.svg"
+	rigAssert "a file that is no .svg is named" "$( rigIconRun "$rigTmp/icons/round-192.png" '#1a2b3c' )" "1 make-icons.py: the mark is no .svg file: $rigTmp/icons/round-192.png"
+	rigAssert "a wrong colour is named" "$( rigIconRun "$rigTmp/icons/round.svg" red )" "1 make-icons.py: the colour is not # and six hex digits: red"
+	printf 'no picture\n' > "$rigTmp/icons/broken.svg"
+	rigAssert "a mark that does not draw is named, and nothing is written" "$( rigIconRun "$rigTmp/icons/broken.svg" '#1a2b3c' ) $( cd "$rigTmp/icons" && echo broken* )" "1 make-icons.py: $rigTmp/icons/broken.svg does not draw as a picture broken.svg"
+fi
 
 echo "-- nginx reads the settings --"
 if ! command -v nginx > /dev/null 2>&1 ; then

@@ -2,13 +2,22 @@
 	"name": "Magic Hub, magic.example.org",
 	"short_name": "Magic Hub",
 	"description": "The team rig magic.example.org",
+	"lang": "en",
 	"id": "/",
-	"start_url": "/",
+	"start_url": "/#open:app",
 	"scope": "/",
 	"display": "standalone",
 	"background_color": "#ffffff",
 	"theme_color": "#737392",
 	"icons": [
+		{ "src": "https://static.example.org/magic-hub/i/hub-mark-192.png", "type": "image/png", "sizes": "192x192", "purpose": "any" },
+		{ "src": "https://static.example.org/magic-hub/i/hub-mark-512.png", "type": "image/png", "sizes": "512x512", "purpose": "any" },
+		{ "src": "https://static.example.org/magic-hub/i/hub-mark-maskable.png", "type": "image/png", "sizes": "512x512", "purpose": "maskable" },
 		{ "src": "https://static.example.org/magic-hub/i/hub-mark.svg", "type": "image/svg+xml", "sizes": "any", "purpose": "any" }
+	],
+	"shortcuts": [
+		{ "name": "Inbox", "url": "/#open:questions" },
+		{ "name": "Ask the team", "url": "/#open:ask-team" },
+		{ "name": "Search", "url": "/#open:find" }
 	]
 }

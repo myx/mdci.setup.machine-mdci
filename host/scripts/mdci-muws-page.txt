@@ -1,7 +1,9 @@
 ## Fills the output folder of the page, its working folder, from the project folder that MDCI_MUWS_PAGE of the host names. Runs at prepare, under bash.
 ## In its two pages and the manifest, MDCI_MUWS_DOMAIN and MDCI_MUWS_CDN, a folder address or nothing, go over the example names. Its service worker gets the list of the files.
 ## MDCI_MUWS_FONT, a font file in the sources or nothing, is the font of the Hub. Its folder, a licence in it included, is served as font/.
+## MDCI_MUWS_FRAMES, addresses of sites with a comma between them or nothing, are the sites whose pages open in a window of the Hub.
 ## MDCI_MUWS_NAME, MDCI_MUWS_MARK, an .svg file in the sources, and MDCI_MUWS_COLOUR, #rrggbb, are the name, the mark and the theme colour of the Hub.
+## MDCI_MUWS_SHORT, MDCI_MUWS_ABOUT, MDCI_MUWS_BACKGROUND and MDCI_MUWS_LANGUAGE, or nothing, are what an installed Hub shows: the name under its icon, its description, its starting colour, its language.
 [ -n "${MDCI_MUWS_PAGE:-}" ] || exit 0
 MuwsPageStop(){ echo "⛔ ERROR: mdci:muws-page: $1, so the Hub is not ready to deploy" >&2 ; exit 1 ; }
 [ -f "$MDSC_SOURCE/$MDCI_MUWS_PAGE/index.html" ] || MuwsPageStop "$MDCI_MUWS_PAGE has no index.html"
@@ -30,6 +32,48 @@ case "${MDCI_MUWS_COLOUR:-}" in
 	"" | \#[0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f]) ;;
 	*) MuwsPageStop "MDCI_MUWS_COLOUR is not # and six hex digits: $MDCI_MUWS_COLOUR" ;;
 esac
+## sed commands that go over the pages and the manifest after the example names, so a value is not filled twice
+pageRules=""
+if [ -n "${MDCI_MUWS_SHORT:-}" ] ; then
+	case "$MDCI_MUWS_SHORT" in *[\|\&\<\>\"\'\\]* | *[[:cntrl:]]*) MuwsPageStop "MDCI_MUWS_SHORT holds one of | & < > \" ' \\ or a line break or a control character: $MDCI_MUWS_SHORT" ;; esac
+	[ "$( printf '%s' "$MDCI_MUWS_SHORT" | LC_ALL=C tr -d '\200-\277' | wc -c )" -le 12 ] || MuwsPageStop "MDCI_MUWS_SHORT is longer than 12 characters: $MDCI_MUWS_SHORT"
+	pageRules="$pageRules;s|^\\([[:space:]]*\"short_name\": \"\\)[^\"]*|\\1$MDCI_MUWS_SHORT|;s|^\\(<meta name=\"apple-mobile-web-app-title\" content=\"\\)[^\"]*|\\1$MDCI_MUWS_SHORT|"
+fi
+if [ -n "${MDCI_MUWS_ABOUT:-}" ] ; then
+	case "$MDCI_MUWS_ABOUT" in *[\|\&\<\>\"\'\\]* | *[[:cntrl:]]*) MuwsPageStop "MDCI_MUWS_ABOUT holds one of | & < > \" ' \\ or a line break or a control character: $MDCI_MUWS_ABOUT" ;; esac
+	[ "$( printf '%s' "$MDCI_MUWS_ABOUT" | LC_ALL=C tr -d '\200-\277' | wc -c )" -le 200 ] || MuwsPageStop "MDCI_MUWS_ABOUT is longer than 200 characters: $MDCI_MUWS_ABOUT"
+	pageRules="$pageRules;s|^\\([[:space:]]*\"description\": \"\\)[^\"]*|\\1$MDCI_MUWS_ABOUT|"
+fi
+case "${MDCI_MUWS_BACKGROUND:-}" in
+	"") ;;
+	\#[0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f]) pageRules="$pageRules;s|^\\([[:space:]]*\"background_color\": \"\\)[^\"]*|\\1$MDCI_MUWS_BACKGROUND|" ;;
+	*) MuwsPageStop "MDCI_MUWS_BACKGROUND is not # and six hex digits: $MDCI_MUWS_BACKGROUND" ;;
+esac
+if [ -n "${MDCI_MUWS_LANGUAGE:-}" ] ; then
+	## small letters only: a disk that ignores case would take EN for en
+	case "$MDCI_MUWS_LANGUAGE" in *[![:lower:]]*) false ;; *) [ -f "$MDSC_SOURCE/$MDCI_MUWS_PAGE/portal-lang-$MDCI_MUWS_LANGUAGE.css" ] ;; esac || MuwsPageStop "MDCI_MUWS_LANGUAGE is no language of the page: $MDCI_MUWS_LANGUAGE"
+	pageRules="$pageRules;s|^\\(<html lang=\"\\)[^\"]*|\\1$MDCI_MUWS_LANGUAGE|;s|^\\([[:space:]]*\"lang\": \"\\)[^\"]*|\\1$MDCI_MUWS_LANGUAGE|"
+	## a shortcut of the icon has the word that the page has for the same thing
+	for pageWord in questions ask-team find ; do
+		pageText="$( sed -n "s/^.*\[data-t=\"$pageWord\"\].* content: \"\(.*\)\"; }\$/\1/p" "$MDSC_SOURCE/$MDCI_MUWS_PAGE/portal-lang-$MDCI_MUWS_LANGUAGE.css" )"
+		[ -n "$pageText" ] || MuwsPageStop "portal-lang-$MDCI_MUWS_LANGUAGE.css has no text for $pageWord"
+		pageRules="$pageRules;s|\"name\": \"[^\"]*\", \"url\": \"/#open:$pageWord\"|\"name\": \"$pageText\", \"url\": \"/#open:$pageWord\"|"
+	done
+fi
+framePolicy="s| frame-src https://frames\.example\.org;||"
+if [ -n "${MDCI_MUWS_FRAMES:-}" ] ; then
+	case "$MDCI_MUWS_FRAMES" in *[!a-z0-9.:/,-]*) MuwsPageStop "MDCI_MUWS_FRAMES holds other than addresses in small letters with commas between them: $MDCI_MUWS_FRAMES" ;; esac
+	for frameSite in ${MDCI_MUWS_FRAMES//,/ } ; do
+		case "$frameSite" in
+			## a page of the Hub's own host in a frame could reach the Hub
+			"https://$MDCI_MUWS_DOMAIN" | "https://$MDCI_MUWS_DOMAIN":*) MuwsPageStop "MDCI_MUWS_FRAMES names the host of the Hub itself: $frameSite" ;;
+			https://*/* | *:443) MuwsPageStop "a site in MDCI_MUWS_FRAMES is https:// and a host, with a port only where it is not 443: $frameSite" ;;
+			https://?*) ;;
+			*) MuwsPageStop "a site in MDCI_MUWS_FRAMES must start with https://: $frameSite" ;;
+		esac
+	done
+	framePolicy="s|https://frames\.example\.org|${MDCI_MUWS_FRAMES//,/ }|"
+fi
 rsync -rtO --chmod=ug+rwX "$MDSC_SOURCE/$MDCI_MUWS_PAGE/" ./ || MuwsPageStop "copying $MDCI_MUWS_PAGE failed"
 if [ -n "${MDCI_MUWS_FONT:-}" ] ; then
 	rsync -rtO --chmod=ug+rwX "$MDSC_SOURCE/${MDCI_MUWS_FONT%/*}/" ./font/ || MuwsPageStop "copying the folder of $MDCI_MUWS_FONT failed"
@@ -39,11 +83,25 @@ if [ -n "${MDCI_MUWS_FONT:-}" ] ; then
 fi
 ## -I: a mark of the size and time of the one it replaces is copied too
 [ -z "${MDCI_MUWS_MARK:-}" ] || rsync -rtOI --chmod=ug+rwX "$MDSC_SOURCE/$MDCI_MUWS_MARK" ./i/hub-mark.svg || MuwsPageStop "copying $MDCI_MUWS_MARK failed"
+if [ -n "${MDCI_MUWS_MARK:-}" ] ; then
+	## the pictures beside the mark, as make-icons.py names them: one of the Hub never stands in for a missing one
+	for pageSize in 192 512 maskable 180 ; do
+		pageIcon="${MDCI_MUWS_MARK%.svg}-$pageSize.png"
+		if [ -f "$MDSC_SOURCE/$pageIcon" ] ; then
+			rsync -rtOI --chmod=ug+rwX "$MDSC_SOURCE/$pageIcon" "./i/hub-mark-$pageSize.png" || MuwsPageStop "copying $pageIcon failed"
+		else
+			echo "🙋 WARNING: mdci:muws-page: no $pageIcon, so the Hub is installed without that icon" >&2
+			rm -f "./i/hub-mark-$pageSize.png" || MuwsPageStop "removing the $pageSize icon of the Hub failed"
+			## the line that names it goes: in the manifest the .svg stays last, so it is still JSON
+			pageRules="$pageRules;/i\\/hub-mark-$pageSize\\.png\"/d"
+		fi
+	done
+fi
 for pageFile in index.html page-unknown.html manifest.webmanifest ; do
 	## with no CDN its address leaves the policy, where a space goes before it, and the other addresses start at the host
-	sed -e "$fontPolicy" -e "s|${MDCI_MUWS_CDN:+no such text} https://static\.example\.org/magic-hub/||g" \
+	sed -e "$fontPolicy" -e "$framePolicy" -e "s|${MDCI_MUWS_CDN:+no such text} https://static\.example\.org/magic-hub/||g" \
 		-e "s|https://static\.example\.org/magic-hub/|${MDCI_MUWS_CDN:-/}|g" -e "s|magic\.example\.org|$MDCI_MUWS_DOMAIN|g" -e "s|#737392|${MDCI_MUWS_COLOUR:-#737392}|g" \
-		-e "s|Magic Hub|${MDCI_MUWS_NAME:-Magic Hub}|g" "$pageFile" > "$pageFile.new" \
+		-e "s|Magic Hub|${MDCI_MUWS_NAME:-Magic Hub}|g" -e "$pageRules" "$pageFile" > "$pageFile.new" \
 		&& mv -f "$pageFile.new" "$pageFile" || MuwsPageStop "filling $pageFile failed"
 	pageLeft="$( grep -oE '[A-Za-z0-9.-]*example\.org' "$pageFile" | sort -u | tr '\n' ' ' )"
 	[ -z "$pageLeft" ] || MuwsPageStop "$pageFile still holds an example name: $pageLeft"

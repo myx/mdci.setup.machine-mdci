@@ -11,6 +11,7 @@
 	:is([data-i="close"], [data-icon="close"])::before { mask-image: url(i/close.svg); }
 	:is([data-i="back"], [data-icon="back"])::before { mask-image: url(i/back.svg); }
 	:is([data-i="minimise"], [data-icon="minimise"])::before { mask-image: url(i/minimise.svg); }
+	:is([data-i="install"], [data-icon="install"])::before { mask-image: url(i/install.svg); }
 	:is([data-i="more"], [data-icon="more"])::before { mask-image: url(i/more.svg); }
 	:is([data-i="open"], [data-icon="open"])::before { mask-image: url(i/open.svg); }
 	:is([data-i="message"], [data-icon="message"])::before { mask-image: url(i/message.svg); }
