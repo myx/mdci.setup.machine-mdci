@@ -689,6 +689,28 @@ export function followCommands(plane, commandActions, tellRefusal) {
 	});
 }
 
+/**
+ * The commands that open the address of a subject, by their IDs, for `followCommands`. An application puts its own under the same ID.
+ * `readAddress(subjectId)` gives the address, or a promise of it where the service makes it on request. Nothing means that nobody wants it any more.
+ * `openTab(address)` says whether the tab came. The dialogs `link` and `link-blocked` are those of the plane.
+ */
+export function addressCommands({ plane, openTab, readAddress }) {
+	const showLink = (dialogId, shownAddress) => { plane.openDialog(dialogId, { link: shownAddress }); };
+	const addressTakers = {
+		"open-tab": (tabAddress) => { /^https?:/iu.test(tabAddress) ? openTab(tabAddress) || showLink("link-blocked", tabAddress) : showLink("link", tabAddress); },
+		"open-address": (shownAddress) => showLink("link", shownAddress)
+	};
+	return Object.fromEntries(Object.entries(addressTakers).map(([commandName, takeAddress]) => [commandName, (subjectId) => {
+		const readyAddress = readAddress(subjectId);
+		// a browser opens a tab in the turn of the press, so a ready address is never waited for
+		if (readyAddress instanceof Promise) {
+			return readyAddress.then((madeAddress) => { madeAddress && takeAddress(madeAddress); });
+		}
+		readyAddress && takeAddress(readyAddress);
+		return undefined;
+	}]));
+}
+
 // The way of a message.
 
 /**
@@ -837,5 +859,100 @@ export class PersonSession {
 	/** Nobody stays signed in here, whether the service can be reached or not. */
 	#endSession() {
 		return this.#transport.ask("invalidate-session").catch(() => this.#transport.forgetSession());
+	}
+}
+
+// The addresses, and the steps back.
+
+/**
+ * What the part of the address after `#` opens. It is `#<kind>:<text>`, as `addressOf` writes it.
+ * `openFirst()` opens the screen of a start with no address, and `openUnknown()` is told of one that opens nothing. `visitValues` are the `KeptValues` that hold an address while a sign-in leaves the page.
+ * A changed address opens at once while the book is open. It is closed while nobody is signed in, and the address then waits.
+ */
+export class AddressBook {
+	#visitValues;
+	#openFirst;
+	#openUnknown;
+	#addressOpeners = new Map();
+	#isOpen = false;
+
+	constructor({ visitValues, openFirst, openUnknown, signal }) {
+		this.#visitValues = visitValues;
+		this.#openFirst = openFirst;
+		this.#openUnknown = openUnknown;
+		addEventListener("hashchange", () => this.#isOpen && this.open(), { signal });
+	}
+
+	/** `openAddress(text, isWanted)` opens an address of this kind. `isWanted()` is false once another address stands or the book was closed. */
+	registerAddress(addressKind, openAddress) {
+		this.#addressOpeners.set(addressKind, openAddress);
+	}
+
+	addressOf(addressKind, addressText) {
+		return `${location.origin}${location.pathname}#${addressKind}:${encodeURIComponent(addressText)}`;
+	}
+
+	/** Opens what the address names, and gives what its opener gives. */
+	open() {
+		this.#isOpen = true;
+		const openedHash = location.hash;
+		if (openedHash.length < 2) {
+			return this.#openFirst();
+		}
+		const [, addressKind, writtenText] = /^#(\w+):(.+)$/.exec(openedHash) ?? [];
+		let addressText;
+		try {
+			addressText = decodeURIComponent(writtenText);
+		} catch {
+			return this.#openUnknown();
+		}
+		return this.#addressOpeners.has(addressKind) ? this.#addressOpeners.get(addressKind)(addressText, () => this.#isOpen && location.hash === openedHash) : this.#openUnknown();
+	}
+
+	close() {
+		this.#isOpen = false;
+	}
+
+	/** Takes the address off, so that the same one opens again. */
+	clear() {
+		history.replaceState(history.state, "", location.pathname + location.search);
+	}
+
+	/** Before a sign-in leaves the page. */
+	keep() {
+		location.hash.length > 1 && this.#visitValues.set("asked", location.hash);
+	}
+
+	/** After it came back. An address that is there already stays. */
+	takeKept() {
+		const keptHash = this.#visitValues.take("asked");
+		keptHash && location.hash.length < 2 && history.replaceState(history.state, "", location.pathname + location.search + keptHash);
+	}
+}
+
+/** The screens that led to the open one by a link, each with what the application wants to find again there. They stay out of sight for Back, and any other way lets them go. */
+export class ScreenTrail {
+	#trailSteps = [];
+
+	get depth() {
+		return this.#trailSteps.length;
+	}
+
+	/** The steps for what a link on this screen opens. The screen is kept from now on. */
+	stepsOn(leftScreen, leftState) {
+		leftScreen.isKept = true;
+		return [...this.#trailSteps, { screen: leftScreen, state: leftState }];
+	}
+
+	/** To be called with each screen that opens. The screens that are in the trail no more are let go, but for the one that opens. */
+	enter(openedScreen, trailSteps = []) {
+		const leftSteps = this.#trailSteps.filter((trailStep) => !trailSteps.includes(trailStep) && trailStep.screen !== openedScreen);
+		this.#trailSteps = trailSteps;
+		leftSteps.forEach(({ screen: leftScreen }) => leftScreen.release());
+	}
+
+	/** Where Back leads: the screen, its state, and the steps to enter it with. */
+	lastStep() {
+		return { ...this.#trailSteps.at(-1), trailSteps: this.#trailSteps.slice(0, -1) };
 	}
 }

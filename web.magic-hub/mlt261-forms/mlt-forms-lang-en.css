@@ -27,6 +27,7 @@
 	b.dialog-confirm-word::before { content: "Please confirm"; }
 	b.dialog-ask-value::before { content: "Please fill in"; }
 	b.dialog-link::before { content: "Address"; }
+	b.dialog-link-blocked::before { content: "Open in a new tab"; }
 	b.dialog-leave::before { content: "Leave this page?"; }
 	b.dialog-sign-in-ways::before { content: "Sign in"; }
 	b.dialog-sign-in-address::before { content: "Sign in"; }
@@ -39,6 +40,7 @@
 	b.dialog-expired::before { content: "Signed out"; }
 	b.dialog-refused::before { content: "Refused"; }
 	b.dialog-obsolete::before { content: "Out of date"; }
+	view-text.link-blocked::after { content: "The browser opened no tab. Open it by this link:"; }
 	view-text.leave::after { content: "What you typed is not sent."; }
 	view-text.sign-in-ways::after { content: "Choose a way to sign in."; }
 	view-text.sign-in-code::after { content: "The code is in the message that was sent to you."; }

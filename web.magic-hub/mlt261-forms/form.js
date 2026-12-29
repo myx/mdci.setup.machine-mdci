@@ -4,6 +4,23 @@ import { buttonIcon } from "../mlt261/buttons.js";
 import { el } from "../mlt261/markup.js";
 import { FieldGroup } from "./field-group.js";
 
+const formById = new Map();
+
+/** Adds forms by their IDs, `{ <id>: { icon, fields, commands } }`, the commands by their names. An ID that is there takes the new one. */
+export function addForms(formsById) {
+	for (const [formId, formParts] of Object.entries(formsById)) {
+		formById.set(formId, formParts);
+	}
+}
+
+export const formOf = (formId) => formById.get(formId);
+
+addForms({
+	"sign-in-address": { fields: [{ name: "address", kind: "mail", required: true, autocomplete: "username" }], commands: ["sign-in"] },
+	"sign-in-code": { fields: [{ name: "code", kind: "text", required: true, autocomplete: "one-time-code" }], commands: ["sign-in"] },
+	"sign-in-password": { fields: [{ name: "address", kind: "mail", required: true, autocomplete: "username" }, { name: "password", kind: "password", required: true, autocomplete: "current-password" }], commands: ["sign-in"] }
+});
+
 export class Form {
 	/** The `<form>`, for the application to put on screen. */
 	node;
@@ -20,17 +37,21 @@ export class Form {
 	#isTouched = false;
 
 	/**
-	 * `formData` is `{ id, title, fields, commands }`, as the service gives it.
+	 * `formData` is `{ id, title, fields, commands }`, as the service gives it. What it leaves out comes from the form added under that ID.
 	 * `send(commandName, formValues)` does the work and returns a promise. It rejects with an Error that may carry `fields`: a text by field name.
 	 * `plan(planName, formValues)` gives what to show before a command that names a plan: an element or a list, or a promise of it.
 	 * `values` start the fields, as those of an earlier run. `templates` is a TemplateSet: `form-<id>` in it replaces the layout.
 	 * `controls` is `{ byName, byKind }`, and `records(collectionName)` gives the options of a field of the kind `record`.
 	 * `blocks(fieldData)` gives what a field of the kind `block` shows: an element or a list, or a promise of it.
 	 */
-	constructor(formData, { send: sendValues, plan: askPlan, values: startValues = {}, templates: templateSet = null, controls: ownControls = {}, records: readRecords = () => [], blocks: readBlocks }) {
+	constructor(givenData, { send: sendValues, plan: askPlan, values: startValues = {}, templates: templateSet = null, controls: ownControls = {}, records: readRecords = () => [], blocks: readBlocks }) {
+		const formData = { ...formOf(givenData.id), ...givenData };
+		if (!formData.fields) {
+			throw new Error(`mlt: no form '${formData.id}', and it brings no fields`);
+		}
 		this.#sendValues = sendValues;
 		this.#askPlan = askPlan;
-		this.#commandList = formData.commands ?? [{ name: "confirm" }];
+		this.#commandList = (formData.commands ?? ["confirm"]).map((commandData) => typeof commandData === "string" ? { name: commandData } : commandData);
 		this.#fieldGroup = new FieldGroup(formData.fields, { controls: ownControls, records: readRecords, blocks: readBlocks }, startValues);
 		const commandNodes = this.#commandList.map((commandData) =>
 			el("button", { type: "submit", value: commandData.name, "data-icon": commandData.icon ?? (commandData.label ? null : buttonIcon(commandData.name)), class: [commandData.label ? "" : `button-${commandData.name}`, commandData.isDanger ? "danger" : ""].filter(Boolean).join(" ") || null }, commandData.label));

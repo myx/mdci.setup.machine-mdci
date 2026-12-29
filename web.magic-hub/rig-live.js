@@ -34,6 +34,8 @@ export function createLiveRig(hubModel, apiAddress, readRole) {
 	let olderThan = null, taskReader = null;
 	/** The task on screen, or the last one that was: its last lines, the number of those left out before them, and the position after them. */
 	let openedTask = null;
+	/** The addresses of the page, so that a sign-in that leaves it comes back to the one that was asked for. */
+	let ownAddresses = null;
 	const outputOf = (taskId) => {
 		if (openedTask?.id !== taskId) { return { log: [], logStart: 0 }; }
 		const { lines: outputLines, start: logStart } = openedTask;
@@ -80,7 +82,8 @@ export function createLiveRig(hubModel, apiAddress, readRole) {
 	});
 	return {
 		isLive: true,
-		open({ plane, isOccupied, onConnect, onSession, onAccount, onOldLists, openScreen }) {
+		open({ plane, addressBook, isOccupied, onConnect, onSession, onAccount, onOldLists, openScreen }) {
+			ownAddresses = addressBook;
 			frameTransport.addEventListener("session", ({ detail: sessionData }) => {
 				const { links: linkRows, user: signedUser } = sessionData, listedIds = new Set(linkRows.map((linkRow) => linkRow.device)), isSameViewer = openedFor === (openedFor = [signedUser.account, signedUser.type, signedUser.role].join());
 				for (const [sessionId, { isListed }] of openedSessions) { !listedIds.has(sessionId) && (isListed || !isSameViewer) && openedSessions.delete(sessionId); }
@@ -216,9 +219,8 @@ export function createLiveRig(hubModel, apiAddress, readRole) {
 				// an installed app that leaves with no connection ends on the error page of the browser, so the service is asked first
 				const aliveAnswer = await fetch(apiAddress, { cache: "no-store", headers: { "X-Portal-Wait": "0" }, signal: AbortSignal.timeout(10000) }).catch(() => null);
 				if (!aliveAnswer || aliveAnswer.status >= 500) { throw new FrameError("sign-in", "offline", true); }
-				const visitValues = new KeptValues("portal.", "visit");
-				if (location.hash.length > 1) { visitValues.set("asked", location.hash); }
-				visitValues.set("way", wayName);
+				ownAddresses.keep();
+				new KeptValues("portal.", "visit").set("way", wayName);
 				location.assign(`${apiAddress}/sign-in/${encodeURIComponent(wayName)}?keep=week`);
 				return "";
 			}

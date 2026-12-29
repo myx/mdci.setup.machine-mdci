@@ -4,7 +4,7 @@ import { buttonNode } from "../mlt261/buttons.js";
 import { copyNode } from "../mlt261/copy.js";
 import { el } from "../mlt261/markup.js";
 import { ScreenModal } from "../mlt261/screens.js";
-import { Form } from "./form.js";
+import { Form, formOf } from "./form.js";
 
 /** What each has where the data says nothing. One with no command has the button OK alone, which closes it. */
 const BASIC_DIALOGS = {
@@ -14,11 +14,12 @@ const BASIC_DIALOGS = {
 	"confirm-word": { icon: "question", commands: ["confirm"], needsWord: true },
 	"ask-value": { icon: "question", commands: ["ok"] },
 	"link": { icon: "link" },
+	"link-blocked": { icon: "link" },
 	"leave": { kind: "alert", commands: ["leave"] },
 	"sign-in-ways": { icon: "key" },
-	"sign-in-address": { icon: "key", fields: [{ name: "address", kind: "mail", required: true, autocomplete: "username" }], commands: ["sign-in"] },
-	"sign-in-code": { icon: "key", fields: [{ name: "code", kind: "text", required: true, autocomplete: "one-time-code" }], commands: ["sign-in"] },
-	"sign-in-password": { icon: "key", fields: [{ name: "address", kind: "mail", required: true, autocomplete: "username" }, { name: "password", kind: "password", required: true, autocomplete: "current-password" }], commands: ["sign-in"] },
+	"sign-in-address": { icon: "key" },
+	"sign-in-code": { icon: "key" },
+	"sign-in-password": { icon: "key" },
 	"new-version": { kind: "info", commands: ["new-version"] },
 	"install": { icon: "install" },
 	"offline": { kind: "alert", commands: ["retry"] },
@@ -42,10 +43,12 @@ class ScreenDialog extends ScreenModal {
 
 	constructor(templateSet, dialogId, dialogRow, dialogData, formOptions) {
 		super(templateSet, templateSet.has(`dialog-${dialogId}`) ? `dialog-${dialogId}` : undefined);
+		// a form that was added under its ID brings its picture, its fields and its commands
+		const knownForm = formOf(dialogData.formId ?? dialogId);
 		const {
-			kind: dialogKind = dialogData.icon ? undefined : dialogRow.kind, icon: iconName = dialogData.kind ? KIND_ICON[dialogKind] : dialogRow.icon ?? KIND_ICON[dialogKind],
+			kind: dialogKind = dialogData.icon ? undefined : dialogRow.kind, icon: iconName = dialogData.kind ? KIND_ICON[dialogKind] : knownForm?.icon ?? dialogRow.icon ?? KIND_ICON[dialogKind],
 			title: titleText, text: bodyText, about: aboutNodes = [], detail: detailText, link: linkAddress,
-			formId = dialogId, fields: addedFields = [], values: startValues, commands: commandNames = dialogRow.commands ?? [],
+			formId = dialogId, fields: addedFields = [], values: startValues, commands: commandNames = knownForm?.commands ?? dialogRow.commands ?? [],
 			word: neededWord, plan: planName, askPlan, blocks: readBlocks, send: sendValues
 		} = dialogData;
 		if (dialogRow.needsWord && !neededWord) {
@@ -55,7 +58,7 @@ class ScreenDialog extends ScreenModal {
 			this.#giveAnswer = giveAnswer;
 			this.#failAnswer = failAnswer;
 		});
-		const formFields = [...dialogRow.fields ?? [], ...addedFields], shownNodes = [aboutNodes].flat().filter(Boolean), linkNode = linkAddress ? copyNode(linkAddress) : null;
+		const formFields = [...knownForm?.fields ?? [], ...addedFields], shownNodes = [aboutNodes].flat().filter(Boolean), linkNode = linkAddress ? copyNode(linkAddress) : null;
 		let commandsNode = el("view-commands", null, buttonNode("ok", "close", { look: "main" }));
 		if (commandNames.length > 0) {
 			this.#dialogForm = new Form({ id: formId, fields: formFields, commands: commandNames.map((commandName) => ({ name: commandName, isDanger: dialogKind === "danger", word: neededWord, plan: planName })) }, {
@@ -86,7 +89,7 @@ class ScreenDialog extends ScreenModal {
 		} else {
 			this.screen.dataset.tone = iconName;
 		}
-		this.screen.querySelector("header-body")?.append(titleText instanceof Node ? titleText : el("b", { class: titleText ? null : `dialog-${dialogId}` }, titleText));
+		this.screen.querySelector("header-body")?.append(titleText instanceof Node ? titleText : el("b", { class: titleText ? null : `dialog-${knownForm ? formId : dialogId}` }, titleText));
 		this.screen.querySelector(".button-close")?.setAttribute("mlt-click", "close");
 		const bodyNode = this.screen.querySelector("modal-body");
 		bodyNode.querySelector("view-image")?.setAttribute("data-i", iconName);

@@ -38,6 +38,11 @@
 	button.button-back::before { content: "Back"; }
 	button.button-menu::before { content: "Menu"; }
 	button.button-refresh::before { content: "Refresh"; }
+	button.button-clear::before { content: "Clear"; }
+	button.button-show-more::before { content: "More"; }
+	:is(button.button-open, .menu-open)::before { content: "Open"; }
+	:is(button.button-open-tab, .menu-open-tab)::before { content: "Open in a new tab"; }
+	:is(button.button-open-address, .menu-open-address)::before { content: "Address"; }
 
 	/* modal chrome */
 	modal-head.modal-alert::before { content: "Notice"; }

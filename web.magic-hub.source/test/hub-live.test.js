@@ -498,7 +498,7 @@ await runCases({
 		const hubService = createService({ "tasks-read": readTasks, "task-output": readOutput, "task-stop": ({ task }) => (isRefused ? ["notify-error", { message: "refused", detail: "the task has ended" }] : ["task-item", { ...TASK_ROWS[1], id: task, state: "stopped" }]), "restore-session": () => ["session-data", createSession({ type: "tier-admin" })] });
 		await hubStage.open(hubService.openOptions);
 		await openTask(hubStage, "task-2");
-		assertEqual(hubStage.entryKeys("task"), ["open-tab:tasks/task-2", "open-address:tasks/task-2", "stop:tasks/task-2"], "what an admin may do with a task at work");
+		assertEqual(hubStage.entryKeys("task"), ["open-tab:tasks/task-2", "stop:tasks/task-2"], "what an admin may do with a task at work");
 		await hubStage.pressEntry("task/stop:tasks/task-2");
 		await hubStage.press("modal-screen button.button-stop");
 		await hubStage.until(() => hubStage.texts("modal-screen").some((boxText) => boxText.includes("the task has ended")), "the refusal");
@@ -507,7 +507,7 @@ await runCases({
 		assertEqual(hubService.asked("task-stop").map(({ task }) => task), ["task-2", "task-2"], "what was stopped");
 		await hubStage.press("screen.task header-side button.button-close");
 		await openTask(hubStage, "task-1");
-		assertEqual(hubStage.entryKeys("task"), ["open-tab:tasks/task-1", "open-address:tasks/task-1"], "a task that ended, with an action the Hub does not know");
+		assertEqual(hubStage.entryKeys("task"), ["open-tab:tasks/task-1"], "a task that ended, with an action the Hub does not know");
 	},
 
 	async "tasks that cannot be read are told, and the rest of the Hub stays"(hubStage) {
@@ -582,7 +582,7 @@ await runCases({
 		await pressMode(hubStage, "sessions");
 		await pressTile(hubStage, "sessions/s1");
 		await hubStage.find("[data-menu=session]");
-		assertEqual(hubStage.entryKeys("session"), ["open:sessions/s1", "open-tab:sessions/s1", "open-address:sessions/s1", "message:s1", "pause:s1/pause", "stop:sessions/s1", "node:groups/team", "node:groups/work:home"], "no command the service does not offer");
+		assertEqual(hubStage.entryKeys("session"), ["open:sessions/s1", "open-tab:sessions/s1", "message:s1", "pause:s1/pause", "stop:sessions/s1", "node:groups/team", "node:groups/work:home"], "no command the service does not offer");
 		await pressTile(hubStage, "sessions/s1");
 		await hubStage.showTexts("screen.session .steps li", ["Look at s1"]);
 		await hubStage.showTexts("screen.session .said", ["BertI begin"]);
@@ -1425,7 +1425,7 @@ await runCases({
 			await hubStage.absent("screen.session [name=say]");
 			await hubStage.press("screen.session header-side button.button-menu");
 			await hubStage.find("[data-menu=session] pane-block");
-			assertEqual(hubStage.entryKeys("session"), ["minimise", `close:${sessionId}`, `open-tab:sessions/${sessionId}`, `open-address:sessions/${sessionId}`], "nothing to do to it");
+			assertEqual(hubStage.entryKeys("session"), ["minimise", `close:${sessionId}`, `open-tab:sessions/${sessionId}`], "nothing to do to it");
 		}
 	},
 
@@ -1543,7 +1543,7 @@ await runCases({
 		await pressMode(hubStage, "runs");
 		await pressTile(hubStage, "runs/71");
 		await hubStage.find("[data-menu-key=\"runs/open:runs/71\"]");
-		assertEqual(hubStage.entryKeys("runs"), ["open:runs/71", "open-tab:runs/71", "open-address:runs/71"], "the entries");
+		assertEqual(hubStage.entryKeys("runs"), ["open:runs/71", "open-tab:runs/71"], "the entries");
 	},
 
 	async "runs: Start again asks first, sends the restart, reads the list again and says so"(hubStage) {
@@ -1810,7 +1810,7 @@ await runCases({
 		await pressTile(hubStage, "closed/c1");
 		await hubStage.showTexts("[data-menu=runs-closed] pane-block > *", ["Bert", "sweep"]);
 		assertEqual(["The hall is mended.", "One lamp waits for glass."].map((saidLine) => hubStage.texts("[data-menu=runs-closed]")[0].includes(saidLine)), [true, true], "the whole word");
-		assertEqual([hubStage.entryKeys("runs-closed"), hubStage.findAll("[data-menu=runs-closed] .menu-facts dt + dd > time").length, hubStage.findAll("[data-menu=runs-closed] menu-heading").length], [["open:closed/c1", "open-tab:closed/c1", "open-address:closed/c1"], 2, 0], "the moments beside their names, and no act on it");
+		assertEqual([hubStage.entryKeys("runs-closed"), hubStage.findAll("[data-menu=runs-closed] .menu-facts dt + dd > time").length, hubStage.findAll("[data-menu=runs-closed] menu-heading").length], [["open:closed/c1", "open-tab:closed/c1"], 2, 0], "the moments beside their names, and no act on it");
 		await hubStage.showTexts("[data-menu=runs-closed] dt.menu-run-lasted + dd", ["12 "]);
 		await pressTile(hubStage, "closed/c1");
 		await hubStage.showTexts("screen.session header-body b", ["Mend the hall"]);
@@ -2423,7 +2423,7 @@ await runCases({
 		assertEqual(["documents", "jira"].map((headName) => hubStage.findAll(`index-header:has(> span[data-t=${headName}])`)[0].dataset.i), ["record", "record"], "the icon of a heading of finds");
 		assertEqual(hubService.asked("outside-search"), [{ source: "jira", query: "lamp" }, { source: "confluence", query: "lamp" }], "requests");
 		await hubStage.press('button.tile[data-arg^="jira/"]');
-		assertEqual(hubStage.entryKeys("outside"), ["open-tab:jira/RMM-7", "open-address:jira/RMM-7"], "the menu of a find");
+		assertEqual(hubStage.entryKeys("outside"), ["open-tab:jira/RMM-7"], "the menu of a find");
 		const leftAddresses = catchLeaving(hubStage), openedTabs = [];
 		hubStage.frameWindow.open = (...openWords) => { openedTabs.push(openWords); return {}; };
 		await hubStage.pressEntry("outside/open-tab:jira/RMM-7");
@@ -2451,7 +2451,7 @@ await runCases({
 		hubStage.frameWindow.open = (...openWords) => { openedTabs.push(openWords); return {}; };
 		await hubStage.type("input[name=find]", "lamp");
 		await hubStage.press('button.tile[data-arg="jira/RMM-7"]');
-		assertEqual(hubStage.entryKeys("outside"), ["open:jira/RMM-7", "open-tab:jira/RMM-7", "open-address:jira/RMM-7"], "the menu of a find");
+		assertEqual(hubStage.entryKeys("outside"), ["open:jira/RMM-7", "open-tab:jira/RMM-7"], "the menu of a find");
 		await hubStage.pressEntry("outside/open:jira/RMM-7");
 		await hubStage.showTexts("screen.document strong", ["dark"]);
 		assertEqual(hubService.asked("outside-read"), [{ source: "jira", id: "RMM-7" }], "the read of a task");
@@ -2462,6 +2462,7 @@ await runCases({
 		assertEqual([hubStage.findAll("screen.document .said small").map((saidHead) => saidHead.textContent.split(",")[0]), hubStage.findAll("screen.document [data-t=s-cut]").length, hubStage.findAll("screen.document h2[data-t=comments]").length, hubStage.findAll("screen.document .card:last-of-type > [data-t=s-said-cut]").length], [["Bo"], 0, 1, 1], "who said it, the word of a cut text, the heading and the word of comments left out");
 		await hubStage.press("screen.document button.button-close");
 		await hubStage.press('button.tile[data-arg="confluence/42"]');
+		assertEqual(hubStage.entryKeys("outside"), ["open:confluence/42", "open-tab:confluence/42"], "a page of Confluence opens in the viewer, or at its site");
 		await hubStage.press('button.tile[data-arg="confluence/42"]');
 		await hubStage.showTexts("screen.document .chips > .chip", [" 7"]);
 		assertEqual([hubStage.findAll("screen.document .chip [data-t=version]").length, hubStage.findAll("screen.document [data-t=s-cut]").length, hubStage.findAll("screen.document [data-t=comments]").length], [1, 1, 0], "the word of the version, of a cut, and no heading over nothing said");
@@ -2478,7 +2479,7 @@ await runCases({
 		hubStage.frameWindow.open = (...openWords) => { openedTabs.push(openWords); return {}; };
 		await hubStage.type("input[name=find]", "lamp");
 		await hubStage.press('button.tile[data-arg="jira/RMM-7"]');
-		assertEqual(hubStage.entryKeys("outside"), ["open:jira/RMM-7", "open-tab:jira/RMM-7", "open-address:jira/RMM-7"], "the menu of a find that a frame can show");
+		assertEqual(hubStage.entryKeys("outside"), ["open:jira/RMM-7", "open-tab:jira/RMM-7"], "the menu of a find that a frame can show");
 		await hubStage.pressEntry("outside/open:jira/RMM-7");
 		const siteFrame = await hubStage.find("screen.frame iframe"), siteWindow = siteFrame.contentWindow;
 		await hubStage.showTexts("screen.frame header-body b", ["A lamp is out"]);
@@ -2770,7 +2771,7 @@ await runCases({
 		assertEqual(hubStage.frameWindow.document.activeElement === emailField, true, "the focused field of the sign-in");
 	},
 
-	async "a session opens in a new tab at the address it gives to copy"(hubStage) {
+	async "a session opens in a new tab, and where the browser blocks it a box gives the link"(hubStage) {
 		const hubService = createService(), openedTabs = [];
 		await hubStage.open(hubService.openOptions);
 		await pressMode(hubStage, "sessions");
@@ -2789,7 +2790,7 @@ await runCases({
 		await hubStage.absent("modal-screen");
 	},
 
-	async "the address of a session is a link with a button that copies it"(hubStage) {
+	async "the link of a session whose tab is blocked has a button that copies it"(hubStage) {
 		const hubService = createService(), copiedTexts = [];
 		const { addressTail, prepareWindow } = hubService.openOptions;
 		await hubStage.open({ addressTail, prepareWindow(frameWindow) {
@@ -2798,7 +2799,8 @@ await runCases({
 		} });
 		await pressMode(hubStage, "sessions");
 		await pressTile(hubStage, "sessions/s1");
-		await hubStage.pressEntry("session/open-address:sessions/s1");
+		hubStage.frameWindow.open = () => null;
+		await hubStage.pressEntry("session/open-tab:sessions/s1");
 		const linkNode = await hubStage.find("modal-screen value-copy > a"), shownAddress = linkNode.textContent;
 		assertEqual([linkNode.href, linkNode.target, shownAddress, hubStage.frameWindow.document.activeElement === linkNode], [`${location.origin}/index.html#manage:s1`, "_blank", `${location.origin}/index.html#manage:s1`, true], "the link of the session, and the focus on it");
 		const buttonWord = () => { const { content, fontSize } = hubStage.frameWindow.getComputedStyle(hubStage.findAll("modal-screen value-copy > button")[0], "::after"); return [content, fontSize === "0px"]; };
@@ -2815,7 +2817,6 @@ await runCases({
 		assertEqual([hubStage.findAll("modal-screen value-copy > button")[0].dataset.i, buttonWord()[1], buttonBox().width], ["check", true, iconWidth], "the button stays an icon of the same width");
 		assertEqual(boxWidth(), startWidth, "the word does not widen the box");
 		assertEqual(copiedTexts, [shownAddress], "the address given to the clipboard, once, as shown");
-		hubStage.frameWindow.open = () => null;
 		await hubStage.press("modal-screen value-copy > a");
 		await hubStage.until(() => copyWord().includes("no tab"), "the box says the tab was blocked and the address is copied");
 		assertEqual(copiedTexts, [shownAddress, shownAddress], "copied again for the blocked tab");
@@ -3889,6 +3890,42 @@ await runCases({
 		hubService.push("notify-member-add", { member: { group: "product:lamps", account: "ada", name: "Ada", kind: "contact", tier: "tier-owner" } });
 		await hubStage.actIn("tier-client:product:lamps");
 		await hubStage.absent("[data-menu=this-rig]");
+	},
+
+	async "an address that comes while nobody is signed in leaves the sign-in, and opens after it"(hubStage) {
+		await hubStage.open(createService({ "restore-session": signedOut }).openOptions);
+		await hubStage.find("screen.login");
+		const hashChange = new Promise((resolve) => hubStage.frameWindow.addEventListener("hashchange", resolve, { once: true }));
+		hubStage.frameWindow.location.hash = "#manage:s1";
+		await hashChange;
+		await new Promise((resolve) => setTimeout(resolve, 60));
+		assertEqual(["login", "unknown"].map((screenName) => hubStage.findAll(`screen.${screenName}`).length), [1, 0], "what is on screen");
+		await hubStage.press("screen.login button.button-key");
+		await hubStage.showTexts("screen.session header-body b", ["Mend the lamp"]);
+	},
+
+	async "an address waits after a sign-out too, and once somebody is back each new one opens"(hubStage) {
+		const hubService = createService(), goTo = async (addressHash) => {
+			const hashChange = new Promise((resolve) => hubStage.frameWindow.addEventListener("hashchange", resolve, { once: true }));
+			hubStage.frameWindow.location.hash = addressHash;
+			await hashChange;
+		};
+		await hubStage.open(hubService.openOptions);
+		await hubStage.find(TILE_NAMES);
+		hubService.push("account-expected", { message: "signed out", providers: ["key"] });
+		await hubStage.find("screen.login");
+		await goTo("#manage:s1");
+		await new Promise((resolve) => setTimeout(resolve, 400));
+		assertEqual(["login", "session"].map((screenName) => hubStage.findAll(`screen.${screenName}`).length), [1, 0], "what is on screen");
+		await hubStage.press("screen.login button.button-key");
+		await hubStage.showTexts("screen.session header-body b", ["Mend the lamp"]);
+		await goTo("#moon:one");
+		await hubStage.find("screen.unknown");
+	},
+
+	async "an address that is broken is that of nothing"(hubStage) {
+		await hubStage.open({ ...createService().openOptions, addressTail: "?api=/api#manage:50%" });
+		await hubStage.find("screen.unknown");
 	},
 
 	async "an address left before the parts came opens nothing"(hubStage) {

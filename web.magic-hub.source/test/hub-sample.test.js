@@ -176,7 +176,7 @@ await runCases({
 	async "the menu of a session: pause, resume, message, groups, stop"(hubStage) {
 		await hubStage.open();
 		await pickTile(hubStage, "sessions", "sessions/s1");
-		assertEqual(hubStage.entryKeys("session"), ["open:sessions/s1", "open-tab:sessions/s1", "open-address:sessions/s1", "message:s1", "pause:s1/pause", "stop:sessions/s1", "node:groups/g1", "node:groups/g3", "add-to-group:s1", "unlink:s1"], "entries");
+		assertEqual(hubStage.entryKeys("session"), ["open:sessions/s1", "open-tab:sessions/s1", "message:s1", "pause:s1/pause", "stop:sessions/s1", "node:groups/g1", "node:groups/g3", "add-to-group:s1", "unlink:s1"], "entries");
 		await hubStage.pressEntry("session/pause:s1/pause");
 		await hubStage.find("[data-menu=session] [data-state=paused]");
 		await hubStage.pressEntry("session/resume:s1/resume");
@@ -213,10 +213,11 @@ await runCases({
 		assertEqual(hubStage.entryKeys("index-mode").includes("open-session:s3"), false, "its window");
 	},
 
-	async "a session gives its address to copy"(hubStage) {
+	async "a session whose tab is blocked gives its link in a box"(hubStage) {
 		await hubStage.open();
 		await pickTile(hubStage, "sessions", "sessions/s1");
-		await hubStage.pressEntry("session/open-address:sessions/s1");
+		hubStage.frameWindow.open = () => null;
+		await hubStage.pressEntry("session/open-tab:sessions/s1");
 		assertEqual((await hubStage.find("modal-screen value-copy > a")).href, `${location.origin}/index.html#manage:s1`, "the address in the box");
 		await hubStage.press("modal-screen view-commands button");
 		await hubStage.absent("modal-screen");
@@ -909,7 +910,7 @@ await runCases({
 		await hubStage.find("screen.index");
 		assertEqual(hubStage.entryKeys("index-mode").slice(-3), ["open-part:lamps", "command-line", "ask-team"], "the entries of the lists");
 		await pickTile(hubStage, "sessions", "sessions/s1");
-		assertEqual(hubStage.entryKeys("session"), ["open:sessions/s1", "open-tab:sessions/s1", "open-address:sessions/s1", "node:groups/g1", "node:groups/g3"], "the entries of a session");
+		assertEqual(hubStage.entryKeys("session"), ["open:sessions/s1", "open-tab:sessions/s1", "node:groups/g1", "node:groups/g3"], "the entries of a session");
 		await hubStage.pressEntry("session/open:sessions/s1");
 		await hubStage.find("screen.session");
 		assertEqual(hubStage.findAll("input[name=say]").length, 0, "the line to write in");

@@ -11,9 +11,8 @@ export function itemNode({ icon: iconName, name: shownName, lines: shownLines = 
 		stateName ? el("i", { class: "state", "data-state": stateName }) : null, shownCount ? el("i", { class: "count" }, shownCount) : null);
 }
 
-/** The entries that open an item: here, in a tab beside, and by its address. Each menu shows these, and only those that are possible. */
+/** The entries that open an item: here, and by its address. An address is a text, or `true` where the service makes it on request. One that no tab opens is only shown, so a menu never has both. */
 export const openEntries = ({ argument: itemArgument, isOpenable = false, address: itemAddress = "" }) => [
 	isOpenable && { id: "open", argument: itemArgument },
-	itemAddress && { id: "open-tab", argument: itemArgument },
-	itemAddress && { id: "open-address", argument: itemArgument }
+	itemAddress && { id: itemAddress === true || /^https?:/iu.test(itemAddress) ? "open-tab" : "open-address", argument: itemArgument }
 ].filter(Boolean);

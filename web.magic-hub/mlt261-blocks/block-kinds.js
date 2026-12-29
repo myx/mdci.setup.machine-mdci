@@ -189,6 +189,9 @@ export const BLOCK_KINDS = {
 	}
 };
 
+/** Adds kinds of block for every answer, `{ <kind>: (blockData, blockPath, blockTools) => element }`. A kind that is there takes the new one. */
+export const addBlockKinds = (drawByKind) => { Object.assign(BLOCK_KINDS, drawByKind); };
+
 /** One block on screen: the drawing of the application for its `id`, then for its kind, then the one here. A kind nobody knows shows the text it carries, so a newer service stays readable. The bar of its `commands` stands below. Null where neither is there. */
 export function blockNode(blockData, blockPath, blockTools) {
 	const { byId = {}, byKind } = blockTools.drawings ?? {}, kindTable = { ...BLOCK_KINDS, ...byKind };

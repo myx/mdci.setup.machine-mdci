@@ -364,6 +364,7 @@ function createShownControl(fieldData) {
 	};
 }
 
+/** The kinds of field, each by its name. `addFieldKinds` adds to them. */
 export const FIELD_KINDS = {
 	link: createShownControl,
 	image: createShownControl,
@@ -642,3 +643,6 @@ export const FIELD_KINDS = {
 		};
 	}
 };
+
+/** Adds kinds of field for every form, `{ <kind>: (fieldData, formTools) => control }`. A kind that is there takes the new one. */
+export const addFieldKinds = (createByKind) => { Object.assign(FIELD_KINDS, createByKind); };
