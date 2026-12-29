@@ -72,8 +72,8 @@
 	[data-i]::before, [data-icon]::before { content: ""; flex: none; inline-size: 1.25em; block-size: 1.25em; background: currentColor; mask: center / contain no-repeat; }
 	header-logo { inline-size: auto !important; block-size: auto; font-size: 1.15em; letter-spacing: .02em; }
 	:is(header-side, title-side, pane-head, td.row-menu) > button { display: inline-flex; align-items: center; justify-content: center; min-inline-size: 2.4em; min-block-size: 2.4em; border-radius: var(--lt-radius); }
-	:is(header-side, title-side, pane-head, td.row-menu, form-copy) > button[data-i]::after { font-size: 0; }
-	form-copy > .button-copy { justify-content: center; gap: 0; inline-size: auto; min-inline-size: 2em; min-block-size: 2em; padding: 0; }
+	:is(header-side, title-side, pane-head, td.row-menu, value-copy) > button[data-i]::after { font-size: 0; }
+	value-copy > .button-copy { justify-content: center; gap: 0; inline-size: auto; min-inline-size: 2em; min-block-size: 2em; padding: 0; }
 	header-logo > img { display: block; max-inline-size: 9em; max-block-size: 1.7em; } header-logo > img.tinted { object-position: -100vw; background: currentColor; mask: center / contain no-repeat; }
 	noscript { display: contents; } noscript > screen { z-index: 9999; }
 	header-body { display: flex; align-items: center; gap: .5em; }
@@ -151,7 +151,7 @@
 	.log.lines { max-block-size: none; display: grid; gap: .5em; align-content: start; } .log.lines td:last-child { white-space: pre-wrap; overflow-wrap: break-word; }
 	.typed { display: flex; flex-wrap: wrap; gap: .2em .8em; } .typed > small { opacity: .7; } .lines .command { inline-size: auto; }
 	.fill { flex: 1; min-block-size: 0; overflow: auto; }
-	:is(.sayline, form-copy, form-item, form-rows) > button { inline-size: auto; flex: none; }
+	:is(.sayline, value-copy, form-item, form-rows) > button { inline-size: auto; flex: none; }
 	@container plane (inline-size < 480px) { screen.session header-logo, screen.task header-logo { display: none; } }
 	.sayline { flex: none; display: flex; gap: .5em; padding: .5em .7em calc(.5em + var(--lt-safe-bottom)); }
 

@@ -1,6 +1,6 @@
 // How a value is written for a person, by the kind of its field. Views, tables and forms write it here.
 
-import { el } from "./markup.js";
+import { el, safeUrl } from "./markup.js";
 
 const BYTE_UNITS = ["byte", "kilobyte", "megabyte", "gigabyte", "terabyte", "petabyte"];
 const PERIOD_UNITS = [["day", 86400], ["hour", 3600], ["minute", 60], ["second", 1]];
@@ -32,10 +32,10 @@ export function momentDate(momentValue) {
 		(wholeText, dayText, clockText, zoneText) => `${dayText}T${clockText}${zoneText.replace(/^([+-]\d\d)(\d\d)$/, "$1:$2")}`));
 }
 
-/** Only a full address leaves the page as a link. A relative one belongs to the place the text came from, so its name is shown with the address beside it. */
+/** The one link. Only a full address is one. A web address opens in a tab beside the page, which no link leads away. A relative one belongs to the place the text came from, so its name is shown with the address beside it. */
 export function linkNode(linkAddress, ...linkNodes) {
-	return /^(?:https|mailto|tel):/i.test(linkAddress)
-		? el("a", { href: linkAddress, rel: "noreferrer" }, ...linkNodes)
+	return /^(?:https?|mailto|tel):/i.test(linkAddress) && safeUrl(linkAddress)
+		? el("a", { href: linkAddress, target: /^http/i.test(linkAddress) ? "_blank" : null, rel: "noreferrer" }, ...linkNodes)
 		: el("span", { title: linkAddress }, ...linkNodes);
 }
 

@@ -32,7 +32,7 @@ lines|Очереди
 windows|Открытые окна
 open|Открыть
 open-tab|Открыть в новой вкладке
-session-address|Адрес сеанса
+open-address|Адрес
 message|Отправить сообщение
 pause|Приостановить
 resume|Продолжить
@@ -155,7 +155,7 @@ q-message|Сообщение
 q-answer|Ваш ответ
 q-launch|Кто и для чего
 q-run|Задайте параметры
-q-session-address|Этот адрес открывает сеанс в любом окне:
+q-open-address|Этот адрес открывает это в любом окне:
 email|Адрес e-mail
 code|Код из письма
 password|Пароль

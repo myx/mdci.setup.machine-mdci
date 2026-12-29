@@ -14,12 +14,9 @@
 
 	button.button-add::before { content: "Add"; }
 	button.button-remove::before { content: "Remove"; }
-	button.button-copy::before { content: "⧉"; content: "⧉" / "Copy"; }
-	form-copy.copied > button.button-copy::before { content: "✓"; content: "✓" / "Copy"; }
-	form-copy.copied::after { content: "Copied"; }
-	form-copy.blocked::after { content: "The browser opened no tab, so the address is copied."; }
-	form-copy.refused::after { content: "Selected. Copy it with the keyboard."; }
-	label.option-none > option-name::before { content: "None"; }
+	button.button-retry::before { content: "Retry"; }
+	:is(label, list-option).option-none > option-name::before { content: "None"; }
+	search-none::before { content: "Nothing found"; }
 	label.option-yes > option-name::before { content: "Yes"; }
 	label.option-no > option-name::before { content: "No"; }
 

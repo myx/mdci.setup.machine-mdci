@@ -32,7 +32,7 @@ lines|Code
 windows|Finestre aperte
 open|Apri
 open-tab|Apri in una nuova scheda
-session-address|Indirizzo della sessione
+open-address|Indirizzo
 message|Invia un messaggio
 pause|Sospendi
 resume|Riprendi
@@ -155,7 +155,7 @@ q-message|Messaggio
 q-answer|La tua risposta
 q-launch|Chi e per che cosa
 q-run|Imposta i parametri
-q-session-address|Questo indirizzo apre la sessione in qualsiasi finestra:
+q-open-address|Questo indirizzo lo apre in qualsiasi finestra:
 email|Indirizzo e-mail
 code|Codice del messaggio
 password|Password

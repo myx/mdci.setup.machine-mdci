@@ -21,6 +21,11 @@
 
 	/* values */
 	span.flag-unanswered::after { content: "Not answered"; }
+	button.button-copy::before { content: "⧉"; content: "⧉" / "Copy"; }
+	value-copy.copied > button.button-copy::before { content: "✓"; content: "✓" / "Copy"; }
+	value-copy.copied::after { content: "Copied"; }
+	value-copy.blocked::after { content: "The browser opened no tab, so the address is copied."; }
+	value-copy.refused::after { content: "Selected. Copy it with the keyboard."; }
 
 	/* commands */
 	button.button-close::before { content: "Close"; }

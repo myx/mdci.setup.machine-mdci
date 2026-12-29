@@ -379,41 +379,7 @@
 		overflow-wrap: anywhere;
 	}
 
-	form-copy {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		row-gap: var(--lt-gap);
-	}
-
-	form-copy > a {
-		flex: 1;
-		min-inline-size: 0;
-		overflow-wrap: anywhere;
-		user-select: text;
-		-webkit-user-select: text;
-	}
-
-	form-copy > .button-copy {
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		flex: none;
-		gap: 0;
-		inline-size: auto;
-		min-inline-size: 2em;
-		min-block-size: 2em;
-		margin-inline-start: var(--lt-gap);
-		padding: 0;
-	}
-
-	form-copy:is(.copied, .refused)::after {
-		contain: inline-size;
-		flex-basis: 100%;
-		font-size: .85em;
-	}
-
-	form-value {
+	form-copy, form-value {
 		display: block;
 		padding-block: calc(var(--lt-gap) / 2);
 		overflow-wrap: anywhere;

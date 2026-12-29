@@ -34,7 +34,7 @@
 	:is([data-t="windows"], button.button-windows, label.label-windows, .menu-windows)::after { content: "Offene Fenster"; }
 	:is([data-t="open"], button.button-open, label.label-open, .menu-open)::after { content: "Öffnen"; }
 	:is([data-t="open-tab"], button.button-open-tab, label.label-open-tab, .menu-open-tab)::after { content: "In neuem Tab öffnen"; }
-	:is([data-t="session-address"], button.button-session-address, label.label-session-address, .menu-session-address)::after { content: "Adresse der Sitzung"; }
+	:is([data-t="open-address"], button.button-open-address, label.label-open-address, .menu-open-address)::after { content: "Adresse"; }
 	:is([data-t="message"], button.button-message, label.label-message, .menu-message)::after { content: "Nachricht senden"; }
 	:is([data-t="pause"], button.button-pause, label.label-pause, .menu-pause)::after { content: "Anhalten"; }
 	:is([data-t="resume"], button.button-resume, label.label-resume, .menu-resume)::after { content: "Fortsetzen"; }
@@ -157,7 +157,7 @@
 	:is([data-t="q-answer"], button.button-q-answer, label.label-q-answer, .menu-q-answer)::after { content: "Ihre Antwort"; }
 	:is([data-t="q-launch"], button.button-q-launch, label.label-q-launch, .menu-q-launch)::after { content: "Wer und wofür"; }
 	:is([data-t="q-run"], button.button-q-run, label.label-q-run, .menu-q-run)::after { content: "Parameter festlegen"; }
-	:is([data-t="q-session-address"], button.button-q-session-address, label.label-q-session-address, .menu-q-session-address)::after { content: "Diese Adresse öffnet die Sitzung in jedem Fenster:"; }
+	:is([data-t="q-open-address"], button.button-q-open-address, label.label-q-open-address, .menu-q-open-address)::after { content: "Diese Adresse öffnet es in jedem Fenster:"; }
 	:is([data-t="email"], button.button-email, label.label-email, .menu-email)::after { content: "E-Mail-Adresse"; }
 	:is([data-t="code"], button.button-code, label.label-code, .menu-code)::after { content: "Code aus der Nachricht"; }
 	:is([data-t="password"], button.button-password, label.label-password, .menu-password)::after { content: "Passwort"; }
@@ -463,9 +463,9 @@
 	form[data-form=add-key] label.label-key::after { content: "Öffentlicher Schlüssel, eine Zeile"; }
 	form-review label.label-word::after { content: "Zum Fortfahren eingeben:"; }
 	:is([data-t="copy"], button.button-copy, label.label-copy, .menu-copy)::after { content: "Kopieren"; }
-	form-copy.copied::after { content: "Kopiert"; }
-	form-copy.blocked::after { content: "Der Browser hat keinen Tab geöffnet, daher ist die Adresse kopiert."; }
-	form-copy.refused::after { content: "Markiert. Kopieren Sie es mit der Tastatur."; }
+	value-copy.copied::after { content: "Kopiert"; }
+	value-copy.blocked::after { content: "Der Browser hat keinen Tab geöffnet, daher ist die Adresse kopiert."; }
+	value-copy.refused::after { content: "Markiert. Kopieren Sie es mit der Tastatur."; }
 	:is(label, list-option).option-none > option-name::after { content: "Keine Auswahl"; }
 	label.option-all > option-name::after { content: "Alle"; }
 	search-none::after { content: "Nichts gefunden"; }

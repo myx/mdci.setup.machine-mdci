@@ -249,10 +249,10 @@ const sessionOfRoles = (roleRows) => { const ownSession = createSession(); retur
 const pressMode = (hubStage, modeName) => hubStage.press(`index-menu button[data-arg="${modeName}"]`);
 const pressTile = (hubStage, tileArgument) => hubStage.press(`index-list button.tile[data-arg="${tileArgument}"]`);
 
-/** The addresses this tab was about to go to. It is held where it is, so the case goes on. */
+/** The addresses this tab was about to go to. It is held where it is, so the case goes on. A step for Back stays inside the page and is none. */
 function catchLeaving(hubStage) {
 	const leftAddresses = [];
-	hubStage.frameWindow.navigation.addEventListener("navigate", (leaveEvent) => { leftAddresses.push(leaveEvent.destination.url); leaveEvent.preventDefault(); });
+	hubStage.frameWindow.navigation.addEventListener("navigate", (leaveEvent) => { if (!leaveEvent.destination.sameDocument) { leftAddresses.push(leaveEvent.destination.url); leaveEvent.preventDefault(); } });
 	return leftAddresses;
 }
 
@@ -531,7 +531,7 @@ await runCases({
 		await pressMode(hubStage, "sessions");
 		await pressTile(hubStage, "sessions/s1");
 		await hubStage.find("[data-menu=session]");
-		assertEqual(hubStage.entryKeys("session"), ["open:s1", "open-tab:sessions/s1", "session-address:s1", "message:s1", "pause:s1/pause", "stop:sessions/s1", "node:groups/team", "node:groups/work:home"], "no command the service does not offer");
+		assertEqual(hubStage.entryKeys("session"), ["open:sessions/s1", "open-tab:sessions/s1", "open-address:sessions/s1", "message:s1", "pause:s1/pause", "stop:sessions/s1", "node:groups/team", "node:groups/work:home"], "no command the service does not offer");
 		await pressTile(hubStage, "sessions/s1");
 		await hubStage.showTexts("screen.session .steps li", ["Look at s1"]);
 		await hubStage.showTexts("screen.session .said", ["BertI begin"]);
@@ -614,7 +614,7 @@ await runCases({
 		await hubStage.open(hubService.openOptions);
 		await pressMode(hubStage, "sessions");
 		await pressTile(hubStage, "sessions/s2");
-		await hubStage.pressEntry("session/open:s2");
+		await hubStage.pressEntry("session/open:sessions/s2");
 		await closeRefusal(hubStage, "Not yours");
 	},
 
@@ -675,7 +675,7 @@ await runCases({
 		await hubStage.showTexts("[data-menu=item] :is(dt.menu-review-by, dt.menu-blocked-by) + dd", ["Nobody", "gone-item"]);
 		await pressTile(hubStage, "board/i1");
 		await hubStage.showTexts("[data-menu=item] menu-block > *", ["", "…", "…", "", "Ada", "", "Bert", "", "Lamps"]);
-		await hubStage.pressEntry("item/open:i1");
+		await hubStage.pressEntry("item/open:board/i1");
 		await hubStage.showTexts("screen.document view-block", ["Text of i1"]);
 		await hubStage.find("screen.document p[data-t=s-cut]");
 		assertEqual(hubService.asked("dispatch-open"), [{ item: "i1" }], "the item asked for");
@@ -687,25 +687,25 @@ await runCases({
 		await pressMode(hubStage, "stuck");
 		await hubStage.until(() => hubStage.findAll(STUCK_TILES).length === STUCK_ITEMS.length, "the rows");
 		const wordOf = (wordNode) => wordNode.dataset.t ?? wordNode.textContent, ofTiles = (readTile) => hubStage.findAll(STUCK_TILES).map(readTile);
-		assertEqual(ofTiles((tileNode) => wordOf(tileNode.querySelector("b"))), ["Count the lamps", "stuck-question", "Buy lamps", "Sell lamps", "Bert", "Cleo", "Which hall?"], "first lines");
-		assertEqual(ofTiles((tileNode) => [...tileNode.querySelector("span").children].map(wordOf)), [["stuck-session", "Ada"], ["stuck-question", "waits-you"], ["stuck-review", "Cleo"], ["stuck-item"], ["stuck-run", "night-count"], ["stuck-run", "sweep"], ["stuck-question"]], "second lines");
+		assertEqual(ofTiles((tileNode) => wordOf(tileNode.querySelector("b > span") ?? tileNode.querySelector("b"))), ["Count the lamps", "stuck-question", "Buy lamps", "Sell lamps", "Bert", "Cleo", "Which hall?"], "first lines");
+		assertEqual(ofTiles((tileNode) => [...tileNode.querySelector(":scope > span").children].map(wordOf)), [["stuck-session", "Ada"], ["stuck-question", "waits-you"], ["stuck-review", "Cleo"], ["stuck-item"], ["stuck-run", "night-count"], ["stuck-run", "sweep"], ["stuck-question"]], "second lines");
 		assertEqual(ofTiles((tileNode) => tileNode.querySelector("time")?.dateTime ?? ""), [new Date(1766700000000).toISOString(), "2026-11-05T08:00:00.000Z", "", "", "", "", ""], "moments");
 		assertEqual(ofTiles((tileNode) => tileNode.querySelector("i.count:has([data-t=holds-up])")?.textContent.trim() ?? ""), ["3", "1", "", "", "", "", ""], "how much each holds up");
 		assertEqual(ofTiles((tileNode) => tileNode.querySelector("i.state")?.dataset.state ?? ""), ["waiting", "", "", "", "failed", "failed", ""], "states");
 		const [stateBox, countBox] = ["i.state", "i.count"].map((markSelector) => hubStage.findAll(STUCK_TILES)[0].querySelector(markSelector).getBoundingClientRect());
 		assertEqual(stateBox.bottom <= countBox.top, true, "the state and the number stand apart");
-		assertEqual(ofTiles((tileNode) => tileNode.querySelector("span").textContent).slice(0, 4), [", Ada", ", ", ", Cleo", ""], "the kind and whom it waits for stand apart");
+		assertEqual(ofTiles((tileNode) => tileNode.querySelector(":scope > span").textContent).slice(0, 4), [", Ada", ", ", ", Cleo", ""], "the kind and whom it waits for stand apart");
 		assertEqual(ofTiles((tileNode) => tileNode.dataset.i), ["session", "question", "record", "record", "task", "task", "question"], "pictures");
 		assertEqual([hubStage.findAll("index-list index-header > span").map(wordOf), hubStage.texts("index-list index-header small")], [["stuck"], ["7"]], "the head");
 		await pressTile(hubStage, "stuck/session:s2");
-		await hubStage.showTexts("[data-menu=stuck] pane-block > *", ["Count the lamps", "Ada", "", ""]);
+		await hubStage.showTexts("[data-menu=stuck] pane-block > *", ["Count the lamps", "Ada", ""]);
 		for (const headingId of ["waits-for", "waits-since", "holds-up"]) {
 			await hubStage.find(`[data-menu=stuck] .menu-facts dt.menu-${headingId} + dd`);
 		}
 		await hubStage.find("[data-menu=stuck] time");
 		assertEqual(["Ada", "3", "Lamps"].filter((saidText) => !hubStage.texts("[data-menu=stuck]")[0].includes(saidText)), [], "whom it waits for, how much it holds up and its product");
 		await pressTile(hubStage, "stuck/question:q1");
-		await hubStage.until(() => hubStage.findAll("[data-menu=stuck] pane-block > b[data-t=stuck-question]").length === 1, "a row with no name says its kind");
+		await hubStage.until(() => hubStage.findAll("[data-menu=stuck] pane-block > b > [data-t=stuck-question]").length === 1, "a row with no name says its kind");
 		await hubStage.type("input[name=find]", "sell");
 		await hubStage.showTexts(`${STUCK_TILES} b`, ["Sell lamps"]);
 	},
@@ -745,7 +745,7 @@ await runCases({
 				await pressMode(hubStage, "stuck");
 				await pressTile(hubStage, `stuck/${rowId}`);
 				await hubStage.find(`index-list button.tile[data-arg="stuck/${rowId}"][aria-pressed=true]`);
-				await (isByEntry ? hubStage.pressEntry(`stuck/open:${rowId}`) : pressTile(hubStage, `stuck/${rowId}`));
+				await (isByEntry ? hubStage.pressEntry(`stuck/open:stuck/${rowId}`) : pressTile(hubStage, `stuck/${rowId}`));
 				await seeWay();
 				if (!hubStage.findAll("screen.index").length) {
 					await hubStage.press("screen header-side button[data-t=close]");
@@ -1043,7 +1043,7 @@ await runCases({
 		assertEqual(hubService.asked("runs-read"), [{}], "the request");
 		assertEqual(runGroups(hubStage), [["runs-failed", "true"], ["runs-going", "false"], ["runs-starting", "false"], ["runs-done", "false"], ["runs-open", "false"], ["runs-closed", "false"]], "the groups");
 		assertEqual(hubStage.findAll("index-list index-header small").length, 0, "no place for a number");
-		assertEqual(hubStage.findAll(RUN_TILES).map((tileNode) => [tileNode.querySelector("span").textContent, tileNode.querySelector("time")?.title, tileNode.querySelector("i.state")?.dataset.state]), [["sweep", "2026-12-26 09:10 +0200", "failed"], ["night-count", "2026-12-26 09:10 +0200", "failed"]], "what a row says");
+		assertEqual(hubStage.findAll(RUN_TILES).map((tileNode) => [tileNode.querySelector(":scope > span").textContent, tileNode.querySelector("time")?.title, tileNode.querySelector("i.state")?.dataset.state]), [["sweep", "2026-12-26 09:10 +0200", "failed"], ["night-count", "2026-12-26 09:10 +0200", "failed"]], "what a row says");
 	},
 
 	async "runs: a press on a group closes the other one and asks for its state"(hubStage) {
@@ -1143,7 +1143,7 @@ await runCases({
 				await hubStage.find(`[data-menu=runs] .menu-facts dt.menu-${headingId} + dd`);
 			}
 			assertEqual([hubStage.findAll("[data-menu=runs] time").length, hubStage.findAll("[data-menu=runs] [data-t=unit-min]").length, hubStage.texts("[data-menu=runs]")[0].includes("71")], [2, 1, true], "the moments, how long and the number");
-			await (isByEntry ? hubStage.pressEntry("runs/open:71") : pressTile(hubStage, "runs/71"));
+			await (isByEntry ? hubStage.pressEntry("runs/open:runs/71") : pressTile(hubStage, "runs/71"));
 			await hubStage.showTexts("screen.session header-body b", ["Mend the lamp"]);
 			await hubStage.press("screen header-side button[data-t=close]");
 		}
@@ -1168,7 +1168,7 @@ await runCases({
 		for (const [stateName, isOffered] of [["failed", true], ["going", false], ["starting", false], ["done", false], ["open", true]]) {
 			await openRunGroup(hubStage, stateName);
 			await pressTile(hubStage, `runs/${stateName}`);
-			await hubStage.find(`[data-menu-key="runs/open:${stateName}"]`);
+			await hubStage.find(`[data-menu-key="runs/open:runs/${stateName}"]`);
 			assertEqual(hubStage.entryKeys("runs").includes(`start-again:${stateName}`), isOffered, stateName);
 		}
 	},
@@ -1177,8 +1177,8 @@ await runCases({
 		await hubStage.open(createService({ "restore-session": () => ["session-data", createSession({ type: "tier-client" })] }).openOptions);
 		await pressMode(hubStage, "runs");
 		await pressTile(hubStage, "runs/71");
-		await hubStage.find("[data-menu-key=\"runs/open:71\"]");
-		assertEqual(hubStage.entryKeys("runs"), ["open:71"], "the entries");
+		await hubStage.find("[data-menu-key=\"runs/open:runs/71\"]");
+		assertEqual(hubStage.entryKeys("runs"), ["open:runs/71", "open-tab:runs/71", "open-address:runs/71"], "the entries");
 	},
 
 	async "runs: Start again asks first, sends the restart, reads the list again and says so"(hubStage) {
@@ -1794,9 +1794,9 @@ await runCases({
 		assertEqual(hubStage.entryKeys("account").filter((entryKey) => /profile|key|drop-account/.test(entryKey)), [], "what would change the account");
 		await pressMode(hubStage, "sessions");
 		await pressTile(hubStage, "sessions/s1");
-		await hubStage.find('context-body [data-menu-key="session/open:s1"]');
+		await hubStage.find('context-body [data-menu-key="session/open:sessions/s1"]');
 		assertEqual(hubStage.entryKeys("session").filter((entryKey) => /^(?:message|pause|stop)/.test(entryKey)), [], "what would act on the session");
-		await hubStage.pressEntry("session/open:s1");
+		await hubStage.pressEntry("session/open:sessions/s1");
 		await hubStage.find("screen.session");
 		assertEqual(hubStage.findAll("screen.session [name=say]").length, 0, "the line to write in");
 		await hubStage.press("net-line.look button.command[data-t=look-end]");
@@ -2002,7 +2002,7 @@ await runCases({
 		assertEqual(hubService.asked("talk-search").length, 1, "requests in what was said");
 	},
 
-	async "Jira and Confluence answer each for itself, and a find leads to its site"(hubStage) {
+	async "Jira and Confluence answer each for itself, and a find opens beside the Hub"(hubStage) {
 		let answerJira = null;
 		const hubService = createService({ "outside-search": ({ source, query }) => (source === "confluence" ? ["notify-error", { message: "outside-search", detail: "confluence did not answer" }]
 			: new Promise((giveAnswer) => { answerJira = () => giveAnswer(["outside-found", { source, query, isServed: true, entries: [{ id: "RMM-7", name: "A lamp is out", note: "RMM-7 · Open", since: "2026-12-20T10:00:00.000+0200", link: "https://acme.example.org/browse/RMM-7" }, { id: "RMM-8", name: "No site", note: "", since: "", link: "javascript:alert(1)" }] }]); })) });
@@ -2017,14 +2017,19 @@ await runCases({
 		assertEqual(["documents", "jira"].map((headName) => hubStage.findAll(`index-header:has(> span[data-t=${headName}])`)[0].dataset.i), ["record", "record"], "the icon of a heading of finds");
 		assertEqual(hubService.asked("outside-search"), [{ source: "jira", query: "lamp" }, { source: "confluence", query: "lamp" }], "requests");
 		await hubStage.press('button.tile[data-arg^="jira/"]');
-		assertEqual(hubStage.entryKeys("outside"), ["open:jira/RMM-7", "open-tab:jira/RMM-7"], "the menu of a find");
+		assertEqual(hubStage.entryKeys("outside"), ["open-tab:jira/RMM-7", "open-address:jira/RMM-7"], "the menu of a find");
 		const leftAddresses = catchLeaving(hubStage), openedTabs = [];
 		hubStage.frameWindow.open = (...openWords) => { openedTabs.push(openWords); return {}; };
 		await hubStage.pressEntry("outside/open-tab:jira/RMM-7");
 		assertEqual([openedTabs, leftAddresses], [[["https://acme.example.org/browse/RMM-7", "_blank"]], []], "the new tab of a find, and where this one goes");
-		await hubStage.pressEntry("outside/open:jira/RMM-7");
 		await hubStage.press('button.tile[data-arg^="jira/"]');
-		assertEqual(leftAddresses, Array(2).fill("https://acme.example.org/browse/RMM-7"), "where this tab goes, by the entry and by a second press");
+		assertEqual([openedTabs.map(([tabAddress]) => tabAddress), leftAddresses], [Array(2).fill("https://acme.example.org/browse/RMM-7"), []], "the tabs of the entry and of a second press, and where this one goes");
+		hubStage.frameWindow.open = () => null;
+		await hubStage.press('button.tile[data-arg^="jira/"]');
+		assertEqual((await hubStage.find("modal-screen value-copy > a")).target, "_blank", "a tab the browser blocks leaves the link in a box, and it opens beside the Hub too");
+		await hubStage.press("modal-screen view-commands button");
+		await hubStage.absent("modal-screen");
+		assertEqual(leftAddresses, [], "where this tab goes after a blocked one");
 	},
 
 	async "a click on empty space takes the selection off, and a click on a row still chooses it"(hubStage) {
@@ -2097,7 +2102,7 @@ await runCases({
 		await hubStage.absent("modal-screen");
 		hubStage.frameWindow.open = () => null;
 		await hubStage.pressEntry("session/open-tab:sessions/s1");
-		assertEqual((await hubStage.find("modal-screen form-copy > a")).href, `${location.origin}/index.html#manage:s1`, "a tab the browser blocks leaves the link in a box");
+		assertEqual((await hubStage.find("modal-screen value-copy > a")).href, `${location.origin}/index.html#manage:s1`, "a tab the browser blocks leaves the link in a box");
 		await hubStage.find("modal-screen [data-t=s-tab-blocked]");
 		await hubStage.press("modal-screen view-commands button");
 		await hubStage.absent("modal-screen");
@@ -2112,25 +2117,25 @@ await runCases({
 		} });
 		await pressMode(hubStage, "sessions");
 		await pressTile(hubStage, "sessions/s1");
-		await hubStage.pressEntry("session/session-address:s1");
-		const linkNode = await hubStage.find("modal-screen form-copy > a"), shownAddress = linkNode.textContent;
+		await hubStage.pressEntry("session/open-address:sessions/s1");
+		const linkNode = await hubStage.find("modal-screen value-copy > a"), shownAddress = linkNode.textContent;
 		assertEqual([linkNode.href, linkNode.target, shownAddress, hubStage.frameWindow.document.activeElement === linkNode], [`${location.origin}/index.html#manage:s1`, "_blank", `${location.origin}/index.html#manage:s1`, true], "the link of the session, and the focus on it");
-		const buttonWord = () => { const { content, fontSize } = hubStage.frameWindow.getComputedStyle(hubStage.findAll("modal-screen form-copy > button")[0], "::after"); return [content, fontSize === "0px"]; };
-		assertEqual([buttonWord(), hubStage.findAll("modal-screen form-copy > button")[0].dataset.i], [['"Copy"', true], "copy"], "the button is an icon, and its word is for a reader of the screen");
-		const buttonBox = () => hubStage.findAll("modal-screen form-copy > button")[0].getBoundingClientRect(), iconWidth = buttonBox().width;
-		const { columnGap, justifyContent, paddingInlineStart } = hubStage.frameWindow.getComputedStyle(hubStage.findAll("modal-screen form-copy > button")[0]);
+		const buttonWord = () => { const { content, fontSize } = hubStage.frameWindow.getComputedStyle(hubStage.findAll("modal-screen value-copy > button")[0], "::after"); return [content, fontSize === "0px"]; };
+		assertEqual([buttonWord(), hubStage.findAll("modal-screen value-copy > button")[0].dataset.i], [['"Copy"', true], "copy"], "the button is an icon, and its word is for a reader of the screen");
+		const buttonBox = () => hubStage.findAll("modal-screen value-copy > button")[0].getBoundingClientRect(), iconWidth = buttonBox().width;
+		const { columnGap, justifyContent, paddingInlineStart } = hubStage.frameWindow.getComputedStyle(hubStage.findAll("modal-screen value-copy > button")[0]);
 		assertEqual([buttonBox().height >= 30, iconWidth <= 40, Math.abs(iconWidth - buttonBox().height) < 1], [true, true, true], "the button is a small square, large enough to press");
 		assertEqual([columnGap, justifyContent, paddingInlineStart], ["0px", "center", "0px"], "the icon stands in its middle");
-		const boxWidth = () => hubStage.findAll("modal-screen form-copy")[0].getBoundingClientRect().width, startWidth = boxWidth();
-		const copyWord = () => hubStage.frameWindow.getComputedStyle(hubStage.findAll("modal-screen form-copy")[0], "::after").content;
+		const boxWidth = () => hubStage.findAll("modal-screen value-copy")[0].getBoundingClientRect().width, startWidth = boxWidth();
+		const copyWord = () => hubStage.frameWindow.getComputedStyle(hubStage.findAll("modal-screen value-copy")[0], "::after").content;
 		assertEqual(copyWord(), "none", "nothing is said before a press");
-		await hubStage.press("modal-screen form-copy > button");
+		await hubStage.press("modal-screen value-copy > button");
 		await hubStage.until(() => copyWord() === '"Copied"', "a line below the address says it is copied");
-		assertEqual([hubStage.findAll("modal-screen form-copy > button")[0].dataset.i, buttonWord()[1], buttonBox().width], ["check", true, iconWidth], "the button stays an icon of the same width");
+		assertEqual([hubStage.findAll("modal-screen value-copy > button")[0].dataset.i, buttonWord()[1], buttonBox().width], ["check", true, iconWidth], "the button stays an icon of the same width");
 		assertEqual(boxWidth(), startWidth, "the word does not widen the box");
 		assertEqual(copiedTexts, [shownAddress], "the address given to the clipboard, once, as shown");
 		hubStage.frameWindow.open = () => null;
-		await hubStage.press("modal-screen form-copy > a");
+		await hubStage.press("modal-screen value-copy > a");
 		await hubStage.until(() => copyWord().includes("no tab"), "the box says the tab was blocked and the address is copied");
 		assertEqual(copiedTexts, [shownAddress, shownAddress], "copied again for the blocked tab");
 		await hubStage.press("modal-screen view-commands button");
@@ -3040,9 +3045,15 @@ await runCases({
 		await hubStage.open(setupOf({ privacyLink: "https://example.org/privacy", contactLink: "mailto:rig@example.org" }));
 		await hubStage.pressEntry("account/about");
 		await hubStage.until(() => aboutKeys().join() === "about/privacy:privacyLink,about/contact:contactLink,about/drop-account", "both entries");
-		const leftAddresses = catchLeaving(hubStage);
+		const leftAddresses = catchLeaving(hubStage), openedTabs = [];
+		hubStage.frameWindow.open = (...openWords) => { openedTabs.push(openWords); return {}; };
 		await hubStage.pressEntry("account/about/privacy:privacyLink");
-		assertEqual(leftAddresses, ["https://example.org/privacy"], "where this tab goes");
+		assertEqual([openedTabs, leftAddresses], [[["https://example.org/privacy", "_blank"]], []], "the tab of the page, and where this one goes");
+		await hubStage.pressEntry("account/about/contact:contactLink");
+		const mailLink = await hubStage.find("modal-screen value-copy > a");
+		assertEqual([mailLink.href, mailLink.target, mailLink.textContent, openedTabs.length, leftAddresses], ["mailto:rig@example.org", "", "rig@example.org", 1, []], "a mail address is shown to press or to copy, with no tab");
+		await hubStage.press("modal-screen view-commands button");
+		await hubStage.absent("modal-screen");
 		await hubStage.open(setupOf({ privacyLink: "javascript:top.isHurt = 1" }));
 		await hubStage.pressEntry("account/about");
 		assertEqual(aboutKeys(), ["about/drop-account"], "entries with an unsafe address");
@@ -3190,7 +3201,7 @@ await runCases({
 		await openWithWorker(hubStage, createService());
 		await pressMode(hubStage, "sessions");
 		await pressTile(hubStage, "sessions/s1");
-		await hubStage.pressEntry("session/open:s1");
+		await hubStage.pressEntry("session/open:sessions/s1");
 		await hubStage.type("input[name=say]", "Half a");
 		const leaveAnswers = [];
 		hubStage.frameWindow.addEventListener("pagehide", () => leaveAnswers.push(asksLeaving(hubStage)));
@@ -3568,7 +3579,7 @@ await runCases({
 		await hubStage.showTexts("[data-menu=account] pane-block > *", ["Ada B", "b@example.org"]);
 		await pressMode(hubStage, "sessions");
 		await pressTile(hubStage, "sessions/s1");
-		await hubStage.pressEntry("session/open:s1");
+		await hubStage.pressEntry("session/open:sessions/s1");
 		await hubStage.find("screen.session");
 		await hubStage.pressEntry("account/logout");
 		await hubStage.confirmBox("logout");
@@ -3589,7 +3600,7 @@ await runCases({
 		await hubStage.open(hubService.openOptions);
 		await pressMode(hubStage, "sessions");
 		await pressTile(hubStage, "sessions/s1");
-		await hubStage.pressEntry("session/open:s1");
+		await hubStage.pressEntry("session/open:sessions/s1");
 		await hubStage.type("input[name=say]", "Half a");
 		hubService.breakConnection();
 		await hubStage.find("#app[data-net=offline]");
@@ -3626,7 +3637,7 @@ await runCases({
 		await hubStage.open(hubService.openOptions);
 		await pressMode(hubStage, "sessions");
 		await pressTile(hubStage, "sessions/s1");
-		await hubStage.pressEntry("session/open:s1");
+		await hubStage.pressEntry("session/open:sessions/s1");
 		await hubStage.until(() => hubService.asked("try-manage").length === 1, "the session read");
 		hubService.breakConnection();
 		hubService.isReachable = true;
@@ -3646,7 +3657,7 @@ await runCases({
 		await pressMode(hubStage, "sessions");
 		assertEqual(asksLeaving(hubStage), false, "asked on a list");
 		await pressTile(hubStage, "sessions/s1");
-		await hubStage.pressEntry("session/open:s1");
+		await hubStage.pressEntry("session/open:sessions/s1");
 		await hubStage.find("input[name=say]");
 		assertEqual(asksLeaving(hubStage), false, "asked with nothing typed");
 		await hubStage.type("input[name=say]", "Half a");
@@ -3658,7 +3669,7 @@ await runCases({
 		await hubStage.open(hubService.openOptions);
 		await pressMode(hubStage, "sessions");
 		await pressTile(hubStage, "sessions/s1");
-		await hubStage.pressEntry("session/open:s1");
+		await hubStage.pressEntry("session/open:sessions/s1");
 		await hubStage.type("input[name=say]", "Half a");
 		await hubStage.press("screen.session button.role-chip");
 		await hubStage.pressEntry("roles/tier-client:product:lamps");
@@ -3774,7 +3785,7 @@ await runCases({
 		const workerHost = await openWithWorker(hubStage, createService());
 		await pressMode(hubStage, "sessions");
 		await pressTile(hubStage, "sessions/s1");
-		await hubStage.pressEntry("session/open:s1");
+		await hubStage.pressEntry("session/open:sessions/s1");
 		await hubStage.type("input[name=say]", "Half a");
 		bringVersion(workerHost);
 		await hubStage.press("net-line.version button.command[data-t=new-version]");

@@ -32,7 +32,7 @@ lines|Lines
 windows|Open windows
 open|Open
 open-tab|Open in a new tab
-session-address|Address of the session
+open-address|Address
 message|Send a message
 pause|Pause
 resume|Resume
@@ -155,7 +155,7 @@ q-message|Message
 q-answer|Your answer
 q-launch|Who, and what for
 q-run|Set the parameters
-q-session-address|This address opens the session in any window:
+q-open-address|This address opens it in any window:
 email|E-mail address
 code|Code from the message
 password|Password

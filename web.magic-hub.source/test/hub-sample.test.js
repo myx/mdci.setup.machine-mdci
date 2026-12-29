@@ -120,20 +120,20 @@ await runCases({
 	async "an open session waits among the windows until it is closed"(hubStage) {
 		await hubStage.open();
 		await pickTile(hubStage, "sessions", "sessions/s2");
-		await hubStage.pressEntry("session/open:s2");
+		await hubStage.pressEntry("session/open:sessions/s2");
 		await hubStage.press("screen.session header-side button[data-t=minimise]");
-		await hubStage.pressEntry("index-mode/open-session:s2");
+		await hubStage.pressEntry("index-mode/open:sessions/s2");
 		await hubStage.showTexts("screen.session header-body b", ["Portal screens"]);
 		assertEqual(hubStage.entryKeys("session").slice(0, 2), ["minimise", "close:s2"], "entries of an open session");
 		await hubStage.press("screen.session header-side button[data-t=close]");
 		await hubStage.find("screen.index");
-		await hubStage.absent("[data-menu-key=\"index-mode/open-session:s2\"]");
+		await hubStage.absent("[data-menu-key=\"index-mode/open:sessions/s2\"]");
 	},
 
 	async "the menu of a session: pause, resume, message, groups, stop"(hubStage) {
 		await hubStage.open();
 		await pickTile(hubStage, "sessions", "sessions/s1");
-		assertEqual(hubStage.entryKeys("session"), ["open:s1", "open-tab:sessions/s1", "session-address:s1", "message:s1", "pause:s1/pause", "stop:sessions/s1", "node:groups/g1", "node:groups/g3", "add-to-group:s1", "unlink:s1"], "entries");
+		assertEqual(hubStage.entryKeys("session"), ["open:sessions/s1", "open-tab:sessions/s1", "open-address:sessions/s1", "message:s1", "pause:s1/pause", "stop:sessions/s1", "node:groups/g1", "node:groups/g3", "add-to-group:s1", "unlink:s1"], "entries");
 		await hubStage.pressEntry("session/pause:s1/pause");
 		await hubStage.find("[data-menu=session] [data-state=paused]");
 		await hubStage.pressEntry("session/resume:s1/resume");
@@ -154,14 +154,14 @@ await runCases({
 		await hubStage.confirmBox("stop");
 		await hubStage.find("[data-menu=session] [data-state=closed]");
 		assertEqual(hubStage.entryKeys("session").includes("message:s1"), false, "no message to a closed session");
-		await hubStage.pressEntry("session/open:s1");
+		await hubStage.pressEntry("session/open:sessions/s1");
 		await hubStage.until(() => hubStage.texts("screen.session .said").at(-1) === "Rig ownerBy the box", "the message of the box");
 	},
 
 	async "a session is unlinked, and one of its windows goes with it"(hubStage) {
 		await hubStage.open();
 		await pickTile(hubStage, "sessions", "sessions/s3");
-		await hubStage.pressEntry("session/open:s3");
+		await hubStage.pressEntry("session/open:sessions/s3");
 		await hubStage.pressEntry("session/unlink:s3");
 		await hubStage.confirmBox("unlink");
 		await hubStage.showTexts(TILE_NAMES, ["Night build of the farm", "Portal screens", "Weekly review"]);
@@ -171,8 +171,8 @@ await runCases({
 	async "a session gives its address to copy"(hubStage) {
 		await hubStage.open();
 		await pickTile(hubStage, "sessions", "sessions/s1");
-		await hubStage.pressEntry("session/session-address:s1");
-		assertEqual((await hubStage.find("modal-screen form-copy > a")).href, `${location.origin}/index.html#manage:s1`, "the address in the box");
+		await hubStage.pressEntry("session/open-address:sessions/s1");
+		assertEqual((await hubStage.find("modal-screen value-copy > a")).href, `${location.origin}/index.html#manage:s1`, "the address in the box");
 		await hubStage.press("modal-screen view-commands button");
 		await hubStage.absent("modal-screen");
 	},
@@ -246,7 +246,7 @@ await runCases({
 		await hubStage.find("[data-menu=task] [data-state=running]");
 		await pressTile(hubStage, "tasks/t3");
 		await hubStage.showTexts("[data-menu=task] pane-block > *", ["Build changed projects", "exit status 0", ""]);
-		await hubStage.pressEntry("task/open:t3");
+		await hubStage.pressEntry("task/open:tasks/t3");
 		await hubStage.until(() => hubStage.texts(LOG_LINES).at(-1) === "Exit status 0.", "the end of the log");
 	},
 
@@ -335,7 +335,7 @@ await runCases({
 		// a line of the same millisecond would count as one before the clear
 		await new Promise((resolve) => setTimeout(resolve, 5));
 		await runLine(hubStage, "/source/sync");
-		await hubStage.press("screen.lines block-items button[mlt-click=open-task]");
+		await hubStage.press("screen.lines block-items button[mlt-click=open]");
 		await hubStage.showTexts("screen.task header-body b", ["Sync sources"]);
 	},
 
@@ -420,7 +420,7 @@ await runCases({
 		assertEqual(hubStage.findAll("index-list button.tile > span:first-of-type > [data-t^=stuck-]").map((kindNode) => kindNode.dataset.t), ["stuck-session", "stuck-item", "stuck-question", "stuck-review", "stuck-run"], "the kinds");
 		for (const rowId of ["session:s3", "item:b1", "question:q1", "review:b3", "run:s1"]) {
 			await pressTile(hubStage, `stuck/${rowId}`);
-			await hubStage.find(`[data-menu-key="stuck/open:${rowId}"]`);
+			await hubStage.find(`[data-menu-key="stuck/open:stuck/${rowId}"]`);
 		}
 	},
 
@@ -438,7 +438,7 @@ await runCases({
 		await hubStage.find("modal-screen [data-t=s-run-started]");
 		await hubStage.press("modal-screen view-commands button");
 		await hubStage.absent("modal-screen");
-		await hubStage.pressEntry("runs/open:41");
+		await hubStage.pressEntry("runs/open:runs/41");
 		await hubStage.showTexts("screen.session header-body b", ["Certificate renewal"]);
 	},
 
@@ -490,7 +490,7 @@ await runCases({
 		await hubStage.showTexts(TILE_NAMES, ["Renew the certificates of the farm"]);
 		await pressTile(hubStage, "board/b1");
 		await hubStage.showTexts("[data-menu=item] menu-block menu-label", ["Change the DNS of the web front", "magic-devops", "Web services"]);
-		assertEqual(hubStage.entryKeys("item"), ["open:b1", "work-order:b1", "work-withdraw:b1", "node:board/b2", "node:people/p4", "node:groups/g2"], "entries");
+		assertEqual(hubStage.entryKeys("item"), ["open:board/b1", "work-order:b1", "work-withdraw:b1", "node:board/b2", "node:people/p4", "node:groups/g2"], "entries");
 		await pressTile(hubStage, "board/b1");
 		await hubStage.showTexts("screen.document header-body b", ["Renew the certificates of the farm"]);
 		await hubStage.showTexts("screen.document .address", ["b1"]);
@@ -593,7 +593,7 @@ await runCases({
 		await hubStage.pressEntry("session/pause:s1/pause");
 		await hubStage.actIn("tier-client:g1");
 		await pickTile(hubStage, "sessions", "sessions/s1");
-		await hubStage.find("[data-menu-key=\"session/open:s1\"]");
+		await hubStage.find("[data-menu-key=\"session/open:sessions/s1\"]");
 		await hubStage.actIn("tier-owner:");
 		await pickTile(hubStage, "sessions", "sessions/s1");
 		assertEqual(hubStage.entryKeys("session").includes("resume:s1/resume"), true, "the session is paused still");
@@ -728,7 +728,7 @@ await runCases({
 		await hubStage.open();
 		await pickTile(hubStage, "sessions", "sessions/s1");
 		assertEqual(["session", "index-mode", "account"].map((menuName) => hubStage.findAll(`[data-menu=${menuName}] > menu-head > button`)[0].dataset.icon), ["session", "menu", "person"], "pictures");
-		assertEqual(["session/stop:sessions/s1", "session/open:s1"].map((entryKey) => Boolean(hubStage.findAll(`[data-menu-key="${entryKey}"] menu-asks`)[0])), [true, false], "what asks");
+		assertEqual(["session/stop:sessions/s1", "session/open:sessions/s1"].map((entryKey) => Boolean(hubStage.findAll(`[data-menu-key="${entryKey}"] menu-asks`)[0])), [true, false], "what asks");
 	},
 
 	async "the head of a block has the picture of what stands under it"(hubStage) {
@@ -830,8 +830,8 @@ await runCases({
 		await hubStage.find("screen.index");
 		assertEqual(hubStage.entryKeys("index-mode").slice(-3), ["open-part:lamps", "command-line", "ask-team"], "the entries of the lists");
 		await pickTile(hubStage, "sessions", "sessions/s1");
-		assertEqual(hubStage.entryKeys("session"), ["open:s1", "open-tab:sessions/s1", "session-address:s1", "node:groups/g1", "node:groups/g3"], "the entries of a session");
-		await hubStage.pressEntry("session/open:s1");
+		assertEqual(hubStage.entryKeys("session"), ["open:sessions/s1", "open-tab:sessions/s1", "open-address:sessions/s1", "node:groups/g1", "node:groups/g3"], "the entries of a session");
+		await hubStage.pressEntry("session/open:sessions/s1");
 		await hubStage.find("screen.session");
 		assertEqual(hubStage.findAll("input[name=say]").length, 0, "the line to write in");
 		await hubStage.pressEntry("account/logout");

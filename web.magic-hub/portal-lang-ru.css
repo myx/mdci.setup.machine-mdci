@@ -34,7 +34,7 @@
 	:is([data-t="windows"], button.button-windows, label.label-windows, .menu-windows)::after { content: "Открытые окна"; }
 	:is([data-t="open"], button.button-open, label.label-open, .menu-open)::after { content: "Открыть"; }
 	:is([data-t="open-tab"], button.button-open-tab, label.label-open-tab, .menu-open-tab)::after { content: "Открыть в новой вкладке"; }
-	:is([data-t="session-address"], button.button-session-address, label.label-session-address, .menu-session-address)::after { content: "Адрес сеанса"; }
+	:is([data-t="open-address"], button.button-open-address, label.label-open-address, .menu-open-address)::after { content: "Адрес"; }
 	:is([data-t="message"], button.button-message, label.label-message, .menu-message)::after { content: "Отправить сообщение"; }
 	:is([data-t="pause"], button.button-pause, label.label-pause, .menu-pause)::after { content: "Приостановить"; }
 	:is([data-t="resume"], button.button-resume, label.label-resume, .menu-resume)::after { content: "Продолжить"; }
@@ -157,7 +157,7 @@
 	:is([data-t="q-answer"], button.button-q-answer, label.label-q-answer, .menu-q-answer)::after { content: "Ваш ответ"; }
 	:is([data-t="q-launch"], button.button-q-launch, label.label-q-launch, .menu-q-launch)::after { content: "Кто и для чего"; }
 	:is([data-t="q-run"], button.button-q-run, label.label-q-run, .menu-q-run)::after { content: "Задайте параметры"; }
-	:is([data-t="q-session-address"], button.button-q-session-address, label.label-q-session-address, .menu-q-session-address)::after { content: "Этот адрес открывает сеанс в любом окне:"; }
+	:is([data-t="q-open-address"], button.button-q-open-address, label.label-q-open-address, .menu-q-open-address)::after { content: "Этот адрес открывает это в любом окне:"; }
 	:is([data-t="email"], button.button-email, label.label-email, .menu-email)::after { content: "Адрес e-mail"; }
 	:is([data-t="code"], button.button-code, label.label-code, .menu-code)::after { content: "Код из письма"; }
 	:is([data-t="password"], button.button-password, label.label-password, .menu-password)::after { content: "Пароль"; }
@@ -463,9 +463,9 @@
 	form[data-form=add-key] label.label-key::after { content: "Открытый ключ, одна строка"; }
 	form-review label.label-word::after { content: "Чтобы продолжить, напишите:"; }
 	:is([data-t="copy"], button.button-copy, label.label-copy, .menu-copy)::after { content: "Копировать"; }
-	form-copy.copied::after { content: "Скопировано"; }
-	form-copy.blocked::after { content: "Браузер не открыл вкладку, поэтому адрес скопирован."; }
-	form-copy.refused::after { content: "Выделено. Скопируйте с клавиатуры."; }
+	value-copy.copied::after { content: "Скопировано"; }
+	value-copy.blocked::after { content: "Браузер не открыл вкладку, поэтому адрес скопирован."; }
+	value-copy.refused::after { content: "Выделено. Скопируйте с клавиатуры."; }
 	:is(label, list-option).option-none > option-name::after { content: "Не выбрано"; }
 	label.option-all > option-name::after { content: "Все"; }
 	search-none::after { content: "Ничего не найдено"; }

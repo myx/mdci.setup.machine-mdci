@@ -32,7 +32,7 @@ lines|Warteschlangen
 windows|Offene Fenster
 open|Öffnen
 open-tab|In neuem Tab öffnen
-session-address|Adresse der Sitzung
+open-address|Adresse
 message|Nachricht senden
 pause|Anhalten
 resume|Fortsetzen
@@ -155,7 +155,7 @@ q-message|Nachricht
 q-answer|Ihre Antwort
 q-launch|Wer und wofür
 q-run|Parameter festlegen
-q-session-address|Diese Adresse öffnet die Sitzung in jedem Fenster:
+q-open-address|Diese Adresse öffnet es in jedem Fenster:
 email|E-Mail-Adresse
 code|Code aus der Nachricht
 password|Passwort

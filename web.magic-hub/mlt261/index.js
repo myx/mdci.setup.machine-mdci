@@ -26,6 +26,8 @@ export {
 	openTab,
 	installTrustedTypes
 } from "./markup.js";
+export { copyNode } from "./copy.js";
+export { itemNode, openEntries } from "./items.js";
 export { valueNode, linkNode, momentDate, momentNode, textNodes, optionId, optionName } from "./values.js";
 
 export const VERSION = "mlt261";
