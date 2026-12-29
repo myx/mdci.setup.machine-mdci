@@ -121,6 +121,9 @@ s-unknown|A questo indirizzo non c’è nulla.
 s-obsolete|Aggiorna il browser.
 s-wait|La chiave di questo browser non è ancora registrata. Chiedi al proprietario della macchina di approvarla.
 s-empty|Qui non c’è nulla.
+s-no-sessions|Qui non è in corso nessuna sessione.
+s-inbox-none|Niente ti aspetta. Qui arrivano le domande per te, le richieste di accesso e ciò che portano i tuoi strumenti.
+s-running-none|Ora non è in corso nessuna sessione. Qui stanno quelle al lavoro e quelle che aspettano qualcuno.
 s-intro|Guarda che cosa fa la tua macchina, rispondi alle sue domande e avvia il lavoro da qualsiasi posto.
 s-code-sent|Se un contatto di questa macchina ha questo indirizzo, il codice è in arrivo. Vale 10 minuti.
 s-code-refused|Questo codice non apre l’Hub. Controllalo o chiedine uno nuovo.
@@ -129,6 +132,7 @@ q-logout|Uscire su questo dispositivo?
 q-reset|Dimenticare tutto ciò che è salvato su questo dispositivo e accedere di nuovo?
 s-address|La macchina non sa di chi è questo indirizzo. Chiedi l’accesso, e decide il suo proprietario.
 s-sign-refused|L’accesso non è stato completato, o il fornitore non ha confermato un indirizzo. Riprova.
+s-sign-expired|Questo accesso è scaduto: ha richiesto troppo tempo, o nel frattempo la macchina è stata riavviata. Accedi di nuovo.
 refused-address|Indirizzo rifiutato
 signed-now|Connesso ora
 nobody-signed|Nessuno
@@ -174,6 +178,10 @@ source-contact|Dalla scheda del contatto
 source-member|Dall’elenco del team e dalle sessioni
 source-people|Dalle schede dei contatti e dall’elenco del team
 source-session|Dalla scheda di ogni sessione
+product-projects|Progetti
+product-tracker|Gestione ticket
+product-wiki|Wiki
+product-work|Lavoro in corso
 holds-up|Trattiene
 nodes|Dagli strumenti dei progetti
 node|Voce
@@ -206,6 +214,10 @@ runs-open|Scomparse senza chiusura
 runs-closed|Chiuse
 s-stop-plan|Ognuna di queste esecuzioni consegna il suo lavoro e termina alla sua prossima attesa.
 s-stop-plan-none|Ora in questa sessione non è in corso nulla.
+s-keyword-plan|Ecco che cosa cambia:
+s-keyword-plan-none|Non cambia nient’altro.
+plan-added|si aggiunge
+plan-gone|viene tolto
 s-runs-none-failed|Nulla è fallito negli ultimi 7 giorni.
 s-runs-none|Nessuna esecuzione di questo tipo.
 s-runs-none-closed|Nessuna sessione chiusa.
@@ -221,6 +233,8 @@ run-started|Iniziata
 run-ended|Terminata
 run-lasted|Durata
 run-number|Numero dell’esecuzione
+run-member|Membro
+fails-since|Non riesce da
 s-no-answer|Non ha risposto.
 s-tab-blocked|Il browser non ha aperto la scheda. Aprila con questo link:
 said-at|Detto
@@ -259,6 +273,9 @@ ask-words|Le tue parole
 ask-answer|La risposta
 ask-team|Chiedi al team
 q-ask-team|Che cosa vuoi chiedere?
+s-no-steps|Questa sessione non ha una lista di controllo.
+s-no-said|Qui non è ancora stato detto o fatto nulla.
+s-unstarted|Questa sessione è stata avviata ma non è cominciata: non è stato detto o fatto nulla.
 s-asks-none|Non hai ancora chiesto nulla.
 item|Voce del piano
 board-running|In corso
@@ -296,6 +313,7 @@ everything|Tutto
 kind-workspace|Aree di lavoro
 kind-product|Prodotti
 kind-organisation|Organizzazioni
+kind-member|membro del team
 more-lists|Altri elenchi
 look|Aspetto
 try-as|Prova come

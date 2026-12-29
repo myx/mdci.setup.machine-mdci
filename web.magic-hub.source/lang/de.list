@@ -121,6 +121,9 @@ s-unknown|Unter dieser Adresse gibt es nichts.
 s-obsolete|Bitte aktualisieren Sie Ihren Browser.
 s-wait|Der Schlüssel dieses Browsers ist noch nicht registriert. Bitten Sie den Eigentümer der Maschine, ihn zu bestätigen.
 s-empty|Hier ist nichts.
+s-no-sessions|Hier läuft keine Sitzung.
+s-inbox-none|Nichts wartet auf Sie. Hier erscheinen Fragen an Sie, Bitten um Zugang und was Ihre Werkzeuge bringen.
+s-running-none|Zurzeit läuft keine Sitzung. Hier stehen die, die arbeiten, und die, die auf jemanden warten.
 s-intro|Sehen Sie, was Ihre Maschine tut, beantworten Sie ihre Fragen und starten Sie Arbeit von überall.
 s-code-sent|Wenn ein Kontakt dieser Maschine diese Adresse hat, ist ein Code unterwegs. Er gilt 10 Minuten.
 s-code-refused|Dieser Code öffnet den Hub nicht. Prüfen Sie ihn oder fordern Sie einen neuen an.
@@ -129,6 +132,7 @@ q-logout|Auf diesem Gerät abmelden?
 q-reset|Alles vergessen, was auf diesem Gerät gespeichert ist, und neu anmelden?
 s-address|Die Maschine weiß nicht, wem diese Adresse gehört. Bitten Sie um Zugang, und ihr Eigentümer entscheidet.
 s-sign-refused|Die Anmeldung wurde nicht abgeschlossen, oder ihr Anbieter hat keine Adresse bestätigt. Versuchen Sie es erneut.
+s-sign-expired|Diese Anmeldung ist abgelaufen: Sie hat zu lange gedauert, oder die Maschine wurde inzwischen neu gestartet. Melden Sie sich noch einmal an.
 refused-address|Abgelehnte Adresse
 signed-now|Jetzt angemeldet
 nobody-signed|Niemand
@@ -174,6 +178,10 @@ source-contact|Laut Kontakteintrag
 source-member|Laut Teamliste und Sitzungen
 source-people|Laut Kontakteinträgen und Teamliste
 source-session|Laut dem Eintrag jeder Sitzung
+product-projects|Projekte
+product-tracker|Ticketsystem
+product-wiki|Wiki
+product-work|Laufende Arbeit
 holds-up|Hält auf
 nodes|Aus den Werkzeugen der Projekte
 node|Eintrag
@@ -206,6 +214,10 @@ runs-open|Ohne Abschluss verschwunden
 runs-closed|Geschlossen
 s-stop-plan|Jeder dieser Läufe übergibt seine Arbeit und endet bei seinem nächsten Warten.
 s-stop-plan-none|In dieser Sitzung läuft jetzt nichts.
+s-keyword-plan|Das ändert sich:
+s-keyword-plan-none|Sonst ändert sich dadurch nichts.
+plan-added|kommt dazu
+plan-gone|fällt weg
 s-runs-none-failed|In den letzten 7 Tagen ist nichts gescheitert.
 s-runs-none|Kein solcher Lauf.
 s-runs-none-closed|Keine geschlossene Sitzung.
@@ -221,6 +233,8 @@ run-started|Begonnen
 run-ended|Beendet
 run-lasted|Dauer
 run-number|Nummer des Laufs
+run-member|Mitglied
+fails-since|Schlägt fehl seit
 s-no-answer|Keine Antwort.
 s-tab-blocked|Der Browser hat keinen Tab geöffnet. Öffnen Sie ihn über diesen Link:
 said-at|Gesagt
@@ -259,6 +273,9 @@ ask-words|Ihre Worte
 ask-answer|Die Antwort
 ask-team|Das Team fragen
 q-ask-team|Was möchten Sie fragen?
+s-no-steps|Diese Sitzung hat keine Checkliste.
+s-no-said|Hier wurde noch nichts gesagt oder getan.
+s-unstarted|Diese Sitzung wurde gestartet, hat aber nicht begonnen: Es wurde nichts gesagt oder getan.
 s-asks-none|Sie haben noch nichts gefragt.
 item|Planeintrag
 board-running|In Arbeit
@@ -296,6 +313,7 @@ everything|Alles
 kind-workspace|Arbeitsbereiche
 kind-product|Produkte
 kind-organisation|Organisationen
+kind-member|Teammitglied
 more-lists|Weitere Listen
 look|Aussehen
 try-as|Ansehen als

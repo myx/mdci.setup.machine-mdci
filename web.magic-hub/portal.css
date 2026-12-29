@@ -143,6 +143,10 @@
 	.plan-runs { list-style: none; margin: 0; padding: 0; display: grid; gap: .6em; }
 	.plan-runs > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: .6em; align-items: center; overflow-wrap: anywhere; }
 	.plan-runs > li > .state { grid-area: 1 / 2; justify-self: end; } .plan-runs > li > :is(span, time) { grid-row: 2; font-size: .85em; opacity: .85; }
+	/* what a keyword changes: name and states, below them what it is for */
+	.plan-changes { list-style: none; margin: 0; padding: 0; display: grid; gap: .6em; }
+	.plan-changes > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: .6em; align-items: baseline; overflow-wrap: anywhere; }
+	.plan-changes > li > span { grid-area: 2 / 1 / auto / -1; font-size: .85em; opacity: .85; }
 	.steps { list-style: none; padding: 0; display: grid; gap: .25em; font-size: .9em; }
 	.steps > li { display: flex; gap: .5em; align-items: start; } .steps > li.done { opacity: .6; }
 	.log { font: .8em/1.5 ui-monospace, Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; padding: .7em; max-block-size: 46dvh; overflow: auto; }

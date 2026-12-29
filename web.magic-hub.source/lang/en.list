@@ -121,6 +121,9 @@ s-unknown|There is nothing at this address.
 s-obsolete|Please update your browser.
 s-wait|This browser's key is not registered yet. Ask the owner of the rig to approve it.
 s-empty|Nothing here.
+s-no-sessions|No session runs here.
+s-inbox-none|Nothing waits for you. Questions to you, requests for access and what your tools bring come here.
+s-running-none|No session runs now. Those at work, and those that wait for someone, stand here.
 s-intro|See what your rig is doing, answer its questions and start work from anywhere.
 s-code-sent|If a contact of this rig holds this address, a code is on its way. It works for 10 minutes.
 s-code-refused|This code does not open the Hub. Check it, or ask for a new one.
@@ -129,6 +132,7 @@ q-logout|Sign out on this device?
 q-reset|Forget everything kept on this device and sign in again?
 s-address|The rig cannot tell whose address this is. Ask for access, and its owner decides.
 s-sign-refused|The sign-in did not finish, or its provider proved no address. Try again.
+s-sign-expired|This sign-in is over: it took too long, or the rig was started again meanwhile. Sign in once more.
 refused-address|Address refused
 signed-now|Signed in now
 nobody-signed|Nobody
@@ -174,6 +178,10 @@ source-contact|By the contact record
 source-member|By the team roster and the sessions
 source-people|By the contact records and the team roster
 source-session|By the record of each session
+product-projects|Projects
+product-tracker|Tracker
+product-wiki|Wiki
+product-work|Its work
 holds-up|Holds up
 nodes|From the tools of projects
 node|Record
@@ -206,6 +214,10 @@ runs-open|Gone without a close
 runs-closed|Closed
 s-stop-plan|Each of these runs hands back its work and ends at its next wait.
 s-stop-plan-none|Nothing runs in this session now.
+s-keyword-plan|This is what changes:
+s-keyword-plan-none|Nothing else changes by it.
+plan-added|comes too
+plan-gone|goes too
 s-runs-none-failed|Nothing failed in the last 7 days.
 s-runs-none|No such run.
 s-runs-none-closed|No closed session.
@@ -221,6 +233,8 @@ run-started|Started
 run-ended|Ended
 run-lasted|How long
 run-number|Number of the run
+run-member|Member
+fails-since|Failing since
 s-no-answer|It did not answer.
 s-tab-blocked|The browser opened no tab. Open it by this link:
 said-at|Said
@@ -259,6 +273,9 @@ ask-words|Your words
 ask-answer|The answer
 ask-team|Ask the team
 q-ask-team|What do you want to ask?
+s-no-steps|This session has no checklist.
+s-no-said|Nothing was said or done here yet.
+s-unstarted|This session was launched and has not begun: nothing was said or done in it.
 s-asks-none|You have not asked anything yet.
 item|Item
 board-running|Being done
@@ -296,6 +313,7 @@ everything|Everything
 kind-workspace|Workspaces
 kind-product|Products
 kind-organisation|Organisations
+kind-member|team member
 more-lists|More lists
 look|Look
 try-as|Try as

@@ -123,6 +123,9 @@
 	:is([data-t="s-obsolete"], button.button-s-obsolete, label.label-s-obsolete, .menu-s-obsolete)::after { content: "Bitte aktualisieren Sie Ihren Browser."; }
 	:is([data-t="s-wait"], button.button-s-wait, label.label-s-wait, .menu-s-wait)::after { content: "Der Schlüssel dieses Browsers ist noch nicht registriert. Bitten Sie den Eigentümer der Maschine, ihn zu bestätigen."; }
 	:is([data-t="s-empty"], button.button-s-empty, label.label-s-empty, .menu-s-empty)::after { content: "Hier ist nichts."; }
+	:is([data-t="s-no-sessions"], button.button-s-no-sessions, label.label-s-no-sessions, .menu-s-no-sessions)::after { content: "Hier läuft keine Sitzung."; }
+	:is([data-t="s-inbox-none"], button.button-s-inbox-none, label.label-s-inbox-none, .menu-s-inbox-none)::after { content: "Nichts wartet auf Sie. Hier erscheinen Fragen an Sie, Bitten um Zugang und was Ihre Werkzeuge bringen."; }
+	:is([data-t="s-running-none"], button.button-s-running-none, label.label-s-running-none, .menu-s-running-none)::after { content: "Zurzeit läuft keine Sitzung. Hier stehen die, die arbeiten, und die, die auf jemanden warten."; }
 	:is([data-t="s-intro"], button.button-s-intro, label.label-s-intro, .menu-s-intro)::after { content: "Sehen Sie, was Ihre Maschine tut, beantworten Sie ihre Fragen und starten Sie Arbeit von überall."; }
 	:is([data-t="s-code-sent"], button.button-s-code-sent, label.label-s-code-sent, .menu-s-code-sent)::after { content: "Wenn ein Kontakt dieser Maschine diese Adresse hat, ist ein Code unterwegs. Er gilt 10 Minuten."; }
 	:is([data-t="s-code-refused"], button.button-s-code-refused, label.label-s-code-refused, .menu-s-code-refused)::after { content: "Dieser Code öffnet den Hub nicht. Prüfen Sie ihn oder fordern Sie einen neuen an."; }
@@ -131,6 +134,7 @@
 	:is([data-t="q-reset"], button.button-q-reset, label.label-q-reset, .menu-q-reset)::after { content: "Alles vergessen, was auf diesem Gerät gespeichert ist, und neu anmelden?"; }
 	:is([data-t="s-address"], button.button-s-address, label.label-s-address, .menu-s-address)::after { content: "Die Maschine weiß nicht, wem diese Adresse gehört. Bitten Sie um Zugang, und ihr Eigentümer entscheidet."; }
 	:is([data-t="s-sign-refused"], button.button-s-sign-refused, label.label-s-sign-refused, .menu-s-sign-refused)::after { content: "Die Anmeldung wurde nicht abgeschlossen, oder ihr Anbieter hat keine Adresse bestätigt. Versuchen Sie es erneut."; }
+	:is([data-t="s-sign-expired"], button.button-s-sign-expired, label.label-s-sign-expired, .menu-s-sign-expired)::after { content: "Diese Anmeldung ist abgelaufen: Sie hat zu lange gedauert, oder die Maschine wurde inzwischen neu gestartet. Melden Sie sich noch einmal an."; }
 	:is([data-t="refused-address"], button.button-refused-address, label.label-refused-address, .menu-refused-address)::after { content: "Abgelehnte Adresse"; }
 	:is([data-t="signed-now"], button.button-signed-now, label.label-signed-now, .menu-signed-now)::after { content: "Jetzt angemeldet"; }
 	:is([data-t="nobody-signed"], button.button-nobody-signed, label.label-nobody-signed, .menu-nobody-signed)::after { content: "Niemand"; }
@@ -176,6 +180,10 @@
 	:is([data-t="source-member"], button.button-source-member, label.label-source-member, .menu-source-member)::after { content: "Laut Teamliste und Sitzungen"; }
 	:is([data-t="source-people"], button.button-source-people, label.label-source-people, .menu-source-people)::after { content: "Laut Kontakteinträgen und Teamliste"; }
 	:is([data-t="source-session"], button.button-source-session, label.label-source-session, .menu-source-session)::after { content: "Laut dem Eintrag jeder Sitzung"; }
+	:is([data-t="product-projects"], button.button-product-projects, label.label-product-projects, .menu-product-projects)::after { content: "Projekte"; }
+	:is([data-t="product-tracker"], button.button-product-tracker, label.label-product-tracker, .menu-product-tracker)::after { content: "Ticketsystem"; }
+	:is([data-t="product-wiki"], button.button-product-wiki, label.label-product-wiki, .menu-product-wiki)::after { content: "Wiki"; }
+	:is([data-t="product-work"], button.button-product-work, label.label-product-work, .menu-product-work)::after { content: "Laufende Arbeit"; }
 	:is([data-t="holds-up"], button.button-holds-up, label.label-holds-up, .menu-holds-up)::after { content: "Hält auf"; }
 	:is([data-t="nodes"], button.button-nodes, label.label-nodes, .menu-nodes)::after { content: "Aus den Werkzeugen der Projekte"; }
 	:is([data-t="node"], button.button-node, label.label-node, .menu-node)::after { content: "Eintrag"; }
@@ -208,6 +216,10 @@
 	:is([data-t="runs-closed"], button.button-runs-closed, label.label-runs-closed, .menu-runs-closed)::after { content: "Geschlossen"; }
 	:is([data-t="s-stop-plan"], button.button-s-stop-plan, label.label-s-stop-plan, .menu-s-stop-plan)::after { content: "Jeder dieser Läufe übergibt seine Arbeit und endet bei seinem nächsten Warten."; }
 	:is([data-t="s-stop-plan-none"], button.button-s-stop-plan-none, label.label-s-stop-plan-none, .menu-s-stop-plan-none)::after { content: "In dieser Sitzung läuft jetzt nichts."; }
+	:is([data-t="s-keyword-plan"], button.button-s-keyword-plan, label.label-s-keyword-plan, .menu-s-keyword-plan)::after { content: "Das ändert sich:"; }
+	:is([data-t="s-keyword-plan-none"], button.button-s-keyword-plan-none, label.label-s-keyword-plan-none, .menu-s-keyword-plan-none)::after { content: "Sonst ändert sich dadurch nichts."; }
+	:is([data-t="plan-added"], button.button-plan-added, label.label-plan-added, .menu-plan-added)::after { content: "kommt dazu"; }
+	:is([data-t="plan-gone"], button.button-plan-gone, label.label-plan-gone, .menu-plan-gone)::after { content: "fällt weg"; }
 	:is([data-t="s-runs-none-failed"], button.button-s-runs-none-failed, label.label-s-runs-none-failed, .menu-s-runs-none-failed)::after { content: "In den letzten 7 Tagen ist nichts gescheitert."; }
 	:is([data-t="s-runs-none"], button.button-s-runs-none, label.label-s-runs-none, .menu-s-runs-none)::after { content: "Kein solcher Lauf."; }
 	:is([data-t="s-runs-none-closed"], button.button-s-runs-none-closed, label.label-s-runs-none-closed, .menu-s-runs-none-closed)::after { content: "Keine geschlossene Sitzung."; }
@@ -223,6 +235,8 @@
 	:is([data-t="run-ended"], button.button-run-ended, label.label-run-ended, .menu-run-ended)::after { content: "Beendet"; }
 	:is([data-t="run-lasted"], button.button-run-lasted, label.label-run-lasted, .menu-run-lasted)::after { content: "Dauer"; }
 	:is([data-t="run-number"], button.button-run-number, label.label-run-number, .menu-run-number)::after { content: "Nummer des Laufs"; }
+	:is([data-t="run-member"], button.button-run-member, label.label-run-member, .menu-run-member)::after { content: "Mitglied"; }
+	:is([data-t="fails-since"], button.button-fails-since, label.label-fails-since, .menu-fails-since)::after { content: "Schlägt fehl seit"; }
 	:is([data-t="s-no-answer"], button.button-s-no-answer, label.label-s-no-answer, .menu-s-no-answer)::after { content: "Keine Antwort."; }
 	:is([data-t="s-tab-blocked"], button.button-s-tab-blocked, label.label-s-tab-blocked, .menu-s-tab-blocked)::after { content: "Der Browser hat keinen Tab geöffnet. Öffnen Sie ihn über diesen Link:"; }
 	:is([data-t="said-at"], button.button-said-at, label.label-said-at, .menu-said-at)::after { content: "Gesagt"; }
@@ -261,6 +275,9 @@
 	:is([data-t="ask-answer"], button.button-ask-answer, label.label-ask-answer, .menu-ask-answer)::after { content: "Die Antwort"; }
 	:is([data-t="ask-team"], button.button-ask-team, label.label-ask-team, .menu-ask-team)::after { content: "Das Team fragen"; }
 	:is([data-t="q-ask-team"], button.button-q-ask-team, label.label-q-ask-team, .menu-q-ask-team)::after { content: "Was möchten Sie fragen?"; }
+	:is([data-t="s-no-steps"], button.button-s-no-steps, label.label-s-no-steps, .menu-s-no-steps)::after { content: "Diese Sitzung hat keine Checkliste."; }
+	:is([data-t="s-no-said"], button.button-s-no-said, label.label-s-no-said, .menu-s-no-said)::after { content: "Hier wurde noch nichts gesagt oder getan."; }
+	:is([data-t="s-unstarted"], button.button-s-unstarted, label.label-s-unstarted, .menu-s-unstarted)::after { content: "Diese Sitzung wurde gestartet, hat aber nicht begonnen: Es wurde nichts gesagt oder getan."; }
 	:is([data-t="s-asks-none"], button.button-s-asks-none, label.label-s-asks-none, .menu-s-asks-none)::after { content: "Sie haben noch nichts gefragt."; }
 	:is([data-t="item"], button.button-item, label.label-item, .menu-item)::after { content: "Planeintrag"; }
 	:is([data-t="board-running"], button.button-board-running, label.label-board-running, .menu-board-running)::after { content: "In Arbeit"; }
@@ -298,6 +315,7 @@
 	:is([data-t="kind-workspace"], button.button-kind-workspace, label.label-kind-workspace, .menu-kind-workspace)::after { content: "Arbeitsbereiche"; }
 	:is([data-t="kind-product"], button.button-kind-product, label.label-kind-product, .menu-kind-product)::after { content: "Produkte"; }
 	:is([data-t="kind-organisation"], button.button-kind-organisation, label.label-kind-organisation, .menu-kind-organisation)::after { content: "Organisationen"; }
+	:is([data-t="kind-member"], button.button-kind-member, label.label-kind-member, .menu-kind-member)::after { content: "Teammitglied"; }
 	:is([data-t="more-lists"], button.button-more-lists, label.label-more-lists, .menu-more-lists)::after { content: "Weitere Listen"; }
 	:is([data-t="look"], button.button-look, label.label-look, .menu-look)::after { content: "Aussehen"; }
 	:is([data-t="try-as"], button.button-try-as, label.label-try-as, .menu-try-as)::after { content: "Ansehen als"; }

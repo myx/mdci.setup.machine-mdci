@@ -7,7 +7,7 @@ const TIER_NAMES = ["tier-contact", "tier-client", "tier-admin", "tier-owner"];
 /** What each tier has beside what the ones below it have. */
 const TIER_LISTS = { "tier-contact": ["home", "groups", "sessions", "people", "questions", "stuck", "runs", "dispatch", "actions", "nodes", "actions-tree", "data", "places", "consoles", "config", "manuals"], "tier-admin": ["tasks"] };
 const TIER_OFFERS = {
-	"tier-contact": ["knowledge-search", "stuck-read", "runs-read", "closed-read", "question-ask", "asks-read", "dispatch-read", "account-keys", "account-save", "drop-account", "leave-group"],
+	"tier-contact": ["knowledge-search", "product-read", "stuck-read", "runs-read", "closed-read", "question-ask", "asks-read", "dispatch-read", "account-keys", "account-save", "drop-account", "leave-group"],
 	"tier-client": ["question-words", "execute-action:message", "create-group", "link-device", "unlink-device"],
 	"tier-admin": ["execute-action:pause", "execute-action:resume", "execute-action:stop", "execute-action:restart", "execute-action:launch", "stop-plan", "dispatch-open", "dispatch-ask", "tasks-read", "task-stop", "person-read", "group-invite-member", "drop-membership", "try-link"],
 	"tier-owner": ["talk-search", "question-answer", "project-read", "project-approve", "project-drop"]
@@ -34,6 +34,12 @@ export function createSampleRig(hubModel, isVisitor = false, readRole) {
 	const settleProject = (projectName, stateName) => { projectList = projectList.map((projectRow) => projectRow.project === projectName ? { ...projectRow, state: stateName } : projectRow); };
 	const WIRE_COMMANDS = {
 		"project-read": ({ project: projectName }) => projectName ? projectList.find(({ project: knownName }) => knownName === projectName) : { items: projectList },
+		"product-read": ({ group: groupId }) => {
+			const ownRows = (setName) => hubModel.all(setName).filter((modelRow) => modelRow.groups?.includes(groupId)), siteKey = groupId === "g1" ? "FARM" : "WEB";
+			return { summary: groupId === "g1" ? "Builds and installs every machine of the farm." : "The public pages and the library they are drawn with.", projects: groupId === "g1" ? ["farm/images", "farm/hosts"] : ["web/ui-library"],
+				tracker: [{ key: siteKey, address: `https://tracker.example.org/browse/${siteKey}` }], wiki: [{ key: `${siteKey}DOC`, address: `https://wiki.example.org/wiki/spaces/${siteKey}DOC` }],
+				counts: { dispatch: [...Map.groupBy(ownRows("board"), ({ state: stateName }) => stateName)].map(([stateName, stateRows]) => ({ state: stateName, count: stateRows.length })), sessions: ownRows("sessions").length, stuck: ownRows("stuck").length } };
+		},
 		"project-approve": ({ project: projectName }) => { settleProject(projectName, "approved"); hubModel.drop("questions", `project:${projectName.replace("/", ":")}`); },
 		"project-drop": ({ project: projectName }) => settleProject(projectName, "waiting"),
 		"execute-action": (actionValues) => SESSION_ACTIONS[actionValues.action](actionValues),

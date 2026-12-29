@@ -49,10 +49,42 @@
 	}
 
 	/* the picture of an icon is the application's, its place in a line of text is here */
-	view-block :is(a, b, dt)[data-icon]::before {
+	view-block :is(a, b, dt, [role="tab"])[data-icon]::before {
 		display: inline-block;
 		margin-inline-end: .4em;
 		vertical-align: text-bottom;
+	}
+
+	/* tabs that do not fit scroll in their own line */
+	tab-list {
+		display: flex;
+		gap: calc(var(--lt-gap) / 2);
+		overflow-x: auto;
+		border-block-end: 1px solid;
+	}
+
+	tab-list > button {
+		flex: none;
+		padding: calc(var(--lt-gap) / 2) var(--lt-gap);
+	}
+
+	tab-list > button[aria-selected="true"] {
+		font-weight: bold;
+		box-shadow: inset 0 -.2em var(--ui-accent, currentColor);
+	}
+
+	tab-page:not([hidden]) {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: calc(var(--lt-gap) / 2);
+	}
+
+	/* a column is never narrower than its share of the wanted number, nor than a line that can be read */
+	block-columns {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, max(12em, (100% - (var(--lt-columns) - 1) * var(--lt-gap)) / var(--lt-columns))), 1fr));
+		align-items: start;
+		gap: var(--lt-gap);
 	}
 
 	message-head {

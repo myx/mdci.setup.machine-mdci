@@ -2,7 +2,7 @@
 /** The runs are dated back from now, so that what goes has gone for a believable time. */
 const SAMPLE_NOW = Date.now() / 1000;
 export const SAMPLE_ROWS = {
-	groups: [{ id: "g1", name: "Farm", mine: false }, { id: "g2", name: "Web services", mine: false }, { id: "g3", name: "My watch list", mine: true }],
+	groups: [{ id: "g1", name: "Farm", kind: "product", mine: false }, { id: "g2", name: "Web services", kind: "product", mine: false }, { id: "g3", name: "My watch list", mine: true }],
 	people: [
 		{ id: "p1", name: "Rig owner", note: "owner@example.org", role: "owner", groups: ["g1", "g2", "g3"] },
 		{ id: "p2", name: "Guest reviewer", note: "guest@example.org", role: "contact", groups: ["g2"] },
@@ -39,7 +39,7 @@ export const SAMPLE_ROWS = {
 		{ id: "item:b1", kind: "item", source: "b1", name: "Renew the certificates of the farm", member: "the DNS change", state: "", since: "2026-12-25 09:00 +0200", holds: 1, device: "", groups: ["g2"] },
 		{ id: "question:q1", kind: "question", source: "q1", name: "Which mode opens first?", member: "Rig owner", state: "", since: 1798236000, holds: 0, device: "s2", groups: ["g2"] },
 		{ id: "review:b3", kind: "review", source: "b3", name: "Draw the inbox", member: "magic-coordinator", state: "", since: "2026-12-26 16:00 +0200", holds: 0, device: "", groups: ["g2"] },
-		{ id: "run:s1", kind: "run", source: "s1", name: "magic-devops", member: "night-build", state: "failed", since: 1798256000, holds: 0, device: "s1", groups: ["g1"] }],
+		{ id: "run:s3", kind: "run", source: "s3", name: "magic-devops", member: "certificate-renewal", state: "failed", since: 1798256000, holds: 0, device: "s3", run: "41", groups: ["g2"] }],
 	runs: [
 		{ id: "45", name: "magic-frontender", note: "portal-screens", device: "s2", runState: "starting", state: "starting", started: SAMPLE_NOW - 20, ended: "" },
 		{ id: "44", name: "magic-devops", note: "night-build", device: "s1", runState: "going", state: "running", started: SAMPLE_NOW - 2520, ended: "" },

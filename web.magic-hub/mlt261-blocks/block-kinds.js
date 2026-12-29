@@ -8,7 +8,7 @@ import { markdownNodes } from "./markdown.js";
 // a detail in words longer than this folds by itself
 const DETAIL_LENGTH = 300;
 
-let choiceNumber = 0;
+let choiceNumber = 0, tabsNumber = 0;
 
 const fieldLabel = (fieldData) => fieldData.shortLabel ?? fieldData.label ?? fieldData.name;
 /** The whole name as a hint, where a short one stands. */
@@ -108,6 +108,72 @@ export const BLOCK_KINDS = {
 			return innerNode && el("details", { name: detailName, open: offerData.isOpen }, el("summary", null, offerData.name), innerNode);
 		});
 		return offerNodes.some(Boolean) ? offerNodes : null;
+	},
+
+	/** Pages behind tabs, one shown. A page holds a block, or an `address` that is read when the page is first opened, and again after a failure. */
+	tabs(blockData, blockPath, blockTools) {
+		tabsNumber += 1;
+		const tabPages = [];
+		blockData.pages.forEach((pageData, pageIndex) => {
+			const innerNode = !pageData.address && blockNode(pageData.block, `${blockPath}/${pageIndex}`, blockTools), tabId = `mlt-tab-${tabsNumber}-${pageIndex}`;
+			if (innerNode || (pageData.address && blockTools.readBlocks)) {
+				tabPages.push({
+					pageData, isRead: !pageData.address,
+					tabNode: el("button", { type: "button", role: "tab", id: tabId, "aria-controls": `${tabId}-page`, "data-icon": pageData.icon }, pageData.name),
+					pageNode: el("tab-page", { role: "tabpanel", id: `${tabId}-page`, "aria-labelledby": tabId, tabindex: "0" }, innerNode)
+				});
+			}
+		});
+		if (tabPages.length === 0) {
+			return null;
+		}
+		const openPage = async (openedPage) => {
+			for (const { tabNode, pageNode } of tabPages) {
+				const isOpened = tabNode === openedPage.tabNode;
+				tabNode.setAttribute("aria-selected", isOpened);
+				tabNode.tabIndex = isOpened ? 0 : -1;
+				pageNode.hidden = !isOpened;
+			}
+			if (!openedPage.isRead) {
+				openedPage.isRead = true;
+				openedPage.pageNode.setAttribute("aria-busy", "true");
+				try {
+					openedPage.pageNode.replaceChildren(...(await blockTools.readBlocks(openedPage.pageData.address, openedPage.pageData.values ?? {})).filter(Boolean));
+				} catch (readError) {
+					openedPage.isRead = false;
+					openedPage.pageNode.replaceChildren(el("p", { role: "alert" }, readError.message));
+				}
+				openedPage.pageNode.removeAttribute("aria-busy");
+			}
+		};
+		const tabList = el("tab-list", {
+			role: "tablist",
+			onClick: ({ target }) => {
+				const pressedPage = tabPages.find(({ tabNode }) => tabNode.contains(target));
+				if (pressedPage) {
+					pressedPage.tabNode.focus();
+					openPage(pressedPage);
+				}
+			},
+			onKeydown(keyEvent) {
+				const openIndex = tabPages.findIndex(({ tabNode }) => tabNode === keyEvent.target), stepForward = getComputedStyle(tabList).direction === "rtl" ? -1 : 1;
+				const nextIndex = { ArrowRight: openIndex + stepForward, ArrowLeft: openIndex - stepForward, Home: 0, End: tabPages.length - 1 }[keyEvent.key];
+				if (nextIndex !== undefined) {
+					keyEvent.preventDefault();
+					const nextPage = tabPages[(nextIndex + tabPages.length) % tabPages.length];
+					nextPage.tabNode.focus();
+					openPage(nextPage);
+				}
+			}
+		}, ...tabPages.map(({ tabNode }) => tabNode));
+		openPage(tabPages.find(({ pageData }) => pageData.isOpen) ?? tabPages[0]);
+		return [tabList, ...tabPages.map(({ pageNode }) => pageNode)];
+	},
+
+	/** Blocks side by side, `columnCount` at most. The width of the place decides how many stand in a row. */
+	columns(blockData, blockPath, blockTools) {
+		const innerNodes = blockData.blocks.map((innerBlock, blockIndex) => blockNode(innerBlock, `${blockPath}/${blockIndex}`, blockTools)).filter(Boolean);
+		return innerNodes.length > 0 ? el("block-columns", { style: { "--lt-columns": blockData.columnCount ?? 2 } }, ...innerNodes) : null;
 	},
 
 	figures: (blockData) => el("dl", null, ...blockData.items.map((figureData) => el("div", { "data-state": figureData.state },

@@ -17,11 +17,15 @@ const pieceAround = (foundText, searchWords) => {
 export function createLiveRig(hubModel, apiAddress, readRole) {
 	const frameTransport = new FrameTransport({ url: apiAddress, dialect: { writeRequest: (askedFrame) => FRAME_DIALECT.writeRequest(["restore-session", "sign-in-verify"].includes(askedFrame.command) ? { ...askedFrame, arguments: { ...askedFrame.arguments, role: readRole() } } : askedFrame) } });
 	let wireLists = { groups: [], members: [], links: [], status: [], inbox: [], notices: [] };
-	/** What an opened session holds, asked for it alone: device to { steps, said }. */
+	/** What an opened session holds, asked for it alone: device to its frame. One that is not listed has its head from there too. */
 	const openedSessions = new Map();
+	/** The person and the role that the sessions were opened for. */
+	let openedFor = "";
 	const openSession = async (sessionId) => {
-		const { steps: stepRows, said: saidRows } = (await frameTransport.ask("try-manage", { device: sessionId })).arguments;
-		openedSessions.set(sessionId, { steps: stepRows, said: saidRows });
+		const isListed = wireLists.links.some((linkRow) => linkRow.device === sessionId), sessionAnswer = isListed ? frameTransport.ask("try-manage", { device: sessionId }) : frameTransport.ask("session-open", { id: sessionId });
+		// a refused one has nothing to show, and is not being read any more
+		isListed && !openedSessions.has(sessionId) && sessionAnswer.catch(() => { openedSessions.set(sessionId, { isListed }); fillModel(); });
+		openedSessions.set(sessionId, { ...(await sessionAnswer).arguments, isListed });
 		fillModel();
 	};
 	/** The tasks read so far by their ID, the one that older ones are asked by, and the person they were read for: none where they are not offered. */
@@ -61,9 +65,10 @@ export function createLiveRig(hubModel, apiAddress, readRole) {
 		hubModel.fill("groups", wireLists.groups);
 		hubModel.fill("people", gatherRows(wireLists.members, "account").map((personRows) => ({ ...personRows[0], id: personRows[0].account, role: personRows[0].kind, note: personRows[0].tier || personRows[0].kind, state: personRows[0].note === "suspended" ? "suspended" : "", groups: personRows.map((wireRow) => wireRow.group).filter(Boolean), tiers: Object.fromEntries(personRows.map((wireRow) => [wireRow.group, wireRow.tier])) })));
 		hubModel.fill("sessions", gatherRows(wireLists.links, "device").map((linkRows) => {
-			const statusRow = statusRows.get(linkRows[0].device) || {};
-			return { ...linkRows[0], ...statusRow, id: linkRows[0].device, note: statusRow.chapter || statusRow.started, groups: linkRows.map((wireRow) => wireRow.group).filter(Boolean), steps: [], said: [], ...openedSessions.get(linkRows[0].device) };
+			const statusRow = statusRows.get(linkRows[0].device) || {}, openedFrame = openedSessions.get(linkRows[0].device);
+			return { ...linkRows[0], ...statusRow, id: linkRows[0].device, note: statusRow.chapter || statusRow.started, groups: linkRows.map((wireRow) => wireRow.group).filter(Boolean), isUnread: !openedFrame, steps: openedFrame?.steps, said: openedFrame?.said };
 		}));
+		hubModel.fill("opened", [...openedSessions].filter(([, openedFrame]) => !openedFrame.isListed).map(([sessionId, { name: sessionName, state: stateWord, started: startedText, members: memberNames, steps: stepRows, said: saidRows }]) => ({ id: sessionId, name: sessionName || sessionId, member: memberNames, state: stateWord, started: startedText, steps: stepRows, said: saidRows })));
 		const nameOf = (accountName) => wireLists.members.find((memberRow) => memberRow.account === accountName)?.name ?? accountName;
 		const ownQuestions = wireLists.inbox.map((questionRow) => ({ ...questionRow, since: momentDate(questionRow.since ?? "").getTime() / 1000 || 0, asked: questionRow.since, text: questionRow.text ?? questionRow.name, state: questionRow.id.startsWith("review:") ? "awaiting-review" : "waiting", ...questionRow.kind === "person-request" && { requestState: questionRow.state, isOwn: questionRow.note === questionRow.account, name: nameOf(questionRow.name), note: nameOf(questionRow.note) }, ...questionRow.kind === "project" && { note: "", noteKey: `s-project-${questionRow.note}`, text: "" } }));
 		hubModel.fill("questions", [...ownQuestions, ...hubModel.all("questions").filter((questionRow) => questionRow.part)].sort((oneQuestion, otherQuestion) => oneQuestion.since - otherQuestion.since));
@@ -92,7 +97,7 @@ export function createLiveRig(hubModel, apiAddress, readRole) {
 		isLive: true,
 		open({ onConnect, onSession, onAccount, onState }) {
 			let lastState = "offline";
-			frameTransport.addEventListener("session", ({ detail: { groups: groupRows, members: memberRows, links: linkRows, status: statusRows, inbox: inboxRows, notices: noticeRows = [], user: signedUser } }) => { wireLists = { groups: groupRows, members: memberRows, links: linkRows, status: statusRows, inbox: inboxRows, notices: noticeRows }; for (const sessionId of openedSessions.keys()) { linkRows.some((linkRow) => linkRow.device === sessionId) ? openSession(sessionId).catch(() => {}) : openedSessions.delete(sessionId); } fillModel(); openedTask?.isShown && signedUser.offers.includes("task-output") && followTask().catch(() => {}); onSession(signedUser); });
+			frameTransport.addEventListener("session", ({ detail: { groups: groupRows, members: memberRows, links: linkRows, status: statusRows, inbox: inboxRows, notices: noticeRows = [], user: signedUser } }) => { wireLists = { groups: groupRows, members: memberRows, links: linkRows, status: statusRows, inbox: inboxRows, notices: noticeRows }; const isSameViewer = openedFor === (openedFor = [signedUser.account, signedUser.type, signedUser.role].join()); for (const [sessionId, { isListed }] of openedSessions) { if (linkRows.some((linkRow) => linkRow.device === sessionId)) { openSession(sessionId).catch(() => {}); } else if (isListed || !isSameViewer) { openedSessions.delete(sessionId); } } fillModel(); openedTask?.isShown && signedUser.offers.includes("task-output") && followTask().catch(() => {}); onSession(signedUser); });
 			frameTransport.addEventListener("notice", ({ detail: noticeFrame }) => { noticeFrame.command === "notify-user" ? onSession(noticeFrame.arguments.user) : takeNotice(noticeFrame); });
 			frameTransport.addEventListener("account", ({ detail: accountFrame }) => {
 				// nothing of the person who leaves stays for the next one
@@ -120,9 +125,9 @@ export function createLiveRig(hubModel, apiAddress, readRole) {
 		/** What does not move, in the order of the service, and the number of each kind. */
 		async stuck() {
 			const { counts: kindCounts, items: stuckItems, more: hasMore } = (await frameTransport.ask("stuck-read")).arguments;
-			return { counts: kindCounts, more: hasMore, rows: stuckItems.map(({ kind: stuckKind, id: sourceId, name: stuckName, state: stuckState, since: stuckSince, waits: waitsFor, holds: heldCount, products: productList, device: sessionId }) => ({
+			return { counts: kindCounts, more: hasMore, rows: stuckItems.map(({ kind: stuckKind, id: sourceId, name: stuckName, state: stuckState, since: stuckSince, waits: waitsFor, holds: heldCount, products: productList, device: sessionId, run: runId }) => ({
 				id: `${stuckKind}:${sourceId}`, kind: stuckKind, source: sourceId, name: stuckName, member: stuckKind === "run" ? stuckState : waitsFor, state: stuckKind === "session" ? stuckState : stuckKind === "run" ? "failed" : "",
-				since: stuckSince, holds: heldCount, device: sessionId, groups: productList ? productList.split(",").map((productId) => `product:${productId}`) : undefined })) };
+				since: stuckSince, holds: heldCount, device: sessionId, run: runId, groups: productList ? productList.split(",").map((productId) => `product:${productId}`) : undefined })) };
 		},
 		/** The runs of one state, or with none those that failed lately, after the run `afterRun`. */
 		async runs(wantedState, afterRun) {
@@ -201,12 +206,20 @@ export function createLiveRig(hubModel, apiAddress, readRole) {
 			openedTask.isMore && frameTransport.ask("task-output").catch(() => {});
 		},
 		openSession,
-		closeSession: (sessionId) => openedSessions.delete(sessionId),
+		closeSession(sessionId) { openedSessions.delete(sessionId); fillModel(); },
 		retry: () => frameTransport.open(),
 		browserKeyLine: async () => (await BrowserKey.load()).publicLine,
 		/** With a key of this browser. Answers nothing, or the public line of a key the rig refused, which its owner registers. Any other way is an address of the service, which sends the browser on. */
 		async signIn(wayName) {
-			if (wayName !== "key" && wayName !== "passkey") { location.assign(`${apiAddress}/sign-in/${encodeURIComponent(wayName)}?keep=week`); return ""; }
+			if (wayName !== "key" && wayName !== "passkey") {
+				// an installed app that leaves with no connection ends on the error page of the browser, so the service is asked first
+				const aliveAnswer = await fetch(apiAddress, { cache: "no-store", headers: { "X-Portal-Wait": "0" }, signal: AbortSignal.timeout(10000) }).catch(() => null);
+				if (!aliveAnswer || aliveAnswer.status >= 500) { throw new FrameError("sign-in", "offline", true); }
+				if (location.hash.length > 1) { sessionStorage.setItem("portal.asked", location.hash); }
+				sessionStorage.setItem("portal.way", wayName);
+				location.assign(`${apiAddress}/sign-in/${encodeURIComponent(wayName)}?keep=week`);
+				return "";
+			}
 			const ownKey = wayName === "key" ? await BrowserKey.load() : await Passkey.load() ?? await Passkey.create(location.hostname);
 			try {
 				await signInWithKey(frameTransport, ownKey);

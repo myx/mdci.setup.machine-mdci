@@ -3,7 +3,7 @@
 import { assertEqual, runCases } from "./hub-stage.js";
 
 const TILE_NAMES = "index-list button.tile b";
-const HEAD_NAMES = "index-list index-header > :first-child";
+const HEAD_NAMES = "index-list index-header > :first-child:not(.fold[data-arg$='/people'], .fold[data-arg$='/stuck'])";
 const LOG_LINES = "screen.task .log > div";
 
 const pressMode = (hubStage, modeName) => hubStage.press(`index-menu button[data-arg="${modeName}"]`);
@@ -37,7 +37,7 @@ await runCases({
 	async "each list shows its rows under their headings, and the browser keeps which one is open"(hubStage) {
 		await hubStage.open();
 		const expectedLists = {
-			groups: [["Farm", "Web services", "My watch list"], ["Night build of the farm", "Weekly review", "Rig owner", "magic-coordinator", "magic-devops", "Portal screens", "Certificate renewal", "Rig owner", "Guest reviewer", "magic-coordinator", "magic-frontender", "Night build of the farm", "Portal screens", "Rig owner"]],
+			groups: [["Farm", "Web services", "My watch list"], ["Night build of the farm", "Weekly review", "Portal screens", "Certificate renewal", "Night build of the farm", "Portal screens"]],
 			sessions: [[""], ["Night build of the farm", "Portal screens", "Certificate renewal", "Weekly review"]],
 			people: [["Farm", "Web services", "My watch list"], ["Rig owner", "magic-coordinator", "magic-devops", "Rig owner", "Guest reviewer", "magic-coordinator", "magic-frontender", "Rig owner"]],
 			questions: [[""], ["May I restart the web server?", "Which mode opens first?", "shop/office-tools", "Is the lamp of Office broken?"]],
@@ -57,6 +57,17 @@ await runCases({
 			await hubStage.showTexts(TILE_NAMES, tileNames);
 			await hubStage.find(`index-menu button[data-arg="${modeName}"][aria-pressed=true]`);
 		}
+	},
+
+	async "the menu of a product counts its work, and a count opens as many rows in the role of the product"(hubStage) {
+		await hubStage.open();
+		await pressMode(hubStage, "groups");
+		await hubStage.press("index-list button.button-menu[data-arg=g1]");
+		await hubStage.find("[data-menu=group] button[data-arg^='g1/']");
+		assertEqual(hubStage.findAll("[data-menu=group] button[data-arg^='g1/']").map((countNode) => [countNode.dataset.arg, countNode.textContent]), [["g1/dispatch/backlog", "1"], ["g1/sessions", "2"], ["g1/stuck", "0"]], "the counts");
+		assertEqual(hubStage.findAll("[data-menu=group] .menu-facts a").map((linkNode) => linkNode.textContent), ["FARM", "FARMDOC"], "the links");
+		await hubStage.press("[data-menu=group] button[data-arg='g1/sessions']");
+		await hubStage.until(() => localStorage.getItem("portal.mode") === "sessions" && hubStage.findAll("index-list button.tile[data-arg^='sessions/']").length === 2, "the two sessions");
 	},
 
 	async "the tree of all actions: a folder opens, its own actions come before its folders, and it stays open"(hubStage) {
@@ -199,7 +210,7 @@ await runCases({
 		await pressTile(hubStage, "questions/project:shop:office-tools");
 		await hubStage.pressEntry("question/look-project:shop/office-tools");
 		await hubStage.press("modal-screen button.button-approve");
-		await hubStage.find("index-list p[data-t=s-empty]");
+		await hubStage.find("index-list p[data-t=s-inbox-none]");
 	},
 
 	async "an edge leads to the next node, and Back returns"(hubStage) {
@@ -418,7 +429,7 @@ await runCases({
 		await pressMode(hubStage, "stuck");
 		await hubStage.until(() => hubStage.findAll("index-list button.tile").length === 5, "the rows");
 		assertEqual(hubStage.findAll("index-list button.tile > span:first-of-type > [data-t^=stuck-]").map((kindNode) => kindNode.dataset.t), ["stuck-session", "stuck-item", "stuck-question", "stuck-review", "stuck-run"], "the kinds");
-		for (const rowId of ["session:s3", "item:b1", "question:q1", "review:b3", "run:s1"]) {
+		for (const rowId of ["session:s3", "item:b1", "question:q1", "review:b3", "run:s3"]) {
 			await pressTile(hubStage, `stuck/${rowId}`);
 			await hubStage.find(`[data-menu-key="stuck/open:stuck/${rowId}"]`);
 		}
@@ -433,13 +444,24 @@ await runCases({
 			await hubStage.until(() => hubStage.findAll(runTiles).length > 0, `a run that is ${stateName}`);
 		}
 		await hubStage.press(runTiles);
-		await hubStage.pressEntry("runs/start-again:41");
+		await hubStage.pressEntry("runs/start-again:runs/41");
 		await hubStage.press("modal-screen button.button-start-again");
 		await hubStage.find("modal-screen [data-t=s-run-started]");
 		await hubStage.press("modal-screen view-commands button");
 		await hubStage.absent("modal-screen");
 		await hubStage.pressEntry("runs/open:runs/41");
 		await hubStage.showTexts("screen.session header-body b", ["Certificate renewal"]);
+	},
+
+	async "what is stuck: the sample has a failed run, which starts again"(hubStage) {
+		await hubStage.open();
+		await pressMode(hubStage, "stuck");
+		await hubStage.press("index-list button.tile[data-arg='stuck/run:s3']");
+		await hubStage.pressEntry("stuck/start-again:stuck/run:s3");
+		await hubStage.press("modal-screen button.button-start-again");
+		await hubStage.find("modal-screen [data-t=s-run-started]");
+		await hubStage.press("modal-screen view-commands button");
+		await hubStage.absent("modal-screen");
 	},
 
 	async "closed sessions and the plan of a stop: the sample answers both"(hubStage) {
@@ -736,10 +758,10 @@ await runCases({
 		const headPictures = (headSelector) => hubStage.findAll(headSelector).map((headNode) => headNode.dataset.i);
 		await hubStage.until(() => headPictures("index-list > index-header").length === 4, "the heads of the first screen");
 		assertEqual(headPictures("index-list > index-header"), ["question", "action", "session", "task"], "the first screen");
-		for (const [modeName, headPicture] of [["groups", "group"], ["people", "group"], ["sessions", "session"], ["actions", "action"], ["tasks", "task"], ["dispatch", "line"]]) {
+		for (const [modeName, ...wantedPictures] of [["groups", "group", "person", "warn"], ["people", "group"], ["sessions", "session"], ["actions", "action"], ["tasks", "task"], ["dispatch", "line"]]) {
 			await pressMode(hubStage, modeName);
 			await hubStage.until(() => headPictures("index-list > index-header").length > 0, `the heads of ${modeName}`);
-			assertEqual([...new Set(headPictures("index-list > index-header"))], [headPicture], modeName);
+			assertEqual([...new Set(headPictures("index-list > index-header"))], wantedPictures, modeName);
 		}
 		await pressMode(hubStage, "sessions");
 		await hubStage.press("button.tile[data-arg=\"sessions/s1\"]");
