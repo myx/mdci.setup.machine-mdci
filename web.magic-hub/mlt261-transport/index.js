@@ -1,6 +1,3 @@
-// The library's only public specifier. Pure re-exports: no behaviour lives here.
+// Hands on to mpa261, for a page that still names this folder.
 
-export { FrameTransport, FrameError, FRAME_DIALECT } from "./transport.js";
-export { signInWithKey } from "./ssh-key.js";
-export { BrowserKey } from "./browser-key.js";
-export { Passkey } from "./passkey.js";
+export { FrameTransport, FrameError, FRAME_DIALECT, signInWithKey, BrowserKey, Passkey } from "../mpa261/mpa.js";

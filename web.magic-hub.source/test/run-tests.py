@@ -18,7 +18,8 @@ class QuietHandler(http.server.SimpleHTTPRequestHandler):
         ## the tests stand beside the page, not inside it, since a rig serves that folder whole
         if requestPath.startswith("/test/"):
             return os.path.join(testFolder, os.path.basename(requestPath.partition("?")[0]))
-        return super().translate_path(requestPath)
+        ## a style of the instance, which prepare makes from the bundled one
+        return super().translate_path(requestPath.replace("-own.css", ".css"))
 
     def do_GET(self):
         if self.server is pageServer and not self.path.startswith("/test/"):

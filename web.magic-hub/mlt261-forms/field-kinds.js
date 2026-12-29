@@ -371,9 +371,9 @@ export const FIELD_KINDS = {
 	period: createShownControl,
 	list: createShownControl,
 
-	text: (fieldData) => createTextControl(el("input", { type: "text", autocomplete: "off" }), fieldData),
+	text: (fieldData) => createTextControl(el("input", { type: "text", autocomplete: fieldData.autocomplete ?? "off" }), fieldData),
 
-	password: (fieldData) => createTextControl(el("input", { type: "password", autocomplete: "off" }), fieldData),
+	password: (fieldData) => createTextControl(el("input", { type: "password", autocomplete: fieldData.autocomplete ?? "off" }), fieldData),
 
 	long: (fieldData) => createTextControl(el("textarea", { rows: 4 }), fieldData),
 
@@ -390,7 +390,7 @@ export const FIELD_KINDS = {
 
 	clock: (fieldData) => createShapedControl(el("input", { type: "time" }), fieldData, CLOCK_SHAPE),
 
-	mail: (fieldData) => createShapedControl(el("input", { type: "email", inputmode: "email", autocomplete: "off" }), fieldData, MAIL_SHAPE),
+	mail: (fieldData) => createShapedControl(el("input", { type: "email", inputmode: "email", autocomplete: fieldData.autocomplete ?? "off" }), fieldData, MAIL_SHAPE),
 
 	phone: (fieldData) => createShapedControl(el("input", { type: "tel", autocomplete: "off" }), fieldData, PHONE_SHAPE),
 

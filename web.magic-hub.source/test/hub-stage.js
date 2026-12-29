@@ -38,9 +38,9 @@ class HubStage {
 
 	/**
 	 * `addressTail` follows `index.html`, as `?api=/api` or `#manage:s1`. `keptValues` are in the browser's storage before the start.
-	 * `prepareWindow(frameWindow)` puts stand-ins in place before any script of the Hub runs.
+	 * `prepareWindow(frameWindow)` puts stand-ins in place before any script of the Hub runs. `changePage(pageText)` gives the page as another prepare writes it.
 	 */
-	async open({ addressTail = "", keptValues = {}, prepareWindow = () => {} } = {}) {
+	async open({ addressTail = "", keptValues = {}, prepareWindow = () => {}, changePage = (pageText) => pageText } = {}) {
 		await loadFrame(this.#frameNode, "hub-blank.htm");
 		localStorage.clear();
 		sessionStorage.clear();
@@ -55,7 +55,7 @@ class HubStage {
 		// a step of its own: the one before it belongs to the frame of an earlier case
 		frameWindow.history.pushState(null, "", `../index.html${addressTail}`);
 		// the page itself is what is checked, so its own markup is put in, and its scripts are made anew to run
-		const pageDocument = new DOMParser().parseFromString(await (await fetch("../index.html")).text(), "text/html");
+		const pageDocument = new DOMParser().parseFromString(changePage(await (await fetch("../index.html")).text()), "text/html");
 		const frameDocument = frameWindow.document;
 		frameDocument.head.append(...[...pageDocument.head.childNodes].map((pageNode) => frameDocument.importNode(pageNode, true)));
 		for (const pageNode of [...pageDocument.body.childNodes]) {

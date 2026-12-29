@@ -29,6 +29,7 @@ export {
 export { addButtons, buttonIcon, buttonNode } from "./buttons.js";
 export { copyNode } from "./copy.js";
 export { itemNode, openEntries } from "./items.js";
+export { syncList } from "./sync-list.js";
 export { valueNode, linkNode, momentDate, momentNode, textNodes, optionId, optionName } from "./values.js";
 
 export const VERSION = "mlt261";

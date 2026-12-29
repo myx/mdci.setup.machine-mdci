@@ -77,6 +77,8 @@
 	:is([data-t="clear"], button.button-clear, label.label-clear, .menu-clear)::after { content: "Leeren"; }
 	:is([data-t="clear-find"], button.button-clear-find, label.label-clear-find, .menu-clear-find)::after { content: "Suche leeren"; }
 	:is([data-t="login"], button.button-login, label.label-login, .menu-login)::after { content: "Anmelden"; }
+	:is([data-t="sign-in"], button.button-sign-in, label.label-sign-in, .menu-sign-in)::after { content: "Anmelden"; }
+	:is([data-t="leave"], button.button-leave, label.label-leave, .menu-leave)::after { content: "Verlassen"; }
 	:is([data-t="continue"], button.button-continue, label.label-continue, .menu-continue)::after { content: "Weiter"; }
 	:is([data-t="have-code"], button.button-have-code, label.label-have-code, .menu-have-code)::after { content: "Ich habe einen Code"; }
 	:is([data-t="send-code"], button.button-send-code, label.label-send-code, .menu-send-code)::after { content: "Code senden"; }
@@ -249,6 +251,7 @@
 	:is([data-t="s-feature-waiting"], button.button-s-feature-waiting, label.label-s-feature-waiting, .menu-s-feature-waiting)::after { content: "Sie haben darum gebeten, und ein Admin entscheidet."; }
 	:is([data-t="s-feature-dismissed"], button.button-s-feature-dismissed, label.label-s-feature-dismissed, .menu-s-feature-dismissed)::after { content: "Ihre Anfrage wurde verworfen."; }
 	:is([data-t="s-team-disabled"], button.button-s-team-disabled, label.label-s-team-disabled, .menu-s-team-disabled)::after { content: "Die Teamdienste dieser Maschine sind abgeschaltet, daher beginnt hier nichts Neues"; }
+	:is([data-t="s-model-fault"], button.button-s-model-fault, label.label-s-model-fault, .menu-s-model-fault)::after { content: "Die Listen sind veraltet: Der Dienst konnte sie nicht neu lesen"; }
 	:is([data-t="s-parts-fault"], button.button-s-parts-fault, label.label-s-parts-fault, .menu-s-parts-fault)::after { content: "Die Werkzeuge der Projekte konnten nicht gelesen werden"; }
 	:is([data-t="s-tasks-fault"], button.button-s-tasks-fault, label.label-s-tasks-fault, .menu-s-tasks-fault)::after { content: "Die Aufgaben konnten nicht gelesen werden"; }
 	:is([data-t="s-asks-fault"], button.button-s-asks-fault, label.label-s-asks-fault, .menu-s-asks-fault)::after { content: "Was Sie gefragt haben, konnte nicht gelesen werden"; }

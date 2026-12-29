@@ -66,6 +66,11 @@ export class ScreenAbstract {
 		return "screen-abstract";
 	}
 
+	/** Whether the screen took a message `{ command, arguments }` that the service pushed. Overridden by one that shows what comes piece by piece. */
+	takeMessage() {
+		return false;
+	}
+
 	/** When non-null, only the named command elements stay visible. */
 	get viewElements() {
 		return null;

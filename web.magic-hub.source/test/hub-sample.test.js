@@ -840,7 +840,7 @@ await runCases({
 		await hubStage.press("modal-screen button.button-cancel");
 		await pickTile(hubStage, "sessions", "sessions/s1");
 		await hubStage.pressEntry("session/stop:sessions/s1");
-		assertEqual([hubStage.findAll("modal-screen")[0].dataset.tone, colourOf("modal-head")], ["warn", "rgb(119, 0, 0)"], "of what cannot be undone");
+		assertEqual([hubStage.findAll("modal-screen")[0].dataset.kind, colourOf("modal-head")], ["danger", "rgb(119, 0, 0)"], "of what cannot be undone");
 		await hubStage.press("modal-screen button.button-cancel");
 	},
 

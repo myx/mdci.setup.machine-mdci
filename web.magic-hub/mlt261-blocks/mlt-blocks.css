@@ -146,8 +146,13 @@
 		border-block-end: 1px solid;
 	}
 
-	view-block[data-kind="table"] :is(th, td) {
+	/* a value keeps its line, and the head of its column wraps between its words */
+	view-block[data-kind="table"] td {
 		white-space: pre;
+	}
+
+	view-block[data-kind="table"] th {
+		overflow-wrap: normal;
 	}
 
 	view-block :is(th, td):is([data-kind="number"], [data-kind="bytes"], [data-kind="period"]) {

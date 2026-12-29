@@ -75,6 +75,8 @@ menu|Menü
 clear|Leeren
 clear-find|Suche leeren
 login|Anmelden
+sign-in|Anmelden
+leave|Verlassen
 continue|Weiter
 have-code|Ich habe einen Code
 send-code|Code senden
@@ -247,6 +249,7 @@ s-feature-asked|Ihre Anfrage ist gesendet. Die Funktion öffnet sich hier, sobal
 s-feature-waiting|Sie haben darum gebeten, und ein Admin entscheidet.
 s-feature-dismissed|Ihre Anfrage wurde verworfen.
 s-team-disabled|Die Teamdienste dieser Maschine sind abgeschaltet, daher beginnt hier nichts Neues
+s-model-fault|Die Listen sind veraltet: Der Dienst konnte sie nicht neu lesen
 s-parts-fault|Die Werkzeuge der Projekte konnten nicht gelesen werden
 s-tasks-fault|Die Aufgaben konnten nicht gelesen werden
 s-asks-fault|Was Sie gefragt haben, konnte nicht gelesen werden

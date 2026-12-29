@@ -47,7 +47,7 @@
 	:is([data-i=reset], [data-icon=reset], [data-tone=reset]) { --tint: var(--tone-reset); --tint-ink: var(--tone-reset-ink); }
 	:is([data-i=retry], [data-icon=retry], [data-tone=retry]) { --tint: var(--tone-add); --tint-ink: var(--tone-add-ink); }
 	:is([data-i=back], :is(view-commands, form-commands) > [data-i=close]) { --tint: var(--tone-leave); --tint-ink: var(--tone-leave-ink); }
-	:is([data-i=remove], [data-icon=remove], [data-tone=remove], [data-tone=warn]) { --tint: var(--tone-danger); --tint-ink: var(--tone-danger-ink); }
+	:is([data-i=remove], [data-icon=remove], [data-tone=remove]) { --tint: var(--tone-danger); --tint-ink: var(--tone-danger-ink); }
 	:is(menu-section[data-menu=index-mode], :is(index-header, h2)[data-i=home]) { --menu-tone: var(--tone-head-list); }
 	:is(menu-section:is([data-menu=account], [data-menu=ask]), :is(index-header, h2)[data-i=message]) { --menu-tone: var(--tone-head-account); }
 	:is(menu-section[data-menu=person], :is(index-header, h2)[data-i=person]) { --menu-tone: var(--tone-head-person); }

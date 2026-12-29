@@ -12,9 +12,9 @@
 		--ui-main: #1f3fb8; --ui-main-ink: #fff;
 		--ui-head: light-dark(#02a, #142f8f); --ui-head-ink: #fff;
 		--ui-pick: light-dark(#cdf6ff, #1f4552);
-		--ui-ok: light-dark(#14663f, #8fe3b8); --ui-ok-back: light-dark(#d3f3e2, #123a27);
-		--ui-ask: light-dark(#6b4700, #ffd772); --ui-ask-back: light-dark(#ffe9a8, #453300);
-		--ui-bad: light-dark(#a01414, #ffb0a9); --ui-bad-back: light-dark(#ffd9d6, #521614);
+		--ui-ok: light-dark(#14663f, #8fe3b8); --ui-ok-back: light-dark(#d3f3e2, #123a27); --ui-ok-head: #14663f;
+		--ui-ask: light-dark(#6b4700, #ffd772); --ui-ask-back: light-dark(#ffe9a8, #453300); --ui-ask-head: #eb0;
+		--ui-bad: light-dark(#a01414, #ffb0a9); --ui-bad-back: light-dark(#ffd9d6, #521614); --ui-bad-head: #b71414; --ui-bad-head-harm: #700;
 		--ui-calm: light-dark(#444a58, #c6cbd8); --ui-calm-back: light-dark(#e3e6ed, #333846);
 	}
 	body { font-family: var(--ui-font, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif); color: var(--ui-ink); background-color: var(--ui-pane); }
@@ -29,6 +29,10 @@
 	context-screen { color: var(--ui-pane-ink); background-color: var(--ui-pane); }
 	menu-head { background-color: rgb(0 0 0 / .28); }
 	pane-block, .card, .tile, modal-screen { color: var(--ui-ink); background-color: var(--ui-raised); }
+	/* the kinds of a box stand whatever the brand is, as the states do */
+	modal-screen[data-kind] { --ui-head-ink: #fff; } modal-screen[data-kind=info] { color: light-dark(#024, #cfe2ff); background-color: light-dark(#e3efff, #17263f); --ui-head: #1d4e9e; }
+	modal-screen[data-kind=alert] { color: var(--ui-ask); background-color: var(--ui-ask-back); --ui-head: var(--ui-ask-head); --ui-head-ink: #2b2200; } modal-screen[data-kind=success] { color: var(--ui-ok); background-color: var(--ui-ok-back); --ui-head: var(--ui-ok-head); }
+	modal-screen:is([data-kind=error], [data-kind=danger]) { color: var(--ui-bad); background-color: var(--ui-bad-back); --ui-head: var(--ui-bad-head); } modal-screen[data-kind=danger] { --ui-head: var(--ui-bad-head-harm); }
 	:is(.command, menu-block button), :is(view-commands, form-commands) > :is(button, a) { color: var(--ui-command-ink); background-color: var(--ui-command); }
 	@media (hover: hover) { :is(.command, menu-block button):hover, :is(view-commands, form-commands) > :is(button, a):hover { color: var(--ui-ink); background-color: var(--ui-raised); border-color: var(--ui-line); } }
 	menu-block button[aria-disabled=true] { border-color: var(--ui-line); }

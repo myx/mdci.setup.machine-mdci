@@ -1693,6 +1693,50 @@ await runCases({
 		await hubStage.until(() => !hubStage.findAll("button[aria-busy=true]").length, "no mark afterwards");
 	},
 
+	async "a press for more with no connection says that nothing was sent"(hubStage) {
+		const hubService = createService({ "runs-read": () => runsAnswer(undefined, true) });
+		await hubStage.open(hubService.openOptions);
+		await pressMode(hubStage, "runs");
+		const moreButton = await hubStage.find("button[mlt-click=runs-more]"), askedBefore = hubService.asked("runs-read").length;
+		hubService.breakConnection();
+		await hubStage.find("net-line.offline");
+		moreButton.click();
+		await hubStage.find("modal-screen [data-t=s-offline]");
+		assertEqual(hubService.asked("runs-read").length, askedBefore, "nothing sent");
+		await hubStage.press("modal-screen view-commands > button");
+		await hubStage.absent("modal-screen");
+	},
+
+	async "a search that is cleared before it began asks for nothing"(hubStage) {
+		const hubService = createService();
+		await hubStage.open(hubService.openOptions);
+		await pressMode(hubStage, "sessions");
+		await hubStage.type("input[name=find]", "zzz");
+		await hubStage.press("index-list button.button-clear-find");
+		await new Promise((resolve) => setTimeout(resolve, 500));
+		assertEqual(hubService.asked("knowledge-search"), [], "asked");
+	},
+
+	async "lists that the service cannot read any more are said to be old, until they are read again"(hubStage) {
+		const hubService = createService();
+		await hubStage.open(hubService.openOptions);
+		await hubStage.find("index-list");
+		hubService.push("notify-error", { message: "model", detail: "no answer in 60 seconds" });
+		await hubStage.showTexts("rig-notice p", ["", "no answer in 60 seconds"]);
+		await hubStage.find("rig-notice [data-t=s-model-fault]");
+		hubService.push("notify-user", { user: createSession({ name: "Ada B." }).user });
+		await new Promise((resolve) => setTimeout(resolve, 200));
+		assertEqual(hubStage.findAll("rig-notice [data-t=s-model-fault]").length, 1, "a change of the person makes no list new");
+		hubService.push("notify-error", { message: "model", detail: "read again" });
+		await hubStage.absent("rig-notice");
+		hubService.push("notify-error", { message: "model", detail: "no answer" });
+		await hubStage.find("rig-notice [data-t=s-model-fault]");
+		hubService.breakConnection();
+		hubService.isReachable = true;
+		await hubStage.press("net-line.offline button.command.button-retry");
+		await hubStage.absent("rig-notice");
+	},
+
 	async "a box that closes with nothing to show says that it is done, and one that shows its result does not"(hubStage) {
 		await hubStage.open(createService().openOptions);
 		await askStop(hubStage);
@@ -3725,8 +3769,6 @@ await runCases({
 		isAnswered = false;
 		hubService.push("account-expected", { message: "signed out", providers: ["key"] });
 		await hubStage.press("screen.login button.button-key");
-		// the role has one tool and no session, so the person stands in that tool first
-		await hubStage.press("screen.part header-side button.button-close");
 		await hubStage.find("index-list part-place > p[data-t=s-part]");
 		assertEqual(hubStage.texts("index-list").join().includes(" of "), false, "nothing of the person who left");
 	},
@@ -4400,13 +4442,77 @@ await runCases({
 		await pressTile(hubStage, "sessions/s1");
 		await hubStage.pressEntry("session/open:sessions/s1");
 		await hubStage.find("screen.session");
+		await hubStage.pressEntry("index-mode/command-line");
+		await hubStage.type("screen.lines input[name=line]", "help");
+		await hubStage.pressKey("screen.lines input[name=line]", "Enter");
+		await hubStage.find("screen.lines .typed");
+		assertEqual(localStorage.getItem("portal.typed"), '["help"]', "a typed line is kept for the arrow keys");
 		await hubStage.pressEntry("account/logout");
 		await hubStage.confirmBox("logout");
 		await hubStage.find("screen.login");
+		assertEqual(localStorage.getItem("portal.typed"), null, "the typed lines of the person before");
 		assertEqual([hubService.keptSessions[1][0], hubService.asked("invalidate-session").length], ["none", 1], "the session forgotten");
 		await hubStage.press("screen.login button.button-key");
 		await hubStage.find("screen.index");
 		assertEqual(hubStage.entryKeys("index-mode").filter((entryKey) => entryKey.startsWith("open-session")), [], "the windows of the person before");
+		await hubStage.pressEntry("index-mode/command-line");
+		await hubStage.find("screen.lines input[name=line]");
+		assertEqual(hubStage.findAll("screen.lines .typed").length, 0, "the lines on screen of the person before");
+	},
+
+	async "the language and the look that were kept stand before the first word to the service"(hubStage) {
+		const hubService = createService(), foundStates = [], { prepareWindow } = hubService.openOptions;
+		await hubStage.open({ ...hubService.openOptions, keptValues: { "portal.lang": "de", "portal.look": "soft" }, prepareWindow(frameWindow) {
+			prepareWindow(frameWindow);
+			frameWindow.WebSocket = class extends frameWindow.WebSocket {
+				constructor(socketUrl) {
+					super(socketUrl);
+					const pageDocument = frameWindow.document;
+					foundStates.push([pageDocument.documentElement.lang, ...["portal-lang-de", "mlt-style-soft"].map((sheetName) => [...pageDocument.styleSheets].some((pageSheet) => pageSheet.href?.includes(sheetName)))]);
+				}
+			};
+		} });
+		await hubStage.find(TILE_NAMES);
+		assertEqual(foundStates, [["de", true, true]], "the language, its words and the look");
+	},
+
+	async "a sign-out in another window ends this one, and nothing of the person stays, the role included"(hubStage) {
+		const hubService = createService();
+		await hubStage.open(hubService.openOptions);
+		await hubStage.actIn("tier-client:product:lamps");
+		await hubStage.until(() => localStorage.getItem("portal.role") === "product:lamps", "the role kept");
+		const otherWindow = new BroadcastChannel("portal.session");
+		otherWindow.postMessage("bert");
+		await new Promise((resolve) => setTimeout(resolve, 200));
+		assertEqual(hubStage.findAll("screen.login").length, 0, "the sign-out of another person");
+		otherWindow.postMessage("ada");
+		otherWindow.close();
+		await hubStage.find("screen.login");
+		assertEqual([hubService.asked("invalidate-session").length, localStorage.getItem("portal.role"), localStorage.getItem("portal.only")], [1, null, null], "the own session ended, and what is kept");
+	},
+
+	async "a sign-out in another window reaches one that has no connection"(hubStage) {
+		const hubService = createService();
+		await hubStage.open(hubService.openOptions);
+		await hubStage.find(TILE_NAMES);
+		hubService.breakConnection();
+		await hubStage.find("#app[data-net=offline]");
+		const otherWindow = new BroadcastChannel("portal.session");
+		otherWindow.postMessage("ada");
+		await hubStage.until(() => hubStage.findAll(TILE_NAMES).length === 0, "nothing of the person on screen");
+		otherWindow.close();
+	},
+
+	async "a sign-out whose connection breaks half way leaves nobody on screen"(hubStage) {
+		const hubService = createService({ "invalidate-session": () => new Promise(() => {}) });
+		await hubStage.open(hubService.openOptions);
+		await hubStage.find(TILE_NAMES);
+		await hubStage.pressEntry("account/logout");
+		await hubStage.press("modal-screen button.button-logout");
+		await hubStage.until(() => hubService.asked("invalidate-session").length === 1, "the end asked for");
+		hubService.breakConnection();
+		await hubStage.until(() => hubStage.findAll(TILE_NAMES).length === 0, "nothing of the person on screen");
+		await hubStage.absent("modal-screen");
 	},
 
 	async "a person whose account is not confirmed sees that alone"(hubStage) {

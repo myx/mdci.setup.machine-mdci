@@ -87,6 +87,7 @@ export function createSampleRig(hubModel, isVisitor = false, readRole) {
 		isLive: false,
 		open({ onConnect, onSession }) { onConnect(); tellSession = onSession; enterRole(readRole()); },
 		actAs: async (roleId) => enterRole(roleId),
+		askedRole: null,
 		/** The setup outlives a page here, as it does on a rig. */
 		readSetup: async () => isVisitor ? null : JSON.parse(localStorage.getItem("sample.setup") ?? "{}"),
 		async saveSetup(newSetup) { localStorage.setItem("sample.setup", JSON.stringify(newSetup)); },

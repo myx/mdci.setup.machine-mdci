@@ -75,6 +75,8 @@ menu|Menu
 clear|Svuota
 clear-find|Svuota la ricerca
 login|Accedi
+sign-in|Accedi
+leave|Esci dalla pagina
 continue|Continua
 have-code|Ho un codice
 send-code|Invia il codice
@@ -247,6 +249,7 @@ s-feature-asked|La richiesta è inviata. La funzione si apre qui quando ti viene
 s-feature-waiting|L’hai chiesta, e decide un admin.
 s-feature-dismissed|La tua richiesta è stata respinta.
 s-team-disabled|I servizi del team su questa macchina sono disattivati, quindi qui non parte nulla di nuovo
+s-model-fault|Gli elenchi sono vecchi: il servizio non è riuscito a rileggerli
 s-parts-fault|Non è stato possibile leggere gli strumenti dei progetti
 s-tasks-fault|Non è stato possibile leggere le attività
 s-asks-fault|Non è stato possibile leggere ciò che hai chiesto

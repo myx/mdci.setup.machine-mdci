@@ -34,6 +34,8 @@ export class Plane {
 	#waitingNode = null;
 	#noteNode;
 	#noteTimer = 0;
+	#dialogMakers = new Map();
+	#stateMakers = new Map();
 
 	constructor(rootElement, { templates: templateSet, contextTemplate = null } = {}) {
 		if (!rootElement) {
@@ -129,6 +131,55 @@ export class Plane {
 		enteringScreen.activate(this);
 		this.checkContext();
 		return enteringScreen;
+	}
+
+	/** Take off the box on top, with the layer below it. What it stood on is the view again. */
+	closeModal() {
+		while (this.view && (this.view.isModal || this.view.isBlocker)) {
+			const leavingScreen = this.view;
+			this.view = leavingScreen.parent || null;
+			leavingScreen.dispose();
+		}
+		this.view && this.view.activate(this);
+		return this.checkContext();
+	}
+
+	/** Adds dialogs by their IDs, `{ <id>: (plane, dialogData) => <a promise of what the person did> }`. An ID that is there takes the new one. */
+	addDialogs(makersById) {
+		for (const [dialogId, dialogMaker] of Object.entries(makersById)) {
+			this.#dialogMakers.set(dialogId, dialogMaker);
+		}
+		return this;
+	}
+
+	/** Opens a dialog by its ID. Resolves to what the person did, and to nothing where the box was closed. */
+	async openDialog(dialogId, dialogData = {}) {
+		if (!this.#dialogMakers.has(dialogId)) {
+			throw new Error(`mlt: no dialog '${dialogId}'`);
+		}
+		return this.#dialogMakers.get(dialogId)(this, dialogData);
+	}
+
+	/** Adds the screens of a state by their names, `{ <name>: (plane) => <enters its screen> }`: offline, connecting and the like. A name that is there takes the new one. */
+	addStates(makersByName) {
+		for (const [stateName, stateMaker] of Object.entries(makersByName)) {
+			this.#stateMakers.set(stateName, stateMaker);
+		}
+		return this;
+	}
+
+	openState(stateName) {
+		if (!this.#stateMakers.has(stateName)) {
+			throw new Error(`mlt: no state '${stateName}'`);
+		}
+		this.#stateMakers.get(stateName)(this);
+		return this;
+	}
+
+	/** Puts the word of the connection on the plane as `data-net`, where the styles show a line for it. */
+	showConnection(stateWord) {
+		this.element.dataset.net = stateWord;
+		return this;
 	}
 
 	/** Reset the plane to the markup the server sent. */

@@ -130,6 +130,34 @@ await runCases({
 		await hubStage.until(() => lookNow(hubStage) === "mlt-style-simple.css", "the default in place of a look taken away");
 	},
 
+	async "on another style the name, the logo and the line at the foot stay, and the colours are those of the style"(hubStage) {
+		const keptSetup = { "sample.setup": JSON.stringify({ colourFront: "#0099dd", colourPane: "#003355", footLine: "Lamps and Sons", logo: `data:image/svg+xml,${encodeURIComponent(SVG_LOGO)}` }) };
+		const readPage = () => ["screen.index > screen-head", "context-screen"].map((backSelector) => styleOf(hubStage, backSelector).backgroundColor);
+		await hubStage.open({ keptValues: keptSetup });
+		await hubStage.find("screen.index > screen-head");
+		await hubStage.until(() => readPage()[0] === "rgb(0, 153, 221)", "the colours of the organisation on the default style");
+		await hubStage.pressEntry("account/look");
+		await hubStage.pressEntry("account/look/look-desktop:desktop");
+		await hubStage.until(() => lookNow(hubStage) === "mlt-style-desktop.css" && ["rgb(0, 34, 170)", "rgb(20, 47, 143)"].includes(readPage()[0]), "the head in the colour of the other style, in the light or in the dark");
+		assertEqual([readPage()[1] === "rgb(0, 51, 85)", hubStage.findAll("screen.index header-logo img").length, hubStage.findAll("screen.index screen-foot")[0].textContent], [false, 1, "Lamps and Sons"], "the pane, the logo, the line");
+		await hubStage.pressEntry("account/look/look-common:");
+		await hubStage.until(() => lookNow(hubStage) === "mlt-style-baseline.css" && readPage()[1] === "rgb(0, 51, 85)", "the colours again on the default style");
+	},
+
+	async "a page made with styles of its own takes them for the default style alone"(hubStage) {
+		const openOwn = (keptValues) => hubStage.open({ keptValues, changePage: (pageText) => pageText.replaceAll("mlt-style-baseline.css", "mlt-style-baseline-own.css") });
+		await openOwn({});
+		await hubStage.until(() => lookNow(hubStage) === "mlt-style-baseline-own.css" && hubStage.findAll("screen.index").length === 1, "the own style where nothing is set");
+		await hubStage.pressEntry("account/look");
+		assertEqual(hubStage.entryKeys("account").filter((entryKey) => entryKey.includes("-own")), [], "a style of its own is no choice");
+		await hubStage.pressEntry("account/look/look-soft:soft");
+		await hubStage.until(() => lookNow(hubStage) === "mlt-style-soft.css", "another style as it is bundled");
+		await openOwn({ "sample.setup": JSON.stringify({ look: "soft" }) });
+		await hubStage.until(() => lookNow(hubStage) === "mlt-style-soft-own.css", "the own one of another default style");
+		await openOwn({ "sample.setup": JSON.stringify({ look: "soft" }), "portal.look": "baseline" });
+		await hubStage.until(() => lookNow(hubStage) === "mlt-style-baseline.css" && hubStage.findAll("screen.index").length === 1, "baseline as it is bundled, where another one is the default");
+	},
+
 	async "a text stays readable on every colour entered"(hubStage) {
 		await hubStage.open();
 		await hubStage.pressEntry("account/look");
@@ -137,7 +165,7 @@ await runCases({
 		assertEqual(lookNames.length > 1, true, "the styles were read from the menu");
 		const enteredBrands = [["#ffffff", "#ffee00", "#eeeeee", "#fafafa"], ["#ffffff", "#0099dd"], ["#101418", "#0a1a2a", "#0099dd", "#222222"], [undefined, "#777777", "#808080"]];
 		for (const [lookName, [colourBack, colourFront, colourPane, colourInk]] of lookNames.flatMap((offeredLook) => enteredBrands.map((enteredBrand) => [offeredLook, enteredBrand]))) {
-			await hubStage.open({ keptValues: { "portal.look": lookName, "sample.setup": JSON.stringify({ colourBack, colourFront, colourPane, colourInk }) } });
+			await hubStage.open({ keptValues: { "sample.setup": JSON.stringify({ look: lookName, colourBack, colourFront, colourPane, colourInk }) } });
 			await hubStage.until(() => lookNow(hubStage) === `mlt-style-${lookName}.css` && hubStage.findAll("index-header > span").length > 0, "the list");
 			for (const [textSelector, backSelector, leastContrast = 4.5] of [["screen.index > screen-head", "screen.index > screen-head", 3], ["context-screen", "context-screen"], ["screen.index", "screen.index"], ["index-header", "index-header", 3], ["menu-block button", "menu-block button"], ["index-menu > button[aria-pressed=true]", "index-menu > button[aria-pressed=true]", 3]]) {
 				const readContrast = contrastOf(styleOf(hubStage, textSelector).color, styleOf(hubStage, backSelector).backgroundColor);

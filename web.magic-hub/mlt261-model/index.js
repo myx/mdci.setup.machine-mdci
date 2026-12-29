@@ -1,4 +1,4 @@
-// The published entry point. See README.
+// Hands on to mpa261 and mlt261, for a page that still names this folder.
 
-export { Model } from "./model.js";
-export { syncList } from "./sync-list.js";
+export { Model } from "../mpa261/mpa.js";
+export { syncList } from "../mlt261/sync-list.js";

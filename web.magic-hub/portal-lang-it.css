@@ -77,6 +77,8 @@
 	:is([data-t="clear"], button.button-clear, label.label-clear, .menu-clear)::after { content: "Svuota"; }
 	:is([data-t="clear-find"], button.button-clear-find, label.label-clear-find, .menu-clear-find)::after { content: "Svuota la ricerca"; }
 	:is([data-t="login"], button.button-login, label.label-login, .menu-login)::after { content: "Accedi"; }
+	:is([data-t="sign-in"], button.button-sign-in, label.label-sign-in, .menu-sign-in)::after { content: "Accedi"; }
+	:is([data-t="leave"], button.button-leave, label.label-leave, .menu-leave)::after { content: "Esci dalla pagina"; }
 	:is([data-t="continue"], button.button-continue, label.label-continue, .menu-continue)::after { content: "Continua"; }
 	:is([data-t="have-code"], button.button-have-code, label.label-have-code, .menu-have-code)::after { content: "Ho un codice"; }
 	:is([data-t="send-code"], button.button-send-code, label.label-send-code, .menu-send-code)::after { content: "Invia il codice"; }
@@ -249,6 +251,7 @@
 	:is([data-t="s-feature-waiting"], button.button-s-feature-waiting, label.label-s-feature-waiting, .menu-s-feature-waiting)::after { content: "L’hai chiesta, e decide un admin."; }
 	:is([data-t="s-feature-dismissed"], button.button-s-feature-dismissed, label.label-s-feature-dismissed, .menu-s-feature-dismissed)::after { content: "La tua richiesta è stata respinta."; }
 	:is([data-t="s-team-disabled"], button.button-s-team-disabled, label.label-s-team-disabled, .menu-s-team-disabled)::after { content: "I servizi del team su questa macchina sono disattivati, quindi qui non parte nulla di nuovo"; }
+	:is([data-t="s-model-fault"], button.button-s-model-fault, label.label-s-model-fault, .menu-s-model-fault)::after { content: "Gli elenchi sono vecchi: il servizio non è riuscito a rileggerli"; }
 	:is([data-t="s-parts-fault"], button.button-s-parts-fault, label.label-s-parts-fault, .menu-s-parts-fault)::after { content: "Non è stato possibile leggere gli strumenti dei progetti"; }
 	:is([data-t="s-tasks-fault"], button.button-s-tasks-fault, label.label-s-tasks-fault, .menu-s-tasks-fault)::after { content: "Non è stato possibile leggere le attività"; }
 	:is([data-t="s-asks-fault"], button.button-s-asks-fault, label.label-s-asks-fault, .menu-s-asks-fault)::after { content: "Non è stato possibile leggere ciò che hai chiesto"; }

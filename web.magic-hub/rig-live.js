@@ -1,8 +1,7 @@
 // The rig of the service, over the transport library. It keeps the lists as the wire has them, and gives the portal its own collections.
-import { FRAME_DIALECT, BrowserKey, FrameError, FrameTransport, Passkey, signInWithKey } from "./mlt261-transport/index.js";
+import { BrowserKey, ConnectionGuide, FrameError, FrameTransport, KeptValues, MessageRouter, Passkey, PersonSession, ServiceLists, signInWithKey } from "./mpa261/mpa.js";
 import { momentDate } from "./mlt261/index.js";
 
-const LIST_OF_ROW = { member: ["members", "account"], link: ["links", "device"] };
 /** The last lines of an output that stay in the page. */
 const OUTPUT_KEPT = 2000;
 /** The piece of a found text a row shows, on one line: from the whole word a little before the first word looked for. */
@@ -15,14 +14,16 @@ const pieceAround = (foundText, searchWords) => {
 
 /** `readRole` gives the role a session starts in. The service holds it from then on, and `act-as` alone changes it. */
 export function createLiveRig(hubModel, apiAddress, readRole) {
-	const frameTransport = new FrameTransport({ url: apiAddress, dialect: { writeRequest: (askedFrame) => FRAME_DIALECT.writeRequest(["restore-session", "sign-in-verify"].includes(askedFrame.command) ? { ...askedFrame, arguments: { ...askedFrame.arguments, role: readRole() } } : askedFrame) } });
-	let wireLists = { groups: [], members: [], links: [], status: [], inbox: [], notices: [] };
+	const frameTransport = new FrameTransport({ url: apiAddress, readRole });
+	// a look as another person is still the session of the one who looks
+	const personSession = new PersonSession({ transport: frameTransport, channelName: "portal.session", readAccount: ({ user: signedUser }) => (signedUser.looker ?? signedUser).account });
+	const wireLists = new ServiceLists({ groups: {}, members: { rowName: "member", keyNames: ["group", "account"] }, links: { rowName: "link", keyNames: ["group", "device"] }, status: { rowMessage: "notify-status", keyNames: ["device"] }, inbox: {}, notices: {} });
 	/** What an opened session holds, asked for it alone: device to its frame. One that is not listed has its head from there too. */
 	const openedSessions = new Map();
 	/** The person and the role that the sessions were opened for. */
 	let openedFor = "";
 	const openSession = async (sessionId) => {
-		const isListed = wireLists.links.some((linkRow) => linkRow.device === sessionId), sessionAnswer = isListed ? frameTransport.ask("try-manage", { device: sessionId }) : frameTransport.ask("session-open", { id: sessionId });
+		const isListed = wireLists.all("links").some((linkRow) => linkRow.device === sessionId), sessionAnswer = isListed ? frameTransport.ask("try-manage", { device: sessionId }) : frameTransport.ask("session-open", { id: sessionId });
 		// a refused one has nothing to show, and is not being read any more
 		isListed && !openedSessions.has(sessionId) && sessionAnswer.catch(() => { openedSessions.set(sessionId, { isListed }); fillModel(); });
 		openedSessions.set(sessionId, { ...(await sessionAnswer).arguments, isListed });
@@ -60,64 +61,56 @@ export function createLiveRig(hubModel, apiAddress, readRole) {
 	/** Each fill compares, so only the records that differ are drawn again. */
 	const fillModel = () => {
 		const gatherRows = (wireRows, keyName) => { const rowsByKey = new Map(); for (const wireRow of wireRows) { rowsByKey.has(wireRow[keyName]) ? rowsByKey.get(wireRow[keyName]).push(wireRow) : rowsByKey.set(wireRow[keyName], [wireRow]); } return [...rowsByKey.values()]; };
-		const statusRows = new Map(wireLists.status.map((statusRow) => [statusRow.device, statusRow]));
-		hubModel.fill("notices", wireLists.notices);
-		hubModel.fill("groups", wireLists.groups);
-		hubModel.fill("people", gatherRows(wireLists.members, "account").map((personRows) => ({ ...personRows[0], id: personRows[0].account, role: personRows[0].kind, note: personRows[0].tier || personRows[0].kind, state: personRows[0].note === "suspended" ? "suspended" : "", groups: personRows.map((wireRow) => wireRow.group).filter(Boolean), tiers: Object.fromEntries(personRows.map((wireRow) => [wireRow.group, wireRow.tier])) })));
-		hubModel.fill("sessions", gatherRows(wireLists.links, "device").map((linkRows) => {
+		const statusRows = new Map(wireLists.all("status").map((statusRow) => [statusRow.device, statusRow]));
+		hubModel.fill("notices", wireLists.all("notices"));
+		hubModel.fill("groups", wireLists.all("groups"));
+		hubModel.fill("people", gatherRows(wireLists.all("members"), "account").map((personRows) => ({ ...personRows[0], id: personRows[0].account, role: personRows[0].kind, note: personRows[0].tier || personRows[0].kind, state: personRows[0].note === "suspended" ? "suspended" : "", groups: personRows.map((wireRow) => wireRow.group).filter(Boolean), tiers: Object.fromEntries(personRows.map((wireRow) => [wireRow.group, wireRow.tier])) })));
+		hubModel.fill("sessions", gatherRows(wireLists.all("links"), "device").map((linkRows) => {
 			const statusRow = statusRows.get(linkRows[0].device) || {}, openedFrame = openedSessions.get(linkRows[0].device);
 			return { ...linkRows[0], ...statusRow, id: linkRows[0].device, note: statusRow.chapter || statusRow.started, groups: linkRows.map((wireRow) => wireRow.group).filter(Boolean), isUnread: !openedFrame, steps: openedFrame?.steps, said: openedFrame?.said };
 		}));
 		hubModel.fill("opened", [...openedSessions].filter(([, openedFrame]) => !openedFrame.isListed).map(([sessionId, { name: sessionName, state: stateWord, started: startedText, members: memberNames, steps: stepRows, said: saidRows }]) => ({ id: sessionId, name: sessionName || sessionId, member: memberNames, state: stateWord, started: startedText, steps: stepRows, said: saidRows })));
-		const nameOf = (accountName) => wireLists.members.find((memberRow) => memberRow.account === accountName)?.name ?? accountName;
-		const ownQuestions = wireLists.inbox.map((questionRow) => ({ ...questionRow, since: momentDate(questionRow.since ?? "").getTime() / 1000 || 0, asked: questionRow.since, text: questionRow.text ?? questionRow.name, state: questionRow.id.startsWith("review:") ? "awaiting-review" : "waiting", ...questionRow.kind === "person-request" && { requestState: questionRow.state, isOwn: questionRow.note === questionRow.account, name: nameOf(questionRow.name), note: nameOf(questionRow.note) }, ...questionRow.kind === "project" && { note: "", noteKey: `s-project-${questionRow.note}`, text: "" } }));
+		const nameOf = (accountName) => wireLists.all("members").find((memberRow) => memberRow.account === accountName)?.name ?? accountName;
+		const ownQuestions = wireLists.all("inbox").map((questionRow) => ({ ...questionRow, since: momentDate(questionRow.since ?? "").getTime() / 1000 || 0, asked: questionRow.since, text: questionRow.text ?? questionRow.name, state: questionRow.id.startsWith("review:") ? "awaiting-review" : "waiting", ...questionRow.kind === "person-request" && { requestState: questionRow.state, isOwn: questionRow.note === questionRow.account, name: nameOf(questionRow.name), note: nameOf(questionRow.note) }, ...questionRow.kind === "project" && { note: "", noteKey: `s-project-${questionRow.note}`, text: "" } }));
 		hubModel.fill("questions", [...ownQuestions, ...hubModel.all("questions").filter((questionRow) => questionRow.part)].sort((oneQuestion, otherQuestion) => oneQuestion.since - otherQuestion.since));
 	};
-	const takeNotice = ({ command: commandName, arguments: noticeData }) => {
-		const [, rowKind, changeKind] = /^notify-(member|link)-(add|del)$/.exec(commandName) || [];
-		if (rowKind) {
-			const [listName, keyName] = LIST_OF_ROW[rowKind], changedRow = noticeData[rowKind], listRows = wireLists[listName], rowPlace = listRows.findIndex((wireRow) => wireRow.group === changedRow.group && wireRow[keyName] === changedRow[keyName]);
-			// a changed row keeps its place, and a new one goes to the end
-			wireLists = { ...wireLists, [listName]: listRows.toSpliced(rowPlace < 0 ? listRows.length : rowPlace, 1, ...(changeKind === "add" ? [changedRow] : [])) };
-		} else if (commandName === "notify-status") {
-			wireLists = { ...wireLists, status: [...wireLists.status.filter((statusRow) => statusRow.device !== noticeData.device), noticeData] };
-			openedSessions.has(noticeData.device) && openSession(noticeData.device).catch(() => {});
-		} else if (["notify-groups", "notify-inbox", "notify-notices"].includes(commandName)) {
-			wireLists = { ...wireLists, ...noticeData };
-		} else if (commandName === "notify-tasks") {
-			return taskReader && takeTasks(noticeData);
-		} else if (commandName === "notify-ask-seen") {
-			return hubModel.get("asks", noticeData.ask) && hubModel.put("asks", { id: noticeData.ask, isSeen: true });
-		} else if (commandName === "notify-task-text") {
-			return takeOutput(noticeData);
-		} else {
-			return;
-		}
+	wireLists.addEventListener("change", ({ detail: takenMessage }) => {
 		fillModel();
-	};
+		takenMessage?.command === "notify-status" && openedSessions.has(takenMessage.arguments.device) && openSession(takenMessage.arguments.device).catch(() => {});
+	});
 	return {
 		isLive: true,
-		open({ onConnect, onSession, onAccount, onState }) {
-			let lastState = "offline";
-			frameTransport.addEventListener("session", ({ detail: { groups: groupRows, members: memberRows, links: linkRows, status: statusRows, inbox: inboxRows, notices: noticeRows = [], user: signedUser } }) => { wireLists = { groups: groupRows, members: memberRows, links: linkRows, status: statusRows, inbox: inboxRows, notices: noticeRows }; const isSameViewer = openedFor === (openedFor = [signedUser.account, signedUser.type, signedUser.role].join()); for (const [sessionId, { isListed }] of openedSessions) { if (linkRows.some((linkRow) => linkRow.device === sessionId)) { openSession(sessionId).catch(() => {}); } else if (isListed || !isSameViewer) { openedSessions.delete(sessionId); } } fillModel(); openedTask?.isShown && signedUser.offers.includes("task-output") && followTask().catch(() => {}); onSession(signedUser); });
-			frameTransport.addEventListener("notice", ({ detail: noticeFrame }) => { noticeFrame.command === "notify-user" ? onSession(noticeFrame.arguments.user) : takeNotice(noticeFrame); });
+		open({ plane, isOccupied, onConnect, onSession, onAccount, onOldLists, openScreen }) {
+			frameTransport.addEventListener("session", ({ detail: sessionData }) => {
+				const { links: linkRows, user: signedUser } = sessionData, listedIds = new Set(linkRows.map((linkRow) => linkRow.device)), isSameViewer = openedFor === (openedFor = [signedUser.account, signedUser.type, signedUser.role].join());
+				for (const [sessionId, { isListed }] of openedSessions) { !listedIds.has(sessionId) && (isListed || !isSameViewer) && openedSessions.delete(sessionId); }
+				wireLists.load(sessionData);
+				// where they are old, the service says so after them
+				onOldLists("");
+				for (const sessionId of openedSessions.keys()) { listedIds.has(sessionId) && openSession(sessionId).catch(() => {}); }
+				openedTask?.isShown && signedUser.offers.includes("task-output") && followTask().catch(() => {});
+				onSession(signedUser);
+			});
+			const messageRouter = new MessageRouter({ transport: frameTransport, serviceLists: wireLists, openScreen });
+			messageRouter.onMessage("notify-user", ({ user: signedUser }) => onSession(signedUser));
+			messageRouter.onMessage("notify-tasks", (changedTasks) => taskReader && takeTasks(changedTasks));
+			messageRouter.onMessage("notify-ask-seen", ({ ask: askId }) => hubModel.get("asks", askId) && hubModel.put("asks", { id: askId, isSeen: true }));
+			// the service goes on with the last lists it could read
+			messageRouter.onMessage("notify-error", ({ message: faultMatter, detail: faultText }) => faultMatter === "model" && onOldLists(faultText === "read again" ? "" : faultText));
 			frameTransport.addEventListener("account", ({ detail: accountFrame }) => {
 				// nothing of the person who leaves stays for the next one
-				wireLists = { groups: [], members: [], links: [], status: [], inbox: [], notices: [] };
 				openedSessions.clear();
+				wireLists.load({});
 				wireTasks.clear(); olderThan = null; taskReader = null; openedTask = null;
 				hubModel.load({});
 				onAccount(accountFrame);
 			});
-			frameTransport.addEventListener("state", ({ detail: netState }) => {
-				onState(netState);
-				if (lastState === "connecting" && netState !== "offline") { onConnect(); }
-				lastState = netState;
-			});
+			new ConnectionGuide({ transport: frameTransport, plane, isOccupied, onConnect });
 			frameTransport.open();
 		},
 		/** The answer is the whole set of that role, taken as that of a start. */
-		actAs: (roleId) => frameTransport.ask("act-as", { role: roleId }),
+		actAs: (roleId) => personSession.actAs(roleId),
+		get askedRole() { return personSession.askedRole; },
 		/** The board items of one state this person may see, and the number of each state. */
 		async board(wantedState, afterItem) {
 			const { counts: stateCounts, items: boardItems, more: hasMore } = (await frameTransport.ask("dispatch-read", { state: wantedState, after: afterItem })).arguments;
@@ -205,6 +198,8 @@ export function createLiveRig(hubModel, apiAddress, readRole) {
 			openedTask = { ...(openedTask?.id === taskId ? openedTask : { id: taskId, lines: [""], start: 0, next: 0, isMore: true }), isShown: true };
 			return followTask();
 		},
+		/** The piece of the output that follows, pushed to the screen of its task. */
+		takeOutput,
 		closeTask() {
 			if (!openedTask) { return; }
 			openedTask = { ...openedTask, isShown: false };
@@ -221,8 +216,9 @@ export function createLiveRig(hubModel, apiAddress, readRole) {
 				// an installed app that leaves with no connection ends on the error page of the browser, so the service is asked first
 				const aliveAnswer = await fetch(apiAddress, { cache: "no-store", headers: { "X-Portal-Wait": "0" }, signal: AbortSignal.timeout(10000) }).catch(() => null);
 				if (!aliveAnswer || aliveAnswer.status >= 500) { throw new FrameError("sign-in", "offline", true); }
-				if (location.hash.length > 1) { sessionStorage.setItem("portal.asked", location.hash); }
-				sessionStorage.setItem("portal.way", wayName);
+				const visitValues = new KeptValues("portal.", "visit");
+				if (location.hash.length > 1) { visitValues.set("asked", location.hash); }
+				visitValues.set("way", wayName);
 				location.assign(`${apiAddress}/sign-in/${encodeURIComponent(wayName)}?keep=week`);
 				return "";
 			}
@@ -242,7 +238,7 @@ export function createLiveRig(hubModel, apiAddress, readRole) {
 			await frameTransport.ask("sign-in-verify", { provider: "email", ...codeRequest, code: typedCode });
 			await frameTransport.keepSession("week");
 		},
-		async signOut() { await frameTransport.keepSession("none"); await frameTransport.ask("invalidate-session"); },
+		signOut: () => personSession.signOut(),
 		send: async (commandName, commandValues) => (await frameTransport.ask(commandName, commandValues)).arguments
 	};
 }

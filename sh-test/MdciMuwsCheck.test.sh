@@ -283,6 +283,17 @@ rigAssert "a description of 200 characters is taken" "$rigRc $( rigField "$rigOu
 for rigText in red '#12345' '#1234567' '#12345g' ; do rigRefused "MDCI_MUWS_BACKGROUND=$rigText" 'is not # and six hex digits' ; done
 for rigText in fr EN '../en' 'en.css' ; do rigRefused "MDCI_MUWS_LANGUAGE=$rigText" 'is no language of the page' ; done
 
+rigPull faded MDCI_MUWS_PAGE=web.magic-hub MDCI_MUWS_DOMAIN=hub.rig.test MDCI_MUWS_SATURATION=17
+rigStyles="$( cd "$rigFeature/web.magic-hub/mlt261-styles" && ls mlt-style-*.css )"
+rigAssert "with 17 per cent each style has one of the instance beside it, and the bundled ones stay" "$rigRc $( cd "$rigOut/mlt261-styles" && ls mlt-style-*-own.css | sed 's/-own//' ) $( diff -rq "$rigFeature/web.magic-hub/mlt261-styles" "$rigOut/mlt261-styles" | grep -vc '^Only in .*-own\.css$' || : )" "0 $rigStyles 0"
+rigAssert "a colour of the instance's style is the faded one" "$( grep -oE -- '--tone-person: #[0-9a-f]+' "$rigOut/mlt261-styles/mlt-style-baseline-own.css" | head -1 )" "--tone-person: #e5e2e8"
+rigAssert "both pages start with the style of the instance" "$( grep -ohE 'mlt-style-[a-z-]*\.css' "$rigOut/index.html" "$rigOut/page-unknown.html" | tr '\n' ' ' )" "mlt-style-baseline-own.css mlt-style-baseline-own.css "
+rigAssert "and the worker keeps it with its hash" "$( rigFiles "$rigOut" | grep '/mlt-style-baseline-own\.css:' )" "/mlt261-styles/mlt-style-baseline-own.css:$( rigHash "$rigOut/mlt261-styles/mlt-style-baseline-own.css" )"
+rigPull whole MDCI_MUWS_PAGE=web.magic-hub MDCI_MUWS_DOMAIN=hub.rig.test MDCI_MUWS_SATURATION=100
+rigAssert "with 100 per cent the page is the one with no setting" "$rigRc $( diff -rq "$rigTmp/page-beside" "$rigOut" )" "0 "
+for rigText in -1 101 017 17% 1.5 full ; do rigRefused "MDCI_MUWS_SATURATION=$rigText" 'is no whole number from 0 to 100' ; done
+rigRefused 'MDCI_MUWS_SATURATION=17' 'needs web.magic-hub.source/saturate-style.awk'
+
 echo "-- make-icons.py draws the pictures of a mark --"
 if ! command -v osascript > /dev/null 2>&1 ; then
 	echo "   skipped: no osascript on this machine, so no picture was drawn"

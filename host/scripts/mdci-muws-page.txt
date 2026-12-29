@@ -4,6 +4,7 @@
 ## MDCI_MUWS_FRAMES, addresses of sites with a comma between them or nothing, are the sites whose pages open in a window of the Hub.
 ## MDCI_MUWS_NAME, MDCI_MUWS_MARK, an .svg file in the sources, and MDCI_MUWS_COLOUR, #rrggbb, are the name, the mark and the theme colour of the Hub.
 ## MDCI_MUWS_SHORT, MDCI_MUWS_ABOUT, MDCI_MUWS_BACKGROUND and MDCI_MUWS_LANGUAGE, or nothing, are what an installed Hub shows: the name under its icon, its description, its starting colour, its language.
+## MDCI_MUWS_SATURATION, 0 to 100 or nothing, is the per cent of the colour that the default style keeps on this instance.
 [ -n "${MDCI_MUWS_PAGE:-}" ] || exit 0
 MuwsPageStop(){ echo "⛔ ERROR: mdci:muws-page: $1, so the Hub is not ready to deploy" >&2 ; exit 1 ; }
 [ -f "$MDSC_SOURCE/$MDCI_MUWS_PAGE/index.html" ] || MuwsPageStop "$MDCI_MUWS_PAGE has no index.html"
@@ -74,6 +75,15 @@ if [ -n "${MDCI_MUWS_FRAMES:-}" ] ; then
 	done
 	framePolicy="s|https://frames\.example\.org|${MDCI_MUWS_FRAMES//,/ }|"
 fi
+case "${MDCI_MUWS_SATURATION:-}" in
+	"" | 100) ;;
+	[0-9] | [1-9][0-9])
+		[ -f "$MDSC_SOURCE/$MDCI_MUWS_PAGE.source/saturate-style.awk" ] || MuwsPageStop "MDCI_MUWS_SATURATION needs $MDCI_MUWS_PAGE.source/saturate-style.awk"
+		## the page takes the styles named so for the default look alone
+		pageRules="$pageRules;s|mlt-style-baseline\\.css|mlt-style-baseline-own.css|"
+	;;
+	*) MuwsPageStop "MDCI_MUWS_SATURATION is no whole number from 0 to 100: $MDCI_MUWS_SATURATION" ;;
+esac
 rsync -rtO --chmod=ug+rwX "$MDSC_SOURCE/$MDCI_MUWS_PAGE/" ./ || MuwsPageStop "copying $MDCI_MUWS_PAGE failed"
 if [ -n "${MDCI_MUWS_FONT:-}" ] ; then
 	rsync -rtO --chmod=ug+rwX "$MDSC_SOURCE/${MDCI_MUWS_FONT%/*}/" ./font/ || MuwsPageStop "copying the folder of $MDCI_MUWS_FONT failed"
@@ -81,6 +91,13 @@ if [ -n "${MDCI_MUWS_FONT:-}" ] ; then
 	fontPolicy="s|img-src |font-src 'self' https://static\.example\.org/magic-hub/; img-src |"
 	printf '\n@font-face { font-family: "Rig font"; src: url("font/%s"); font-weight: 100 900; }\n:root { --ui-font: "Rig font", system-ui, sans-serif; }\n' "${MDCI_MUWS_FONT##*/}" >> portal.css || MuwsPageStop "naming the font in portal.css failed"
 fi
+case "${MDCI_MUWS_SATURATION:-100}" in 100) ;; *)
+	## the default look is chosen on the rig, so every style has one
+	for pageFile in mlt261-styles/mlt-style-*.css ; do
+		case "$pageFile" in *-own.css) continue ;; esac
+		STYLE_SATURATION="$MDCI_MUWS_SATURATION" awk -f "$MDSC_SOURCE/$MDCI_MUWS_PAGE.source/saturate-style.awk" "$pageFile" > "${pageFile%.css}-own.css" || MuwsPageStop "fading the colours of $pageFile failed"
+	done
+;; esac
 ## -I: a mark of the size and time of the one it replaces is copied too
 [ -z "${MDCI_MUWS_MARK:-}" ] || rsync -rtOI --chmod=ug+rwX "$MDSC_SOURCE/$MDCI_MUWS_MARK" ./i/hub-mark.svg || MuwsPageStop "copying $MDCI_MUWS_MARK failed"
 if [ -n "${MDCI_MUWS_MARK:-}" ] ; then

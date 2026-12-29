@@ -75,6 +75,8 @@ menu|Menu
 clear|Clear
 clear-find|Clear the search
 login|Sign in
+sign-in|Sign in
+leave|Leave
 continue|Continue
 have-code|I have a code
 send-code|Send the code
@@ -247,6 +249,7 @@ s-feature-asked|Your request is sent. The feature opens here once it is given to
 s-feature-waiting|You asked for it, and an admin decides.
 s-feature-dismissed|Your request was dismissed.
 s-team-disabled|The team services of this rig are disabled, so nothing new starts here
+s-model-fault|The lists are old: the service could not read them again
 s-parts-fault|The tools of the projects could not be read
 s-tasks-fault|The tasks could not be read
 s-asks-fault|What you asked could not be read
