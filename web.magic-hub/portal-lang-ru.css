@@ -1,5 +1,7 @@
 @charset "UTF-8";
-/* Written by make-chrome.py. Chrome text only: data never comes from here. */
+/* Written by make-chrome.py. Chrome text only: data never comes from here. The words of the library come first, so that those of the Hub win. */
+@import url("mlt261/mlt-lang-ru.css");
+@import url("mlt261-forms/mlt-forms-lang-ru.css");
 @layer mlt.lang {
 	:is([data-t="account"], button.button-account, label.label-account, .menu-account)::after { content: "Аккаунт"; }
 	:is([data-t="status"], button.button-status, label.label-status, .menu-status)::after { content: "Настройки"; }
@@ -25,6 +27,7 @@
 	:is([data-t="actions-tree"], button.button-actions-tree, label.label-actions-tree, .menu-actions-tree)::after { content: "Все действия по адресам"; }
 	:is([data-t="data"], button.button-data, label.label-data, .menu-data)::after { content: "Данные команды"; }
 	:is([data-t="places"], button.button-places, label.label-places, .menu-places)::after { content: "Места"; }
+	:is([data-t="deploys"], button.button-deploys, label.label-deploys, .menu-deploys)::after { content: "Развёртывания"; }
 	:is([data-t="consoles"], button.button-consoles, label.label-consoles, .menu-consoles)::after { content: "Консоли"; }
 	:is([data-t="config"], button.button-config, label.label-config, .menu-config)::after { content: "Конфигурация"; }
 	:is([data-t="manuals"], button.button-manuals, label.label-manuals, .menu-manuals)::after { content: "Справка"; }
@@ -166,12 +169,13 @@
 	:is([data-t="q-link"], button.button-q-link, label.label-q-link, .menu-q-link)::after { content: "Адрес или ключ машины"; }
 	:is([data-t="q-message"], button.button-q-message, label.label-q-message, .menu-q-message)::after { content: "Сообщение"; }
 	:is([data-t="q-answer"], button.button-q-answer, label.label-q-answer, .menu-q-answer)::after { content: "Ваш ответ"; }
+	:is([data-t="q-deploy"], button.button-q-deploy, label.label-q-deploy, .menu-q-deploy)::after { content: "Это уйдёт на каждый названный здесь хост. Развёртывания идут одно за другим и продолжаются, даже если закрыть Hub."; }
 	:is([data-t="q-launch"], button.button-q-launch, label.label-q-launch, .menu-q-launch)::after { content: "Кто и для чего"; }
 	:is([data-t="q-run"], button.button-q-run, label.label-q-run, .menu-q-run)::after { content: "Задайте параметры"; }
 	:is([data-t="q-open-address"], button.button-q-open-address, label.label-q-open-address, .menu-q-open-address)::after { content: "Этот адрес открывает это в любом окне:"; }
 	:is([data-t="email"], button.button-email, label.label-email, .menu-email)::after { content: "Адрес e-mail"; }
-	:is([data-t="code"], button.button-code, label.label-code, .menu-code)::after { content: "Код из письма"; }
-	:is([data-t="password"], button.button-password, label.label-password, .menu-password)::after { content: "Пароль"; }
+	label.label-code::before { content: "Код из письма"; }
+	label.label-password::before { content: "Пароль"; }
 	:is([data-t="name"], button.button-name, label.label-name, .menu-name)::after { content: "Название"; }
 	:is([data-t="who"], button.button-who, label.label-who, .menu-who)::after { content: "Адрес e-mail или имя"; }
 	:is([data-t="rig"], button.button-rig, label.label-rig, .menu-rig)::after { content: "Адрес или ключ"; }
@@ -290,6 +294,7 @@
 	:is([data-t="s-pause-asked"], button.button-s-pause-asked, label.label-s-pause-asked, .menu-s-pause-asked)::after { content: "Пауза запрошена. Запуски остановятся в ближайшей точке остановки."; }
 	:is([data-t="s-pause-held"], button.button-s-pause-held, label.label-s-pause-held, .menu-s-pause-held)::after { content: "Уже приостановлен."; }
 	:is([data-t="s-asks-none"], button.button-s-asks-none, label.label-s-asks-none, .menu-s-asks-none)::after { content: "Вы ещё ничего не спрашивали."; }
+	:is([data-t="s-deploy-missing"], button.button-s-deploy-missing, label.label-s-deploy-missing, .menu-s-deploy-missing)::after { content: "Инструменты развёртывания здесь не установлены."; }
 	:is([data-t="item"], button.button-item, label.label-item, .menu-item)::after { content: "Задача плана"; }
 	:is([data-t="board-running"], button.button-board-running, label.label-board-running, .menu-board-running)::after { content: "В работе"; }
 	:is([data-t="board-pending"], button.button-board-pending, label.label-board-pending, .menu-board-pending)::after { content: "Скоро начнётся"; }
@@ -316,6 +321,129 @@
 	:is([data-t="show-more"], button.button-show-more, label.label-show-more, .menu-show-more)::after { content: "Показать ещё"; }
 	:is([data-t="review-by"], button.button-review-by, label.label-review-by, .menu-review-by)::after { content: "Примет"; }
 	:is([data-t="documents"], button.button-documents, label.label-documents, .menu-documents)::after { content: "Документы"; }
+	:is([data-t="helps"], button.button-helps, label.label-helps, .menu-helps)::after { content: "Команды инструментов"; }
+	:is([data-t="manuals-user"], button.button-manuals-user, label.label-manuals-user, .menu-manuals-user)::after { content: "Для пользователей"; }
+	:is([data-t="manuals-maintainer"], button.button-manuals-maintainer, label.label-manuals-maintainer, .menu-manuals-maintainer)::after { content: "Для сопровождающих"; }
+	:is([data-t="figures"], button.button-figures, label.label-figures, .menu-figures)::after { content: "Показатели системы"; }
+	:is([data-t="arrange"], button.button-arrange, label.label-arrange, .menu-arrange)::after { content: "Расположить"; }
+	:is([data-t="level-warn"], button.button-level-warn, label.label-level-warn, .menu-level-warn)::after { content: "Стоит посмотреть"; }
+	:is([data-t="level-bad"], button.button-level-bad, label.label-level-bad, .menu-level-bad)::after { content: "Нужны действия"; }
+	:is([data-t="s-panels-fault"], button.button-s-panels-fault, label.label-s-panels-fault, .menu-s-panels-fault)::after { content: "Не удалось прочитать показатели системы"; }
+	:is([data-t="s-none-sessions"], button.button-s-none-sessions, label.label-s-none-sessions, .menu-s-none-sessions)::after { content: "Здесь ещё не прочитано ни одного сеанса."; }
+	:is([data-t="s-none-pending"], button.button-s-none-pending, label.label-s-none-pending, .menu-s-none-pending)::after { content: "Здесь ещё никто ничего не спрашивал."; }
+	:is([data-t="panel-sessions"], button.button-panel-sessions, label.label-panel-sessions, .menu-panel-sessions)::after { content: "Сеансы и агенты"; }
+	:is([data-t="panel-pending"], button.button-panel-pending, label.label-panel-pending, .menu-panel-pending)::after { content: "Открытые вопросы"; }
+	:is([data-t="panel-tokens"], button.button-panel-tokens, label.label-panel-tokens, .menu-panel-tokens)::after { content: "Токены сеансов"; }
+	:is([data-t="panel-top-sessions"], button.button-panel-top-sessions, label.label-panel-top-sessions, .menu-panel-top-sessions)::after { content: "Сеансы с наибольшим числом токенов"; }
+	:is([data-t="panel-token-trend"], button.button-panel-token-trend, label.label-panel-token-trend, .menu-panel-token-trend)::after { content: "Токены по дням и участникам"; }
+	:is([data-t="panel-team"], button.button-panel-team, label.label-panel-team, .menu-panel-team)::after { content: "Команда"; }
+	:is([data-t="panel-team-data"], button.button-panel-team-data, label.label-panel-team-data, .menu-panel-team-data)::after { content: "Данные команды"; }
+	:is([data-t="panel-loop"], button.button-panel-loop, label.label-panel-loop, .menu-panel-loop)::after { content: "Главный цикл"; }
+	:is([data-t="panel-machine"], button.button-panel-machine, label.label-panel-machine, .menu-panel-machine)::after { content: "Машина"; }
+	:is([data-t="panel-disk"], button.button-panel-disk, label.label-panel-disk, .menu-panel-disk)::after { content: "Место на диске"; }
+	:is([data-t="panel-testing"], button.button-panel-testing, label.label-panel-testing, .menu-panel-testing)::after { content: "Проверки на повтор"; }
+	:is([data-t="figure-sessions-sessions-running"], button.button-figure-sessions-sessions-running, label.label-figure-sessions-sessions-running, .menu-figure-sessions-sessions-running)::after { content: "Сеансов идёт"; }
+	:is([data-t="figure-sessions-sessions-waiting"], button.button-figure-sessions-sessions-waiting, label.label-figure-sessions-sessions-waiting, .menu-figure-sessions-sessions-waiting)::after { content: "Сеансов ждёт"; }
+	:is([data-t="figure-sessions-sessions-unclosed"], button.button-figure-sessions-sessions-unclosed, label.label-figure-sessions-sessions-unclosed, .menu-figure-sessions-sessions-unclosed)::after { content: "Сеансов не закрыто"; }
+	:is([data-t="figure-sessions-sessions-paused"], button.button-figure-sessions-sessions-paused, label.label-figure-sessions-sessions-paused, .menu-figure-sessions-sessions-paused)::after { content: "Сеансов на паузе"; }
+	:is([data-t="figure-sessions-agents-working"], button.button-figure-sessions-agents-working, label.label-figure-sessions-agents-working, .menu-figure-sessions-agents-working)::after { content: "Агентов работает"; }
+	:is([data-t="figure-sessions-agents-waiting"], button.button-figure-sessions-agents-waiting, label.label-figure-sessions-agents-waiting, .menu-figure-sessions-agents-waiting)::after { content: "Агентов ждёт"; }
+	:is([data-t="figure-sessions-control-alive"], button.button-figure-sessions-control-alive, label.label-figure-sessions-control-alive, .menu-figure-sessions-control-alive)::after { content: "Управляющих потоков работает"; }
+	:is([data-t="figure-sessions-control-gone"], button.button-figure-sessions-control-gone, label.label-figure-sessions-control-gone, .menu-figure-sessions-control-gone)::after { content: "Управляющих потоков пропало"; }
+	:is([data-t="figure-sessions-deaths-unanswered"], button.button-figure-sessions-deaths-unanswered, label.label-figure-sessions-deaths-unanswered, .menu-figure-sessions-deaths-unanswered)::after { content: "Прерванных запусков без решения"; }
+	:is([data-t="figure-sessions-usage-limit"], button.button-figure-sessions-usage-limit, label.label-figure-sessions-usage-limit, .menu-figure-sessions-usage-limit)::after { content: "Остановлены лимитом, откроется"; }
+	:is([data-t="figure-sessions-provider-refusal"], button.button-figure-sessions-provider-refusal, label.label-figure-sessions-provider-refusal, .menu-figure-sessions-provider-refusal)::after { content: "Остановлены отказом поставщика"; }
+	:is([data-t="figure-sessions-sessions-refused"], button.button-figure-sessions-sessions-refused, label.label-figure-sessions-sessions-refused, .menu-figure-sessions-sessions-refused)::after { content: "Сеансов с отказом"; }
+	:is([data-t="figure-sessions-refusals-total"], button.button-figure-sessions-refusals-total, label.label-figure-sessions-refusals-total, .menu-figure-sessions-refusals-total)::after { content: "Отказов всего"; }
+	:is([data-t="figure-pending-open"], button.button-figure-pending-open, label.label-figure-pending-open, .menu-figure-pending-open)::after { content: "Открытых вопросов"; }
+	:is([data-t="figure-pending-asker-gone"], button.button-figure-pending-asker-gone, label.label-figure-pending-asker-gone, .menu-figure-pending-asker-gone)::after { content: "Ответа никто не ждёт"; }
+	:is([data-t="figure-pending-human-owner"], button.button-figure-pending-human-owner, label.label-figure-pending-human-owner, .menu-figure-pending-human-owner)::after { content: "К владельцу системы"; }
+	:is([data-t="figure-pending-oldest-age"], button.button-figure-pending-oldest-age, label.label-figure-pending-oldest-age, .menu-figure-pending-oldest-age)::after { content: "Возраст самого старого вопроса"; }
+	:is([data-t="figure-tokens-running"], button.button-figure-tokens-running, label.label-figure-tokens-running, .menu-figure-tokens-running)::after { content: "Токены идущих сеансов"; }
+	:is([data-t="figure-tokens-running-sessions"], button.button-figure-tokens-running-sessions, label.label-figure-tokens-running-sessions, .menu-figure-tokens-running-sessions)::after { content: "Посчитано идущих сеансов"; }
+	:is([data-t="figure-tokens-running-average"], button.button-figure-tokens-running-average, label.label-figure-tokens-running-average, .menu-figure-tokens-running-average)::after { content: "В среднем на идущий сеанс"; }
+	:is([data-t="figure-tokens-finished-today"], button.button-figure-tokens-finished-today, label.label-figure-tokens-finished-today, .menu-figure-tokens-finished-today)::after { content: "Токены завершённых сегодня"; }
+	:is([data-t="figure-tokens-finished-today-sessions"], button.button-figure-tokens-finished-today-sessions, label.label-figure-tokens-finished-today-sessions, .menu-figure-tokens-finished-today-sessions)::after { content: "Завершено сеансов сегодня"; }
+	:is([data-t="figure-tokens-finished-today-average"], button.button-figure-tokens-finished-today-average, label.label-figure-tokens-finished-today-average, .menu-figure-tokens-finished-today-average)::after { content: "В среднем на завершённый сеанс"; }
+	:is([data-t="figure-tokens-not-whole"], button.button-figure-tokens-not-whole, label.label-figure-tokens-not-whole, .menu-figure-tokens-not-whole)::after { content: "Сеансов посчитано частично"; }
+	:is([data-t="figure-team-members"], button.button-figure-team-members, label.label-figure-team-members, .menu-figure-team-members)::after { content: "Известно участников"; }
+	:is([data-t="figure-team-startable"], button.button-figure-team-startable, label.label-figure-team-startable, .menu-figure-team-startable)::after { content: "Участников можно запустить"; }
+	:is([data-t="figure-team-running"], button.button-figure-team-running, label.label-figure-team-running, .menu-figure-team-running)::after { content: "Участников работает сейчас"; }
+	:is([data-t="figure-team-data-root"], button.button-figure-team-data-root, label.label-figure-team-data-root, .menu-figure-team-data-root)::after { content: "Папка данных"; }
+	:is([data-t="figure-team-data-mode"], button.button-figure-team-data-mode, label.label-figure-team-data-mode, .menu-figure-team-data-mode)::after { content: "Режим рабочего места"; }
+	:is([data-t="figure-team-data-present"], button.button-figure-team-data-present, label.label-figure-team-data-present, .menu-figure-team-data-present)::after { content: "Данные на месте"; }
+	:is([data-t="figure-team-data-size"], button.button-figure-team-data-size, label.label-figure-team-data-size, .menu-figure-team-data-size)::after { content: "Размер данных"; }
+	:is([data-t="figure-team-data-audit-items"], button.button-figure-team-data-audit-items, label.label-figure-team-data-audit-items, .menu-figure-team-data-audit-items)::after { content: "Записей в журнале"; }
+	:is([data-t="figure-team-data-audit-month"], button.button-figure-team-data-audit-month, label.label-figure-team-data-audit-month, .menu-figure-team-data-audit-month)::after { content: "Записей за этот месяц"; }
+	:is([data-t="figure-team-data-audit-newest"], button.button-figure-team-data-audit-newest, label.label-figure-team-data-audit-newest, .menu-figure-team-data-audit-newest)::after { content: "Возраст последней записи"; }
+	:is([data-t="figure-team-data-vault-items"], button.button-figure-team-data-vault-items, label.label-figure-team-data-vault-items, .menu-figure-team-data-vault-items)::after { content: "Документов в хранилище"; }
+	:is([data-t="figure-team-data-vault-newest"], button.button-figure-team-data-vault-newest, label.label-figure-team-data-vault-newest, .menu-figure-team-data-vault-newest)::after { content: "Возраст последнего документа"; }
+	:is([data-t="figure-team-data-board"], button.button-figure-team-data-board, label.label-figure-team-data-board, .menu-figure-team-data-board)::after { content: "На доске:"; }
+	:is([data-t="figure-loop-main-loop-outcome"], button.button-figure-loop-main-loop-outcome, label.label-figure-loop-main-loop-outcome, .menu-figure-loop-main-loop-outcome)::after { content: "Последний итог"; }
+	:is([data-t="figure-loop-main-loop-age"], button.button-figure-loop-main-loop-age, label.label-figure-loop-main-loop-age, .menu-figure-loop-main-loop-age)::after { content: "С последнего круга прошло"; }
+	:is([data-t="figure-loop-main-loop-failures"], button.button-figure-loop-main-loop-failures, label.label-figure-loop-main-loop-failures, .menu-figure-loop-main-loop-failures)::after { content: "Сбоев подряд"; }
+	:is([data-t="figure-machine-load-1"], button.button-figure-machine-load-1, label.label-figure-machine-load-1, .menu-figure-machine-load-1)::after { content: "Нагрузка за минуту"; }
+	:is([data-t="figure-machine-load-5"], button.button-figure-machine-load-5, label.label-figure-machine-load-5, .menu-figure-machine-load-5)::after { content: "Нагрузка за пять минут"; }
+	:is([data-t="figure-machine-load-15"], button.button-figure-machine-load-15, label.label-figure-machine-load-15, .menu-figure-machine-load-15)::after { content: "Нагрузка за пятнадцать минут"; }
+	:is([data-t="figure-machine-processors"], button.button-figure-machine-processors, label.label-figure-machine-processors, .menu-figure-machine-processors)::after { content: "Процессоров"; }
+	:is([data-t="figure-machine-memory-used"], button.button-figure-machine-memory-used, label.label-figure-machine-memory-used, .menu-figure-machine-memory-used)::after { content: "Памяти занято"; }
+	:is([data-t="figure-machine-memory-free"], button.button-figure-machine-memory-free, label.label-figure-machine-memory-free, .menu-figure-machine-memory-free)::after { content: "Памяти свободно"; }
+	:is([data-t="figure-machine-uptime"], button.button-figure-machine-uptime, label.label-figure-machine-uptime, .menu-figure-machine-uptime)::after { content: "Работает"; }
+	:is([data-t="volume-workspace"], button.button-volume-workspace, label.label-volume-workspace, .menu-volume-workspace)::after { content: "Рабочее место:"; }
+	:is([data-t="volume-temp"], button.button-volume-temp, label.label-volume-temp, .menu-volume-temp)::after { content: "Временные файлы:"; }
+	:is([data-t="volume-team-data"], button.button-volume-team-data, label.label-volume-team-data, .menu-volume-team-data)::after { content: "Данные команды:"; }
+	:is([data-t="figure-disk-size"], button.button-figure-disk-size, label.label-figure-disk-size, .menu-figure-disk-size)::after { content: "размер"; }
+	:is([data-t="figure-disk-used"], button.button-figure-disk-used, label.label-figure-disk-used, .menu-figure-disk-used)::after { content: "занято"; }
+	:is([data-t="figure-disk-free"], button.button-figure-disk-free, label.label-figure-disk-free, .menu-figure-disk-free)::after { content: "свободно"; }
+	:is([data-t="figure-testing-waiting"], button.button-figure-testing-waiting, label.label-figure-testing-waiting, .menu-figure-testing-waiting)::after { content: "Проверок ждёт"; }
+	:is([data-t="figure-testing-oldest-age"], button.button-figure-testing-oldest-age, label.label-figure-testing-oldest-age, .menu-figure-testing-oldest-age)::after { content: "Возраст самой старой"; }
+	:is([data-t="places-workspace"], button.button-places-workspace, label.label-places-workspace, .menu-places-workspace)::after { content: "Рабочие места инструментов"; }
+	:is([data-t="places-directory"], button.button-places-directory, label.label-places-directory, .menu-places-directory)::after { content: "Папки"; }
+	:is([data-t="place-here"], button.button-place-here, label.label-place-here, .menu-place-here)::after { content: "Отсюда работает Hub"; }
+	:is([data-t="place-absent"], button.button-place-absent, label.label-place-absent, .menu-place-absent)::after { content: "Папки нет на месте"; }
+	:is([data-t="place-sessions"], button.button-place-sessions, label.label-place-sessions, .menu-place-sessions)::after { content: "Сеансов:"; }
+	:is([data-t="place-read-only"], button.button-place-read-only, label.label-place-read-only, .menu-place-read-only)::after { content: "Только чтение"; }
+	:is([data-t="place-read-write"], button.button-place-read-write, label.label-place-read-write, .menu-place-read-write)::after { content: "Можно менять"; }
+	:is([data-t="place-stands"], button.button-place-stands, label.label-place-stands, .menu-place-stands)::after { content: "Что здесь есть"; }
+	:is([data-t="place-members"], button.button-place-members, label.label-place-members, .menu-place-members)::after { content: "Участники команды"; }
+	:is([data-t="place-commands"], button.button-place-commands, label.label-place-commands, .menu-place-commands)::after { content: "Команды"; }
+	:is([data-t="stands-console"], button.button-stands-console, label.label-stands-console, .menu-stands-console)::after { content: "Консоль"; }
+	:is([data-t="stands-member-home"], button.button-stands-member-home, label.label-stands-member-home, .menu-stands-member-home)::after { content: "Дом участника команды"; }
+	:is([data-t="stands-team-data-root"], button.button-stands-team-data-root, label.label-stands-team-data-root, .menu-stands-team-data-root)::after { content: "Данные команды"; }
+	:is([data-t="deploy-targets"], button.button-deploy-targets, label.label-deploy-targets, .menu-deploy-targets)::after { content: "Хостов:"; }
+	:is([data-t="deploy-note"], button.button-deploy-note, label.label-deploy-note, .menu-deploy-note)::after { content: "Что делает развёртывание этого проекта, как это указано в проектах. Ни один хост не опрашивался."; }
+	:is([data-t="deploy"], button.button-deploy, label.label-deploy, .menu-deploy)::after { content: "Развернуть"; }
+	:is([data-t="deploy-hosts"], button.button-deploy-hosts, label.label-deploy-hosts, .menu-deploy-hosts)::after { content: "Хосты"; }
+	:is([data-t="deploy-last"], button.button-deploy-last, label.label-deploy-last, .menu-deploy-last)::after { content: "Последнее развёртывание:"; }
+	:is([data-t="deploy-runs"], button.button-deploy-runs, label.label-deploy-runs, .menu-deploy-runs)::after { content: "Последние развёртывания отсюда"; }
+	:is([data-t="deploy-scripts"], button.button-deploy-scripts, label.label-deploy-scripts, .menu-deploy-scripts)::after { content: "Последние скрипты, созданные здесь"; }
+	:is([data-t="deploy-kind-sync"], button.button-deploy-kind-sync, label.label-deploy-kind-sync, .menu-deploy-kind-sync)::after { content: "Только файлы"; }
+	:is([data-t="deploy-kind-exec"], button.button-deploy-kind-exec, label.label-deploy-kind-exec, .menu-deploy-kind-exec)::after { content: "Только шаги установки"; }
+	:is([data-t="deploy-kind-full"], button.button-deploy-kind-full, label.label-deploy-kind-full, .menu-deploy-kind-full)::after { content: "Файлы и шаги установки"; }
+	:is([data-t="deploy-folders"], button.button-deploy-folders, label.label-deploy-folders, .menu-deploy-folders)::after { content: "Что загружается"; }
+	:is([data-t="deploy-steps"], button.button-deploy-steps, label.label-deploy-steps, .menu-deploy-steps)::after { content: "Шаги установки по порядку"; }
+	:is([data-t="deploy-settings"], button.button-deploy-settings, label.label-deploy-settings, .menu-deploy-settings)::after { content: "Настройки"; }
+	:is([data-t="deploy-from"], button.button-deploy-from, label.label-deploy-from, .menu-deploy-from)::after { content: "Из"; }
+	:is([data-t="deploy-no-values"], button.button-deploy-no-values, label.label-deploy-no-values, .menu-deploy-no-values)::after { content: "Значения здесь никогда не показываются."; }
+	:is([data-t="deploy-requires"], button.button-deploy-requires, label.label-deploy-requires, .menu-deploy-requires)::after { content: "Что ему требуется"; }
+	:is([data-t="deploy-changes"], button.button-deploy-changes, label.label-deploy-changes, .menu-deploy-changes)::after { content: "Изменилось с последнего развёртывания отсюда"; }
+	:is([data-t="deploy-compare-same"], button.button-deploy-compare-same, label.label-deploy-compare-same, .menu-deploy-compare-same)::after { content: "С тех пор в том, что он развёртывает, ничего не изменилось."; }
+	:is([data-t="deploy-compare-none"], button.button-deploy-compare-none, label.label-deploy-compare-none, .menu-deploy-compare-none)::after { content: "Отсюда ещё не запускали развёртывание, сравнивать не с чем."; }
+	:is([data-t="deploy-change-added"], button.button-deploy-change-added, label.label-deploy-change-added, .menu-deploy-change-added)::after { content: "добавлено"; }
+	:is([data-t="deploy-change-changed"], button.button-deploy-change-changed, label.label-deploy-change-changed, .menu-deploy-change-changed)::after { content: "изменено"; }
+	:is([data-t="deploy-change-removed"], button.button-deploy-change-removed, label.label-deploy-change-removed, .menu-deploy-change-removed)::after { content: "удалено"; }
+	:is([data-t="deploy-uningested"], button.button-deploy-uningested, label.label-deploy-uningested, .menu-deploy-uningested)::after { content: "Ещё не принято"; }
+	:is([data-t="deploy-uningested-note"], button.button-deploy-uningested-note, label.label-deploy-uningested-note, .menu-deploy-uningested-note)::after { content: "Эти файлы отличаются от исходников, принятых в последний раз. Примите их до развёртывания."; }
+	:is([data-t="deploy-key-found"], button.button-deploy-key-found, label.label-deploy-key-found, .menu-deploy-key-found)::after { content: "Ключ ssh есть."; }
+	:is([data-t="deploy-key-missing"], button.button-deploy-key-missing, label.label-deploy-key-missing, .menu-deploy-key-missing)::after { content: "Нет ключа ssh в"; }
+	:is([data-t="deploy-no-key"], button.button-deploy-no-key, label.label-deploy-no-key, .menu-deploy-no-key)::after { content: "Для развёртывания нужен ключ ssh для каждого хоста. Пока он есть не у всех, начать нельзя."; }
+	:is([data-t="ask-build"], button.button-ask-build, label.label-ask-build, .menu-ask-build)::after { content: "Собрать или принять"; }
+	:is([data-t="build"], button.button-build, label.label-build, .menu-build)::after { content: "Начать"; }
+	:is([data-t="q-build"], button.button-q-build, label.label-q-build, .menu-q-build)::after { content: "Развёртывание отправляет исходники такими, какими они были приняты и собраны в последний раз. Это идёт как задача, одна за другой, и продолжается, даже если закрыть Hub. Пока идёт или ждёт развёртывание, оно не начнётся."; }
+	:is([data-t="build-way"], button.button-build-way, label.label-build-way, .menu-build-way)::after { content: "Что сделать"; }
+	:is([data-t="build-ingest"], button.button-build-ingest, label.label-build-ingest, .menu-build-ingest)::after { content: "Принять изменения в исходниках"; }
+	:is([data-t="build-index"], button.button-build-index, label.label-build-index, .menu-build-index)::after { content: "Создать индекс исходников заново"; }
+	:is([data-t="build-distro"], button.button-build-distro, label.label-build-distro, .menu-build-distro)::after { content: "Собрать всё. Папки distro и export будут записаны заново."; }
 	:is([data-t="version"], button.button-version, label.label-version, .menu-version)::after { content: "Версия"; }
 	:is([data-t="comments"], button.button-comments, label.label-comments, .menu-comments)::after { content: "Комментарии"; }
 	:is([data-t="document"], button.button-document, label.label-document, .menu-document)::after { content: "Документ"; }
@@ -483,7 +611,7 @@
 	:is([data-t="privacy-link"], button.button-privacy-link, label.label-privacy-link, .menu-privacy-link)::after { content: "Страница о конфиденциальности: адрес, который начинается с https:// или mailto:"; }
 	:is([data-t="contact-link"], button.button-contact-link, label.label-contact-link, .menu-contact-link)::after { content: "Связь: адрес, который начинается с https:// или mailto:"; }
 	:is([data-t="demo-offer"], button.button-demo-offer, label.label-demo-offer, .menu-demo-offer)::after { content: "Предлагать осмотр на вымышленных записях, без входа"; }
-	:is([data-t="foot-line"], button.button-foot-line, label.label-foot-line, .menu-foot-line)::after { content: "Строка внизу экранов"; }
+	:is([data-t="foot-line"], button.button-foot-line, label.label-foot-line, .menu-foot-line)::after { content: "Строка об авторских правах или другая строка внизу"; }
 	:is([data-t="default-look"], button.button-default-look, label.label-default-look, .menu-default-look)::after { content: "Вид"; }
 	:is([data-t="default-side"], button.button-default-side, label.label-default-side, .menu-default-side)::after { content: "Сторона меню"; }
 	:is([data-t="save"], button.button-save, label.label-save, .menu-save)::after { content: "Сохранить для всех"; }
@@ -496,7 +624,7 @@
 	form-error.inside::after { content: "Посмотрите на отмеченные поля."; }
 	form:is([data-form=person], [data-form=profile]) label.label-name::after { content: "Имя"; }
 	form[data-form=add-key] label.label-key::after { content: "Открытый ключ, одна строка"; }
-	form-review label.label-word::after { content: "Чтобы продолжить, напишите:"; }
+	form-review label.label-word::before { content: "Чтобы продолжить, напишите:"; }
 	:is([data-t="copy"], button.button-copy, label.label-copy, .menu-copy)::after { content: "Копировать"; }
 	:is([data-t="install"], button.button-install, label.label-install, .menu-install)::after { content: "Установить Hub"; }
 	:is([data-t="s-install-ios"], button.button-s-install-ios, label.label-s-install-ios, .menu-s-install-ios)::after { content: "Откройте меню «Поделиться» в браузере и выберите «На экран „Домой“»."; }
@@ -505,13 +633,13 @@
 	value-copy.copied::after { content: "Скопировано"; }
 	value-copy.blocked::after { content: "Браузер не открыл вкладку, поэтому адрес скопирован."; }
 	value-copy.refused::after { content: "Выделено. Скопируйте с клавиатуры."; }
-	:is(label, list-option).option-none > option-name::after { content: "Не выбрано"; }
-	label.option-all > option-name::after { content: "Все"; }
-	search-none::after { content: "Ничего не найдено"; }
-	label.option-yes > option-name::after { content: "Да"; }
-	label.option-no > option-name::after { content: "Нет"; }
-	label.label-mapName::after { content: "Имя"; }
-	label.label-mapValue::after { content: "Значение"; }
+	:is(label, list-option).option-none > option-name::before { content: "Не выбрано"; }
+	label.option-all > option-name::before { content: "Все"; }
+	search-none::before { content: "Ничего не найдено"; }
+	label.option-yes > option-name::before { content: "Да"; }
+	label.option-no > option-name::before { content: "Нет"; }
+	label.label-mapName::before { content: "Имя"; }
+	label.label-mapValue::before { content: "Значение"; }
 	summary.more-items::after { content: "Ещё"; }
 	summary.more-detail::after { content: "Подробности"; }
 	summary.all-fields::after { content: "Все поля"; }

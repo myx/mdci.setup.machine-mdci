@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>mlt261 acceptance</title>
 
-<!-- Templates are INLINED, exactly as the working keenetic.click page inlines its own.
+<!-- Templates are INLINED, as a page that the server sends has them.
      Nothing is fetched for them and mlt261 has no loader that would. -->
 <template id="mlt-focus-plane">
 	<focus-plane class="-lt-focus-plane"></focus-plane>
@@ -17,12 +17,12 @@
 	<modal-screen class="-lt-modal-center-box">
 		<modal-head class="-lt-modal-center-box">
 			<header-logo></header-logo><header-body></header-body>
-			<header-side><button class="button-close" mlt-click></button></header-side>
+			<header-side><button class="button-close" data-i="close" mlt-click></button></header-side>
 		</modal-head>
 		<modal-body class="-lt-modal-center-box -ui-scrollable">
 			<view-text></view-text>
 			<view-detail></view-detail>
-			<view-commands><button class="button-cancel" mlt-click></button></view-commands>
+			<view-commands><button class="button-cancel" data-i="close" mlt-click></button></view-commands>
 		</modal-body>
 	</modal-screen>
 </template>

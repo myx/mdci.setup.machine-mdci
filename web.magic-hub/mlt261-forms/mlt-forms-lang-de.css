@@ -1,0 +1,80 @@
+@charset "UTF-8";
+
+/* The words of the library itself. A label, a hint and a refusal of the service are data and never stand here. */
+
+@layer mlt.lang {
+	form-error.required::after { content: "Das wird gebraucht."; }
+	form-error.wrong::after { content: "Das ist nicht richtig geschrieben."; }
+	form-error.long::after { content: "Das ist zu lang."; }
+	form-error.low::after { content: "Das ist zu klein."; }
+	form-error.high::after { content: "Das ist zu groß."; }
+	form-error.order::after { content: "Das Ende liegt vor dem Anfang."; }
+	form-error.past::after { content: "Das ist schon vorbei."; }
+	form-error.gone::after { content: "Das gibt es nicht mehr."; }
+	form-error.inside::after { content: "Sehen Sie sich die markierten Felder an."; }
+
+	form-review label.label-word::before { content: "Zum Fortfahren eingeben:"; }
+
+	button.button-add::after { content: "Hinzufügen"; }
+	button.button-other-days::after { content: "Für andere Tage"; }
+	button.button-take-hours::after { content: "Zeiten übernehmen"; }
+	button.button-remove::after { content: "Entfernen"; }
+	button.button-retry::after { content: "Erneut versuchen"; }
+	:is(label, list-option).option-none > option-name::before { content: "Keine"; }
+	search-none::before { content: "Nichts gefunden"; }
+	search-none.few::before { content: "Mindestens drei Buchstaben eingeben"; }
+	search-none.busy::before { content: "Suche läuft…"; }
+	search-none.more::before { content: "Es gibt mehr. Weiter eingeben"; }
+	search-none.fault::before { content: none; }
+	label.option-yes > option-name::before { content: "Ja"; }
+	label.option-no > option-name::before { content: "Nein"; }
+	label.option-all > option-name::before { content: "Alle"; }
+
+	label.flag-until::before { content: "Bis"; }
+	label.label-weekFrom::before { content: "Von"; }
+	label.label-weekTo::before { content: "Bis"; }
+	label.span-from::before { content: "Von"; }
+	label.span-to::before { content: "Bis"; }
+	/* read aloud, and not shown */
+	label.money-amount::before { content: "" / "Betrag"; }
+	label.money-currency::before { content: "" / "Währung"; }
+
+	b.dialog-message::before { content: "Nachricht"; }
+	b.dialog-error::before { content: "Etwas ist schiefgegangen"; }
+	b.dialog-confirm::before { content: "Bitte bestätigen"; }
+	b.dialog-confirm-word::before { content: "Bitte bestätigen"; }
+	b.dialog-ask-value::before { content: "Bitte ausfüllen"; }
+	b.dialog-link::before { content: "Adresse"; }
+	b.dialog-link-blocked::before { content: "In neuem Tab öffnen"; }
+	b.dialog-leave::before { content: "Diese Seite verlassen?"; }
+	b.dialog-sign-in-ways::before { content: "Anmelden"; }
+	b.dialog-sign-in-address::before { content: "Anmelden"; }
+	b.dialog-sign-in-code::before { content: "Code eingeben"; }
+	b.dialog-sign-in-password::before { content: "Anmelden"; }
+	b.dialog-new-version::before { content: "Eine neue Version"; }
+	b.dialog-install::before { content: "Installieren"; }
+	b.dialog-offline::before { content: "Keine Verbindung"; }
+	b.dialog-connecting::before { content: "Verbindung wird aufgebaut"; }
+	b.dialog-expired::before { content: "Abgemeldet"; }
+	b.dialog-refused::before { content: "Abgelehnt"; }
+	b.dialog-obsolete::before { content: "Veraltet"; }
+	view-text.link-blocked::after { content: "Der Browser hat keinen Tab geöffnet. Öffnen Sie ihn über diesen Link:"; }
+	view-text.leave::after { content: "Ihre Eingaben sind nicht gesendet."; }
+	view-text.sign-in-ways::after { content: "Wählen Sie eine Art der Anmeldung."; }
+	view-text.sign-in-code::after { content: "Der Code steht in der Nachricht, die Ihnen gesendet wurde."; }
+	view-text.new-version::after { content: "Eine neue Version dieser Seite ist bereit."; }
+	view-text.expired::after { content: "Die Zeit dieser Anmeldung ist abgelaufen."; }
+	view-text.refused::after { content: "Der Dienst hat das abgelehnt."; }
+
+	button.button-ok::after { content: "OK"; }
+	button.button-leave::after { content: "Verlassen"; }
+	button.button-sign-in::after { content: "Anmelden"; }
+	button.button-new-version::after { content: "Laden"; }
+	button.button-install::after { content: "Installieren"; }
+	label.label-address::before { content: "E-Mail-Adresse"; }
+	label.label-code::before { content: "Code"; }
+	label.label-password::before { content: "Passwort"; }
+
+	label.label-mapName::before { content: "Name"; }
+	label.label-mapValue::before { content: "Wert"; }
+}

@@ -12,37 +12,145 @@
 @layer mlt.lang {
 	/* screen states */
 	view-text.connecting::after { content: "Connecting…"; }
-	view-text.offline::after { content: "Offline."; }
+	view-text.offline::after { content: "No connection to the service."; }
+	view-text.unknown::after { content: "There is no such thing here."; }
+	view-text.obsolete::after { content: "This page is too old for the service."; }
+	net-line.connection > span::after { content: "No connection. What you see may be old."; }
 	view-text.error::after { content: "Something went wrong."; }
-	view-text.empty::after { content: "Nothing here yet."; }
-	view-text.loading::after { content: "Loading…"; }
+	view-text.empty::after, index-list[data-none=""]:empty::after { content: "Nothing here yet."; }
+	p.find-none::after { content: "Nothing found."; }
+	output-list.cut::before { content: "Older lines are not kept."; }
+	text-parts > nav::before { content: "Contents"; }
+	view-text.loading::after, wait-word::after { content: "Loading…"; }
 	view-text.javascript::after { content: "JavaScript is required for this application."; }
 	view-text.unsupported::after { content: "This browser is not supported."; }
 
 	/* values */
 	span.flag-unanswered::after { content: "Not answered"; }
+	time.to-come::before { content: "in "; }
+	problem-level.level-error::after { content: "Error"; }
+	problem-level.level-warn::after { content: "Warning"; }
+	problem-level.level-info::after { content: "Note"; }
+	problem-level.level-done::after { content: "Done"; }
+	button.button-stop::after { content: "Stop"; }
+	:is(bars-none, line-none)::before { content: "Nothing yet"; }
+	span.series-other::before { content: "Other"; }
+	span.chart-rest::before { content: "The Rest"; }
+	span.chart-rest.all::before { content: "All"; }
+	span.series-none::before { content: "None"; }
+	span.series-sum::before { content: "Total"; }
+	span.series-together::before { content: "All together"; }
+	.greatest-part::before { content: "Greatest: "; }
+	.highest-bucket::before { content: "Highest: "; }
+	.lowest-bucket::before { content: "Lowest: "; }
+	chart-sentence > span::after { content: ". "; }
+	.part-fact.total::before { content: "Total"; }
+	.part-fact.latest::before { content: "Latest"; }
+	.part-fact.least::before { content: "Least"; }
+	.part-fact.average::before { content: "Average"; }
+	.part-fact.greatest::before { content: "Greatest"; }
+	.part-fact.share::before { content: "Share"; }
+	.show-alone::after { content: "Only"; }
+	.show-alone.all::after { content: "All"; }
+	.pin-source::after { content: "Pin"; }
+	.pin-source[aria-pressed=true]::after { content: "Unpin"; }
+	.find-member::before { content: "Find"; }
+	.whole-time::after { content: "Whole time"; }
+	[data-way=bars]::after { content: "Bars"; }
+	[data-way=columns]::after { content: "Columns"; }
+	[data-way=areas]::after { content: "Areas"; }
+	[data-way=lines]::after { content: "Lines"; }
+	[data-way=pie]::after { content: "Pie"; }
+	[data-way=table]::after { content: "Table"; }
+	[data-way=share]::after { content: "Share"; }
+	summary.as-table::before { content: "As a table"; }
+	button.button-reset::after { content: "Back to default"; }
+	span.secret-there::before { content: "Set"; }
+	span.secret-missing::before { content: "Not set"; }
+	setting-source::before { content: "From: "; }
+	setting-default::before { content: "Default: "; }
+	panel-state.panel-loading::before { content: "Loading"; }
+	panel-state.panel-old::before { content: "Not up to date"; }
+	panel-state.panel-failed::before { content: "Not read"; }
+	panel-state.panel-empty::before { content: "Nothing here"; }
+	button.button-move-earlier::after { content: "Move earlier"; }
+	button.button-go::after { content: "Go on"; }
+	button.button-move-later::after { content: "Move later"; }
+	button.button-hide::after { content: "Hide"; }
+	step-state.step-done::after { content: "Done"; }
+	step-state.step-now::after { content: "Now"; }
+	step-state.step-failed::after { content: "Failed"; }
+	step-state.step-to-do::after { content: "To do"; }
+	step-state.step-skipped::after { content: "Left out"; }
+	.state[data-state="check-well"]::after { content: "Well"; }
+	.state[data-state="check-warning"]::after { content: "Warning"; }
+	.state[data-state="check-failed"]::after { content: "Failed"; }
+	.state[data-state="check-unknown"]::after { content: "Unknown"; }
+	check-age::before { content: "Checked "; }
+	check-age::after { content: " ago"; }
+	:is(.tile, pane-block) > b:empty::after { content: "No name"; }
+	or-line > b::after { content: "or"; }
 	summary.more-items::after { content: "More"; }
 	summary.more-detail::after { content: "Details"; }
 	summary.all-fields::after { content: "All fields"; }
-	button.button-copy::before { content: "⧉"; content: "⧉" / "Copy"; }
-	value-copy.copied > button.button-copy::before { content: "✓"; content: "✓" / "Copy"; }
+	button.same-lines::after { content: attr(data-count) " lines are the same"; }
+	compare-count.count-gone::after { content: "Removed: " attr(data-count); }
+	compare-count.count-new::after { content: "New: " attr(data-count); }
+	button.button-next-gone::after { content: "Next removed"; }
+	p.compare-same::after { content: "The two are the same."; }
 	value-copy.copied::after { content: "Copied"; }
 	value-copy.blocked::after { content: "The browser opened no tab, so the address is copied."; }
 	value-copy.refused::after { content: "Selected. Copy it with the keyboard."; }
 
-	/* commands */
-	button.button-close::before { content: "Close"; }
-	button.button-cancel::before { content: "Cancel"; }
-	button.button-confirm::before { content: "OK"; }
-	button.button-retry::before { content: "Retry"; }
-	button.button-back::before { content: "Back"; }
-	button.button-menu::before { content: "Menu"; }
-	button.button-refresh::before { content: "Refresh"; }
-	button.button-clear::before { content: "Clear"; }
-	button.button-show-more::before { content: "More"; }
-	:is(button.button-open, .menu-open)::before { content: "Open"; }
-	:is(button.button-open-tab, .menu-open-tab)::before { content: "Open in a new tab"; }
-	:is(button.button-open-address, .menu-open-address)::before { content: "Address"; }
+	/* commands: the words stand in ::after, because ::before holds the picture */
+	button.button-copy::after { content: "Copy"; }
+	button.button-copy-table::after { content: "Copy as CSV"; }
+	button.button-help::after { content: "Help"; }
+	button.button-close::after { content: "Close"; }
+	button.picture-open::after { content: "Show large"; }
+	button.button-cancel::after { content: "Cancel"; }
+	button.button-confirm::after { content: "OK"; }
+	button.button-retry::after { content: "Retry"; }
+	button.button-back::after { content: "Back"; }
+	button.button-newest::after { content: "Newest"; }
+	button.button-send::after { content: "Send"; }
+	label.label-message::after { content: "Message"; }
+	button.button-menu::after { content: "Menu"; }
+	button.button-refresh::after { content: "Refresh"; }
+	button.button-clear::after { content: "Clear"; }
+	button.button-show-more::after { content: "More"; }
+	button.button-turn-order::after { content: "Turn the order"; }
+	label.label-order::before { content: "Order by "; }
+	label.pick-all::after { content: "Pick all that are shown"; }
+	record-count::before { content: "Found: "; }
+	button.button-move-to::after { content: "Move to"; }
+	stage-refusal::before { content: "Not moved: "; }
+	picked-count::before { content: "Picked: "; }
+	:is(button.button-open, .menu-open)::after { content: "Open"; }
+	:is(button.button-open-tab, a.button-open-tab, .menu-open-tab)::after { content: "Open in a new tab"; }
+	:is(button.button-open-address, .menu-open-address)::after { content: "Address"; }
+	.menu-tester::after { content: "For a tester"; }
+	.menu-test-size::after { content: "Size of the page"; }
+	.menu-test-holds::after { content: "What holds here"; }
+	.menu-test-states::after { content: "States"; }
+	.menu-test-dialogs::after { content: "Dialogs"; }
+	.menu-test-connection::after { content: "Connection"; }
+	.menu-test-page::after { content: "Back to the page"; }
+
+	/* a calendar */
+	button.button-calendar-back::after { content: "Before"; }
+	button.button-calendar-today::after { content: "Today"; }
+	button.button-calendar-on::after { content: "After"; }
+	calendar-views > .view-day::after { content: "Day"; }
+	calendar-views > .view-week::after { content: "Week"; }
+	calendar-views > .view-month::after { content: "Month"; }
+	calendar-none::before { content: "Nothing here"; }
+	.calendar-more > span::after { content: " more"; }
+	calendar-views > .view-list::after { content: "List"; }
+	[data-when="past"] entry-when::before { content: "Past"; }
+	[data-when="now"] entry-when::before { content: "Now"; }
+	[data-when="to-come"] entry-when::before { content: "To come"; }
+	calendar-zone:not(:empty)::before { content: "Time in "; }
 
 	/* modal chrome */
 	modal-head.modal-alert::before { content: "Notice"; }

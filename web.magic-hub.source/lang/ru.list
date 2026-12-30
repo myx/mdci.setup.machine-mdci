@@ -23,6 +23,7 @@ tasks|Задачи и очереди
 actions-tree|Все действия по адресам
 data|Данные команды
 places|Места
+deploys|Развёртывания
 consoles|Консоли
 config|Конфигурация
 manuals|Справка
@@ -164,6 +165,7 @@ q-invite|Адрес e-mail или имя
 q-link|Адрес или ключ машины
 q-message|Сообщение
 q-answer|Ваш ответ
+q-deploy|Это уйдёт на каждый названный здесь хост. Развёртывания идут одно за другим и продолжаются, даже если закрыть Hub.
 q-launch|Кто и для чего
 q-run|Задайте параметры
 q-open-address|Этот адрес открывает это в любом окне:
@@ -288,6 +290,7 @@ s-unstarted|Этот сеанс запущен, но не начался: в н�
 s-pause-asked|Пауза запрошена. Запуски остановятся в ближайшей точке остановки.
 s-pause-held|Уже приостановлен.
 s-asks-none|Вы ещё ничего не спрашивали.
+s-deploy-missing|Инструменты развёртывания здесь не установлены.
 item|Задача плана
 board-running|В работе
 board-pending|Скоро начнётся
@@ -314,6 +317,129 @@ way-queue-latest|ждёт только новейшее
 show-more|Показать ещё
 review-by|Примет
 documents|Документы
+helps|Команды инструментов
+manuals-user|Для пользователей
+manuals-maintainer|Для сопровождающих
+figures|Показатели системы
+arrange|Расположить
+level-warn|Стоит посмотреть
+level-bad|Нужны действия
+s-panels-fault|Не удалось прочитать показатели системы
+s-none-sessions|Здесь ещё не прочитано ни одного сеанса.
+s-none-pending|Здесь ещё никто ничего не спрашивал.
+panel-sessions|Сеансы и агенты
+panel-pending|Открытые вопросы
+panel-tokens|Токены сеансов
+panel-top-sessions|Сеансы с наибольшим числом токенов
+panel-token-trend|Токены по дням и участникам
+panel-team|Команда
+panel-team-data|Данные команды
+panel-loop|Главный цикл
+panel-machine|Машина
+panel-disk|Место на диске
+panel-testing|Проверки на повтор
+figure-sessions-sessions-running|Сеансов идёт
+figure-sessions-sessions-waiting|Сеансов ждёт
+figure-sessions-sessions-unclosed|Сеансов не закрыто
+figure-sessions-sessions-paused|Сеансов на паузе
+figure-sessions-agents-working|Агентов работает
+figure-sessions-agents-waiting|Агентов ждёт
+figure-sessions-control-alive|Управляющих потоков работает
+figure-sessions-control-gone|Управляющих потоков пропало
+figure-sessions-deaths-unanswered|Прерванных запусков без решения
+figure-sessions-usage-limit|Остановлены лимитом, откроется
+figure-sessions-provider-refusal|Остановлены отказом поставщика
+figure-sessions-sessions-refused|Сеансов с отказом
+figure-sessions-refusals-total|Отказов всего
+figure-pending-open|Открытых вопросов
+figure-pending-asker-gone|Ответа никто не ждёт
+figure-pending-human-owner|К владельцу системы
+figure-pending-oldest-age|Возраст самого старого вопроса
+figure-tokens-running|Токены идущих сеансов
+figure-tokens-running-sessions|Посчитано идущих сеансов
+figure-tokens-running-average|В среднем на идущий сеанс
+figure-tokens-finished-today|Токены завершённых сегодня
+figure-tokens-finished-today-sessions|Завершено сеансов сегодня
+figure-tokens-finished-today-average|В среднем на завершённый сеанс
+figure-tokens-not-whole|Сеансов посчитано частично
+figure-team-members|Известно участников
+figure-team-startable|Участников можно запустить
+figure-team-running|Участников работает сейчас
+figure-team-data-root|Папка данных
+figure-team-data-mode|Режим рабочего места
+figure-team-data-present|Данные на месте
+figure-team-data-size|Размер данных
+figure-team-data-audit-items|Записей в журнале
+figure-team-data-audit-month|Записей за этот месяц
+figure-team-data-audit-newest|Возраст последней записи
+figure-team-data-vault-items|Документов в хранилище
+figure-team-data-vault-newest|Возраст последнего документа
+figure-team-data-board|На доске:
+figure-loop-main-loop-outcome|Последний итог
+figure-loop-main-loop-age|С последнего круга прошло
+figure-loop-main-loop-failures|Сбоев подряд
+figure-machine-load-1|Нагрузка за минуту
+figure-machine-load-5|Нагрузка за пять минут
+figure-machine-load-15|Нагрузка за пятнадцать минут
+figure-machine-processors|Процессоров
+figure-machine-memory-used|Памяти занято
+figure-machine-memory-free|Памяти свободно
+figure-machine-uptime|Работает
+volume-workspace|Рабочее место:
+volume-temp|Временные файлы:
+volume-team-data|Данные команды:
+figure-disk-size|размер
+figure-disk-used|занято
+figure-disk-free|свободно
+figure-testing-waiting|Проверок ждёт
+figure-testing-oldest-age|Возраст самой старой
+places-workspace|Рабочие места инструментов
+places-directory|Папки
+place-here|Отсюда работает Hub
+place-absent|Папки нет на месте
+place-sessions|Сеансов:
+place-read-only|Только чтение
+place-read-write|Можно менять
+place-stands|Что здесь есть
+place-members|Участники команды
+place-commands|Команды
+stands-console|Консоль
+stands-member-home|Дом участника команды
+stands-team-data-root|Данные команды
+deploy-targets|Хостов:
+deploy-note|Что делает развёртывание этого проекта, как это указано в проектах. Ни один хост не опрашивался.
+deploy|Развернуть
+deploy-hosts|Хосты
+deploy-last|Последнее развёртывание:
+deploy-runs|Последние развёртывания отсюда
+deploy-scripts|Последние скрипты, созданные здесь
+deploy-kind-sync|Только файлы
+deploy-kind-exec|Только шаги установки
+deploy-kind-full|Файлы и шаги установки
+deploy-folders|Что загружается
+deploy-steps|Шаги установки по порядку
+deploy-settings|Настройки
+deploy-from|Из
+deploy-no-values|Значения здесь никогда не показываются.
+deploy-requires|Что ему требуется
+deploy-changes|Изменилось с последнего развёртывания отсюда
+deploy-compare-same|С тех пор в том, что он развёртывает, ничего не изменилось.
+deploy-compare-none|Отсюда ещё не запускали развёртывание, сравнивать не с чем.
+deploy-change-added|добавлено
+deploy-change-changed|изменено
+deploy-change-removed|удалено
+deploy-uningested|Ещё не принято
+deploy-uningested-note|Эти файлы отличаются от исходников, принятых в последний раз. Примите их до развёртывания.
+deploy-key-found|Ключ ssh есть.
+deploy-key-missing|Нет ключа ssh в
+deploy-no-key|Для развёртывания нужен ключ ssh для каждого хоста. Пока он есть не у всех, начать нельзя.
+ask-build|Собрать или принять
+build|Начать
+q-build|Развёртывание отправляет исходники такими, какими они были приняты и собраны в последний раз. Это идёт как задача, одна за другой, и продолжается, даже если закрыть Hub. Пока идёт или ждёт развёртывание, оно не начнётся.
+build-way|Что сделать
+build-ingest|Принять изменения в исходниках
+build-index|Создать индекс исходников заново
+build-distro|Собрать всё. Папки distro и export будут записаны заново.
 version|Версия
 comments|Комментарии
 document|Документ
@@ -481,7 +607,7 @@ drop-font|Убрать шрифт
 privacy-link|Страница о конфиденциальности: адрес, который начинается с https:// или mailto:
 contact-link|Связь: адрес, который начинается с https:// или mailto:
 demo-offer|Предлагать осмотр на вымышленных записях, без входа
-foot-line|Строка внизу экранов
+foot-line|Строка об авторских правах или другая строка внизу
 default-look|Вид
 default-side|Сторона меню
 save|Сохранить для всех

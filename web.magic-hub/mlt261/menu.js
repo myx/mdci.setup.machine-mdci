@@ -1,4 +1,4 @@
-// The context pane as a stack of menus, all shown at once, each described as plain data. See README, "The menu stack".
+// The context pane as a stack of menus, all shown at once, each described as plain data. See docs/commands.md, "Menus".
 
 import { buttonIcon } from "./buttons.js";
 import { el } from "./markup.js";
@@ -55,6 +55,7 @@ export class MenuStack {
 	#keepOpen;
 	#readMenus = () => [];
 	#cardReaders = [];
+	#shownSubjects = [];
 	#drawnText = null;
 
 	/**
@@ -105,14 +106,22 @@ export class MenuStack {
 		this.#openKeys.has(entryKey) || this.#toggleEntry(entryKey);
 	}
 
-	/** Bring the pane up to date. Nothing is touched where nothing changed, and the focus and the scroll stay. */
+	/** Bring the pane up to date. Nothing is touched where nothing changed. The focus stays, and the scroll too, until a menu has a subject that was not shown before. */
 	draw() {
 		let cardMenu = null;
 		while (this.#cardReaders.length > 0 && !cardMenu) {
 			cardMenu = this.#cardReaders.at(-1)();
 			cardMenu || this.#cardReaders.pop();
 		}
-		const menuNodes = (cardMenu ? [cardMenu] : this.#readMenus().filter(Boolean)).map((menuData) => this.#buildMenu(menuData, cardMenu !== null));
+		const shownMenus = cardMenu ? [cardMenu] : this.#readMenus().filter(Boolean);
+		if (!cardMenu) {
+			const newSubjects = shownMenus.map((menuData) => menuData.subject).filter((menuSubject) => menuSubject !== undefined);
+			if (newSubjects.some((menuSubject) => !this.#shownSubjects.includes(menuSubject))) {
+				this.#hostNode.scrollTop = 0;
+			}
+			this.#shownSubjects = newSubjects;
+		}
+		const menuNodes = shownMenus.map((menuData) => this.#buildMenu(menuData, cardMenu !== null));
 		const drawnText = menuNodes.map((menuNode) => menuNode.outerHTML).join("");
 		if (drawnText === this.#drawnText) {
 			return;
@@ -157,7 +166,7 @@ export class MenuStack {
 
 	#buildEntry(entryData, parentKey) {
 		if (entryData.isHeading) {
-			return el("menu-heading", labelProps(entryData), entryData.label);
+			return el("menu-heading", { ...labelProps(entryData), "data-icon": entryData.icon }, entryData.label);
 		}
 		const entryKey = `${parentKey}/${entryData.id}${entryData.argument === undefined ? "" : `:${entryData.argument}`}`;
 		const isOpen = entryData.entries !== undefined && this.#openKeys.has(entryKey);
@@ -175,7 +184,7 @@ export class MenuStack {
 			"aria-haspopup": entryData.isAsking && !entryData.refusal ? "dialog" : null,
 			role: entryData.isChosen === undefined ? null : "radio",
 			"aria-checked": entryData.isChosen === undefined ? null : String(entryData.isChosen)
-		}, entryData.label ? el("menu-label", null, entryData.label) : null, entryData.isAsking ? el("menu-asks", null, "…") : null, entryData.value ? el("menu-value", null, entryData.value) : null, entryData.refusal ? el("menu-refusal", null, entryData.refusal) : null, entryData.entries === undefined ? null : el("menu-arrow"));
+		}, entryData.isAsking ? el("menu-words", null, entryData.label ? el("menu-label", null, entryData.label) : el("span", labelProps(entryData)), el("menu-asks", null, "…")) : entryData.label ? el("menu-label", null, entryData.label) : null, entryData.value ? el("menu-value", null, entryData.value) : null, entryData.refusal ? el("menu-refusal", null, entryData.refusal) : null, entryData.entries === undefined ? null : el("menu-arrow"));
 		if (entryData.entries === undefined) {
 			return buttonNode;
 		}

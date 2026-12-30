@@ -23,6 +23,7 @@ tasks|Aufgaben und Warteschlangen
 actions-tree|Alle Aktionen nach Adresse
 data|Teamdaten
 places|Orte
+deploys|Deployments
 consoles|Konsolen
 config|Konfiguration
 manuals|Handbücher
@@ -164,6 +165,7 @@ q-invite|E-Mail-Adresse oder Name
 q-link|Adresse oder Schlüssel der Maschine
 q-message|Nachricht
 q-answer|Ihre Antwort
+q-deploy|Dies geht an jeden hier genannten Host. Ein Deployment folgt auf das andere, und es läuft weiter, wenn der Hub geschlossen wird.
 q-launch|Wer und wofür
 q-run|Parameter festlegen
 q-open-address|Diese Adresse öffnet es in jedem Fenster:
@@ -288,6 +290,7 @@ s-unstarted|Diese Sitzung wurde gestartet, hat aber nicht begonnen: Es wurde nic
 s-pause-asked|Eine Pause ist angefordert. Die Läufe halten am nächsten Haltepunkt an.
 s-pause-held|Sie ist schon angehalten.
 s-asks-none|Sie haben noch nichts gefragt.
+s-deploy-missing|Die Werkzeuge für Deployments sind hier nicht installiert.
 item|Planeintrag
 board-running|In Arbeit
 board-pending|Beginnt bald
@@ -314,6 +317,129 @@ way-queue-latest|nur das Neueste wartet
 show-more|Mehr zeigen
 review-by|Abnahme durch
 documents|Dokumente
+helps|Befehle der Werkzeuge
+manuals-user|Für Anwender
+manuals-maintainer|Für Betreuer
+figures|Zahlen der Anlage
+arrange|Anordnen
+level-warn|Bitte ansehen
+level-bad|Handeln nötig
+s-panels-fault|Die Zahlen der Anlage konnten nicht gelesen werden
+s-none-sessions|Hier wurde noch keine Sitzung gelesen.
+s-none-pending|Hier hat noch niemand etwas gefragt.
+panel-sessions|Sitzungen und Agenten
+panel-pending|Offene Fragen
+panel-tokens|Tokens der Sitzungen
+panel-top-sessions|Sitzungen mit den meisten Tokens
+panel-token-trend|Tokens nach Tag und Mitglied
+panel-team|Das Team
+panel-team-data|Daten des Teams
+panel-loop|Hauptschleife
+panel-machine|Die Maschine
+panel-disk|Speicherplatz
+panel-testing|Erneut zu prüfen
+figure-sessions-sessions-running|Laufende Sitzungen
+figure-sessions-sessions-waiting|Wartende Sitzungen
+figure-sessions-sessions-unclosed|Nicht geschlossene Sitzungen
+figure-sessions-sessions-paused|Angehaltene Sitzungen
+figure-sessions-agents-working|Agenten bei der Arbeit
+figure-sessions-agents-waiting|Wartende Agenten
+figure-sessions-control-alive|Laufende Steuerthreads
+figure-sessions-control-gone|Beendete Steuerthreads
+figure-sessions-deaths-unanswered|Abgebrochene Läufe ohne Entscheidung
+figure-sessions-usage-limit|Vom Nutzungslimit gestoppt, wieder offen
+figure-sessions-provider-refusal|Vom Anbieter abgelehnt
+figure-sessions-sessions-refused|Abgelehnte Sitzungen
+figure-sessions-refusals-total|Ablehnungen insgesamt
+figure-pending-open|Offene Fragen
+figure-pending-asker-gone|Niemand wartet auf die Antwort
+figure-pending-human-owner|An den Eigentümer der Anlage
+figure-pending-oldest-age|Alter der ältesten Frage
+figure-tokens-running|Tokens laufender Sitzungen
+figure-tokens-running-sessions|Gezählte laufende Sitzungen
+figure-tokens-running-average|Schnitt je laufender Sitzung
+figure-tokens-finished-today|Tokens heute beendeter Sitzungen
+figure-tokens-finished-today-sessions|Heute beendete Sitzungen
+figure-tokens-finished-today-average|Schnitt je beendeter Sitzung
+figure-tokens-not-whole|Nur teilweise gezählte Sitzungen
+figure-team-members|Bekannte Mitglieder
+figure-team-startable|Mitglieder, die starten können
+figure-team-running|Mitglieder bei der Arbeit
+figure-team-data-root|Ordner der Daten
+figure-team-data-mode|Betriebsart des Arbeitsbereichs
+figure-team-data-present|Die Daten sind da
+figure-team-data-size|Größe der Daten
+figure-team-data-audit-items|Einträge im Protokoll
+figure-team-data-audit-month|Einträge in diesem Monat
+figure-team-data-audit-newest|Alter des neuesten Eintrags
+figure-team-data-vault-items|Dokumente im Archiv
+figure-team-data-vault-newest|Alter des neuesten Dokuments
+figure-team-data-board|Auf dem Board:
+figure-loop-main-loop-outcome|Letztes Ergebnis
+figure-loop-main-loop-age|Zeit seit dem letzten Durchgang
+figure-loop-main-loop-failures|Fehler in Folge
+figure-machine-load-1|Last in einer Minute
+figure-machine-load-5|Last in fünf Minuten
+figure-machine-load-15|Last in fünfzehn Minuten
+figure-machine-processors|Prozessoren
+figure-machine-memory-used|Belegter Arbeitsspeicher
+figure-machine-memory-free|Freier Arbeitsspeicher
+figure-machine-uptime|Läuft seit
+volume-workspace|Arbeitsbereich:
+volume-temp|Temporäre Dateien:
+volume-team-data|Daten des Teams:
+figure-disk-size|Größe
+figure-disk-used|belegt
+figure-disk-free|frei
+figure-testing-waiting|Wartende Prüfungen
+figure-testing-oldest-age|Alter der ältesten
+places-workspace|Arbeitsbereiche der Werkzeuge
+places-directory|Ordner
+place-here|Von hier aus arbeitet der Hub
+place-absent|Der Ordner ist nicht da
+place-sessions|Sitzungen:
+place-read-only|Nur lesen
+place-read-write|Darf geändert werden
+place-stands|Was darin liegt
+place-members|Teammitglieder
+place-commands|Befehle
+stands-console|Konsole
+stands-member-home|Zuhause eines Teammitglieds
+stands-team-data-root|Daten des Teams
+deploy-targets|Hosts:
+deploy-note|Was ein Deployment dieses Projekts tut, so wie es die Projekte angeben. Kein Host wurde gefragt.
+deploy|Deployment starten
+deploy-hosts|Hosts
+deploy-last|Letztes Deployment:
+deploy-runs|Letzte Deployments von hier
+deploy-scripts|Zuletzt hier erstellte Skripte
+deploy-kind-sync|Nur Dateien
+deploy-kind-exec|Nur Installationsschritte
+deploy-kind-full|Dateien und Installationsschritte
+deploy-folders|Was hochgeladen wird
+deploy-steps|Installationsschritte in ihrer Reihenfolge
+deploy-settings|Einstellungen
+deploy-from|Aus
+deploy-no-values|Ein Wert wird hier nie gezeigt.
+deploy-requires|Was es voraussetzt
+deploy-changes|Geändert seit dem letzten Deployment von hier
+deploy-compare-same|Seitdem hat sich nichts geändert, was dieses Projekt ausliefert.
+deploy-compare-none|Von hier wurde noch kein Deployment gestartet, daher gibt es nichts zu vergleichen.
+deploy-change-added|hinzugefügt
+deploy-change-changed|geändert
+deploy-change-removed|entfernt
+deploy-uningested|Noch nicht eingelesen
+deploy-uningested-note|Diese Dateien weichen vom zuletzt eingelesenen Quelltext ab. Lesen Sie sie vor einem Deployment ein.
+deploy-key-found|Ein SSH-Schlüssel ist vorhanden.
+deploy-key-missing|Kein SSH-Schlüssel in
+deploy-no-key|Ein Deployment braucht für jeden Host einen SSH-Schlüssel. Bis jeder einen hat, lässt sich nichts starten.
+ask-build|Bauen oder einlesen
+build|Starten
+q-build|Ein Deployment sendet den Quelltext so, wie er zuletzt eingelesen und gebaut wurde. Dies läuft als Aufgabe, eine nach der anderen, und läuft weiter, wenn der Hub geschlossen wird. Es startet nicht, solange ein Deployment läuft oder wartet.
+build-way|Was zu tun ist
+build-ingest|Änderungen im Quelltext einlesen
+build-index|Den Index des Quelltexts neu erstellen
+build-distro|Alles bauen. Die Ordner distro und export werden neu geschrieben.
 version|Version
 comments|Kommentare
 document|Dokument
@@ -481,7 +607,7 @@ drop-font|Schrift entfernen
 privacy-link|Datenschutzseite: eine Adresse, die mit https:// oder mailto: beginnt
 contact-link|Kontakt: eine Adresse, die mit https:// oder mailto: beginnt
 demo-offer|Einen Rundgang mit erfundenen Einträgen anbieten, ohne Anmeldung
-foot-line|Zeile am Fuß der Bildschirme
+foot-line|Copyright-Zeile oder andere Zeile am Fuß
 default-look|Aussehen
 default-side|Seite des Menüs
 save|Für alle speichern

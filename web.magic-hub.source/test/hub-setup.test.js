@@ -57,6 +57,8 @@ async function chooseFile(hubStage, fieldName, fileParts, fileName, fileType) {
 	inputNode.dispatchEvent(new frameWindow.Event("input", { bubbles: true }));
 }
 
+const footHeight = (hubStage) => hubStage.findAll("screen.setup screen-foot")[0].offsetHeight;
+
 await runCases({
 	async "with no JavaScript a whole screen says so"(hubStage) {
 		const { shownScreen, headStyle, iconStyle, textOf, askLanguage } = await openWithoutScript("../index.html");
@@ -139,7 +141,7 @@ await runCases({
 		await hubStage.pressEntry("account/look");
 		await hubStage.pressEntry("account/look/look-desktop:desktop");
 		await hubStage.until(() => lookNow(hubStage) === "mlt-style-desktop.css" && ["rgb(0, 34, 170)", "rgb(20, 47, 143)"].includes(readPage()[0]), "the head in the colour of the other style, in the light or in the dark");
-		assertEqual([readPage()[1] === "rgb(0, 51, 85)", hubStage.findAll("screen.index header-logo img").length, hubStage.findAll("screen.index screen-foot")[0].textContent], [false, 1, "Lamps and Sons"], "the pane, the logo, the line");
+		assertEqual([readPage()[1] === "rgb(0, 51, 85)", hubStage.findAll("screen.index header-logo img").length, hubStage.texts("screen.index screen-foot")[0]], [false, 1, "Lamps and Sons"], "the pane, the logo, the line");
 		await hubStage.pressEntry("account/look/look-common:");
 		await hubStage.until(() => lookNow(hubStage) === "mlt-style-baseline.css" && readPage()[1] === "rgb(0, 51, 85)", "the colours again on the default style");
 	},
@@ -208,7 +210,7 @@ await runCases({
 
 	async "a line of the organisation stands at the foot of a screen, as text, until it is emptied"(hubStage) {
 		await openSetup(hubStage);
-		assertEqual(styleOf(hubStage, "screen.setup screen-foot").display, "none", "a foot with nothing in it");
+		assertEqual(footHeight(hubStage), 0, "a foot with nothing in it");
 		await hubStage.type(fieldInput("foot-line"), "© House <b>of</b> Lamps");
 		assertEqual((await saveSetup(hubStage)).footLine, "© House <b>of</b> Lamps", "the line kept");
 		await hubStage.showTexts("screen.setup screen-foot", ["© House <b>of</b> Lamps"]);
@@ -221,6 +223,30 @@ await runCases({
 		await hubStage.type(fieldInput("foot-line"), "");
 		assertEqual((await saveSetup(hubStage)).footLine, undefined, "the line gone");
 		assertEqual(hubStage.texts("screen.setup screen-foot"), [""], "the foot after it");
+	},
+
+	async "the policy of the organisation is a link at the foot, beside its line or alone, in the language of the page"(hubStage) {
+		const footLinks = (screenName) => hubStage.findAll(`screen.${screenName} screen-foot a`).map((footLink) => [footLink.getAttribute("href"), footLink.target, footLink.querySelector("[data-t=privacy]") !== null]);
+		await openSetup(hubStage);
+		await hubStage.type(fieldInput("foot-line"), "© House of Lamps");
+		await hubStage.type(fieldInput("privacy-link"), "https://lamps.example.org/privacy");
+		await saveSetup(hubStage);
+		assertEqual([footLinks("setup"), hubStage.texts("screen.setup screen-foot")], [[["https://lamps.example.org/privacy", "_blank", true]], ["© House of Lamps"]], "the foot of the screen that is open");
+		await hubStage.press("screen.setup header-side button.button-close");
+		assertEqual(footLinks("index"), [["https://lamps.example.org/privacy", "_blank", true]], "the foot of another screen");
+		await hubStage.pressEntry("this-rig/hub-setup");
+		await hubStage.type(fieldInput("foot-line"), "");
+		await saveSetup(hubStage);
+		assertEqual([footLinks("setup").length, footHeight(hubStage) > 0], [1, true], "the link alone");
+		await hubStage.type(fieldInput("privacy-link"), "");
+		await saveSetup(hubStage);
+		assertEqual([footLinks("setup"), footHeight(hubStage)], [[], 0], "neither");
+	},
+
+	async "an address of the policy that is none stands as no link at the foot"(hubStage) {
+		await hubStage.open({ keptValues: { "sample.setup": JSON.stringify({ footLine: "House of Lamps", privacyLink: "javascript:alert(1)" }) } });
+		await hubStage.showTexts("screen.index screen-foot", ["House of Lamps"]);
+		assertEqual(hubStage.findAll("screen.index screen-foot > *").length, 0, "beside the line");
 	},
 
 	async "the look round as a guest is offered, and withdrawn"(hubStage) {

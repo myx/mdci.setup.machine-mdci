@@ -10,7 +10,7 @@ const TIER_NAMES = ["tier-moot", "tier-contact", "tier-client", "tier-admin", "t
 const LIST_ROWS = [["tier-contact", "role", "look", "", "home"], ["tier-contact", "role", "look", "hub-groups", "groups"], ["tier-contact", "role", "look", "hub-sessions", "sessions"], ["tier-contact", "role", "look", "hub-people", "people"], ["tier-contact", "role", "look", "hub-runs", "runs"], ["tier-contact", "role", "look", "", "questions"], ["tier-contact", "role", "look", "", "stuck"], ["tier-contact", "role", "look", "hub-dispatch", "dispatch"], ["tier-contact", "role", "look", "hub-actions", "actions"], ["tier-admin", "rig", "look", "hub-tasks", "tasks"], ["tier-contact", "role", "look", "", "nodes"], ["tier-contact", "role", "look", "hub-actions", "actions-tree"], ...["data", "places", "consoles", "config", "manuals"].map((listName) => ["tier-contact", "role", "look", `hub-${listName}`, listName])];
 const COMMAND_ROWS = [
 	["tier-contact", "role", "look", "hub-sessions", "try-manage"], ["tier-client", "role", "own", "hub-sessions", "execute-action:message"], ["tier-admin", "role", "own", "hub-sessions", "execute-action:pause", "execute-action:resume", "execute-action:stop", "execute-action:restart"], ["tier-admin", "rig", "own", "hub-sessions", "execute-action:launch"],
-	["tier-contact", "role", "look", "hub-knowledge", "knowledge-search"], ["tier-client", "role", "look", "hub-knowledge", "question-words"], ["tier-owner", "role", "look", "hub-talk", "talk-search"], ["tier-admin", "rig", "look", "hub-outside", "outside-search"], ["tier-admin", "rig", "look", "hub-outside", "outside-read"], ["tier-admin", "rig", "look", "hub-outside", "outside-picture"], ["tier-admin", "rig", "look", "hub-outside", "outside-sites"],
+	["tier-contact", "role", "look", "hub-knowledge", "knowledge-search"], ["tier-client", "role", "look", "hub-knowledge", "question-words"], ["tier-owner", "role", "look", "hub-talk", "talk-search"], ["tier-admin", "rig", "look", "hub-outside", "outside-search"], ["tier-admin", "rig", "look", "hub-outside", "outside-read"], ["tier-admin", "rig", "look", "hub-outside", "outside-picture"], ["tier-admin", "rig", "look", "hub-outside", "outside-sites"], ["tier-admin", "rig", "look", "hub-actions", "help-search", "help-read", "manual-list", "manual-read"], ["tier-admin", "rig", "look", "hub-dashboard", "dashboard-read"], ["tier-admin", "rig", "look", "hub-places", "place-list", "place-read"], ["tier-admin", "rig", "look", "hub-deploy", "deploy-list", "deploy-read"], ["tier-admin", "rig", "own", "hub-deploy", "deploy-start", "build-start"],
 	["tier-contact", "role", "look", "", "stuck-read"], ["tier-contact", "role", "look", "hub-runs", "runs-read", "closed-read", "session-open"], ["tier-admin", "role", "look", "hub-sessions", "stop-plan"],
 	["tier-contact", "role", "look", "hub-groups", "product-read"], ["tier-contact", "role", "look", "hub-dispatch", "dispatch-read"], ["tier-admin", "role", "look", "hub-dispatch", "dispatch-open"], ["tier-admin", "role", "own", "hub-dispatch", "dispatch-ask"], ["tier-admin", "rig", "look", "hub-tasks", "tasks-read", "task-output"], ["tier-admin", "rig", "own", "hub-tasks", "task-stop"],
 	["tier-moot", "rig", "look", "", "act-as", "look-end", "parts-read", "part-call", "question-read", "person-access"], ["tier-moot", "rig", "own", "", "question-answer", "feature-request"], ["tier-contact", "rig", "own", "", "question-ask", "ask-seen"], ["tier-contact", "rig", "look", "", "asks-read"], ["tier-contact", "rig", "own", "", "account-keys", "account-save", "account-key-add", "account-key-drop", "drop-account"],
@@ -130,6 +130,45 @@ const ASK_TILES = "index-list button.tile[data-arg^='asks/']";
 /** A service whose role may not call these commands. */
 const withoutCommands = (...commandNames) => createService({ "restore-session": () => { const ownSession = createSession(); return ["session-data", { ...ownSession, user: { ...ownSession.user, offers: ownSession.user.offers.filter((commandName) => !commandNames.includes(commandName)) } }]; } });
 
+/** The manuals of a rig: two for users, and one for maintainers. */
+const MANUAL_ANSWERS = {
+	"manual-list": ({ kind }) => ["manual-names", { kind, entries: kind === "user" ? [{ name: "farm/lamps", title: "The lamps of the farm" }, { name: "farm/hall", title: "" }] : [{ name: "farm/lamps", title: "How the lamps are made" }] }],
+	"manual-read": ({ kind, name }) => ["manual-text", { kind, name, text: "# The lamps\n\nLight for **every** hall, see [the switch](docs/switch.md).\n" }]
+};
+/** The places a rig knows by name: its own workspace, and a folder that is gone. */
+const HOME_PLACE = { name: "ws-lamps", label: "Ws Lamps", kind: "workspace", ceiling: "read-write", path: "/work/ws-lamps", state: "present", isHere: true, sessions: 2 };
+const PLACE_ANSWERS = {
+	"place-list": () => ["place-names", { entries: [{ name: "old-hall", label: "Old Hall", kind: "directory", ceiling: "read-only", path: "/work/old-hall", state: "absent", isHere: false, sessions: null }, HOME_PLACE] }],
+	"place-read": ({ name }) => ["place-facts", { ...HOME_PLACE, name, facts: [{ name: "declared-by", value: "workspace" }, { name: "registry", value: "" }],
+		stands: [{ kind: "console", name: "LampConsole.sh", path: "/work/ws-lamps/LampConsole.sh" }, { kind: "team-data-root", name: "", path: "/work/ws-lamps/data" }],
+		members: [], commands: [{ name: "Build the lamps", package: "farm/lamps", runs: "terminal" }] }]
+};
+/** Two projects that go to a host, and what a deploy of the first stands on. */
+const DEPLOY_ANSWERS = {
+	"deploy-list": () => ["deploy-projects", { entries: [{ name: "farm/hall", targets: 2, last: { way: "files", state: "waiting", at: 1790003600, by: "ivy" } }, { name: "farm/yard", targets: 1 }] }],
+	"deploy-read": ({ name }) => ["deploy-facts", { name, plan: "11-22", hosts: [{ target: "hall.example.org:22" }, { target: "attic.example.org:22" }],
+		folders: [{ folder: "data/lamps", place: "/usr/local/lamps", by: "farm/hall" }],
+		steps: [{ script: "host/first.txt", by: "farm/base" }, { script: "host/second.txt", by: "farm/hall" }],
+		settings: [{ name: "LAMP_PASS", does: "create", by: "farm/base" }], scripts: [{ kind: "full", made: 1790000000 }],
+		runs: [{ task: "task-3", way: "files", state: "waiting", at: 1790003600, by: "ivy" }, { task: "task-0", way: "steps", state: "failed", at: 1790000000, by: "bob" }] }]
+};
+/** One figure of a panel, and the figures of a rig: two panels the Hub has words for, one with no figure yet, and one of a package it does not know. */
+const figureRow = (figureName, figureLabel, figureValue, figureData = {}) => ({ name: figureName, label: figureLabel, value: figureValue, unit: "count", level: "", share: null, ...figureData });
+const PANEL_ROWS = [
+	{ name: "sessions", label: "Sessions And Agents", words: "", figures: [figureRow("sessions-running", "Sessions Running", "1200"), figureRow("sessions-unclosed", "Sessions Unclosed", "3", { level: "warn" })] },
+	{ name: "disk", label: "Disk Space", words: "", figures: [figureRow("workspace-used", "Workspace Volume Used", "960000000000", { unit: "bytes", level: "bad", share: 96 }), figureRow("attic-free", "Attic Volume Free", "0", { unit: "bytes" })] },
+	{ name: "pending", label: "Pending Questions", words: "Press Enter on this line", figures: [] },
+	{ name: "lamps", label: "Lamps Lit", words: "", figures: [figureRow("burning", "Burning For", "7320", { unit: "seconds" }), figureRow("keeper", "Keeper", "Bert", { unit: "" })] }
+];
+const panelsAnswer = (panelRows = PANEL_ROWS) => ["dashboard-panels", { panels: panelRows }];
+const PANEL_NAMES = "index-list board-panel:not(.hidden-panel)";
+const panelNames = (hubStage) => hubStage.findAll(PANEL_NAMES).map((panelNode) => panelNode.dataset.panel);
+/** The words of a node: the key of each word of the interface, and every other text as it stands. */
+const wordsOf = (wordNode) => [...wordNode.childNodes].map((partNode) => partNode.nodeType === 3 ? partNode.data : partNode.dataset.t ?? wordsOf(partNode)).join("");
+const DEPLOY_TILES = "index-list button.tile[data-arg^='deploys/']";
+const PLACE_TILES = "index-list button.tile[data-arg^='places/']";
+const MANUAL_TILES = "index-list button.tile[data-arg^='manuals/']";
+
 const ANSWERS = {
 	"outside-sites": () => ["outside-sites", { jira: "https://acme.example.org", confluence: "https://acme.example.org" }],
 	"asks-read": () => asksAnswer(),
@@ -155,6 +194,11 @@ const ANSWERS = {
 	"dispatch-open": ({ item }) => ["dispatch-item", { text: `Text of ${item}`, more: true }],
 	"knowledge-search": () => ["knowledge-found", { more: false, entries: [{ source: "docs/lamps.md", section: "", snippet: `${TEXT_START}Then the LAMP\n of the office.` }, { source: "docs/hall.md", section: "The hall", snippet: "lamp" }] }],
 	"talk-search": () => ["talk-found", { more: false, entries: [] }],
+	"help-search": ({ query }) => ["help-found", { query, more: false, entries: [] }],
+	"manual-list": ({ kind }) => ["manual-names", { kind, entries: [] }],
+	"dashboard-read": () => panelsAnswer([]),
+	"place-list": () => ["place-names", { entries: [] }],
+	"deploy-list": () => ["deploy-projects", { entries: [] }],
 	"outside-search": ({ source, query }) => ["outside-found", { source, query, isServed: false, entries: [] }],
 	"question-words": ({ query }) => ["question-worded", { query, words: [] }],
 	"parts-read": () => ["parts-data", { parts: [{ id: "lamps", name: "Lamps", icon: "action", start: "home" }] }],
@@ -263,9 +307,10 @@ function bringVersion(workerHost) {
 	return newWorker;
 }
 
-/** The words of the role in the head: a word of the interface by its key, any other as it stands. */
-const chipWords = (hubStage) => hubStage.findAll("screen-head button.role-chip > *").map((wordNode) => wordNode.dataset.t ?? wordNode.textContent).join();
-const chipBusy = (hubStage) => hubStage.findAll(".role-chip").map((chipNode) => chipNode.getAttribute("aria-busy"));
+/** The words of the role in the pane: a word of the interface by its key, any other as it stands, with no brackets round the name of a product. */
+const ROLE_VALUE = "context-body [data-menu-key='top/acting'] menu-value > span";
+const roleWords = (hubStage) => hubStage.findAll(ROLE_VALUE).flatMap((valueNode) => [...valueNode.childNodes]).map((wordNode) => wordNode.dataset?.t ?? wordNode.textContent.replace(/^ \[|\]$/gu, "")).join();
+const roleBusy = (hubStage) => hubStage.findAll(ROLE_VALUE).map((valueNode) => valueNode.classList.contains("role-asked"));
 /** A service that holds the answer of `act-as` until `answerRole(wireAnswer)`. With none given, the role asked is taken. */
 function createHeldRole(ownAnswers = {}) {
 	const heldService = createService({ "act-as": ({ role: askedRole }) => new Promise((giveAnswer) => {
@@ -331,11 +376,12 @@ const keptSetup = () => JSON.parse(localStorage.getItem("portal.setup"));
 
 await runCases({
 	async "the setup of the rig is there before anybody signs in, and is kept with its stamp"(hubStage) {
-		const hubService = createService({ "restore-session": signedOut, "setup-read": () => ["setup-data", { stamp: "one", setup: { footLine: "House of Lamps", side: "left" } }] });
+		const hubService = createService({ "restore-session": signedOut, "setup-read": () => ["setup-data", { stamp: "one", setup: { footLine: "House of Lamps", side: "left", privacyLink: "https://lamps.example.org/privacy" } }] });
 		await hubStage.open(hubService.openOptions);
 		await hubStage.showTexts("screen.login screen-foot", ["House of Lamps"]);
+		assertEqual(hubStage.findAll("screen.login screen-foot a").map((footLink) => footLink.getAttribute("href")), ["https://lamps.example.org/privacy"], "the way to the policy before sign-in");
 		assertEqual(hubService.asked("setup-read"), [{ stamp: null }], "what the rig was asked");
-		assertEqual(keptSetup(), { footLine: "House of Lamps", side: "left", stamp: "one" }, "what the browser keeps");
+		assertEqual(keptSetup(), { footLine: "House of Lamps", side: "left", privacyLink: "https://lamps.example.org/privacy", stamp: "one" }, "what the browser keeps");
 	},
 
 	async "a setup that is the same is not sent again, and stays"(hubStage) {
@@ -356,6 +402,108 @@ await runCases({
 		hubService.isReachable = true;
 		await hubStage.press("net-line.offline button.command.button-retry");
 		await hubStage.showTexts("screen.index screen-foot", ["House of Glass"]);
+	},
+
+	async "figures: each stands on the Dashboard under its panel, written by its unit, with its level in words"(hubStage) {
+		const hubService = createService({ "dashboard-read": () => panelsAnswer() });
+		await hubStage.open(hubService.openOptions);
+		await hubStage.find(PANEL_NAMES);
+		assertEqual(hubStage.findAll("index-list panel-head b").map(wordsOf), ["panel-sessions", "panel-disk", "panel-pending", "Lamps Lit"], "the names of the panels");
+		assertEqual(hubStage.findAll("index-list board-panel dt").map(wordsOf), ["figure-sessions-sessions-running", "figure-sessions-sessions-unclosed", "volume-workspace figure-disk-used", "Attic Volume Free", "Burning For", "Keeper"], "the names of the figures");
+		assertEqual(hubStage.texts("index-list board-panel dd:not(.note)"), ["1,200", "3", "960 GB", "0 byte", "2 hr 2 min", "Bert"], "the values");
+		assertEqual(hubStage.findAll("index-list board-panel dd.note").map(wordsOf), ["level-warn", "level-bad 96%"], "what is said below a value");
+		const inkOf = (nodePath) => hubStage.frameWindow.getComputedStyle(hubStage.findAll(nodePath)[0]).color;
+		assertEqual(hubStage.findAll("dd.note > [data-i=warn] > [data-t]").length, 2, "the levels that have a picture beside their words");
+		assertEqual(new Set([inkOf("[data-state=warn] > .note > [data-i]"), inkOf("[data-state=bad] > .note > [data-i]"), inkOf("[data-state=bad] > .note")]).size, 3, "the colours of a level");
+		const titleNode = hubStage.findAll("part-place > index-header > [data-t=figures]")[0];
+		titleNode.closest("part-place").style.inlineSize = "300px";
+		assertEqual(titleNode.getClientRects()[0].height < 2 * parseFloat(hubStage.frameWindow.getComputedStyle(titleNode).fontSize), true, "the title of the figures stands on one line where it is narrow");
+		assertEqual(hubStage.findAll("index-list panel-state").map((stateNode) => [stateNode.className, wordsOf(stateNode)]), [["panel-empty", "s-none-pending"]], "a panel with nothing to count, in the words of the Hub");
+		await hubStage.press("index-list board-panel[data-panel=sessions] panel-head > button");
+		await hubStage.find("index-menu button[data-arg=sessions][aria-pressed=true]");
+	},
+
+	async "figures: a panel with a chart draws it by member, with the others as one, and no buttons to change its look"(hubStage) {
+		const trendPanel = { name: "token-trend", label: "Tokens By Day And Member", words: "", figures: [], chart: { measure: { kind: "number", addsUp: "always" }, eachLasts: "day", isLastUnfinished: true, moments: ["2026-05-01", "2026-05-02"], sources: [{ id: "keeper-lamps", name: "keeper-lamps", values: [900, 300] }, { id: "-", name: "", values: [500, 0] }], leftOut: { sources: { count: 4, values: [200, 100] } } } };
+		await hubStage.open(createService({ "dashboard-read": () => panelsAnswer([...PANEL_ROWS, trendPanel]) }).openOptions);
+		const chartNode = await hubStage.find("index-list board-panel[data-panel=token-trend] chart-body");
+		assertEqual(wordsOf(hubStage.findAll("board-panel[data-panel=token-trend] panel-head b")[0]), "panel-token-trend", "the name of the panel");
+		assertEqual([...chartNode.querySelectorAll("chart-legend li:not(.legend-heads)")].map((legendNode) => ["keeper-lamps", "–"].find((sourceName) => legendNode.textContent.includes(sourceName)) ?? "rest"), ["keeper-lamps", "–", "rest"], "who is named");
+		assertEqual([hubStage.findAll("board-panel[data-panel=token-trend] chart-ways button").length, hubStage.findAll("board-panel[data-panel=token-trend] panel-state").length], [0, 0], "no buttons, and no word that it is empty");
+	},
+
+	async "figures: who may not read them is not made to ask, and a role without them takes them away"(hubStage) {
+		const clientService = createService({ "dashboard-read": () => panelsAnswer(), "restore-session": () => ["session-data", createSession({ type: "tier-client" })] });
+		await hubStage.open(clientService.openOptions);
+		await hubStage.find("index-list > index-header");
+		assertEqual([clientService.asked("dashboard-read").length, hubStage.findAll("panel-board").length], [0, 0], "a client");
+		const hubService = createService({ "dashboard-read": () => panelsAnswer() });
+		await hubStage.open(hubService.openOptions);
+		await hubStage.find(PANEL_NAMES);
+		hubService.push("notify-user", { user: createSession({}, { role: "product:lamps" }).user });
+		await hubStage.absent("panel-board");
+		assertEqual(hubService.asked("dashboard-read").length, 1, "how often they were asked for");
+	},
+
+	async "figures: a person hides and moves the panels, and the browser keeps it"(hubStage) {
+		const hubService = createService({ "dashboard-read": () => panelsAnswer() });
+		await hubStage.open({ ...hubService.openOptions, keptValues: { "portal.panels": JSON.stringify({ order: ["lamps", "disk"], hidden: ["disk"] }) } });
+		await hubStage.find(PANEL_NAMES);
+		assertEqual(panelNames(hubStage), ["lamps", "sessions", "pending"], "as the person left them, a new one last");
+		await hubStage.press("index-list button.button-arrange");
+		await hubStage.find("panel-board.arranging");
+		await hubStage.press("board-panel[data-panel=disk] panel-bar > button.button-hide");
+		await hubStage.press("board-panel[data-panel=lamps] panel-bar > button.button-move-later");
+		await hubStage.press("index-list button.button-arrange[aria-pressed=true]");
+		await hubStage.absent("panel-board.arranging");
+		assertEqual(panelNames(hubStage), ["disk", "lamps", "sessions", "pending"], "after the change");
+		assertEqual(JSON.parse(localStorage.getItem("portal.panels")), { order: ["disk", "lamps", "sessions", "pending"], hidden: [] }, "what the browser keeps");
+	},
+
+	async "figures: they are read again while the Dashboard is on screen, and only a panel that changed is drawn anew"(hubStage) {
+		const timedBodies = [];
+		let runningCount = "1200";
+		const hubService = createService({ "dashboard-read": () => panelsAnswer(PANEL_ROWS.map((panelRow) => panelRow.name === "sessions" ? { ...panelRow, figures: [figureRow("sessions-running", "Sessions Running", runningCount)] } : panelRow)) });
+		const { prepareWindow } = hubService.openOptions;
+		await hubStage.open({ ...hubService.openOptions, prepareWindow(frameWindow) {
+			prepareWindow(frameWindow);
+			const pageTimeout = frameWindow.setTimeout.bind(frameWindow);
+			frameWindow.setTimeout = (timedBody, waitTime, ...bodyWords) => waitTime === 30000 ? timedBodies.push(timedBody) : pageTimeout(timedBody, waitTime, ...bodyWords);
+			Object.defineProperty(frameWindow.document, "hidden", { get: () => frameWindow.isPutAway === true });
+		} });
+		await hubStage.until(() => timedBodies.length === 1, "the next read planned");
+		const diskNode = await hubStage.find("board-panel[data-panel=disk]");
+		runningCount = "7";
+		timedBodies.shift()();
+		await hubStage.until(() => hubStage.texts("board-panel[data-panel=sessions] dd")[0] === "7", "the new figure");
+		assertEqual(hubStage.findAll("board-panel[data-panel=disk]")[0] === diskNode, true, "a panel with the same figures stays");
+		await hubStage.until(() => timedBodies.length === 1, "the read after it planned");
+		hubStage.frameWindow.isPutAway = true;
+		timedBodies.shift()();
+		assertEqual([hubService.asked("dashboard-read").length, timedBodies.length], [2, 0], "a page put away reads nothing");
+		hubStage.frameWindow.isPutAway = false;
+		hubStage.frameWindow.document.dispatchEvent(new hubStage.frameWindow.Event("visibilitychange"));
+		await hubStage.until(() => timedBodies.length === 1 && hubService.asked("dashboard-read").length === 3, "a read as the page comes back");
+		await pressMode(hubStage, "sessions");
+		timedBodies.shift()();
+		assertEqual([hubService.asked("dashboard-read").length, timedBodies.length], [3, 0], "another list reads none");
+	},
+
+	async "figures: those that could not be read are said, and the last ones stay"(hubStage) {
+		let isBroken = true;
+		const hubService = createService({ "dashboard-read": () => isBroken ? ["notify-error", { message: "dashboard-read", detail: "The hall is dark" }] : panelsAnswer() });
+		await hubStage.open(hubService.openOptions);
+		await hubStage.showTexts("rig-notice p:has(+ p[data-t=s-panels-fault]), rig-notice p[data-t=s-panels-fault] + p", ["The hall is dark"]);
+		assertEqual(hubStage.findAll("panel-board, modal-screen").length, 0, "no empty board, and no box over the page");
+		isBroken = false;
+		await pressMode(hubStage, "sessions");
+		await pressMode(hubStage, "home");
+		await hubStage.find(PANEL_NAMES);
+		await hubStage.absent("rig-notice");
+		isBroken = true;
+		await hubStage.press("index-list part-place button.button-reload");
+		await hubStage.find("rig-notice p[data-t=s-panels-fault]");
+		assertEqual(panelNames(hubStage), ["sessions", "disk", "pending", "lamps"], "the last figures");
 	},
 
 	async "the tasks of the rig stand in their lines, the newest first, and a line with none is there too"(hubStage) {
@@ -2407,6 +2555,267 @@ await runCases({
 		assertEqual(hubService.asked("talk-search").length, 1, "requests in what was said");
 	},
 
+	async "manuals: those for users and those for maintainers stand in groups, and one is read in the Hub"(hubStage) {
+		const hubService = createService(MANUAL_ANSWERS);
+		await hubStage.open({ ...hubService.openOptions, keptValues: { "portal.mode": "manuals" } });
+		await hubStage.showTexts(`${MANUAL_TILES} b`, ["The lamps of the farm", "farm/hall"]);
+		assertEqual(hubStage.findAll("index-list button.fold").map((foldNode) => [foldNode.dataset.t, foldNode.getAttribute("aria-expanded"), foldNode.parentNode.querySelector("small").textContent]), [["manuals-user", "true", "2"], ["manuals-maintainer", "false", "1"]], "the groups, which is open, and how many each holds");
+		assertEqual(hubService.asked("manual-list"), [{ kind: "user" }, { kind: "maintainer" }], "the lists asked for");
+		await hubStage.press("index-list button.fold[data-arg=maintainer]");
+		await hubStage.showTexts(`${MANUAL_TILES} b`, ["How the lamps are made"]);
+		await pressTile(hubStage, "manuals/maintainer:farm:lamps");
+		assertEqual(hubStage.entryKeys("document"), ["open:manuals/maintainer:farm:lamps"], "the menu of a manual");
+		await hubStage.pressEntry("document/open:manuals/maintainer:farm:lamps");
+		await hubStage.showTexts("screen.document strong", ["every"]);
+		await hubStage.showTexts("screen.document header-body b", ["How the lamps are made"]);
+		await hubStage.showTexts("screen.document .address", ["farm/lamps"]);
+		assertEqual([hubService.asked("manual-read"), hubStage.findAll("screen.document .card a").length], [[{ kind: "maintainer", name: "farm/lamps" }], 0], "what was read, and a file beside the manual is no link that leads out of the Hub");
+		await hubStage.press("screen.document button.button-close");
+		await hubStage.showTexts(`${MANUAL_TILES} b`, ["How the lamps are made"]);
+	},
+
+	async "manuals: a refusal shows its box, and the list says it did not answer"(hubStage) {
+		await hubStage.open({ ...createService({ "manual-list": () => ["notify-error", { message: "manual-list", detail: "no manuals" }] }).openOptions, keptValues: { "portal.mode": "manuals" } });
+		await closeRefusal(hubStage, "no manuals");
+		await hubStage.find("index-list p[data-t=s-no-answer]");
+		assertEqual(hubStage.findAll("index-list button.fold").length, 0, "no empty group");
+	},
+
+	async "manuals: one who may not read them has no list, and the search asks for neither manuals nor commands"(hubStage) {
+		const hubService = withoutCommands("manual-list", "manual-read", "help-search", "help-read");
+		await hubStage.open({ ...hubService.openOptions, keptValues: { "portal.mode": "manuals" } });
+		await hubStage.find("index-menu button[data-arg=home][aria-pressed=true]");
+		await hubStage.pressEntry("index-mode/more-lists");
+		assertEqual(hubStage.entryKeys("index-mode/more-lists").filter((entryKey) => entryKey.startsWith("manuals")), [], "the entry of the menu");
+		await hubStage.type("input[name=find]", "lamp");
+		await hubStage.find('button.tile[data-arg^="documents/"]');
+		assertEqual([hubService.asked("manual-list"), hubService.asked("help-search")], [[], []], "what was asked for");
+	},
+
+	async "places: workspaces stand before folders, each says what it is, and one is read with what stands in it"(hubStage) {
+		const hubService = createService(PLACE_ANSWERS);
+		await hubStage.open({ ...hubService.openOptions, keptValues: { "portal.mode": "places" } });
+		await hubStage.showTexts(`${PLACE_TILES} b`, ["Ws Lamps", "Old Hall"]);
+		assertEqual(hubStage.findAll("index-list index-header > :first-child").map((headNode) => headNode.dataset.t), ["places-workspace", "places-directory"], "the groups");
+		assertEqual(hubStage.findAll(PLACE_TILES).map((tileNode) => [tileNode.querySelector("span").textContent, tileNode.textContent.includes("2"), [...tileNode.querySelectorAll("[data-t]")].map((wordNode) => wordNode.dataset.t)]), [["/work/ws-lamps", true, ["place-here", "place-sessions"]], ["/work/old-hall", false, ["place-absent"]]], "what each says");
+		await pressTile(hubStage, "places/ws-lamps");
+		await hubStage.pressEntry("document/open:places/ws-lamps");
+		await hubStage.showTexts("screen.document header-body b", ["Ws Lamps"]);
+		assertEqual(hubService.asked("place-read"), [{ name: "ws-lamps" }], "what was read");
+		await hubStage.showTexts("screen.document .address", ["/work/ws-lamps"]);
+		assertEqual(hubStage.findAll("screen.document .chips [data-t]").map((wordNode) => wordNode.dataset.t), ["place-here", "place-read-write"], "its marks");
+		assertEqual(hubStage.findAll("screen.document h2[data-t]").map((headNode) => headNode.dataset.t), ["place-stands", "place-commands"], "a group with nothing in it does not stand");
+		await hubStage.showTexts("screen.document pane-block b", ["LampConsole.sh", "", "Build the lamps"]);
+		assertEqual([hubStage.findAll("screen.document pane-block [data-t]").map((wordNode) => wordNode.dataset.t), hubStage.findAll("screen.document pane-block button").length], [["stands-console", "stands-team-data-root"], 0], "what each thing is, and nothing is run from here");
+		await hubStage.showTexts("screen.document dl dd", ["workspace"]);
+	},
+
+	async "places: a refusal shows its box, one who may not read them has no list, and the search finds one"(hubStage) {
+		await hubStage.open({ ...createService({ "place-list": () => ["notify-error", { message: "place-list", detail: "no places" }] }).openOptions, keptValues: { "portal.mode": "places" } });
+		await closeRefusal(hubStage, "no places");
+		await hubStage.find("index-list p[data-t=s-no-answer]");
+		const closedService = withoutCommands("place-list", "place-read");
+		await hubStage.open({ ...closedService.openOptions, keptValues: { "portal.mode": "places" } });
+		await hubStage.find("index-menu button[data-arg=home][aria-pressed=true]");
+		await hubStage.open(createService(PLACE_ANSWERS).openOptions);
+		await hubStage.type("input[name=find]", "ws-lamps");
+		await hubStage.showTexts(`${PLACE_TILES} b`, ["Ws Lamps"]);
+		assertEqual(closedService.asked("place-list"), [], "asked for with no right to it");
+	},
+
+	async "deploys: each project says how many hosts it goes to, and one is read with what its deploy stands on"(hubStage) {
+		const hubService = createService(DEPLOY_ANSWERS);
+		await hubStage.open({ ...hubService.openOptions, keptValues: { "portal.mode": "deploys" } });
+		await hubStage.showTexts(`${DEPLOY_TILES} b`, ["farm/hall", "farm/yard"]);
+		assertEqual(hubStage.findAll(DEPLOY_TILES).map((tileNode) => [tileNode.querySelector("span [data-t]").dataset.t, tileNode.querySelector("span").textContent.trim()]), [["deploy-targets", "2"], ["deploy-targets", "1"]], "what each says");
+		assertEqual(hubStage.findAll(DEPLOY_TILES).map((tileNode) => [tileNode.querySelector(".state")?.dataset.state, tileNode.querySelector("time")?.dateTime.slice(0, 16)]), [["queued", "2026-09-21T15:13"], [undefined, undefined]], "the last deploy, where there was one");
+		await pressTile(hubStage, "deploys/farm:hall");
+		await hubStage.pressEntry("document/open:deploys/farm:hall");
+		await hubStage.showTexts("screen.document header-body b", ["farm/hall"]);
+		assertEqual(hubService.asked("deploy-read"), [{ name: "farm/hall" }], "what was read");
+		assertEqual(hubStage.findAll("screen.document h2[data-t]").map((headNode) => headNode.dataset.t), ["deploy-hosts", "deploy", "deploy-runs", "deploy-scripts", "deploy-folders", "deploy-steps", "deploy-settings"], "the groups");
+		await hubStage.showTexts("screen.document .fact-rows b", ["hall.example.org:22", "attic.example.org:22", "", "data/lamps", "host/first.txt", "host/second.txt", "LAMP_PASS"]);
+		assertEqual(hubStage.texts("screen.document ol.fact-rows b"), ["host/first.txt", "host/second.txt"], "the steps, numbered");
+		assertEqual([hubStage.findAll("screen.document [data-t=deploy-kind-full]").length, hubStage.findAll("screen.document .fact-rows time")[0].dateTime.slice(0, 10)], [1, "2026-09-21"], "the script made here");
+		assertEqual(hubStage.findAll("screen.document li:has([data-t=deploy-from])").map((rowNode) => [rowNode.querySelector("b").textContent, rowNode.textContent.includes("farm/base")]), [["host/first.txt", true], ["LAMP_PASS", true]], "only what another project brings names it");
+		assertEqual(hubStage.findAll("screen.document p[data-t]").map((noteNode) => noteNode.dataset.t), ["deploy-note", "deploy-no-values"], "that no host was asked, and no value is shown");
+	},
+
+	async "deploys: what changed since the last one, and the files not taken in yet, stand before the start"(hubStage) {
+		const fileNames = Array.from({ length: 12 }, (_, fileIndex) => `data/lamp-${fileIndex + 1}.txt`);
+		let factData = {
+			compare: "changed", keys: [{ target: "hall.example.org:22", state: "found", where: "" }, { target: "attic.example.org:22", state: "found", where: "" }], requires: [{ name: "farm-base" }],
+			changes: [{ change: "removed", kind: "step", what: "step host/old.txt (from farm/hall)" }], files: fileNames.map((fileName) => ({ change: "added", path: fileName })), uningested: [{ file: "data/lamp-1.txt" }]
+		};
+		await hubStage.open({ ...createService({ ...DEPLOY_ANSWERS, "deploy-read": (askedData) => { const [frameName, factFrame] = DEPLOY_ANSWERS["deploy-read"](askedData); return [frameName, { ...factFrame, ...factData }]; } }).openOptions, keptValues: { "portal.mode": "deploys" } });
+		await pressTile(hubStage, "deploys/farm:hall");
+		await hubStage.pressEntry("document/open:deploys/farm:hall");
+		await hubStage.find("screen.document h2[data-t=deploy-changes]");
+		assertEqual(hubStage.findAll("screen.document h2[data-t]").map((headNode) => headNode.dataset.t), ["deploy-hosts", "deploy-changes", "deploy-uningested", "deploy", "deploy-runs", "deploy-scripts", "deploy-folders", "deploy-steps", "deploy-settings", "deploy-requires"], "the groups");
+		assertEqual(hubStage.findAll("screen.document li:has([data-t^=deploy-change-])").map((rowNode) => [rowNode.querySelector("b").textContent, rowNode.querySelector("[data-t]").dataset.t]), [["step host/old.txt (from farm/hall)", "deploy-change-removed"], ...fileNames.map((fileName) => [fileName, "deploy-change-added"])], "each change, with what became of it");
+		assertEqual([hubStage.findAll("screen.document details li").length, hubStage.texts("screen.document details summary").map((moreText) => moreText.trim())], [8, ["8"]], "what goes past five is folded, and counted");
+		assertEqual(hubStage.findAll("screen.document details summary")[0].getBoundingClientRect().height >= 44, true, "a finger can hit the line that unfolds it");
+		assertEqual(hubStage.findAll("screen.document .card:has(h2[data-t=deploy-uningested]) :is(b, button[mlt-click=ask-build])").map((rowNode) => rowNode.textContent.trim()), ["data/lamp-1.txt", ""], "the file, and the way to take it in");
+		assertEqual([hubStage.findAll("screen.document [data-t=deploy-key-found]").length, hubStage.texts("screen.document .card:has(h2[data-t=deploy-requires]) b")], [2, ["farm-base"]], "a key for each host, and what it requires");
+		for (const compareState of ["same", "none"]) {
+			factData = { compare: compareState, keys: [], requires: [], changes: [], files: [], uningested: [] };
+			await hubStage.press("screen.document button[mlt-click=back-to-index]");
+			await pressTile(hubStage, "deploys/farm:hall");
+			await hubStage.pressEntry("document/open:deploys/farm:hall");
+			await hubStage.find(`screen.document .card > p[data-t=deploy-compare-${compareState}]`);
+			assertEqual(hubStage.findAll("screen.document :is(h2[data-t=deploy-uningested], h2[data-t=deploy-requires], details)").length, 0, "no empty group");
+		}
+	},
+
+	async "deploys: a host with no ssh key says where the key is looked for, and nothing can be started"(hubStage) {
+		await hubStage.open({ ...createService({ ...DEPLOY_ANSWERS, "deploy-read": (askedData) => { const [frameName, factFrame] = DEPLOY_ANSWERS["deploy-read"](askedData); return [frameName, { ...factFrame, compare: "none", changes: [], files: [], uningested: [], requires: [], keys: [{ target: "hall.example.org:22", state: "found", where: "" }, { target: "attic.example.org:22", state: "missing", where: "/home/ivy/.ssh" }] }]; } }).openOptions, keptValues: { "portal.mode": "deploys" } });
+		await pressTile(hubStage, "deploys/farm:hall");
+		await hubStage.pressEntry("document/open:deploys/farm:hall");
+		await hubStage.find("screen.document p[data-t=deploy-no-key]");
+		assertEqual(hubStage.findAll("screen.document li:has([data-t^=deploy-key-])").map((rowNode) => [rowNode.querySelector("b").textContent, rowNode.querySelector("[data-t]").dataset.t, rowNode.textContent.includes("/home/ivy/.ssh")]), [["hall.example.org:22", "deploy-key-found", false], ["attic.example.org:22", "deploy-key-missing", true]], "each host with its key");
+		assertEqual(hubStage.findAll("screen.document button[mlt-click=ask-deploy]").length, 0, "no start is offered");
+	},
+
+	async "deploys: one is started after its name is typed, with the plan that was read, and its task opens"(hubStage) {
+		let isRefused = true;
+		const startedTask = { ...TASK_ROWS[1], id: "task-9", name: "farm/hall", line: "deploy", state: "running" };
+		const hubService = createService({ ...DEPLOY_ANSWERS, "tasks-read": readTasks, "task-output": readOutput, "deploy-start": () => isRefused ? ["notify-error", { message: "refused", detail: "the plan of farm/hall is not the one that was shown, read it again" }] : ["deploy-task", { task: "task-9" }] });
+		await hubStage.open({ ...hubService.openOptions, keptValues: { "portal.mode": "deploys" } });
+		await pressTile(hubStage, "deploys/farm:hall");
+		await hubStage.pressEntry("document/open:deploys/farm:hall");
+		await hubStage.find("screen.document button[mlt-click=ask-deploy]");
+		assertEqual(hubStage.findAll("screen.document button[mlt-click=ask-deploy]").map((buttonNode) => [buttonNode.className, buttonNode.dataset.arg]), [["button-deploy-kind-full", "full"], ["button-deploy-kind-sync", "files"], ["button-deploy-kind-exec", "steps"]], "the three ways");
+		await hubStage.press("screen.document button[data-arg=files]");
+		await hubStage.until(() => hubStage.texts("modal-screen").some((boxText) => boxText.includes("hall.example.org:22, attic.example.org:22")), "each host is named");
+		assertEqual(hubStage.findAll("modal-screen [data-t=deploy-kind-sync]").length, 1, "the way is named");
+		await hubStage.press("modal-screen button.button-deploy");
+		await hubStage.type("modal-screen form-review input", "farm");
+		await hubStage.press("modal-screen button.button-deploy");
+		assertEqual(hubService.asked("deploy-start"), [], "a name typed in part starts nothing");
+		await hubStage.type("modal-screen form-review input", "farm/hall");
+		await hubStage.press("modal-screen button.button-deploy");
+		await hubStage.until(() => hubStage.texts("modal-screen").some((boxText) => boxText.includes("read it again")), "the refusal in the words of the rig");
+		assertEqual(hubService.asked("deploy-start"), [{ name: "farm/hall", plan: "11-22", way: "files" }], "what was asked");
+		isRefused = false;
+		await hubStage.press("modal-screen button.button-deploy");
+		await hubStage.type("modal-screen form-review input", "farm/hall");
+		await hubStage.press("modal-screen button.button-deploy");
+		await hubStage.until(() => hubService.asked("deploy-start").length === 2, "asked again");
+		hubService.push("notify-tasks", { lines: TASK_LINES, tasks: [startedTask] });
+		await hubStage.showTexts("screen.task header-body b", ["farm/hall"]);
+	},
+
+	async "deploys: a build is started from the head of the list, the narrow way first, and its task opens"(hubStage) {
+		let isRefused = true;
+		const startedTask = { ...TASK_ROWS[1], id: "task-9", name: "Build everything", line: "build", state: "running" };
+		const hubService = createService({ ...DEPLOY_ANSWERS, "tasks-read": readTasks, "task-output": readOutput, "build-start": () => isRefused ? ["notify-error", { message: "refused", detail: "a deploy is under way" }] : ["build-task", { task: "task-9" }] });
+		await hubStage.open({ ...hubService.openOptions, keptValues: { "portal.mode": "deploys" } });
+		await hubStage.press("index-header button[mlt-click=ask-build]");
+		const pickedInput = await hubStage.find("modal-screen label[data-t=build-ingest] input:checked");
+		assertEqual(pickedInput.getBoundingClientRect().width > 8, true, "the mark of the way picked is seen");
+		assertEqual(hubStage.findAll("modal-screen label[data-t^=build-]").filter((labelNode) => labelNode.querySelector("input")).map((labelNode) => labelNode.dataset.t), ["build-ingest", "build-index", "build-distro"], "the three ways");
+		assertEqual(hubService.asked("build-start"), [], "asked before a yes");
+		await hubStage.press("modal-screen button.button-build");
+		await hubStage.until(() => hubStage.texts("modal-screen").some((boxText) => boxText.includes("a deploy is under way")), "the refusal in the words of the rig");
+		isRefused = false;
+		await hubStage.press("modal-screen label[data-t=build-distro] input");
+		await hubStage.press("modal-screen button.button-build");
+		await hubStage.until(() => hubService.asked("build-start").length === 2, "asked again");
+		assertEqual(hubService.asked("build-start"), [{ way: "ingest" }, { way: "distro" }], "what was asked");
+		hubService.push("notify-tasks", { lines: TASK_LINES, tasks: [startedTask] });
+		await hubStage.showTexts("screen.task header-body b", ["Build everything"]);
+	},
+
+	async "deploys: a workspace with no deploy tooling, or with no project, still builds, and who may not is offered none"(hubStage) {
+		for (const listFacts of [{ entries: [], isMissing: true }, { entries: [] }]) {
+			await hubStage.open({ ...createService({ ...DEPLOY_ANSWERS, "deploy-list": () => ["deploy-projects", listFacts] }).openOptions, keptValues: { "portal.mode": "deploys" } });
+			await hubStage.find("index-header button[mlt-click=ask-build]");
+		}
+		await hubStage.open({ ...createService({ ...DEPLOY_ANSWERS, "restore-session": () => { const ownSession = createSession(); return ["session-data", { ...ownSession, user: { ...ownSession.user, offers: ownSession.user.offers.filter((commandName) => commandName !== "build-start") } }]; } }).openOptions, keptValues: { "portal.mode": "deploys" } });
+		await hubStage.find("index-list button.tile[data-arg='deploys/farm:hall']");
+		assertEqual(hubStage.findAll("button[mlt-click=ask-build]").length, 0, "a build is offered");
+	},
+
+	async "deploys: a workspace with no deploy tooling says so, and one with no project says it is empty"(hubStage) {
+		for (const [listFacts, stateWord] of [[{ entries: [], isMissing: true }, "s-deploy-missing"], [{ entries: [] }, "s-empty"]]) {
+			await hubStage.open({ ...createService({ ...DEPLOY_ANSWERS, "deploy-list": () => ["deploy-projects", listFacts] }).openOptions, keptValues: { "portal.mode": "deploys" } });
+			await hubStage.find(`index-list p[data-t=${stateWord}]`);
+		}
+	},
+
+	async "deploys: the last ones say when, how, by whom and with what end, and open the task the rig still lists"(hubStage) {
+		await hubStage.open({ ...createService({ ...DEPLOY_ANSWERS, "tasks-read": readTasks, "task-output": readOutput }).openOptions, keptValues: { "portal.mode": "deploys" } });
+		await pressTile(hubStage, "deploys/farm:hall");
+		await hubStage.pressEntry("document/open:deploys/farm:hall");
+		await hubStage.find("screen.document h2[data-t=deploy-runs]");
+		assertEqual(hubStage.findAll("screen.document .card:has(> [data-t=deploy-runs]) > :not(h2)").map((runNode) => [runNode.querySelector("time").dateTime.slice(0, 16), runNode.querySelector("[data-t]").dataset.t, runNode.querySelector(".state").dataset.state, [...runNode.querySelectorAll("span")].at(-1).textContent, runNode.dataset.arg]),
+			[["2026-09-21T15:13", "deploy-kind-sync", "queued", "ivy", "tasks/task-3"], ["2026-09-21T14:13", "deploy-kind-exec", "failed", "bob", undefined]], "each deploy");
+		await hubStage.press("screen.document button[data-arg='tasks/task-3']");
+		await hubStage.showTexts("screen.task header-body b", ["/build/two"]);
+	},
+
+	async "deploys: who may only read them is offered no start"(hubStage) {
+		await hubStage.open({ ...createService({ ...DEPLOY_ANSWERS, "restore-session": () => { const ownSession = createSession(); return ["session-data", { ...ownSession, user: { ...ownSession.user, offers: ownSession.user.offers.filter((commandName) => commandName !== "deploy-start") } }]; } }).openOptions, keptValues: { "portal.mode": "deploys" } });
+		await pressTile(hubStage, "deploys/farm:hall");
+		await hubStage.pressEntry("document/open:deploys/farm:hall");
+		await hubStage.find("screen.document h2[data-t=deploy-steps]");
+		assertEqual(hubStage.findAll("screen.document button[mlt-click=ask-deploy]").length, 0, "a start is offered");
+	},
+
+	async "deploys: a project with nothing but its host shows that alone, and one who may not read them has no list"(hubStage) {
+		await hubStage.open({ ...createService({ ...DEPLOY_ANSWERS, "deploy-read": ({ name }) => ["deploy-facts", { name, plan: "", hosts: [{ target: "yard.example.org:22" }], folders: [], steps: [], settings: [], scripts: [], runs: [] }] }).openOptions, keptValues: { "portal.mode": "deploys" } });
+		await pressTile(hubStage, "deploys/farm:yard");
+		await hubStage.pressEntry("document/open:deploys/farm:yard");
+		await hubStage.showTexts("screen.document .fact-rows b", ["yard.example.org:22"]);
+		assertEqual([hubStage.findAll("screen.document h2").length, hubStage.findAll("screen.document [data-t=deploy-no-values]").length], [1, 0], "one group, no start with no plan, and no word on settings");
+		const closedService = withoutCommands("deploy-list", "deploy-read");
+		await hubStage.open({ ...closedService.openOptions, keptValues: { "portal.mode": "deploys" } });
+		await hubStage.find("index-menu button[data-arg=home][aria-pressed=true]");
+		await hubStage.type("input[name=find]", "farm/yard");
+		await hubStage.until(() => closedService.asked("knowledge-search").length > 0, "the search");
+		assertEqual(closedService.asked("deploy-list"), [], "asked for with no right to it");
+	},
+
+	async "the search finds a command of the tooling and a manual, and the help keeps its lines"(hubStage) {
+		const hubService = createService({ ...MANUAL_ANSWERS,
+			"help-search": ({ query }) => ["help-found", { query, more: true, entries: [{ name: "LampSwitch.fn.sh", project: "farm/lamps", summary: "Turns the lamps on and off.", isNamed: true }] }],
+			"help-read": ({ name }) => ["help-text", { name, text: `📘 syntax: ${name} --on <hall>\n📘 syntax: ${name} --off\n\n##  Options:\n\n\t\t--on <hall>\n\t\t\tLights *one* hall.\n\n\t\t--off\n\t\t\tDarkens all.\n` }] });
+		await hubStage.open(hubService.openOptions);
+		await hubStage.type("input[name=find]", "lamp");
+		await hubStage.showTexts('button.tile[data-arg="helps/LampSwitch.fn.sh"] > span', ["Turns the lamps on and off.", "farm/lamps"]);
+		await hubStage.showTexts("index-header:has([data-t=helps]) small", ["1+"]);
+		await hubStage.showTexts(`${MANUAL_TILES} b`, ["The lamps of the farm", "How the lamps are made"]);
+		assertEqual(hubService.asked("help-search"), [{ query: "lamp" }], "the words asked for");
+		await pressTile(hubStage, "helps/LampSwitch.fn.sh");
+		await hubStage.pressEntry("document/open:helps/LampSwitch.fn.sh");
+		await hubStage.find("screen.document pre");
+		assertEqual(hubStage.findAll("screen.document pre").map((helpBlock) => helpBlock.textContent), ["📘 syntax: LampSwitch.fn.sh --on <hall>\n📘 syntax: LampSwitch.fn.sh --off", "--on <hall>\n\tLights *one* hall.\n\n--off\n\tDarkens all."], "the lines as they were written");
+		assertEqual(hubStage.findAll("screen.document .card h4").map((headNode) => headNode.textContent), ["Options:"], "the heading");
+	},
+
+	async "the search says where the help did not answer"(hubStage) {
+		await hubStage.open(createService({ "help-search": () => ["notify-error", { message: "help-search", detail: "no help" }] }).openOptions);
+		await hubStage.type("input[name=find]", "lamp");
+		await hubStage.find("index-list p[data-t=s-no-answer]");
+		await hubStage.find("index-header [data-t=helps]");
+	},
+
+	async "a manual that comes after the role has changed is dropped, and the list goes with the role"(hubStage) {
+		let giveManual = null;
+		await hubStage.open({ ...createService({ ...MANUAL_ANSWERS, "manual-read": () => new Promise((giveAnswer) => { giveManual = giveAnswer; }) }).openOptions, keptValues: { "portal.mode": "manuals" } });
+		await pressTile(hubStage, "manuals/user:farm:lamps");
+		await hubStage.pressEntry("document/open:manuals/user:farm:lamps");
+		await hubStage.until(() => giveManual !== null, "the read of the manual");
+		await hubStage.actIn("tier-client:product:lamps");
+		await hubStage.find("index-menu button[data-arg=home][aria-pressed=true]");
+		giveManual(["manual-text", { kind: "user", name: "farm/lamps", text: "Late" }]);
+		await new Promise((nextTurn) => setTimeout(nextTurn, 50));
+		await hubStage.absent("screen.document");
+		await hubStage.type("input[name=find]", "lamp");
+		await hubStage.find('button.tile[data-arg^="documents/"]');
+		await hubStage.absent(MANUAL_TILES);
+	},
+
 	async "Jira and Confluence answer each for itself, and a find opens beside the Hub where the service reads none"(hubStage) {
 		let answerJira = null;
 		const ownSession = createSession();
@@ -2485,7 +2894,7 @@ await runCases({
 		await hubStage.showTexts("screen.frame header-body b", ["A lamp is out"]);
 		assertEqual([siteFrame.src, siteFrame.title, siteFrame.sandbox.contains("allow-scripts"), siteFrame.sandbox.contains("allow-top-navigation"), siteFrame.referrerPolicy], [siteAddress, "A lamp is out", true, false, "no-referrer"], "the frame, which cannot lead the Hub away");
 		hubStage.frameWindow.frameElement.style.width = "380px";
-		assertEqual(hubStage.findAll("screen.frame header-logo")[0].getClientRects().length, 0, "on a phone the name has the room of the mark");
+		assertEqual(["screen.frame .hub-mark", "screen.frame header-logo > span"].map((logoPart) => hubStage.findAll(logoPart)[0].getClientRects().length), [1, 0], "on a phone the mark stays, and the name of the site has the room of the rig’s name");
 		hubStage.frameWindow.frameElement.style.width = "";
 		await hubStage.press("screen.frame button.button-open-tab");
 		assertEqual(openedTabs.map(([tabAddress]) => tabAddress), [siteAddress], "the way to a tab of its own");
@@ -2498,6 +2907,32 @@ await runCases({
 		await hubStage.press("screen.frame button.button-close");
 		await hubStage.absent("iframe");
 		assertEqual([hubStage.entryKeys("index-mode").filter((entryKey) => entryKey.startsWith("open-frame")), leftAddresses], [[], []], "the windows left, and where this one goes");
+	},
+
+	async "of many windows put aside the last five keep their site in the page, and an older one loads it anew"(hubStage) {
+		const siteAddresses = [1, 2, 3, 4, 5, 6, 7].map((siteNumber) => `https://frames.example.org/${siteNumber}`);
+		await hubStage.open(createService({
+			"outside-search": ({ source, query }) => ["outside-found", { source, query, isServed: true, entries: [{ id: source === "jira" ? "RMM-7" : "42", name: `Lamp in ${source}`, note: "", since: "", link: `https://acme.example.org/${source}` }] }],
+			"outside-read": ({ source, id }) => ["outside-document", { source, id, name: "A lamp is out", kind: "", state: "", person: "", version: "", since: "", text: siteAddresses.map((siteAddress, siteIndex) => `[Site ${siteIndex + 1}](${siteAddress})`).join(" "), said: [], isCut: false, isSaidCut: false }]
+		}).openOptions);
+		await hubStage.type("input[name=find]", "lamp");
+		await hubStage.press('button.tile[data-arg="jira/RMM-7"]');
+		await hubStage.pressEntry("outside/open:jira/RMM-7");
+		const heldSites = () => hubStage.findAll("iframe").map((siteFrame) => siteFrame.src).sort();
+		for (const siteAddress of siteAddresses) {
+			await hubStage.press(`screen.document:not(.ui-hide) view-block a[href="${siteAddress}"]`);
+			await hubStage.find(`screen.frame:not(.ui-hide) iframe[src="${siteAddress}"]`);
+			hubStage.frameWindow.history.back();
+			await hubStage.find("screen.document:not(.ui-hide)");
+		}
+		assertEqual(heldSites(), siteAddresses.slice(2), "the sites that stand in the page");
+		await hubStage.press(`screen.document:not(.ui-hide) view-block a[href="${siteAddresses[0]}"]`);
+		await hubStage.find(`screen.frame:not(.ui-hide) iframe[src="${siteAddresses[0]}"]`);
+		assertEqual(heldSites(), [siteAddresses[0], ...siteAddresses.slice(3)], "the first one opened again");
+		await hubStage.press("screen.frame:not(.ui-hide) button.button-minimise");
+		await hubStage.find("screen.index");
+		assertEqual(heldSites(), [siteAddresses[0], ...siteAddresses.slice(3)], "put aside, it is held again");
+		assertEqual(hubStage.entryKeys("index-mode").filter((entryKey) => entryKey.startsWith("open-frame")).length, 7, "every window stands in the menu");
 	},
 
 	async "a link in a text opens as a window where the host lets its site into a frame, and the windows go with the role"(hubStage) {
@@ -2611,6 +3046,30 @@ await runCases({
 		await hubStage.find("screen.index");
 		await openText();
 		assertEqual([pressLink(0), hubService.asked("outside-sites").length], [false, 1], "in a role that reads nothing there the link is left to the browser");
+	},
+
+	async "a long way over links leads back to the filled form it began at"(hubStage) {
+		const linkOf = (documentNumber) => `https://acme.example.org/browse/ROOF-${documentNumber}`;
+		await hubStage.open(createService({
+			"part-call": () => ["part-data", { blocks: [{ kind: "markdown", text: `[The roof](${linkOf(1)})` }, { kind: "form", name: "Find", call: "find", command: "Search", fields: [{ name: "place", kind: "text" }] }] }],
+			"outside-read": ({ source, id }) => ["outside-document", { source, id, name: `Read ${id}`, kind: "", state: "", person: "", version: "", since: "", text: `[On](${linkOf(Number(id.split("-")[1]) + 1)})`, said: [], isCut: false, isSaidCut: false }]
+		}).openOptions);
+		await pressMode(hubStage, "home");
+		await hubStage.pressEntry("index-mode/open-part:lamps");
+		await hubStage.type("form[data-form=part-lamps-find] input", "Hall");
+		for (let documentNumber = 1; documentNumber <= 13; documentNumber += 1) {
+			await hubStage.press(`screen:not(.ui-hide) a[href="${linkOf(documentNumber)}"]`);
+			await hubStage.showTexts("screen.document:not(.ui-hide) header-body b", [`Read ROOF-${documentNumber}`]);
+		}
+		assertEqual(hubStage.findAll("screen.part").length, 0, "the tool is no more in the page");
+		assertEqual(asksLeaving(hubStage), true, "its half filled form is still asked about");
+		for (let documentNumber = 12; documentNumber >= 1; documentNumber -= 1) {
+			hubStage.frameWindow.history.back();
+			await hubStage.showTexts("screen.document:not(.ui-hide) header-body b", [`Read ROOF-${documentNumber}`]);
+		}
+		hubStage.frameWindow.history.back();
+		await hubStage.find("screen.part:not(.ui-hide)");
+		assertEqual(hubStage.findAll("form[data-form=part-lamps-find] input")[0].value, "Hall", "the form as it was left");
 	},
 
 	async "Back from a linked document leads to the session, the tool or the task where the link stood, as it was left"(hubStage) {
@@ -3028,7 +3487,7 @@ await runCases({
 			] }] }] }],
 			"part-call": () => ["part-result", { blocks: [{ kind: "text", text: "Moved" }] }]
 		});
-		const wordOf = (wordPlace) => hubStage.frameWindow.getComputedStyle(hubStage.findAll(`modal-screen ${wordPlace}`)[0], "::after").content;
+		const wordOf = (wordPlace) => hubStage.frameWindow.getComputedStyle(hubStage.findAll(`modal-screen ${wordPlace}`)[0], "::before").content;
 		await hubStage.open({ ...hubService.openOptions, addressTail: `?api=/api#run:${encodeURIComponent("/lamps/move")}` });
 		await hubStage.find("modal-screen form-search > input");
 		await hubStage.type("modal-screen form-search > input", "nowhere");
@@ -3423,21 +3882,38 @@ await runCases({
 		assertEqual(hubStage.entryKeys("roles"), ["tier-owner:", "tier-client:product:lamps"], "the roles offered, the taken one not among them");
 	},
 
-	async "the head says the role on every work screen, and nothing on the sign-in screen"(hubStage) {
+	async "the pane says the role on every work screen, and the head leaves its room to the search"(hubStage) {
 		const hubService = createService();
 		await hubStage.open(hubService.openOptions);
-		await hubStage.until(() => chipWords(hubStage) === "tier-owner", "the role on the index");
-		await hubStage.find("screen.index screen-head > button.role-chip:not([hidden]) + header-side");
-		const wordNode = await hubStage.find(".role-chip > b");
-		hubService.push("notify-member-add", { member: { group: "team", account: "cyd", name: "Cyd", kind: "contact", tier: "tier-client" } });
+		await hubStage.until(() => roleWords(hubStage) === "tier-owner", "the role on the index");
+		assertEqual(hubStage.texts("screen.index screen-head [data-t^=tier-]"), [], "a role in the head");
 		await pressMode(hubStage, "sessions");
-		assertEqual(await hubStage.find(".role-chip > b") === wordNode, true, "what did not change is left as it is");
 		await pressTile(hubStage, "sessions/s1");
 		await pressTile(hubStage, "sessions/s1");
-		await hubStage.find("screen.session button.role-chip:not([hidden])");
+		await hubStage.find("screen.session");
+		assertEqual(roleWords(hubStage), "tier-owner", "the role on a session");
 		hubService.push("account-expected", { message: "signed out", providers: ["key"] });
 		await hubStage.find("screen.login");
-		assertEqual(hubStage.findAll(".role-chip").map((chipNode) => hubStage.frameWindow.getComputedStyle(chipNode).display), ["none"], "the role on the sign-in screen");
+		assertEqual(roleWords(hubStage), "", "the role on the sign-in screen");
+	},
+
+	async "the head shows the mark of the rig before its name, a long name is cut, and in a narrow window the mark stands alone"(hubStage) {
+		const longName = "The House of a Hundred and One Lamps, The HUB";
+		const { openOptions } = createService();
+		await hubStage.open({ ...openOptions, prepareWindow: (frameWindow) => { frameWindow.document.head.append(Object.assign(frameWindow.document.createElement("meta"), { name: "application-name", content: longName })); openOptions.prepareWindow(frameWindow); } });
+		const frameNode = hubStage.frameWindow.frameElement;
+		frameNode.style.width = "600px";
+		const nameNode = await hubStage.find("screen.index header-logo > span"), markNode = await hubStage.find("screen.index header-logo > img:first-child"), headNode = nameNode.closest("screen-head"), findInput = await hubStage.find("screen.index input[name=find]");
+		await markNode.decode();
+		assertEqual([markNode.src, markNode.alt, markNode.title, markNode.clientWidth > 15], [hubStage.frameWindow.document.querySelector("link[rel=icon]").href, longName, longName, true], "the mark, and the whole name on it");
+		assertEqual([nameNode.textContent, nameNode.scrollWidth > nameNode.clientWidth, hubStage.frameWindow.getComputedStyle(nameNode).textOverflow], [longName, true, "ellipsis"], "the name");
+		assertEqual([findInput.clientWidth >= headNode.clientWidth * .3, headNode.scrollWidth <= headNode.clientWidth], [true, true], "the room of the search, and nothing out of the head");
+		frameNode.style.width = "390px";
+		assertEqual([markNode.clientWidth > 15, nameNode.clientWidth, findInput.clientWidth >= headNode.clientWidth * .5], [true, 0, true], "a narrow window: the mark, no name, and the search");
+		await pressMode(hubStage, "sessions");
+		await pressTile(hubStage, "sessions/s1");
+		await pressTile(hubStage, "sessions/s1");
+		assertEqual((await hubStage.find("screen.session header-logo > img")).clientWidth > 15, true, "the mark on a session in a narrow window");
 	},
 
 	async "the menu of a product says what it is and how its work stands, and no other group is asked about"(hubStage) {
@@ -3460,7 +3936,7 @@ await runCases({
 		await openGroupMenu(hubStage, "product:lamps");
 		await hubStage.press("[data-menu=group] button[data-arg='product:lamps/dispatch/pending']");
 		await hubStage.find("index-list button.tile[data-arg='board/i1']");
-		assertEqual([chipWords(hubStage), hubService.asked("act-as"), hubService.asked("dispatch-read").map(({ state }) => state)], ["tier-client,Lamps", [{ role: "product:lamps" }], ["pending"]], "the role, and the state asked for");
+		assertEqual([roleWords(hubStage), hubService.asked("act-as"), hubService.asked("dispatch-read").map(({ state }) => state)], ["tier-client,Lamps", [{ role: "product:lamps" }], ["pending"]], "the role, and the state asked for");
 		await hubStage.press("[data-menu=group] button[data-arg='product:lamps/stuck']");
 		await hubStage.find(STUCK_TILES);
 		assertEqual(hubService.asked("act-as").length, 1, "in that role already, none is taken");
@@ -3479,94 +3955,93 @@ await runCases({
 		assertEqual(hubStage.findAll("modal-screen, [data-menu=group] .menu-facts").length, 0, "a box over the page, and old facts");
 	},
 
-	async "a press on the role in the head opens the card on the role now, and a choice changes the head"(hubStage) {
+	async "a press on the role in the pane opens the card on the role now, and a choice changes it"(hubStage) {
 		const hubService = createService();
 		await hubStage.open(hubService.openOptions);
 		// a narrow window, where the pane is not to be seen until it is opened
 		hubStage.frameWindow.frameElement.style.width = "400px";
-		await hubStage.press("screen.index button.role-chip");
+		await hubStage.pressEntry("top/acting");
 		assertEqual([hubStage.frameWindow.document.activeElement.dataset.menuKey, hubStage.findAll("context-screen.-lt-open").length], ["roles/tier-owner:", 1], "the focus, and the pane");
 		assertEqual(roleHeadings(hubStage), ["menu-word menu-roles-products"], "no heading with nothing under it");
 		await hubStage.pressEntry("roles/tier-client:product:lamps");
-		await hubStage.until(() => chipWords(hubStage) === "tier-client,Lamps", "the role and its product in the head");
+		await hubStage.until(() => roleWords(hubStage) === "tier-client,Lamps", "the role and its product in the pane");
 		assertEqual([hubService.asked("act-as"), hubStage.findAll("context-screen.-lt-open, [data-menu=roles]").length], [[{ role: "product:lamps" }], 0], "what was asked, and what is left open");
 	},
 
 	async "the role already held closes the card and the pane, and sends nothing"(hubStage) {
 		const hubService = createService();
 		await hubStage.open(hubService.openOptions);
-		await hubStage.press("screen.index button.role-chip");
+		await hubStage.pressEntry("top/acting");
 		await hubStage.pressEntry("roles/tier-owner:");
 		await new Promise((nextTurn) => setTimeout(nextTurn, 50));
 		assertEqual([hubService.asked("act-as"), hubStage.findAll("context-screen.-lt-open, [data-menu=roles]").length], [[], 0], "what was asked, and what is left open");
 	},
 
-	async "a role taken stands in the head before the server answers"(hubStage) {
+	async "a role taken stands in the pane before the server answers"(hubStage) {
 		const hubService = createHeldRole();
 		await hubStage.open(hubService.openOptions);
-		await hubStage.press("screen.index button.role-chip");
+		await hubStage.pressEntry("top/acting");
 		await hubStage.pressEntry("roles/tier-client:product:lamps");
 		await hubStage.until(() => hubService.answerRole, "the role is asked for");
-		assertEqual([chipWords(hubStage), chipBusy(hubStage)], ["tier-client,Lamps", ["true"]], "the head while the role is asked");
-		const chipStyle = hubStage.frameWindow.getComputedStyle(await hubStage.find(".role-chip"));
-		assertEqual(chipStyle.opacity, "0.6", "the look while it waits");
+		assertEqual([roleWords(hubStage), roleBusy(hubStage)], ["tier-client,Lamps", [true]], "the pane while the role is asked");
+		assertEqual(hubStage.frameWindow.getComputedStyle(await hubStage.find(ROLE_VALUE)).opacity, "0.6", "the look while it waits");
 		hubService.answerRole();
-		await hubStage.absent(".role-chip[aria-busy]");
-		assertEqual([chipWords(hubStage), chipStyle.opacity], ["tier-client,Lamps", "1"], "the head after the answer");
+		await hubStage.absent(`${ROLE_VALUE}.role-asked`);
+		assertEqual([roleWords(hubStage), hubStage.frameWindow.getComputedStyle(await hubStage.find(ROLE_VALUE)).opacity], ["tier-client,Lamps", "1"], "the pane after the answer");
 	},
 
 	async "a second role pressed while the first is asked sends nothing"(hubStage) {
 		const hubService = createHeldRole({ "restore-session": () => ["session-data", createSession({}, { titles: { "role:cook": "Cook" } })] });
 		await hubStage.open(hubService.openOptions);
-		await hubStage.press("screen.index button.role-chip");
+		await hubStage.pressEntry("top/acting");
 		await hubStage.pressEntry("roles/tier-client:product:lamps");
 		await hubStage.until(() => hubService.answerRole, "the role is asked for");
-		await hubStage.press("screen.index button.role-chip");
+		await hubStage.pressEntry("top/acting");
 		await hubStage.pressEntry("roles/role:role:cook");
 		await new Promise((nextTurn) => setTimeout(nextTurn, 50));
 		assertEqual(hubService.asked("act-as"), [{ role: "product:lamps" }], "what was asked");
 		hubService.answerRole();
-		await hubStage.absent(".role-chip[aria-busy]");
+		await hubStage.absent(`${ROLE_VALUE}.role-asked`);
 	},
 
-	async "a role that is refused gives the head the one that is held"(hubStage) {
+	async "a role that is refused gives the pane the one that is held"(hubStage) {
 		const hubService = createHeldRole();
 		await hubStage.open(hubService.openOptions);
-		await hubStage.press("screen.index button.role-chip");
+		await hubStage.pressEntry("top/acting");
 		await hubStage.pressEntry("roles/tier-client:product:lamps");
 		await hubStage.until(() => hubService.answerRole, "the role is asked for");
-		assertEqual([chipWords(hubStage), chipBusy(hubStage)], ["tier-client,Lamps", ["true"]], "the head while the role is asked");
+		assertEqual([roleWords(hubStage), roleBusy(hubStage)], ["tier-client,Lamps", [true]], "the pane while the role is asked");
 		hubService.answerRole(["notify-error", { message: "act-as", detail: "Not yours" }]);
 		await closeRefusal(hubStage, "Not yours");
-		assertEqual([chipWords(hubStage), chipBusy(hubStage)], ["tier-owner", [null]], "the head after the refusal");
+		assertEqual([roleWords(hubStage), roleBusy(hubStage)], ["tier-owner", [false]], "the pane after the refusal");
 	},
 
 	async "a broken connection leaves no busy role"(hubStage) {
 		const hubService = createHeldRole();
 		await hubStage.open(hubService.openOptions);
-		await hubStage.press("screen.index button.role-chip");
+		await hubStage.pressEntry("top/acting");
 		await hubStage.pressEntry("roles/tier-client:product:lamps");
 		await hubStage.until(() => hubService.answerRole, "the role is asked for");
-		assertEqual([chipWords(hubStage), chipBusy(hubStage)], ["tier-client,Lamps", ["true"]], "the head while the role is asked");
+		assertEqual([roleWords(hubStage), roleBusy(hubStage)], ["tier-client,Lamps", [true]], "the pane while the role is asked");
 		hubService.breakConnection();
 		hubService.isReachable = true;
 		await closeRefusal(hubStage, "the connection was lost");
 		await hubStage.press("net-line.offline button.command.button-retry");
-		await hubStage.find("screen.index button.role-chip:not([hidden])");
-		assertEqual([chipWords(hubStage), chipBusy(hubStage)], ["tier-owner", [null]], "the head after the connection is back");
+		await hubStage.find(ROLE_VALUE);
+		assertEqual([roleWords(hubStage), roleBusy(hubStage)], ["tier-owner", [false]], "the pane after the connection is back");
 	},
 
-	async "with one role the head only says it, and the pane shows it with no command"(hubStage) {
+	async "with one role the pane shows it with no command"(hubStage) {
 		const ownSession = createSession();
 		await hubStage.open(createService({ "restore-session": () => ["session-data", { ...ownSession, user: { ...ownSession.user, roles: [ownSession.user.roles[0]] } }] }).openOptions);
-		await hubStage.press("screen.index button.role-chip:disabled:not([hidden])");
-		assertEqual([chipWords(hubStage), hubStage.findAll("[data-menu=roles]").length, hubStage.findAll("context-body [data-menu-key='top/acting']").length], ["tier-owner", 0, 0], "the head, the card and the command");
+		await hubStage.find("[data-menu=top] menu-heading");
+		assertEqual([hubStage.findAll("[data-menu=roles]").length, hubStage.findAll("context-body [data-menu-key='top/acting']").length], [0, 0], "the card and the command");
 		assertEqual(hubStage.findAll("[data-menu=top] menu-heading [data-t]").map((wordNode) => wordNode.dataset.t), ["acting", "tier-owner"], "the role in the pane");
 	},
 
 	async "the card of the roles puts products and working roles under their headings, by title"(hubStage) {
 		await hubStage.open(createService({ "restore-session": () => sessionOfRoles([RIG_ROLE, productRole("zoo", "Zoo"), keywordRole("reader", "reader"), productRole("lamps", "Lamps", "tier-contact"), keywordRole("cook", "Cook")]) }).openOptions);
-		await hubStage.press("screen.index button.role-chip");
+		await hubStage.pressEntry("top/acting");
 		assertEqual(hubStage.entryKeys("roles"), ["tier-owner:", "tier-contact:product:lamps", "tier-client:product:zoo", "role:role:cook", "role:role:reader"], "the roles");
 		assertEqual([roleHeadings(hubStage), hubStage.texts("[data-menu=roles] menu-label")], [["menu-word menu-roles-products", "menu-word menu-roles-keywords"], ["Lamps", "Zoo", "Cook", "reader"]], "the headings and the titles");
 		assertEqual(hubStage.findAll("[data-menu=roles] menu-value [data-t]").map((wordNode) => wordNode.dataset.t), ["tier-contact", "tier-client"], "what each product gives");
@@ -3577,7 +4052,7 @@ await runCases({
 		const manyRoles = (lampTitle) => [RIG_ROLE, productRole("lamps", lampTitle), productRole("hall", "Hall"), productRole("office", "Office"), productRole("yard", "Yard"), keywordRole("reader", "Reader of lamps"), keywordRole("cook", "Cook"), keywordRole("guard", "Guard"), keywordRole("porter", "Porter")];
 		const hubService = createService({ "restore-session": () => sessionOfRoles(manyRoles("Lamps")) });
 		await hubStage.open(hubService.openOptions);
-		await hubStage.press("screen.index button.role-chip");
+		await hubStage.pressEntry("top/acting");
 		const findInput = await hubStage.find("input[name=role-find]");
 		await hubStage.type("input[name=role-find]", "LAMP");
 		assertEqual(hubStage.entryKeys("roles"), ["tier-owner:", "tier-client:product:lamps", "role:role:reader"], "what the words leave");
@@ -3586,7 +4061,8 @@ await runCases({
 		assertEqual([hubStage.frameWindow.document.activeElement === findInput, findInput.value], [true, "LAMP"], "the field keeps its focus and its words");
 		await hubStage.type("input[name=role-find]", "nothing such");
 		assertEqual([hubStage.entryKeys("roles"), roleHeadings(hubStage)], [["tier-owner:"], ["menu-word menu-s-empty"]], "with no match");
-		await hubStage.press("screen.index button.role-chip");
+		await hubStage.press("[data-menu=roles] .button-back");
+		await hubStage.pressEntry("top/acting");
 		assertEqual([(await hubStage.find("input[name=role-find]")).value, hubStage.entryKeys("roles").length], ["", 9], "a card opened anew");
 		hubService.push("notify-user", { user: sessionOfRoles(manyRoles("Lamps").slice(0, 8))[1].user });
 		await hubStage.absent("input[name=role-find]");
@@ -4068,6 +4544,21 @@ await runCases({
 		await hubStage.until(demoShown, "the look round");
 		await hubStage.press("screen.login button.button-demo");
 		await hubStage.until(() => sessionStorage.getItem("hub-demo") === "open", "the word for the page that loads anew");
+	},
+
+	async "a screen that turns while it connects leaves the page"(hubStage) {
+		const bobUser = createSession({ type: "tier-admin", account: "bob", name: "Bob" }).user, adaUser = createSession({ type: "tier-client", looker: { account: "bob", name: "Bob" } }).user, hubService = createService({ "restore-session": () => ["session-data", createSession(bobUser)] });
+		await hubStage.open(hubService.openOptions);
+		await hubStage.find("screen.index");
+		// the case holds on a computer that asks for less motion too: the rule that stops the turning goes
+		const { sheet: hubSheet } = await hubStage.until(() => hubStage.findAll('link[href*="portal.css"]').find((styleLink) => styleLink.sheet), "the styles of the Hub");
+		const dropStill = (ruleList, dropRule) => [...ruleList].forEach((styleRule, ruleIndex) => { styleRule.conditionText?.includes("reduce") && styleRule.cssText.includes("screen.connecting") ? dropRule(ruleIndex) : styleRule.cssRules && dropStill(styleRule.cssRules, (innerIndex) => styleRule.deleteRule(innerIndex)); });
+		dropStill(hubSheet.cssRules, (ruleIndex) => hubSheet.deleteRule(ruleIndex));
+		hubService.push("notify-user", { user: adaUser });
+		await hubStage.find("#app[data-look=open]");
+		hubService.push("notify-user", { user: bobUser });
+		await hubStage.absent("#app[data-look=open]");
+		await hubStage.until(() => hubStage.findAll("screen.connecting:not(.ui-inactive)").length === 0, "the screens of two connections gone");
 	},
 
 	async "a visitor looks round over made-up rows as a guest, and the rig is asked nothing"(hubStage) {
@@ -4638,7 +5129,7 @@ await runCases({
 		await pressTile(hubStage, "sessions/s1");
 		await hubStage.pressEntry("session/open:sessions/s1");
 		await hubStage.type("input[name=say]", "Half a");
-		await hubStage.press("screen.session button.role-chip");
+		await hubStage.pressEntry("top/acting");
 		await hubStage.pressEntry("roles/tier-client:product:lamps");
 		await hubStage.find("modal-screen view-text[data-t=q-role]");
 		await hubStage.find("modal-screen header-body b[data-t=roles]");
@@ -4646,7 +5137,7 @@ await runCases({
 		await hubStage.press("modal-screen button.button-cancel");
 		await hubStage.absent("modal-screen");
 		assertEqual([hubService.asked("act-as"), hubStage.findAll("input[name=say]")[0].value], [[], "Half a"], "after the refusal");
-		await hubStage.press("screen.session button.role-chip");
+		await hubStage.pressEntry("top/acting");
 		await hubStage.pressEntry("roles/tier-client:product:lamps");
 		await hubStage.confirmBox("take-role");
 		assertEqual(hubService.asked("act-as"), [{ role: "product:lamps" }], "after the consent");
@@ -4659,7 +5150,7 @@ await runCases({
 		assertEqual(asksLeaving(hubStage), false, "asked with nothing typed");
 		await hubStage.type("form[data-form=part-lamps-find] input", "Hall");
 		assertEqual(asksLeaving(hubStage), true, "asked before a reload");
-		await hubStage.press("screen.part button.role-chip");
+		await hubStage.pressEntry("top/acting");
 		await hubStage.pressEntry("roles/tier-client:product:lamps");
 		await hubStage.find("modal-screen view-text[data-t=q-role]");
 		await hubStage.press("modal-screen button.button-cancel");

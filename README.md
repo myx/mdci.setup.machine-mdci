@@ -2,6 +2,8 @@
 
 The `mdci` team work-server machine for FreeBSD. It gives the host one main workspace, the installed `myx.distro-agents` (the magic-team), and `mdcid`, a daemon that runs the unattended main loop. The workspace holds the sources the host's own project names, and none by default.
 
+Where the host's project names a domain for it, the host also serves the Hub. The Hub is the web page of the team rig, where people see the work, answer questions, and start builds and deploys. Its service is `muwsd`, with nginx in front.
+
 The account home (`MDCI_HOME`, `/usr/local/mdci`) is the account home only: keys, credentials, user settings, machine registries. The main workspace is `$MDCI_HOME/workspace.mdci`, found at that path. The home itself is never a workspace.
 
 ## Documentation
@@ -138,4 +140,16 @@ Team-data commits carry the author `MDCI_TEAM_DATA_GIT_USER_NAME` and `MDCI_TEAM
 
 ## Checks
 
-`sh-test/MdciFragmentsCheck.test.sh` and `sh-test/MdciDaemonToggleCheck.test.sh` run offline against stub commands. They are not shipped to hosts.
+The checks stand in `sh-test` and run offline against stub commands. They are not shipped to hosts.
+
+- `MdciFragmentsCheck` runs the install steps.
+- `MdciDaemonToggleCheck`, `MdciPublicKeysCheck`, `MdciDeployKeyBootstrapCheck` and `MdciOsPackagesCheck` hold the daemon, the keys and the packages.
+- `MdciMuwsCheck` holds the Hub on a host: its page, its settings and its nginx. It tries the settings on a real nginx only where nginx is on `PATH`.
+- `MdciHubAccountsCheck` holds the accounts of the Hub.
+- `web.magic-hub.source/test/run-tests.py` runs the tests of the page in the WebKit of macOS.
+
+## Planned
+
+- The service of the Hub comes to this package. A host with none of the agents, deploy, source and remote tooling then has a Hub too.
+- Each subsystem of the host is chosen by a setting of its project.
+- A setting installs the example projects of `setup.testbed-manager-example-projects` into a workspace of their own.

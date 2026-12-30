@@ -1,21 +1,73 @@
 // How a value is written for a person, by the kind of its field. Views, tables and forms write it here.
 
+import { isKnownPoint, linePlot, linePoints } from "./line-plot.js";
 import { el, safeUrl } from "./markup.js";
+import { phoneFormat, plainPhone } from "./phone-groups.js";
+import { pictureNode } from "./picture.js";
 
 const BYTE_UNITS = ["byte", "kilobyte", "megabyte", "gigabyte", "terabyte", "petabyte"];
-const PERIOD_UNITS = [["day", 86400], ["hour", 3600], ["minute", 60], ["second", 1]];
+export const PERIOD_UNITS = [["day", 86400], ["hour", 3600], ["minute", 60], ["second", 1]];
 const STAMP_PATTERN = /(\d{4}-\d\d-\d\d[T ]\d\d:\d\d(?::\d\d(?:\.\d+)?)?(?:Z| ?[+-]\d\d:?\d\d))/;
-// the addresses a picture is loaded from: an SVG in a `data:` address is none of them
-const IMAGE_SHAPE = /^(?:https:\/\/|blob:|data:image\/(?!svg)[a-z0-9.+-]+[;,])/i;
 
-const pageLanguage = () => document.documentElement.lang || undefined;
+export const pageLanguage = () => document.documentElement.lang || undefined;
 const unitText = (unitName, unitCount) => unitCount.toLocaleString(pageLanguage(), { style: "unit", unit: unitName, unitDisplay: "short", maximumFractionDigits: 1 });
 
-/** How a day, a clock, a mail and a phone are written, as their controls and their writers take them. */
+/** The short name of a unit in the language of the page. */
+export const unitName = (knownName) => new Intl.NumberFormat(pageLanguage(), { style: "unit", unit: knownName, unitDisplay: "short" }).formatToParts(1).find(({ type: partType }) => partType === "unit").value;
+
+/** The text of a field with a `format`, with nothing but the characters it takes. */
+export function plainOfFormat(typedText, { format: { characters: takenCharacters = "\\p{L}\\p{N}", isUpper } }) {
+	return (isUpper ? typedText.toUpperCase() : typedText).replace(new RegExp(`[^${takenCharacters}]`, "gu"), "");
+}
+
+/** A plain text in the groups of its format. The size of the last group goes on to the end. */
+export function formatText(plainText, { groups: groupSizes, separator: groupSeparator = " " }) {
+	const shownGroups = [];
+	for (let textPlace = 0; textPlace < plainText.length; textPlace += groupSizes[shownGroups.length - 1] ?? groupSizes.at(-1)) {
+		shownGroups.push(plainText.slice(textPlace, textPlace + (groupSizes[shownGroups.length] ?? groupSizes.at(-1))));
+	}
+	return shownGroups.join(groupSeparator);
+}
+
+/** The names of the days from Monday to Sunday, in the language of the page. */
+export const dayNames = () => Array.from({ length: 7 }, (emptySlot, dayIndex) => new Date(Date.UTC(2024, 0, 1 + dayIndex)).toLocaleDateString(pageLanguage(), { weekday: "long", timeZone: "UTC" }));
+
+export const clockMinutes = (clockText) => Number(clockText.slice(0, 2)) * 60 + Number(clockText.slice(3));
+
+/** The bars of the seven days of a `week`, each `[start, size]` in hundredths of a day. Hours that end at or before their beginning go on in the next day. */
+export function weekBars(hourList) {
+	const dayBars = Array.from({ length: 7 }, () => []);
+	for (const { day: dayNumber, from: startClock, to: endClock } of hourList) {
+		const startPart = clockMinutes(startClock) / 14.4, endPart = clockMinutes(endClock) / 14.4, isOverNight = endPart <= startPart;
+		dayBars[dayNumber - 1].push([startPart, (isOverNight ? 100 : endPart) - startPart]);
+		isOverNight && endPart > 0 && dayBars[dayNumber % 7].push([0, endPart]);
+	}
+	return dayBars;
+}
+
+export const barNodes = (dayBars) => dayBars.map(([barStart, barSize]) => el("i", { style: { "inset-inline-start": `${barStart}%`, "inline-size": `${barSize}%` } }));
+
+/** An address of the net with its mask, such as `192.0.2.0/24` or `2001:db8::/32`. */
+export function isNetwork(networkText) {
+	const [, hostText, maskText] = /^([\da-f:.]+)\/(0|[1-9]\d{0,2})$/i.exec(networkText) ?? [];
+	if (!hostText?.includes(":")) {
+		return hostText !== undefined && maskText <= 32 && /^(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?:\.(?!$)|$)){4}$/.test(hostText);
+	}
+	try {
+		return maskText <= 128 && new URL(`http://[${hostText}]/`).hostname !== "";
+	} catch {
+		return false;
+	}
+}
+
+/** How a day, a month, a clock, a mail and a phone are written, as their controls and their writers take them. */
 export const DAY_SHAPE = /^\d{4}-\d\d-\d\d$/;
+export const MONTH_SHAPE = /^\d{4}-(?:0[1-9]|1[0-2])$/;
 export const CLOCK_SHAPE = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
 export const MAIL_SHAPE = /^[^\s@]+@[^\s@]+$/;
 export const PHONE_SHAPE = /^(?=(?:\D*\d){3})[\d +().-]+$/;
+/** An address that a link takes, whole and with its scheme. */
+export const LINK_SHAPE = /^(?:https?:\/\/[^\s/?#]+\S*|(?:mailto|tel):[^\s?]+\S*)$/i;
 
 /** An option is a text, or a record with `id` and `name`. One with no name shows its id. */
 export const optionId = (optionData) => String(optionData?.id ?? optionData);
@@ -67,7 +119,16 @@ function choiceText(chosenId, fieldData) {
 	return chosenOption === undefined ? plainText(chosenId) : optionName(chosenOption);
 }
 
-const listText = (listValues, fieldData) => listValues.map((listValue) => choiceText(listValue, fieldData)).join(", ");
+/** Short marks, each whole on hover. With `commandName` each is a button that raises it with its text. The blanks between them keep the words apart for a search and a screen reader. */
+export function tagsNode(tagList, commandName = null) {
+	return el("value-tags", null, ...tagList.flatMap((tagText) => [
+		commandName ? el("button", { type: "button", class: "value-tag", title: tagText, "mlt-click": commandName, "data-arg": tagText }, tagText) : el("value-tag", { title: tagText }, tagText),
+		" "
+	]));
+}
+
+/** One value in place of a list is a list of one. */
+const listText = (listValues, fieldData) => [listValues].flat().map((listValue) => choiceText(listValue, fieldData)).join(", ");
 
 /** A person or a team by name: that of the option, else the one the value carries, else the value. */
 const partyNode = (iconName, partyValue, fieldData) => el("value-name", { "data-icon": iconName }, optionName(fieldOption(partyValue, fieldData) ?? partyValue.name ?? optionId(partyValue)));
@@ -100,7 +161,39 @@ function periodText(secondCount) {
 	return `${unitText(firstUnit, Math.floor(wholeSeconds / firstSeconds))}${nextCount > 0 ? ` ${unitText(nextUnit, nextCount)}` : ""}`;
 }
 
+/** The values that count, each with its moment. One that left the page is dropped at the next count, and with none left nothing runs. */
+const countedNodes = new Map();
+let countTimer = null;
+
+function writeCount(timeNode, momentTime) {
+	const secondCount = Math.round((Date.now() - momentTime) / 1000), countText = periodText(Math.abs(secondCount));
+	timeNode.classList.toggle("to-come", secondCount < 0);
+	timeNode.textContent === countText || (timeNode.textContent = countText);
+}
+
+function countOn() {
+	for (const [timeNode, momentTime] of countedNodes) {
+		timeNode.isConnected ? writeCount(timeNode, momentTime) : countedNodes.delete(timeNode);
+	}
+	if (countedNodes.size === 0) {
+		clearInterval(countTimer);
+		countTimer = null;
+	}
+}
+
 const VALUE_WRITERS = {
+	/** What is done of the total. With no total the end is not known. */
+	progress(progressValue) {
+		const { done: doneCount, total: totalCount } = progressValue;
+		if (!Number.isFinite(doneCount)) {
+			return plainText(progressValue);
+		}
+		const isEndKnown = Number.isFinite(totalCount);
+		return el("progress-line", null,
+			el("progress-bar", { role: "progressbar", "aria-valuenow": isEndKnown && String(doneCount), "aria-valuemax": isEndKnown && String(totalCount) },
+				isEndKnown && el("i", { style: { "inline-size": `${totalCount > 0 ? Math.min(100, doneCount / totalCount * 100) : 0}%` } })),
+			el("span", null, isEndKnown ? `${doneCount}/${totalCount}` : String(doneCount)));
+	},
 	moment: momentNode,
 	// a day and a clock are read and written as UTC, so no time zone shifts them
 	day(dayValue) {
@@ -110,24 +203,62 @@ const VALUE_WRITERS = {
 			? el("time", { datetime: dayValue }, shownDate.toLocaleDateString(pageLanguage(), { dateStyle: "medium", timeZone: "UTC" }))
 			: String(dayValue);
 	},
+	month: (monthValue) => MONTH_SHAPE.test(monthValue)
+		? el("time", { datetime: monthValue }, new Date(`${monthValue}-01T00:00:00Z`).toLocaleDateString(pageLanguage(), { month: "long", year: "numeric", timeZone: "UTC" }))
+		: String(monthValue),
+	/** An end that is not there is left open. */
+	span: ({ from: spanStart, to: spanEnd }, fieldData) => el("value-span", null, valueNode(spanStart, { kind: fieldData.of ?? "day" }), " – ", valueNode(spanEnd, { kind: fieldData.of ?? "day" })),
+	money: (moneyValue) => typeof moneyValue.amount !== "number" || !moneyValue.currency ? plainText(moneyValue.amount ?? moneyValue)
+		: moneyValue.amount.toLocaleString(pageLanguage(), { style: "currency", currency: moneyValue.currency }),
+	percent: (percentValue) => typeof percentValue !== "number" ? plainText(percentValue)
+		: (percentValue / 100).toLocaleString(pageLanguage(), { style: "percent", maximumFractionDigits: 2 }),
+	text: (shownText, fieldData) => fieldData.format ? formatText(plainOfFormat(String(shownText), fieldData), fieldData.format) : typeof shownText.time === "number" ? momentNode(shownText) : plainText(shownText),
 	clock: (clockValue) => CLOCK_SHAPE.test(clockValue)
 		? el("time", { datetime: clockValue }, new Date(`1970-01-01T${clockValue}Z`).toLocaleTimeString(pageLanguage(), { timeStyle: "short", timeZone: "UTC" }))
 		: String(clockValue),
 	// what would add a header or a part to the address is encoded
 	mail: (mailValue) => MAIL_SHAPE.test(mailValue) ? linkNode(`mailto:${String(mailValue).replace(/[%?#&]/g, encodeURIComponent)}`, String(mailValue)) : String(mailValue),
-	phone(phoneValue) {
-		const phoneText = String(phoneValue);
-		return PHONE_SHAPE.test(phoneText) ? linkNode(`tel:${/^\D*\+/.test(phoneText) ? "+" : ""}${phoneText.replace(/\D/g, "")}`, phoneText) : phoneText;
+	phone(phoneValue, { isGrouped }) {
+		const phoneText = String(phoneValue), plainNumber = plainPhone(phoneText);
+		return PHONE_SHAPE.test(phoneText) ? linkNode(`tel:${plainNumber}`, isGrouped ? formatText(plainNumber, phoneFormat(plainNumber)) : phoneText) : phoneText;
 	},
 	number: (shownNumber, fieldData) => typeof shownNumber !== "number" ? valueNode(shownNumber)
 		: [shownNumber.toLocaleString(pageLanguage(), { minimumFractionDigits: fieldData.digits, maximumFractionDigits: fieldData.digits }), fieldData.unit].filter(Boolean).join(" "),
 	map: (shownMap) => typeof shownMap !== "object" ? plainText(shownMap)
 		: el("dl", null, Object.entries(shownMap).map(([entryName, entryText]) => [el("dt", null, entryName), el("dd", null, entryText)])),
-	flag: (isSet, fieldData) => el("input", { type: "checkbox", disabled: true, checked: isSet === true, "aria-label": fieldData.label ?? fieldData.name }),
+	week(hourList) {
+		const dayRows = dayNames().map((shownName) => ({ shownName, dayHours: [] })), dayBars = weekBars(hourList);
+		for (const { day: dayNumber, from: startClock, to: endClock } of hourList) {
+			dayRows[dayNumber - 1].dayHours.push(el("span", null, valueNode(startClock, { kind: "clock" }), " – ", valueNode(endClock, { kind: "clock" })));
+		}
+		return el("value-week", null, ...dayRows.map(({ shownName, dayHours }, dayIndex) => el("week-day", null, el("b", null, shownName),
+			el("week-bar", { "aria-hidden": "true" }, ...barNodes(dayBars[dayIndex])),
+			el("week-hours", null, ...dayHours))));
+	},
+	/** A small line with its last amount. Its ends in time and in amount are said to a screen reader and in the hint. */
+	line(givenPoints, { of: momentKind = "day", measure: amountField }) {
+		if (!Array.isArray(givenPoints)) {
+			return plainText(givenPoints);
+		}
+		const pointList = linePoints(givenPoints, momentKind), lastPoint = pointList.filter(isKnownPoint).at(-1);
+		if (!lastPoint) {
+			return "";
+		}
+		const { plotNode, leastValue, greatestValue, markPoint } = linePlot(pointList);
+		const endsText = (endValues, fieldData) => [...new Set(endValues)].map((endValue) => el("span", null, valueNode(endValue, fieldData)).textContent).join(" – ");
+		markPoint(lastPoint);
+		plotNode.title = `${endsText([pointList[0].pointMoment, pointList.at(-1).pointMoment], { kind: momentKind })}: ${endsText([leastValue, greatestValue], amountField)}`;
+		plotNode.setAttribute("role", "img");
+		plotNode.setAttribute("aria-label", plotNode.title);
+		return el("value-line", null, plotNode, el("span", null, valueNode(lastPoint.pointValue, amountField)));
+	},
+	flag: (isSet, fieldData) => isSet.until ? el("value-flag", null, valueNode(momentDate(isSet.until) > Date.now(), { ...fieldData, hasEnd: false }), momentNode(isSet.until)) : el("input", { type: "checkbox", disabled: true, checked: isSet === true, "aria-label": fieldData.label ?? fieldData.name }),
 	choice: choiceText,
 	record: choiceText,
 	several: listText,
 	list: listText,
+	// data of a service can name no command, so its tags are marks alone
+	tags: (tagList) => tagsNode([tagList].flat()),
 	person: (partyValue, fieldData) => partyNode("person", partyValue, fieldData),
 	team: (partyValue, fieldData) => partyNode("group", partyValue, fieldData),
 	// the name is the title and the accessible name, so nothing is said by the picture alone
@@ -137,11 +268,7 @@ const VALUE_WRITERS = {
 	},
 	image(imageValue, fieldData) {
 		const imageAddress = String(imageValue.address ?? imageValue);
-		if (!IMAGE_SHAPE.test(imageAddress)) {
-			return String(imageValue.text || imageAddress);
-		}
-		// the address is set here, since `el` keeps no `data:` or `blob:` address, and after `loading`, which holds only so
-		return Object.assign(el("img", { alt: imageValue.text ?? "", loading: "lazy", decoding: "async", referrerpolicy: "no-referrer" }), { src: imageAddress });
+		return pictureNode(imageAddress, imageValue.text ?? "") ?? String(imageValue.text || imageAddress);
 	},
 	link(linkValue) {
 		const madeNode = linkNode(linkValue.address ?? linkValue, linkValue.name ?? linkValue.address ?? linkValue);
@@ -153,13 +280,30 @@ const VALUE_WRITERS = {
 	code: (codeText, fieldData) => el("code", { "data-language": fieldData.language }, codeText),
 	bytes: bytesText,
 	period: periodText,
+	/** How long ago a moment was, or how long until it comes, counted on each second. */
+	elapsed(momentValue) {
+		const timeNode = momentNode(momentValue);
+		if (typeof timeNode === "string") {
+			return timeNode;
+		}
+		const momentTime = momentDate(momentValue).getTime();
+		// a screen reader and the hint give the moment itself
+		timeNode.title = momentText(momentValue);
+		writeCount(timeNode, momentTime);
+		countedNodes.set(timeNode, momentTime);
+		countTimer ??= setInterval(countOn, 1000);
+		return timeNode;
+	},
+	/** The mark of a state. Its words come from the stylesheet of the language. That of a check has a picture too, so none is told by its colour alone. */
+	state: (stateValue) => el("i", { class: "state", "data-state": stateValue, "data-i": { "check-well": "check", "check-warning": "warn", "check-failed": "close", "check-unknown": "question" }[stateValue] }),
 	password: () => "••••••"
 };
 
 /** The value as a text or an element. `fieldData` is the declaration a form takes. A kind with no writer gives a plain text. */
 export function valueNode(shownValue, fieldData = {}) {
-	// an open flag with no answer is said in words of the language, never drawn as an empty box
-	return shownValue === null || shownValue === undefined ? (fieldData.kind === "flag" && fieldData.isOpen ? el("span", { class: "flag-unanswered" }) : "")
+	// a secret is there or not there, whatever a service sends. An open flag with no answer is said in words, never drawn as an empty box.
+	return fieldData.kind === "secret" ? el("span", { class: shownValue ? "secret-there" : "secret-missing" })
+		: shownValue === null || shownValue === undefined ? (fieldData.kind === "flag" && fieldData.isOpen ? el("span", { class: "flag-unanswered" }) : "")
 		: Object.hasOwn(VALUE_WRITERS, fieldData.kind) ? VALUE_WRITERS[fieldData.kind](shownValue, fieldData)
 		: typeof shownValue.time === "number" ? momentNode(shownValue) : plainText(shownValue);
 }

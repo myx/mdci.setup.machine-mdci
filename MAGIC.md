@@ -229,7 +229,74 @@ A person signs in to the Hub by the address of an account, and the host's projec
 ## The Hub: where each part stands, and what is planned
 
 - `docs/hub.md` is for the people who work in the Hub, and `docs/hub-setup.md` for whoever sets up a host. A new list, command or setting of the Hub changes them in the same work.
-- The page is `web.magic-hub`. It draws only through the libraries `ui-mlt-library` (what is drawn and pressed) and `ui-mpa-library` (transport, session, sign-in steps, kept files). Their copies stand in the page. A copy is taken from a commit of its library and never edited here.
+- The page is `web.magic-hub`. It draws only through the libraries `ui-mlt-library` (what is drawn and pressed) and `ui-mpa-library` (transport, session, sign-in steps, kept files). Their copies stand in the page. A copy is taken from a commit of its library and never edited here. It leaves out the guides, `library-files.txt`, `mlt-check.js` and `mpa-worker.js`, which the page does not load. The words of the library come with the stylesheet of each language, which `make-chrome.py` writes. A word of the Hub takes the place of one of the library only on the same side, `::before` or `::after`, or the page shows both. `OWN_PLACES` in `make-chrome.py` names the side, and a case of `hub-sample.test.js` finds a word that is said twice.
 - The service, its lists, its commands and its checks stand in `sh-lib/rig` and `sh-test` of `myx.distro-agents`. It decides what a person sees. The page shows what it gets and adds no rule of its own.
+- A list that one command of the service gives whole, such as the manuals and the places, takes one row in `WHOLE_LISTS` and one in `listCommands` of `portal.js`. The first reads it when it opens and with a search, and empties it on a change of the person or the role. The second shows it only to a person who may call that command.
+- `MdciMuwsCheck` tries the written settings on a real nginx only where nginx is on `PATH`. Without it the check passes with fewer assertions.
 - Planned: the service, its sign-in, its sessions and its start command come to this package, so that a host with none of the agents, deploy, source and remote tooling has a Hub. Each installed subsystem then declares its own lists and commands.
 - Planned: whatever the Manager Console can show or do, the Hub can too, by the same operation. `AgentsHubConsoleParityCheck` of `myx.distro-agents` names what is missing, and its limit only goes down.
+
+## The Hub: what it is for, and the rules of its design
+
+Audience: whoever changes the page or its service. What each list does for a person stands in `docs/hub.md`.
+
+**The intent**
+
+- The Hub is a workstation for each role. It shows what the person can act on, with the facts they need to act.
+- The Hub and the Manager Console show the same facts and offer the same acts. A piece is done when both have it.
+- It is never less than the floors it was measured on: the Manager Console, the older browser apps, and the field kinds of the ae3 layouts. A floor is no plan, and doing better is wanted.
+- It works on a phone as an app does, and in a wide window as a desk does.
+
+**Who decides**
+
+- The service sends a person only what their tier, role and features allow. The page hides nothing by a rule of its own.
+- A request is sent now or refused now. The page queues no act for later.
+- A person acts under their own name. No secret reaches the page, a log or an address.
+- What a person sees belongs to one person, one role and one screen. An answer that arrives after a change of any of them is dropped.
+- The lists kept for work without a connection leave the device at sign-out.
+
+**Everything has an ID and can be replaced by it**
+
+- Buttons, dialogs, states, fields, forms and blocks are entries of a record, each under its ID. A later entry of the same ID takes the place of the earlier one.
+- The calls are `addButtons`, `addFieldKinds`, `addForms`, `addBlockKinds`, and `addDialogs` and `addStates` of the plane.
+- The set of buttons is closed. Each has one icon and one word, the same on every screen. A server names a button by its ID and never sends its text.
+
+**Moving about**
+
+- Nothing leads the person away from the Hub. `Open` stands only where the Hub has a view of the thing, and any other web address has `Open in a new tab`.
+- The box with an address to copy opens only where the browser refused a tab.
+- `Back` goes through the steps of the browser's history, and an open box is one of those steps.
+- Typed text is never lost without a question.
+- A site opens in a window of the Hub only where `MDCI_MUWS_FRAMES` names it. The page reads the names from its own content policy (`FRAME_SITES` in `portal.js`).
+- The last five windows used keep their site in the page (`HELD_FRAMES`), because each site holds memory of its own. An older one stays in the menu and loads its site anew.
+- The last ten screens of a trail of links stay in the page (`TRAIL_LENGTH` of the library `mpa261`). `Back` puts an older one there again, with what was typed.
+
+**Look**
+
+- Three layers stand apart: what is drawn (the library), the look (`mlt261-styles`), and the organisation (the settings `MDCI_MUWS_*` and what the owner saves for everyone).
+- A person's own choices stay in their browser and win over the common look.
+- The `id` of the manifest stays `/` for good, because it is the identity of an installed app.
+
+**Figures of the rig**
+
+- `panels.js` turns what the command `dashboard-read` gives into panels. Where the page has no word for a panel or a figure, it shows the English label of the service. So a new figure needs no change of the page.
+- A word stands in `lang/<language>.list` as `panel-<name>` or `figure-<panel>-<name>`, and its name in `WORDED_FIGURES`.
+- The figures are read when the Dashboard opens, and every half a minute while it is on screen. A hidden page reads nothing. A board that is being arranged is left alone.
+- A panel whose figures are the same is not drawn again.
+- A panel with the field `chart` is drawn by the block `chart` of the library. The service gives the figures, the days and the names. `panels.js` adds the label, the id and `isFixed`, so a panel has no buttons that change its form.
+- A level is told by words and a picture, never by its colour alone.
+- The order and the hidden panels stay in the browser as `portal.panels`.
+- Planned: gauges for load, memory and disks, charts of other figures over time, and a page of its own for each chart.
+
+**Deploy pages**
+
+- A value of a setting is never shown, only its name and what is done with it.
+- A start carries the digest of the plan that was read. Where the plan changed since, nothing starts.
+- The page names what changed since the last deploy from here, and the files that were not taken in yet. A list folds after its fifth row.
+- Where a host has no ssh key, no start is offered. The service tells the folder of a key only where the key is missing.
+- A deploy counts as done only with exit 0 and with no `⛔ ERROR:` line in its output.
+- The start and the end stand on record under the name of the person.
+
+**Known limits**
+
+- The Hub has not been tried on a real phone, or with a real site in a window.

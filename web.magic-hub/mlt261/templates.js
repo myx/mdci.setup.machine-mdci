@@ -1,5 +1,5 @@
 // Templates are adopted from the page the server already sent. There is deliberately no
-// remote loader: see README, "Why there is no template loader".
+// remote loader: event attributes of fetched markup would run once its nodes are adopted.
 
 /**
  * Named `<template>` elements, adopted from a document.

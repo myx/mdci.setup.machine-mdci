@@ -1,5 +1,7 @@
 @charset "UTF-8";
-/* Written by make-chrome.py. Chrome text only: data never comes from here. */
+/* Written by make-chrome.py. Chrome text only: data never comes from here. The words of the library come first, so that those of the Hub win. */
+@import url("mlt261/mlt-lang-en.css");
+@import url("mlt261-forms/mlt-forms-lang-en.css");
 @layer mlt.lang {
 	:is([data-t="account"], button.button-account, label.label-account, .menu-account)::after { content: "Account"; }
 	:is([data-t="status"], button.button-status, label.label-status, .menu-status)::after { content: "Settings"; }
@@ -25,6 +27,7 @@
 	:is([data-t="actions-tree"], button.button-actions-tree, label.label-actions-tree, .menu-actions-tree)::after { content: "All actions by address"; }
 	:is([data-t="data"], button.button-data, label.label-data, .menu-data)::after { content: "Team data"; }
 	:is([data-t="places"], button.button-places, label.label-places, .menu-places)::after { content: "Places"; }
+	:is([data-t="deploys"], button.button-deploys, label.label-deploys, .menu-deploys)::after { content: "Deploys"; }
 	:is([data-t="consoles"], button.button-consoles, label.label-consoles, .menu-consoles)::after { content: "Consoles"; }
 	:is([data-t="config"], button.button-config, label.label-config, .menu-config)::after { content: "Configuration"; }
 	:is([data-t="manuals"], button.button-manuals, label.label-manuals, .menu-manuals)::after { content: "Manuals"; }
@@ -166,12 +169,13 @@
 	:is([data-t="q-link"], button.button-q-link, label.label-q-link, .menu-q-link)::after { content: "Address or key of the rig"; }
 	:is([data-t="q-message"], button.button-q-message, label.label-q-message, .menu-q-message)::after { content: "Message"; }
 	:is([data-t="q-answer"], button.button-q-answer, label.label-q-answer, .menu-q-answer)::after { content: "Your answer"; }
+	:is([data-t="q-deploy"], button.button-q-deploy, label.label-q-deploy, .menu-q-deploy)::after { content: "This goes to every host named here. One deploy follows another, and it goes on when the Hub is closed."; }
 	:is([data-t="q-launch"], button.button-q-launch, label.label-q-launch, .menu-q-launch)::after { content: "Who, and what for"; }
 	:is([data-t="q-run"], button.button-q-run, label.label-q-run, .menu-q-run)::after { content: "Set the parameters"; }
 	:is([data-t="q-open-address"], button.button-q-open-address, label.label-q-open-address, .menu-q-open-address)::after { content: "This address opens it in any window:"; }
 	:is([data-t="email"], button.button-email, label.label-email, .menu-email)::after { content: "E-mail address"; }
-	:is([data-t="code"], button.button-code, label.label-code, .menu-code)::after { content: "Code from the message"; }
-	:is([data-t="password"], button.button-password, label.label-password, .menu-password)::after { content: "Password"; }
+	label.label-code::before { content: "Code from the message"; }
+	label.label-password::before { content: "Password"; }
 	:is([data-t="name"], button.button-name, label.label-name, .menu-name)::after { content: "Name"; }
 	:is([data-t="who"], button.button-who, label.label-who, .menu-who)::after { content: "E-mail address or name"; }
 	:is([data-t="rig"], button.button-rig, label.label-rig, .menu-rig)::after { content: "Address or key"; }
@@ -290,6 +294,7 @@
 	:is([data-t="s-pause-asked"], button.button-s-pause-asked, label.label-s-pause-asked, .menu-s-pause-asked)::after { content: "A pause is asked for. The runs stop at their next stopping point."; }
 	:is([data-t="s-pause-held"], button.button-s-pause-held, label.label-s-pause-held, .menu-s-pause-held)::after { content: "It is paused already."; }
 	:is([data-t="s-asks-none"], button.button-s-asks-none, label.label-s-asks-none, .menu-s-asks-none)::after { content: "You have not asked anything yet."; }
+	:is([data-t="s-deploy-missing"], button.button-s-deploy-missing, label.label-s-deploy-missing, .menu-s-deploy-missing)::after { content: "The tooling that deploys is not installed here."; }
 	:is([data-t="item"], button.button-item, label.label-item, .menu-item)::after { content: "Item"; }
 	:is([data-t="board-running"], button.button-board-running, label.label-board-running, .menu-board-running)::after { content: "Being done"; }
 	:is([data-t="board-pending"], button.button-board-pending, label.label-board-pending, .menu-board-pending)::after { content: "About to start"; }
@@ -316,6 +321,129 @@
 	:is([data-t="show-more"], button.button-show-more, label.label-show-more, .menu-show-more)::after { content: "Show more"; }
 	:is([data-t="review-by"], button.button-review-by, label.label-review-by, .menu-review-by)::after { content: "To be accepted by"; }
 	:is([data-t="documents"], button.button-documents, label.label-documents, .menu-documents)::after { content: "Documents"; }
+	:is([data-t="helps"], button.button-helps, label.label-helps, .menu-helps)::after { content: "Commands of the tooling"; }
+	:is([data-t="manuals-user"], button.button-manuals-user, label.label-manuals-user, .menu-manuals-user)::after { content: "For users"; }
+	:is([data-t="manuals-maintainer"], button.button-manuals-maintainer, label.label-manuals-maintainer, .menu-manuals-maintainer)::after { content: "For maintainers"; }
+	:is([data-t="figures"], button.button-figures, label.label-figures, .menu-figures)::after { content: "Figures of the rig"; }
+	:is([data-t="arrange"], button.button-arrange, label.label-arrange, .menu-arrange)::after { content: "Arrange"; }
+	:is([data-t="level-warn"], button.button-level-warn, label.label-level-warn, .menu-level-warn)::after { content: "Worth a look"; }
+	:is([data-t="level-bad"], button.button-level-bad, label.label-level-bad, .menu-level-bad)::after { content: "Needs action"; }
+	:is([data-t="s-panels-fault"], button.button-s-panels-fault, label.label-s-panels-fault, .menu-s-panels-fault)::after { content: "The figures of the rig could not be read"; }
+	:is([data-t="s-none-sessions"], button.button-s-none-sessions, label.label-s-none-sessions, .menu-s-none-sessions)::after { content: "No session was read here yet."; }
+	:is([data-t="s-none-pending"], button.button-s-none-pending, label.label-s-none-pending, .menu-s-none-pending)::after { content: "Nobody has asked anything here yet."; }
+	:is([data-t="panel-sessions"], button.button-panel-sessions, label.label-panel-sessions, .menu-panel-sessions)::after { content: "Sessions and agents"; }
+	:is([data-t="panel-pending"], button.button-panel-pending, label.label-panel-pending, .menu-panel-pending)::after { content: "Open questions"; }
+	:is([data-t="panel-tokens"], button.button-panel-tokens, label.label-panel-tokens, .menu-panel-tokens)::after { content: "Tokens of the sessions"; }
+	:is([data-t="panel-top-sessions"], button.button-panel-top-sessions, label.label-panel-top-sessions, .menu-panel-top-sessions)::after { content: "Sessions with the most tokens"; }
+	:is([data-t="panel-token-trend"], button.button-panel-token-trend, label.label-panel-token-trend, .menu-panel-token-trend)::after { content: "Tokens by day and member"; }
+	:is([data-t="panel-team"], button.button-panel-team, label.label-panel-team, .menu-panel-team)::after { content: "The team"; }
+	:is([data-t="panel-team-data"], button.button-panel-team-data, label.label-panel-team-data, .menu-panel-team-data)::after { content: "Data of the team"; }
+	:is([data-t="panel-loop"], button.button-panel-loop, label.label-panel-loop, .menu-panel-loop)::after { content: "Main loop"; }
+	:is([data-t="panel-machine"], button.button-panel-machine, label.label-panel-machine, .menu-panel-machine)::after { content: "The machine"; }
+	:is([data-t="panel-disk"], button.button-panel-disk, label.label-panel-disk, .menu-panel-disk)::after { content: "Disk space"; }
+	:is([data-t="panel-testing"], button.button-panel-testing, label.label-panel-testing, .menu-panel-testing)::after { content: "Checks to run again"; }
+	:is([data-t="figure-sessions-sessions-running"], button.button-figure-sessions-sessions-running, label.label-figure-sessions-sessions-running, .menu-figure-sessions-sessions-running)::after { content: "Sessions running"; }
+	:is([data-t="figure-sessions-sessions-waiting"], button.button-figure-sessions-sessions-waiting, label.label-figure-sessions-sessions-waiting, .menu-figure-sessions-sessions-waiting)::after { content: "Sessions waiting"; }
+	:is([data-t="figure-sessions-sessions-unclosed"], button.button-figure-sessions-sessions-unclosed, label.label-figure-sessions-sessions-unclosed, .menu-figure-sessions-sessions-unclosed)::after { content: "Sessions not closed"; }
+	:is([data-t="figure-sessions-sessions-paused"], button.button-figure-sessions-sessions-paused, label.label-figure-sessions-sessions-paused, .menu-figure-sessions-sessions-paused)::after { content: "Sessions paused"; }
+	:is([data-t="figure-sessions-agents-working"], button.button-figure-sessions-agents-working, label.label-figure-sessions-agents-working, .menu-figure-sessions-agents-working)::after { content: "Agents at work"; }
+	:is([data-t="figure-sessions-agents-waiting"], button.button-figure-sessions-agents-waiting, label.label-figure-sessions-agents-waiting, .menu-figure-sessions-agents-waiting)::after { content: "Agents waiting"; }
+	:is([data-t="figure-sessions-control-alive"], button.button-figure-sessions-control-alive, label.label-figure-sessions-control-alive, .menu-figure-sessions-control-alive)::after { content: "Control threads alive"; }
+	:is([data-t="figure-sessions-control-gone"], button.button-figure-sessions-control-gone, label.label-figure-sessions-control-gone, .menu-figure-sessions-control-gone)::after { content: "Control threads gone"; }
+	:is([data-t="figure-sessions-deaths-unanswered"], button.button-figure-sessions-deaths-unanswered, label.label-figure-sessions-deaths-unanswered, .menu-figure-sessions-deaths-unanswered)::after { content: "Broken runs with no decision"; }
+	:is([data-t="figure-sessions-usage-limit"], button.button-figure-sessions-usage-limit, label.label-figure-sessions-usage-limit, .menu-figure-sessions-usage-limit)::after { content: "Stopped by the usage limit, open again"; }
+	:is([data-t="figure-sessions-provider-refusal"], button.button-figure-sessions-provider-refusal, label.label-figure-sessions-provider-refusal, .menu-figure-sessions-provider-refusal)::after { content: "Stopped by a refusal of the provider"; }
+	:is([data-t="figure-sessions-sessions-refused"], button.button-figure-sessions-sessions-refused, label.label-figure-sessions-sessions-refused, .menu-figure-sessions-sessions-refused)::after { content: "Sessions refused"; }
+	:is([data-t="figure-sessions-refusals-total"], button.button-figure-sessions-refusals-total, label.label-figure-sessions-refusals-total, .menu-figure-sessions-refusals-total)::after { content: "Refusals in all"; }
+	:is([data-t="figure-pending-open"], button.button-figure-pending-open, label.label-figure-pending-open, .menu-figure-pending-open)::after { content: "Open questions"; }
+	:is([data-t="figure-pending-asker-gone"], button.button-figure-pending-asker-gone, label.label-figure-pending-asker-gone, .menu-figure-pending-asker-gone)::after { content: "Nobody waits for the answer"; }
+	:is([data-t="figure-pending-human-owner"], button.button-figure-pending-human-owner, label.label-figure-pending-human-owner, .menu-figure-pending-human-owner)::after { content: "For the owner of the rig"; }
+	:is([data-t="figure-pending-oldest-age"], button.button-figure-pending-oldest-age, label.label-figure-pending-oldest-age, .menu-figure-pending-oldest-age)::after { content: "Age of the oldest question"; }
+	:is([data-t="figure-tokens-running"], button.button-figure-tokens-running, label.label-figure-tokens-running, .menu-figure-tokens-running)::after { content: "Tokens of running sessions"; }
+	:is([data-t="figure-tokens-running-sessions"], button.button-figure-tokens-running-sessions, label.label-figure-tokens-running-sessions, .menu-figure-tokens-running-sessions)::after { content: "Running sessions counted"; }
+	:is([data-t="figure-tokens-running-average"], button.button-figure-tokens-running-average, label.label-figure-tokens-running-average, .menu-figure-tokens-running-average)::after { content: "Average of a running session"; }
+	:is([data-t="figure-tokens-finished-today"], button.button-figure-tokens-finished-today, label.label-figure-tokens-finished-today, .menu-figure-tokens-finished-today)::after { content: "Tokens of sessions finished today"; }
+	:is([data-t="figure-tokens-finished-today-sessions"], button.button-figure-tokens-finished-today-sessions, label.label-figure-tokens-finished-today-sessions, .menu-figure-tokens-finished-today-sessions)::after { content: "Sessions finished today"; }
+	:is([data-t="figure-tokens-finished-today-average"], button.button-figure-tokens-finished-today-average, label.label-figure-tokens-finished-today-average, .menu-figure-tokens-finished-today-average)::after { content: "Average of a finished session"; }
+	:is([data-t="figure-tokens-not-whole"], button.button-figure-tokens-not-whole, label.label-figure-tokens-not-whole, .menu-figure-tokens-not-whole)::after { content: "Sessions counted in part"; }
+	:is([data-t="figure-team-members"], button.button-figure-team-members, label.label-figure-team-members, .menu-figure-team-members)::after { content: "Members known"; }
+	:is([data-t="figure-team-startable"], button.button-figure-team-startable, label.label-figure-team-startable, .menu-figure-team-startable)::after { content: "Members that can start"; }
+	:is([data-t="figure-team-running"], button.button-figure-team-running, label.label-figure-team-running, .menu-figure-team-running)::after { content: "Members at work now"; }
+	:is([data-t="figure-team-data-root"], button.button-figure-team-data-root, label.label-figure-team-data-root, .menu-figure-team-data-root)::after { content: "Folder of the data"; }
+	:is([data-t="figure-team-data-mode"], button.button-figure-team-data-mode, label.label-figure-team-data-mode, .menu-figure-team-data-mode)::after { content: "Mode of the workspace"; }
+	:is([data-t="figure-team-data-present"], button.button-figure-team-data-present, label.label-figure-team-data-present, .menu-figure-team-data-present)::after { content: "The data is there"; }
+	:is([data-t="figure-team-data-size"], button.button-figure-team-data-size, label.label-figure-team-data-size, .menu-figure-team-data-size)::after { content: "Size of the data"; }
+	:is([data-t="figure-team-data-audit-items"], button.button-figure-team-data-audit-items, label.label-figure-team-data-audit-items, .menu-figure-team-data-audit-items)::after { content: "Records of the audit"; }
+	:is([data-t="figure-team-data-audit-month"], button.button-figure-team-data-audit-month, label.label-figure-team-data-audit-month, .menu-figure-team-data-audit-month)::after { content: "Records of this month"; }
+	:is([data-t="figure-team-data-audit-newest"], button.button-figure-team-data-audit-newest, label.label-figure-team-data-audit-newest, .menu-figure-team-data-audit-newest)::after { content: "Age of the newest record"; }
+	:is([data-t="figure-team-data-vault-items"], button.button-figure-team-data-vault-items, label.label-figure-team-data-vault-items, .menu-figure-team-data-vault-items)::after { content: "Documents in the vault"; }
+	:is([data-t="figure-team-data-vault-newest"], button.button-figure-team-data-vault-newest, label.label-figure-team-data-vault-newest, .menu-figure-team-data-vault-newest)::after { content: "Age of the newest document"; }
+	:is([data-t="figure-team-data-board"], button.button-figure-team-data-board, label.label-figure-team-data-board, .menu-figure-team-data-board)::after { content: "On the board:"; }
+	:is([data-t="figure-loop-main-loop-outcome"], button.button-figure-loop-main-loop-outcome, label.label-figure-loop-main-loop-outcome, .menu-figure-loop-main-loop-outcome)::after { content: "Last outcome"; }
+	:is([data-t="figure-loop-main-loop-age"], button.button-figure-loop-main-loop-age, label.label-figure-loop-main-loop-age, .menu-figure-loop-main-loop-age)::after { content: "Time since the last turn"; }
+	:is([data-t="figure-loop-main-loop-failures"], button.button-figure-loop-main-loop-failures, label.label-figure-loop-main-loop-failures, .menu-figure-loop-main-loop-failures)::after { content: "Failures in a row"; }
+	:is([data-t="figure-machine-load-1"], button.button-figure-machine-load-1, label.label-figure-machine-load-1, .menu-figure-machine-load-1)::after { content: "Load of one minute"; }
+	:is([data-t="figure-machine-load-5"], button.button-figure-machine-load-5, label.label-figure-machine-load-5, .menu-figure-machine-load-5)::after { content: "Load of five minutes"; }
+	:is([data-t="figure-machine-load-15"], button.button-figure-machine-load-15, label.label-figure-machine-load-15, .menu-figure-machine-load-15)::after { content: "Load of fifteen minutes"; }
+	:is([data-t="figure-machine-processors"], button.button-figure-machine-processors, label.label-figure-machine-processors, .menu-figure-machine-processors)::after { content: "Processors"; }
+	:is([data-t="figure-machine-memory-used"], button.button-figure-machine-memory-used, label.label-figure-machine-memory-used, .menu-figure-machine-memory-used)::after { content: "Memory in use"; }
+	:is([data-t="figure-machine-memory-free"], button.button-figure-machine-memory-free, label.label-figure-machine-memory-free, .menu-figure-machine-memory-free)::after { content: "Memory free"; }
+	:is([data-t="figure-machine-uptime"], button.button-figure-machine-uptime, label.label-figure-machine-uptime, .menu-figure-machine-uptime)::after { content: "Running for"; }
+	:is([data-t="volume-workspace"], button.button-volume-workspace, label.label-volume-workspace, .menu-volume-workspace)::after { content: "Workspace:"; }
+	:is([data-t="volume-temp"], button.button-volume-temp, label.label-volume-temp, .menu-volume-temp)::after { content: "Temporary files:"; }
+	:is([data-t="volume-team-data"], button.button-volume-team-data, label.label-volume-team-data, .menu-volume-team-data)::after { content: "Data of the team:"; }
+	:is([data-t="figure-disk-size"], button.button-figure-disk-size, label.label-figure-disk-size, .menu-figure-disk-size)::after { content: "size"; }
+	:is([data-t="figure-disk-used"], button.button-figure-disk-used, label.label-figure-disk-used, .menu-figure-disk-used)::after { content: "used"; }
+	:is([data-t="figure-disk-free"], button.button-figure-disk-free, label.label-figure-disk-free, .menu-figure-disk-free)::after { content: "free"; }
+	:is([data-t="figure-testing-waiting"], button.button-figure-testing-waiting, label.label-figure-testing-waiting, .menu-figure-testing-waiting)::after { content: "Checks waiting"; }
+	:is([data-t="figure-testing-oldest-age"], button.button-figure-testing-oldest-age, label.label-figure-testing-oldest-age, .menu-figure-testing-oldest-age)::after { content: "Age of the oldest"; }
+	:is([data-t="places-workspace"], button.button-places-workspace, label.label-places-workspace, .menu-places-workspace)::after { content: "Workspaces of the tooling"; }
+	:is([data-t="places-directory"], button.button-places-directory, label.label-places-directory, .menu-places-directory)::after { content: "Folders"; }
+	:is([data-t="place-here"], button.button-place-here, label.label-place-here, .menu-place-here)::after { content: "The Hub works from here"; }
+	:is([data-t="place-absent"], button.button-place-absent, label.label-place-absent, .menu-place-absent)::after { content: "Its folder is not there"; }
+	:is([data-t="place-sessions"], button.button-place-sessions, label.label-place-sessions, .menu-place-sessions)::after { content: "Sessions:"; }
+	:is([data-t="place-read-only"], button.button-place-read-only, label.label-place-read-only, .menu-place-read-only)::after { content: "Read only"; }
+	:is([data-t="place-read-write"], button.button-place-read-write, label.label-place-read-write, .menu-place-read-write)::after { content: "May be changed"; }
+	:is([data-t="place-stands"], button.button-place-stands, label.label-place-stands, .menu-place-stands)::after { content: "What stands in it"; }
+	:is([data-t="place-members"], button.button-place-members, label.label-place-members, .menu-place-members)::after { content: "Team members"; }
+	:is([data-t="place-commands"], button.button-place-commands, label.label-place-commands, .menu-place-commands)::after { content: "Commands"; }
+	:is([data-t="stands-console"], button.button-stands-console, label.label-stands-console, .menu-stands-console)::after { content: "Console"; }
+	:is([data-t="stands-member-home"], button.button-stands-member-home, label.label-stands-member-home, .menu-stands-member-home)::after { content: "Home of a team member"; }
+	:is([data-t="stands-team-data-root"], button.button-stands-team-data-root, label.label-stands-team-data-root, .menu-stands-team-data-root)::after { content: "Data of the team"; }
+	:is([data-t="deploy-targets"], button.button-deploy-targets, label.label-deploy-targets, .menu-deploy-targets)::after { content: "Hosts:"; }
+	:is([data-t="deploy-note"], button.button-deploy-note, label.label-deploy-note, .menu-deploy-note)::after { content: "What a deploy of this project does, as the projects say it. No host was asked."; }
+	:is([data-t="deploy"], button.button-deploy, label.label-deploy, .menu-deploy)::after { content: "Deploy"; }
+	:is([data-t="deploy-hosts"], button.button-deploy-hosts, label.label-deploy-hosts, .menu-deploy-hosts)::after { content: "Hosts"; }
+	:is([data-t="deploy-last"], button.button-deploy-last, label.label-deploy-last, .menu-deploy-last)::after { content: "Last deploy:"; }
+	:is([data-t="deploy-runs"], button.button-deploy-runs, label.label-deploy-runs, .menu-deploy-runs)::after { content: "Last deploys from here"; }
+	:is([data-t="deploy-scripts"], button.button-deploy-scripts, label.label-deploy-scripts, .menu-deploy-scripts)::after { content: "Scripts last made here"; }
+	:is([data-t="deploy-kind-sync"], button.button-deploy-kind-sync, label.label-deploy-kind-sync, .menu-deploy-kind-sync)::after { content: "Files only"; }
+	:is([data-t="deploy-kind-exec"], button.button-deploy-kind-exec, label.label-deploy-kind-exec, .menu-deploy-kind-exec)::after { content: "Install steps only"; }
+	:is([data-t="deploy-kind-full"], button.button-deploy-kind-full, label.label-deploy-kind-full, .menu-deploy-kind-full)::after { content: "Files and install steps"; }
+	:is([data-t="deploy-folders"], button.button-deploy-folders, label.label-deploy-folders, .menu-deploy-folders)::after { content: "What it uploads"; }
+	:is([data-t="deploy-steps"], button.button-deploy-steps, label.label-deploy-steps, .menu-deploy-steps)::after { content: "Install steps, in the order they run"; }
+	:is([data-t="deploy-settings"], button.button-deploy-settings, label.label-deploy-settings, .menu-deploy-settings)::after { content: "Settings"; }
+	:is([data-t="deploy-from"], button.button-deploy-from, label.label-deploy-from, .menu-deploy-from)::after { content: "From"; }
+	:is([data-t="deploy-no-values"], button.button-deploy-no-values, label.label-deploy-no-values, .menu-deploy-no-values)::after { content: "A value is never shown here."; }
+	:is([data-t="deploy-requires"], button.button-deploy-requires, label.label-deploy-requires, .menu-deploy-requires)::after { content: "What it requires"; }
+	:is([data-t="deploy-changes"], button.button-deploy-changes, label.label-deploy-changes, .menu-deploy-changes)::after { content: "Changed since the last deploy from here"; }
+	:is([data-t="deploy-compare-same"], button.button-deploy-compare-same, label.label-deploy-compare-same, .menu-deploy-compare-same)::after { content: "Nothing it deploys has changed since then."; }
+	:is([data-t="deploy-compare-none"], button.button-deploy-compare-none, label.label-deploy-compare-none, .menu-deploy-compare-none)::after { content: "No deploy was started from here, so there is nothing to compare with."; }
+	:is([data-t="deploy-change-added"], button.button-deploy-change-added, label.label-deploy-change-added, .menu-deploy-change-added)::after { content: "added"; }
+	:is([data-t="deploy-change-changed"], button.button-deploy-change-changed, label.label-deploy-change-changed, .menu-deploy-change-changed)::after { content: "changed"; }
+	:is([data-t="deploy-change-removed"], button.button-deploy-change-removed, label.label-deploy-change-removed, .menu-deploy-change-removed)::after { content: "removed"; }
+	:is([data-t="deploy-uningested"], button.button-deploy-uningested, label.label-deploy-uningested, .menu-deploy-uningested)::after { content: "Not taken in yet"; }
+	:is([data-t="deploy-uningested-note"], button.button-deploy-uningested-note, label.label-deploy-uningested-note, .menu-deploy-uningested-note)::after { content: "These files differ from the source as it was last taken in. Take them in before a deploy."; }
+	:is([data-t="deploy-key-found"], button.button-deploy-key-found, label.label-deploy-key-found, .menu-deploy-key-found)::after { content: "An ssh key is there."; }
+	:is([data-t="deploy-key-missing"], button.button-deploy-key-missing, label.label-deploy-key-missing, .menu-deploy-key-missing)::after { content: "No ssh key in"; }
+	:is([data-t="deploy-no-key"], button.button-deploy-no-key, label.label-deploy-no-key, .menu-deploy-no-key)::after { content: "A deploy needs an ssh key for each of its hosts. Nothing can be started until each has one."; }
+	:is([data-t="ask-build"], button.button-ask-build, label.label-ask-build, .menu-ask-build)::after { content: "Build or ingest"; }
+	:is([data-t="build"], button.button-build, label.label-build, .menu-build)::after { content: "Start"; }
+	:is([data-t="q-build"], button.button-q-build, label.label-q-build, .menu-q-build)::after { content: "A deploy sends the source as it was last taken in and built. This runs as a task, one after another, and goes on when the Hub is closed. It does not start while a deploy is under way."; }
+	:is([data-t="build-way"], button.button-build-way, label.label-build-way, .menu-build-way)::after { content: "What to do"; }
+	:is([data-t="build-ingest"], button.button-build-ingest, label.label-build-ingest, .menu-build-ingest)::after { content: "Take in what changed in the source"; }
+	:is([data-t="build-index"], button.button-build-index, label.label-build-index, .menu-build-index)::after { content: "Make the index of the source anew"; }
+	:is([data-t="build-distro"], button.button-build-distro, label.label-build-distro, .menu-build-distro)::after { content: "Build everything. The folders distro and export are written anew."; }
 	:is([data-t="version"], button.button-version, label.label-version, .menu-version)::after { content: "Version"; }
 	:is([data-t="comments"], button.button-comments, label.label-comments, .menu-comments)::after { content: "Comments"; }
 	:is([data-t="document"], button.button-document, label.label-document, .menu-document)::after { content: "Document"; }
@@ -483,7 +611,7 @@
 	:is([data-t="privacy-link"], button.button-privacy-link, label.label-privacy-link, .menu-privacy-link)::after { content: "Privacy page: an address that begins with https:// or mailto:"; }
 	:is([data-t="contact-link"], button.button-contact-link, label.label-contact-link, .menu-contact-link)::after { content: "Contact: an address that begins with https:// or mailto:"; }
 	:is([data-t="demo-offer"], button.button-demo-offer, label.label-demo-offer, .menu-demo-offer)::after { content: "Offer a look round over made-up records, with no sign-in"; }
-	:is([data-t="foot-line"], button.button-foot-line, label.label-foot-line, .menu-foot-line)::after { content: "Line at the foot of the screens"; }
+	:is([data-t="foot-line"], button.button-foot-line, label.label-foot-line, .menu-foot-line)::after { content: "Copyright line or other line at the foot"; }
 	:is([data-t="default-look"], button.button-default-look, label.label-default-look, .menu-default-look)::after { content: "Look"; }
 	:is([data-t="default-side"], button.button-default-side, label.label-default-side, .menu-default-side)::after { content: "Menu side"; }
 	:is([data-t="save"], button.button-save, label.label-save, .menu-save)::after { content: "Save for everyone"; }
@@ -496,7 +624,7 @@
 	form-error.inside::after { content: "Look at the marked fields."; }
 	form:is([data-form=person], [data-form=profile]) label.label-name::after { content: "Name"; }
 	form[data-form=add-key] label.label-key::after { content: "Public key, one line"; }
-	form-review label.label-word::after { content: "To go on, type:"; }
+	form-review label.label-word::before { content: "To go on, type:"; }
 	:is([data-t="copy"], button.button-copy, label.label-copy, .menu-copy)::after { content: "Copy"; }
 	:is([data-t="install"], button.button-install, label.label-install, .menu-install)::after { content: "Install the Hub"; }
 	:is([data-t="s-install-ios"], button.button-s-install-ios, label.label-s-install-ios, .menu-s-install-ios)::after { content: "Open the Share menu of the browser and choose “Add to Home Screen”."; }
@@ -505,13 +633,13 @@
 	value-copy.copied::after { content: "Copied"; }
 	value-copy.blocked::after { content: "The browser opened no tab, so the address is copied."; }
 	value-copy.refused::after { content: "Selected. Copy it with the keyboard."; }
-	:is(label, list-option).option-none > option-name::after { content: "None"; }
-	label.option-all > option-name::after { content: "All"; }
-	search-none::after { content: "Nothing found"; }
-	label.option-yes > option-name::after { content: "Yes"; }
-	label.option-no > option-name::after { content: "No"; }
-	label.label-mapName::after { content: "Name"; }
-	label.label-mapValue::after { content: "Value"; }
+	:is(label, list-option).option-none > option-name::before { content: "None"; }
+	label.option-all > option-name::before { content: "All"; }
+	search-none::before { content: "Nothing found"; }
+	label.option-yes > option-name::before { content: "Yes"; }
+	label.option-no > option-name::before { content: "No"; }
+	label.label-mapName::before { content: "Name"; }
+	label.label-mapValue::before { content: "Value"; }
 	summary.more-items::after { content: "More"; }
 	summary.more-detail::after { content: "Details"; }
 	summary.all-fields::after { content: "All fields"; }

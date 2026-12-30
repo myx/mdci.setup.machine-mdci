@@ -30,10 +30,12 @@ export const SAMPLE_ROWS = {
 		{ id: "t2", name: "Deploy to a host", action: "a3", line: "deploy", note: "Rig owner", exitStatus: 1, state: "failed", log: ["Connecting to web-2 ...", "web-2: no space left on the disk.", "Exit status 1."] },
 		{ id: "t1", name: "Sync sources", action: "a1", line: "source", note: "schedule", exitStatus: 0, state: "done", log: ["12 repositories read, 3 changed.", "Exit status 0."] }],
 	data: [{ id: "d1", name: "Backlog", note: "31 items" }, { id: "d2", name: "Vault", note: "12 epics" }],
-	places: [{ id: "l1", name: "This rig", note: "local" }, { id: "l2", name: "web-1", note: "by SSH" }],
+	places: [{ id: "l1", name: "This rig", note: "/work/rig", placeKind: "workspace", isHere: true, sessionCount: 2 }, { id: "l2", name: "web-1", note: "/work/web-1", placeKind: "workspace" }],
+	deploys: [{ id: "tools:site", name: "tools/site", targetCount: 2, state: "failed", lastAt: Date.now() / 1000 - 7100 }, { id: "tools:mail", name: "tools/mail", targetCount: 1 }],
 	consoles: [{ id: "c1", name: "Source console", note: "sync, prepare, ingest" }, { id: "c2", name: "Deploy console", note: "deploy side" }],
 	config: [{ id: "o1", name: "Working hours", note: "09:00 to 18:00" }, { id: "o2", name: "Models", note: "one for each tier" }],
-	manuals: [{ id: "m1", name: "How a session works", note: "manual" }],
+	manuals: [{ id: "m1", name: "How a session works", note: "tools/sessions", manualKind: "user", text: "# How a session works\n\nA session is one piece of work, with its steps and what was said.\n\n- It **waits** when a person must answer.\n- It ends when its work is done." }],
+	helps: [{ id: "LampSwitch.fn.sh", name: "LampSwitch.fn.sh", note: "tools/lamps", member: "Turns the lamps of a hall on and off.", text: "~~~~\nLampSwitch.fn.sh --on <hall>\nLampSwitch.fn.sh --off\n~~~~\n\n## Summary:\n\nTurns the lamps of a hall on and off." }],
 	stuck: [
 		{ id: "session:s3", kind: "session", source: "s3", name: "Certificate renewal", member: "Rig owner", state: "paused", since: SAMPLE_NOW - 7000, holds: 2, device: "s3", groups: ["g2"] },
 		{ id: "item:b1", kind: "item", source: "b1", name: "Renew the certificates of the farm", member: "the DNS change", state: "", since: SAMPLE_NOW - 280000, holds: 1, device: "", groups: ["g2"] },
@@ -146,3 +148,18 @@ export const SAMPLE_PARTS = [{
 		rename: ({ lampIndex, name: lampName }) => { SAMPLE_LAMPS[lampIndex][0] = lampName; return SAMPLE_PARTS[0].answers.home(); }
 	}
 }];
+const panelFigure = (figureName, figureValue, unitName, levelName = "", shareCount = null) => ({ name: figureName, label: figureName, value: String(figureValue), unit: unitName, level: levelName, share: shareCount });
+/** The figures of the rig as the service sends them. Every name here has a word of the Hub, so no label is ever shown. */
+export const SAMPLE_PANELS = [
+	{ name: "sessions", figures: [panelFigure("sessions-running", 1, "count"), panelFigure("sessions-waiting", 1, "count"), panelFigure("agents-working", 2, "count", "", 67), panelFigure("sessions-unclosed", 1, "count", "warn")] },
+	{ name: "pending", figures: [panelFigure("open", 2, "count"), panelFigure("human-owner", 2, "count", "", 100), panelFigure("oldest-age", 5400, "seconds")] },
+	{ name: "team", figures: [panelFigure("members", 3, "count"), panelFigure("running", 2, "count", "", 67)] },
+	{ name: "machine", figures: [panelFigure("load-1", 2.4, "", "", 30), panelFigure("load-15", 1.9, "", "", 24), panelFigure("processors", 8, "count"), panelFigure("memory-used", 29500000000, "bytes", "warn", 92), panelFigure("memory-free", 2500000000, "bytes"), panelFigure("uptime", 1900000, "seconds")] },
+	{ name: "disk", figures: [panelFigure("workspace-size", 1000000000000, "bytes"), panelFigure("workspace-used", 610000000000, "bytes", "ok", 61), panelFigure("workspace-free", 390000000000, "bytes")] },
+	{ name: "token-trend", label: "Tokens By Day And Member", figures: [], chart: {
+		measure: { kind: "number", addsUp: "always" }, eachLasts: "day", isLastUnfinished: true,
+		moments: Array.from({ length: 14 }, (emptySlot, dayIndex) => new Date((SAMPLE_NOW - (13 - dayIndex) * 86400) * 1000).toISOString().slice(0, 10)),
+		sources: [["keeper-lamps", 9], ["magic-tester", 7], ["magic-librarian", 4]].map(([memberName, tokenRate]) => ({ id: memberName, name: memberName, values: Array.from({ length: 14 }, (emptySlot, dayIndex) => dayIndex === 5 ? 0 : tokenRate * 1000000 * (2 + (dayIndex * tokenRate) % 5)) })),
+		leftOut: { sources: { count: 5, values: Array.from({ length: 14 }, (emptySlot, dayIndex) => dayIndex === 5 ? 0 : 3000000 + dayIndex % 3 * 2000000) } }
+	} }
+];

@@ -23,6 +23,7 @@ tasks|Tasks and lines
 actions-tree|All actions by address
 data|Team data
 places|Places
+deploys|Deploys
 consoles|Consoles
 config|Configuration
 manuals|Manuals
@@ -164,6 +165,7 @@ q-invite|E-mail address or name
 q-link|Address or key of the rig
 q-message|Message
 q-answer|Your answer
+q-deploy|This goes to every host named here. One deploy follows another, and it goes on when the Hub is closed.
 q-launch|Who, and what for
 q-run|Set the parameters
 q-open-address|This address opens it in any window:
@@ -288,6 +290,7 @@ s-unstarted|This session was launched and has not begun: nothing was said or don
 s-pause-asked|A pause is asked for. The runs stop at their next stopping point.
 s-pause-held|It is paused already.
 s-asks-none|You have not asked anything yet.
+s-deploy-missing|The tooling that deploys is not installed here.
 item|Item
 board-running|Being done
 board-pending|About to start
@@ -314,6 +317,129 @@ way-queue-latest|only the newest waits
 show-more|Show more
 review-by|To be accepted by
 documents|Documents
+helps|Commands of the tooling
+manuals-user|For users
+manuals-maintainer|For maintainers
+figures|Figures of the rig
+arrange|Arrange
+level-warn|Worth a look
+level-bad|Needs action
+s-panels-fault|The figures of the rig could not be read
+s-none-sessions|No session was read here yet.
+s-none-pending|Nobody has asked anything here yet.
+panel-sessions|Sessions and agents
+panel-pending|Open questions
+panel-tokens|Tokens of the sessions
+panel-top-sessions|Sessions with the most tokens
+panel-token-trend|Tokens by day and member
+panel-team|The team
+panel-team-data|Data of the team
+panel-loop|Main loop
+panel-machine|The machine
+panel-disk|Disk space
+panel-testing|Checks to run again
+figure-sessions-sessions-running|Sessions running
+figure-sessions-sessions-waiting|Sessions waiting
+figure-sessions-sessions-unclosed|Sessions not closed
+figure-sessions-sessions-paused|Sessions paused
+figure-sessions-agents-working|Agents at work
+figure-sessions-agents-waiting|Agents waiting
+figure-sessions-control-alive|Control threads alive
+figure-sessions-control-gone|Control threads gone
+figure-sessions-deaths-unanswered|Broken runs with no decision
+figure-sessions-usage-limit|Stopped by the usage limit, open again
+figure-sessions-provider-refusal|Stopped by a refusal of the provider
+figure-sessions-sessions-refused|Sessions refused
+figure-sessions-refusals-total|Refusals in all
+figure-pending-open|Open questions
+figure-pending-asker-gone|Nobody waits for the answer
+figure-pending-human-owner|For the owner of the rig
+figure-pending-oldest-age|Age of the oldest question
+figure-tokens-running|Tokens of running sessions
+figure-tokens-running-sessions|Running sessions counted
+figure-tokens-running-average|Average of a running session
+figure-tokens-finished-today|Tokens of sessions finished today
+figure-tokens-finished-today-sessions|Sessions finished today
+figure-tokens-finished-today-average|Average of a finished session
+figure-tokens-not-whole|Sessions counted in part
+figure-team-members|Members known
+figure-team-startable|Members that can start
+figure-team-running|Members at work now
+figure-team-data-root|Folder of the data
+figure-team-data-mode|Mode of the workspace
+figure-team-data-present|The data is there
+figure-team-data-size|Size of the data
+figure-team-data-audit-items|Records of the audit
+figure-team-data-audit-month|Records of this month
+figure-team-data-audit-newest|Age of the newest record
+figure-team-data-vault-items|Documents in the vault
+figure-team-data-vault-newest|Age of the newest document
+figure-team-data-board|On the board:
+figure-loop-main-loop-outcome|Last outcome
+figure-loop-main-loop-age|Time since the last turn
+figure-loop-main-loop-failures|Failures in a row
+figure-machine-load-1|Load of one minute
+figure-machine-load-5|Load of five minutes
+figure-machine-load-15|Load of fifteen minutes
+figure-machine-processors|Processors
+figure-machine-memory-used|Memory in use
+figure-machine-memory-free|Memory free
+figure-machine-uptime|Running for
+volume-workspace|Workspace:
+volume-temp|Temporary files:
+volume-team-data|Data of the team:
+figure-disk-size|size
+figure-disk-used|used
+figure-disk-free|free
+figure-testing-waiting|Checks waiting
+figure-testing-oldest-age|Age of the oldest
+places-workspace|Workspaces of the tooling
+places-directory|Folders
+place-here|The Hub works from here
+place-absent|Its folder is not there
+place-sessions|Sessions:
+place-read-only|Read only
+place-read-write|May be changed
+place-stands|What stands in it
+place-members|Team members
+place-commands|Commands
+stands-console|Console
+stands-member-home|Home of a team member
+stands-team-data-root|Data of the team
+deploy-targets|Hosts:
+deploy-note|What a deploy of this project does, as the projects say it. No host was asked.
+deploy|Deploy
+deploy-hosts|Hosts
+deploy-last|Last deploy:
+deploy-runs|Last deploys from here
+deploy-scripts|Scripts last made here
+deploy-kind-sync|Files only
+deploy-kind-exec|Install steps only
+deploy-kind-full|Files and install steps
+deploy-folders|What it uploads
+deploy-steps|Install steps, in the order they run
+deploy-settings|Settings
+deploy-from|From
+deploy-no-values|A value is never shown here.
+deploy-requires|What it requires
+deploy-changes|Changed since the last deploy from here
+deploy-compare-same|Nothing it deploys has changed since then.
+deploy-compare-none|No deploy was started from here, so there is nothing to compare with.
+deploy-change-added|added
+deploy-change-changed|changed
+deploy-change-removed|removed
+deploy-uningested|Not taken in yet
+deploy-uningested-note|These files differ from the source as it was last taken in. Take them in before a deploy.
+deploy-key-found|An ssh key is there.
+deploy-key-missing|No ssh key in
+deploy-no-key|A deploy needs an ssh key for each of its hosts. Nothing can be started until each has one.
+ask-build|Build or ingest
+build|Start
+q-build|A deploy sends the source as it was last taken in and built. This runs as a task, one after another, and goes on when the Hub is closed. It does not start while a deploy is under way.
+build-way|What to do
+build-ingest|Take in what changed in the source
+build-index|Make the index of the source anew
+build-distro|Build everything. The folders distro and export are written anew.
 version|Version
 comments|Comments
 document|Document
@@ -481,7 +607,7 @@ drop-font|Remove the font
 privacy-link|Privacy page: an address that begins with https:// or mailto:
 contact-link|Contact: an address that begins with https:// or mailto:
 demo-offer|Offer a look round over made-up records, with no sign-in
-foot-line|Line at the foot of the screens
+foot-line|Copyright line or other line at the foot
 default-look|Look
 default-side|Menu side
 save|Save for everyone

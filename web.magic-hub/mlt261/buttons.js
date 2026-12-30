@@ -1,4 +1,4 @@
-// The one set of buttons of an interface. See README, "One set of buttons".
+// The one set of buttons of an interface. See docs/commands.md, "The set of buttons".
 
 import { el } from "./markup.js";
 
@@ -12,8 +12,8 @@ export function addButtons(namesByIcon) {
 }
 
 addButtons({
-	add: ["add"], back: ["back"], check: ["confirm", "ok"], close: ["cancel", "clear", "close"], copy: ["copy"], install: ["install"], key: ["sign-in"], link: ["open-address"],
-	logout: ["leave"], menu: ["menu"], more: ["show-more"], open: ["open", "open-tab"], remove: ["remove"], retry: ["new-version", "refresh", "retry"]
+	add: ["add"], back: ["back", "calendar-back", "move-earlier"], check: ["confirm", "ok", "take-hours"], close: ["cancel", "clear", "close", "hide"], copy: ["copy", "copy-table", "other-days"], install: ["install"], key: ["sign-in"], link: ["open-address"],
+	logout: ["leave"], menu: ["menu"], more: ["show-more"], newest: ["newest"], next: ["calendar-on", "go", "move-later", "move-to", "next-gone"], open: ["open"], question: ["help"], "open-tab": ["open-tab"], remove: ["remove"], reset: ["reset"], retry: ["new-version", "refresh", "retry"], send: ["send"], stop: ["stop"], turn: ["turn-order"]
 });
 
 export const buttonIcon = (buttonName) => iconOfButton.get(buttonName);

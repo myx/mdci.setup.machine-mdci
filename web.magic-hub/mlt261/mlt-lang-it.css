@@ -1,0 +1,158 @@
+@charset "UTF-8";
+
+/* Chrome text, delivered as a stylesheet: swapping one <link> changes the whole UI
+   language with no re-render and no JS.
+
+   CHROME ONLY. Every string here is authored by the application and fixed at build time.
+   Data text -- anything that came from a server, a file or a user -- never appears in a
+   `content:` property: it goes through setText()/el() in markup.js. A `content:` string
+   cannot be interpolated, so trying to put data here does not work by accident, it simply
+   cannot be done. That is the intended boundary, not a limitation to route around. */
+
+@layer mlt.lang {
+	/* screen states */
+	view-text.connecting::after { content: "Connessione in corso…"; }
+	view-text.offline::after { content: "Nessuna connessione al servizio."; }
+	view-text.unknown::after { content: "Qui non esiste nulla di simile."; }
+	view-text.obsolete::after { content: "Questa pagina è troppo vecchia per il servizio."; }
+	net-line.connection > span::after { content: "Nessuna connessione. I dati mostrati possono essere vecchi."; }
+	view-text.error::after { content: "Qualcosa è andato storto."; }
+	view-text.empty::after, index-list[data-none=""]:empty::after { content: "Qui non c'è ancora nulla."; }
+	p.find-none::after { content: "Nessun risultato."; }
+	output-list.cut::before { content: "Le righe più vecchie non vengono conservate."; }
+	text-parts > nav::before { content: "Indice"; }
+	view-text.loading::after, wait-word::after { content: "Caricamento…"; }
+	view-text.javascript::after { content: "Questa applicazione richiede JavaScript."; }
+	view-text.unsupported::after { content: "Questo browser non è supportato."; }
+
+	/* values */
+	span.flag-unanswered::after { content: "Senza risposta"; }
+	time.to-come::before { content: "tra "; }
+	problem-level.level-error::after { content: "Errore"; }
+	problem-level.level-warn::after { content: "Avviso"; }
+	problem-level.level-info::after { content: "Nota"; }
+	problem-level.level-done::after { content: "Fatto"; }
+	button.button-stop::after { content: "Ferma"; }
+	:is(bars-none, line-none)::before { content: "Ancora nulla"; }
+	span.series-other::before { content: "Altro"; }
+	span.chart-rest::before { content: "Gli altri"; }
+	span.chart-rest.all::before { content: "Tutte"; }
+	span.series-none::before { content: "Nessuno"; }
+	span.series-sum::before { content: "Totale"; }
+	span.series-together::before { content: "Tutto insieme"; }
+	.greatest-part::before { content: "Maggiore: "; }
+	.highest-bucket::before { content: "Valore più alto: "; }
+	.lowest-bucket::before { content: "Valore più basso: "; }
+	chart-sentence > span::after { content: ". "; }
+	.part-fact.total::before { content: "Totale"; }
+	.part-fact.latest::before { content: "Ultimo"; }
+	.part-fact.least::before { content: "Minimo"; }
+	.part-fact.average::before { content: "Media"; }
+	.part-fact.greatest::before { content: "Massimo"; }
+	.part-fact.share::before { content: "Quota"; }
+	.show-alone::after { content: "Solo"; }
+	.show-alone.all::after { content: "Tutti"; }
+	.pin-source::after { content: "Fissa"; }
+	.pin-source[aria-pressed=true]::after { content: "Sblocca"; }
+	.find-member::before { content: "Cerca"; }
+	.whole-time::after { content: "Tutto il periodo"; }
+	[data-way=bars]::after { content: "Barre"; }
+	[data-way=columns]::after { content: "Colonne"; }
+	[data-way=areas]::after { content: "Aree"; }
+	[data-way=lines]::after { content: "Linee"; }
+	[data-way=pie]::after { content: "Torta"; }
+	[data-way=table]::after { content: "Tabella"; }
+	[data-way=share]::after { content: "Quota"; }
+	summary.as-table::before { content: "Come tabella"; }
+	button.button-reset::after { content: "Ripristina predefinito"; }
+	span.secret-there::before { content: "Impostato"; }
+	span.secret-missing::before { content: "Non impostato"; }
+	setting-source::before { content: "Da: "; }
+	setting-default::before { content: "Predefinito: "; }
+	panel-state.panel-loading::before { content: "Caricamento"; }
+	panel-state.panel-old::before { content: "Non aggiornato"; }
+	panel-state.panel-failed::before { content: "Non letto"; }
+	panel-state.panel-empty::before { content: "Qui non c'è nulla"; }
+	button.button-move-earlier::after { content: "Sposta prima"; }
+	button.button-go::after { content: "Avanti"; }
+	button.button-move-later::after { content: "Sposta dopo"; }
+	button.button-hide::after { content: "Nascondi"; }
+	step-state.step-done::after { content: "Fatto"; }
+	step-state.step-now::after { content: "Adesso"; }
+	step-state.step-failed::after { content: "Non riuscito"; }
+	step-state.step-to-do::after { content: "Da fare"; }
+	step-state.step-skipped::after { content: "Saltato"; }
+	.state[data-state="check-well"]::after { content: "In ordine"; }
+	.state[data-state="check-warning"]::after { content: "Avviso"; }
+	.state[data-state="check-failed"]::after { content: "Fallito"; }
+	.state[data-state="check-unknown"]::after { content: "Sconosciuto"; }
+	check-age::before { content: "Controllato "; }
+	check-age::after { content: " fa"; }
+	:is(.tile, pane-block) > b:empty::after { content: "Senza nome"; }
+	or-line > b::after { content: "o"; }
+	summary.more-items::after { content: "Altro"; }
+	summary.more-detail::after { content: "Dettagli"; }
+	summary.all-fields::after { content: "Tutti i campi"; }
+	button.same-lines::after { content: attr(data-count) " righe uguali"; }
+	compare-count.count-gone::after { content: "Tolte: " attr(data-count); }
+	compare-count.count-new::after { content: "Nuove: " attr(data-count); }
+	button.button-next-gone::after { content: "Prossima tolta"; }
+	p.compare-same::after { content: "I due testi sono uguali."; }
+	value-copy.copied::after { content: "Copiato"; }
+	value-copy.blocked::after { content: "Il browser non ha aperto la scheda, quindi l'indirizzo è stato copiato."; }
+	value-copy.refused::after { content: "Selezionato. Copialo con la tastiera."; }
+
+	/* commands: the words stand in ::after, because ::before holds the picture */
+	button.button-copy::after { content: "Copia"; }
+	button.button-copy-table::after { content: "Copia come CSV"; }
+	button.button-help::after { content: "Aiuto"; }
+	button.button-close::after { content: "Chiudi"; }
+	button.picture-open::after { content: "Mostra in grande"; }
+	button.button-cancel::after { content: "Annulla"; }
+	button.button-confirm::after { content: "OK"; }
+	button.button-retry::after { content: "Riprova"; }
+	button.button-back::after { content: "Indietro"; }
+	button.button-newest::after { content: "Più recenti"; }
+	button.button-send::after { content: "Invia"; }
+	label.label-message::after { content: "Messaggio"; }
+	button.button-menu::after { content: "Menu"; }
+	button.button-refresh::after { content: "Aggiorna"; }
+	button.button-clear::after { content: "Cancella"; }
+	button.button-show-more::after { content: "Altro"; }
+	button.button-turn-order::after { content: "Inverti l'ordine"; }
+	label.label-order::before { content: "Ordina per "; }
+	label.pick-all::after { content: "Seleziona tutti i mostrati"; }
+	record-count::before { content: "Trovati: "; }
+	button.button-move-to::after { content: "Sposta in"; }
+	stage-refusal::before { content: "Non spostato: "; }
+	picked-count::before { content: "Selezionati: "; }
+	:is(button.button-open, .menu-open)::after { content: "Apri"; }
+	:is(button.button-open-tab, a.button-open-tab, .menu-open-tab)::after { content: "Apri in una nuova scheda"; }
+	:is(button.button-open-address, .menu-open-address)::after { content: "Indirizzo"; }
+	.menu-tester::after { content: "Per chi prova"; }
+	.menu-test-size::after { content: "Dimensioni della pagina"; }
+	.menu-test-holds::after { content: "Che cosa vale qui"; }
+	.menu-test-states::after { content: "Stati"; }
+	.menu-test-dialogs::after { content: "Finestre di dialogo"; }
+	.menu-test-connection::after { content: "Connessione"; }
+	.menu-test-page::after { content: "Torna alla pagina"; }
+
+	/* a calendar */
+	button.button-calendar-back::after { content: "Prima"; }
+	button.button-calendar-today::after { content: "Oggi"; }
+	button.button-calendar-on::after { content: "Dopo"; }
+	calendar-views > .view-day::after { content: "Giorno"; }
+	calendar-views > .view-week::after { content: "Settimana"; }
+	calendar-views > .view-month::after { content: "Mese"; }
+	calendar-none::before { content: "Qui non c’è niente"; }
+	.calendar-more > span::after { content: " altri"; }
+	calendar-views > .view-list::after { content: "Elenco"; }
+	[data-when="past"] entry-when::before { content: "Passato"; }
+	[data-when="now"] entry-when::before { content: "Adesso"; }
+	[data-when="to-come"] entry-when::before { content: "In arrivo"; }
+	calendar-zone:not(:empty)::before { content: "Ora di "; }
+
+	/* modal chrome */
+	modal-head.modal-alert::before { content: "Avviso"; }
+	modal-head.modal-confirm::before { content: "Conferma"; }
+}

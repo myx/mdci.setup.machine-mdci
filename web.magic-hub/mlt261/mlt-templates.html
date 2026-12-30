@@ -9,9 +9,8 @@
 <!--
 	The templates mlt261's own classes instantiate.
 
-	These are meant to be INLINED into the page the server sends, exactly as the working
-	keenetic.click page does: the server emits them, TemplateSet.adopt() picks them up from
-	the live document, and no request is made for them. This file is the copy source and a
+	These are meant to be INLINED into the page the server sends: the server emits them,
+	TemplateSet.adopt() picks them up from the live document, and no request is made for them. This file is the copy source and a
 	readable reference; it is not fetched at runtime and mlt261 has no loader that would.
 
 	A consumer adds its own <template id="mlt-..."> blocks to the same page. Later adopt()
@@ -32,7 +31,7 @@
 			<header-logo></header-logo>
 			<header-body></header-body>
 			<header-side>
-				<button class="button-close" mlt-click></button>
+				<button class="button-close" data-i="close" mlt-click></button>
 			</header-side>
 		</modal-head>
 		<modal-body class="-lt-modal-center-box -ui-scrollable">
@@ -40,8 +39,8 @@
 			<view-text></view-text>
 			<view-detail></view-detail>
 			<view-commands>
-				<button class="button-confirm" mlt-click></button>
-				<button class="button-cancel" mlt-click></button>
+				<button class="button-confirm" data-i="check" mlt-click></button>
+				<button class="button-cancel" data-i="close" mlt-click></button>
 			</view-commands>
 		</modal-body>
 	</modal-screen>
@@ -54,7 +53,7 @@
 				<header-logo></header-logo>
 				<header-body></header-body>
 				<header-side>
-					<button class="button-close" mlt-click></button>
+					<button class="button-close" data-i="close" mlt-click></button>
 				</header-side>
 			</modal-head>
 			<modal-body class="-lt-context-pane -ui-scrollable"></modal-body>

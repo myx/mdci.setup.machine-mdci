@@ -1,14 +1,41 @@
 // The kinds of block a result is made of. Each function gets the block, its path and the tools of the application, and gives an element.
 
+import { buttonNode } from "../mlt261/buttons.js";
+import { commandButtons } from "../mlt261/commands.js";
+import { commonHeads } from "../mlt261/common-heads.js";
 import { copyNode } from "../mlt261/copy.js";
-import { el } from "../mlt261/markup.js";
+import { ItemCalendar } from "../mlt261/item-calendar.js";
+import { itemNode, stepNode } from "../mlt261/items.js";
+import { el, raiseState, safeUrl } from "../mlt261/markup.js";
+import { openPanel } from "../mlt261/panel.js";
+import { PartFinder } from "../mlt261/part-finder.js";
+import { shapeNode } from "../mlt261/shape.js";
 import { linkNode, valueNode } from "../mlt261/values.js";
+import { chartNodes } from "./chart-view.js";
+import { compareNodes } from "./compare.js";
+import { dayBarsNodes } from "./day-bars.js";
 import { markdownNodes } from "./markdown.js";
+import { timeLineNodes } from "./time-line.js";
 
 // a detail in words longer than this folds by itself
 const DETAIL_LENGTH = 300;
 
+/** What a find inside a text marks. An item, a quote or a cell with parts inside it counts for its own words alone. */
+const TEXT_PARTS = "h3, h4, h5, h6, p, li, th, td, pre";
+
 let choiceNumber = 0, tabsNumber = 0;
+
+function goToPart(partNode) {
+	partNode.scrollIntoView();
+	partNode.focus({ preventScroll: true });
+}
+
+/** Leads to the heading of a text by its key, as a link in the text does. Says whether it is there. */
+export function showPart(textNode, partKey) {
+	const headingNode = textNode.querySelector(`[data-part="${CSS.escape(partKey)}"]`);
+	headingNode && goToPart(headingNode);
+	return headingNode !== null;
+}
 
 const fieldLabel = (fieldData) => fieldData.shortLabel ?? fieldData.label ?? fieldData.name;
 /** The whole name as a hint, where a short one stands. */
@@ -24,11 +51,16 @@ function placedNode(shownValue, fieldData, valuePath, blockTools, linkAddress) {
 
 /** The buttons of a menu or of a bar, with those marked `isMore` folded. Null where the application gives none. */
 function itemsNode(itemList, listPath, blockTools) {
+	// data that names a subject gets what the application offers for it, and can name no command itself
+	if (!Array.isArray(itemList)) {
+		const setButtons = commandButtons(itemList);
+		return setButtons.length > 0 ? el("view-commands", null, ...setButtons) : null;
+	}
 	const shownNodes = [], foldedNodes = [];
 	itemList.forEach((menuItem, itemIndex) => {
-		const itemNode = blockTools.itemNode(menuItem, `${listPath}/${itemIndex}`);
-		if (itemNode) {
-			(menuItem.isMore ? foldedNodes : shownNodes).push(itemNode);
+		const menuNode = blockTools.itemNode(menuItem, `${listPath}/${itemIndex}`);
+		if (menuNode) {
+			(menuItem.isMore ? foldedNodes : shownNodes).push(menuNode);
 		}
 	});
 	return shownNodes.length + foldedNodes.length > 0 ? el("block-items", null, ...shownNodes,
@@ -46,7 +78,45 @@ export const BLOCK_KINDS = {
 		detailNode && (blockData.isFolded ?? blockData.detail.length > DETAIL_LENGTH) ? el("details", null, el("summary", { class: "more-detail" }), detailNode) : detailNode];
 	},
 
-	markdown: (blockData) => markdownNodes(blockData.text),
+	/** With `hasContents` its headings stand beside it, each a way to its place, and with `findLabel` a find over it. */
+	markdown(blockData, blockPath, blockTools) {
+		const bodyNode = el("text-body", null, ...markdownNodes(blockData.text)), partNodes = new Map();
+		if (blockData.hasContents) {
+			for (const headingNode of bodyNode.querySelectorAll(":scope > :is(h3, h4, h5, h6)")) {
+				// the keys that a link in a text of Markdown already uses
+				const wordsKey = headingNode.textContent.trim().toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, "").replace(/\s/g, "-");
+				let partKey = wordsKey;
+				for (let sameCount = 1; partNodes.has(partKey); sameCount += 1) {
+					partKey = `${wordsKey}-${sameCount}`;
+				}
+				partNodes.set(partKey, headingNode);
+				headingNode.dataset.part = partKey;
+				headingNode.tabIndex = -1;
+			}
+		}
+		const partWay = (partKey, wayProps, ...wayWords) => {
+			const partAddress = blockTools.partAddress?.(partKey);
+			return el(partAddress ? "a" : "button", { ...wayProps, href: partAddress, type: partAddress ? null : "button", onClick(clickEvent) {
+				if (!(clickEvent.metaKey || clickEvent.ctrlKey || clickEvent.shiftKey || clickEvent.altKey)) {
+					clickEvent.preventDefault();
+					goToPart(partNodes.get(partKey));
+				}
+			} }, ...wayWords);
+		};
+		for (const nameNode of bodyNode.querySelectorAll('span[title^="#"]')) {
+			const partKey = nameNode.title.slice(1).toLowerCase();
+			partNodes.has(partKey) && nameNode.replaceWith(partWay(partKey, { class: "part-link" }, ...nameNode.childNodes));
+		}
+		const textFinder = blockData.findLabel && new PartFinder(blockData.findLabel, {
+			readParts: () => bodyNode.querySelectorAll(TEXT_PARTS),
+			partText: (partNode) => [...partNode.childNodes].filter((innerNode) => !innerNode.matches?.(`${TEXT_PARTS}, ul, ol, blockquote, block-table, value-copy`)).map((innerNode) => innerNode.textContent).join(""),
+			goToPart: (partNode) => partNode.scrollIntoView({ block: "nearest" })
+		});
+		return partNodes.size < 2 && !textFinder ? [...bodyNode.childNodes] : el("text-parts", null,
+			textFinder && textFinder.node,
+			partNodes.size > 1 && el("nav", null, el("ol", null, ...[...partNodes].map(([partKey, headingNode]) => el("li", { class: headingNode.localName }, partWay(partKey, null, headingNode.textContent))))),
+			bodyNode);
+	},
 
 	/** A field is a pair of name and value, or a declaration as a form takes it, with its value in `values`. One with `isExtra` stands folded, after the others. */
 	record(blockData, blockPath, blockTools) {
@@ -67,6 +137,18 @@ export const BLOCK_KINDS = {
 	link: (blockData) => [blockData.hasCopy ? [blockData.name && el("b", { "data-icon": blockData.icon }, blockData.name), copyNode(blockData.address)] : valueNode(blockData, { kind: "link" }),
 		blockData.hint && el("small", null, blockData.hint)],
 
+	/** Plays an address of the `filmHosts` of the application, and loads nothing before the press. Any other address, and a film that does not play, is a link. */
+	video(blockData, blockPath, blockTools) {
+		const filmLink = valueNode(blockData, { kind: "link" });
+		return blockTools.filmHosts?.includes(new URL(safeUrl(blockData.address) ?? "about:blank", document.baseURI).host)
+			? el("video", { src: blockData.address, poster: blockData.poster, controls: true, preload: "none", playsinline: true, "aria-label": blockData.name, onError({ currentTarget: filmNode }) {
+				const hadFocus = document.activeElement === filmNode;
+				filmNode.replaceWith(filmLink);
+				hadFocus && filmLink.focus();
+			} })
+			: filmLink;
+	},
+
 	/** One value alone, as a field writes it. */
 	value: (blockData, blockPath, blockTools) => el("block-value", null, placedNode(blockData.value, blockData.field ?? {}, `${blockPath}/value`, blockTools)),
 
@@ -76,17 +158,20 @@ export const BLOCK_KINDS = {
 		return itemContent && el("li", null, itemContent);
 	})),
 
-	/** A column is a name, or a declaration as a form takes it. A row is a list of cells, or `{ cells, menu }`, where `cells` may name the columns. */
+	steps: (blockData) => el("ol", { class: "steps" }, ...blockData.items.map(stepNode)),
+
+	/** A column is a name, or a declaration as a form takes it. A row is a list of cells, or `{ cells, menu }`, where `cells` may name the columns. The cell of a column of the kind `command` is an item as in a menu. */
 	table(blockData, blockPath, blockTools) {
 		const menuNodes = blockData.rows.map((tableRow, rowIndex) => (tableRow.menu?.length ? blockTools.menuNode(`${blockPath}/${rowIndex}`, tableRow) : null)), hasMenus = menuNodes.some(Boolean), columnList = blockData.columns?.map((columnData) => typeof columnData === "object" ? columnData : { label: columnData });
 		// where the address of a column stands in its row
 		const addressPlaces = columnList?.map((columnData) => columnData.addressFrom ? columnList.findIndex((otherColumn) => otherColumn.name === columnData.addressFrom) : -1);
-		const drawCell = (cellValue, columnData, cellPath, linkAddress) => !columnData.hidden && el("td", { "data-column": fieldLabel(columnData), "data-kind": columnData.kind }, placedNode(cellValue, columnData, cellPath, blockTools, linkAddress));
+		const drawCell = (cellValue, columnData, cellPath, linkAddress) => !columnData.hidden && el("td", { "data-column": fieldLabel(columnData), "data-kind": columnData.kind }, columnData.kind === "command" ? cellValue && blockTools.itemNode(cellValue, cellPath) : placedNode(cellValue, columnData, cellPath, blockTools, linkAddress));
 		return el("block-table", null, el("table", null,
-			columnList && el("thead", null, el("tr", null, ...columnList.map((columnData) => !columnData.hidden && el("th", { "data-kind": columnData.kind, title: labelTitle(columnData) }, fieldLabel(columnData))), hasMenus && el("th"))),
+			columnList && el("thead", null, commonHeads(columnList.filter(({ hidden: isHidden }) => !isHidden), Number(Boolean(blockData.hasNumbers)), Number(hasMenus)),
+				el("tr", null, blockData.hasNumbers && el("td"), ...columnList.map((columnData) => !columnData.hidden && el("th", { "data-kind": columnData.kind, title: labelTitle(columnData) }, columnData.icon ? el("span", { "data-icon": columnData.icon }, fieldLabel(columnData)) : fieldLabel(columnData))), hasMenus && el("th"))),
 			el("tbody", null, ...blockData.rows.map((tableRow, rowIndex) => {
 				const rowCells = tableRow.cells ?? tableRow, cellValues = Array.isArray(rowCells) ? rowCells : columnList.map((columnData) => rowCells[columnData.name]);
-				return el("tr", null,
+				return el("tr", null, blockData.hasNumbers && el("td", { class: "row-number" }, String(rowIndex + 1)),
 					...cellValues.map((cellValue, cellIndex) => drawCell(cellValue, columnList?.[cellIndex] ?? {}, `${blockPath}/${rowIndex}/${cellIndex}`, cellValues[addressPlaces?.[cellIndex]])),
 					hasMenus && el("td", { class: "row-menu" }, menuNodes[rowIndex]));
 			}))));
@@ -118,7 +203,7 @@ export const BLOCK_KINDS = {
 			const innerNode = !pageData.address && blockNode(pageData.block, `${blockPath}/${pageIndex}`, blockTools), tabId = `mlt-tab-${tabsNumber}-${pageIndex}`;
 			if (innerNode || (pageData.address && blockTools.readBlocks)) {
 				tabPages.push({
-					pageData, isRead: !pageData.address,
+					pageData, pagePath: `${blockPath}/${pageIndex}`, isRead: !pageData.address,
 					tabNode: el("button", { type: "button", role: "tab", id: tabId, "aria-controls": `${tabId}-page`, "data-icon": pageData.icon }, pageData.name),
 					pageNode: el("tab-page", { role: "tabpanel", id: `${tabId}-page`, "aria-labelledby": tabId, tabindex: "0" }, innerNode)
 				});
@@ -137,6 +222,7 @@ export const BLOCK_KINDS = {
 			if (!openedPage.isRead) {
 				openedPage.isRead = true;
 				openedPage.pageNode.setAttribute("aria-busy", "true");
+				openedPage.pageNode.replaceChildren(shapeNode("text"));
 				try {
 					openedPage.pageNode.replaceChildren(...(await blockTools.readBlocks(openedPage.pageData.address, openedPage.pageData.values ?? {})).filter(Boolean));
 				} catch (readError) {
@@ -146,13 +232,19 @@ export const BLOCK_KINDS = {
 				openedPage.pageNode.removeAttribute("aria-busy");
 			}
 		};
+		/** One that is opened by a person or from outside is told on the bus, once. */
+		const turnPage = (openedPage) => {
+			const isOther = openedPage.tabNode.getAttribute("aria-selected") !== "true";
+			openPage(openedPage);
+			return isOther ? !blockTools.pageCommand || raiseState(tabList, { page: openedPage.pagePath }) : undefined;
+		};
 		const tabList = el("tab-list", {
-			role: "tablist",
+			role: "tablist", "mlt-input": blockTools.pageCommand,
 			onClick: ({ target }) => {
 				const pressedPage = tabPages.find(({ tabNode }) => tabNode.contains(target));
 				if (pressedPage) {
 					pressedPage.tabNode.focus();
-					openPage(pressedPage);
+					turnPage(pressedPage);
 				}
 			},
 			onKeydown(keyEvent) {
@@ -162,10 +254,14 @@ export const BLOCK_KINDS = {
 					keyEvent.preventDefault();
 					const nextPage = tabPages[(nextIndex + tabPages.length) % tabPages.length];
 					nextPage.tabNode.focus();
-					openPage(nextPage);
+					turnPage(nextPage);
 				}
 			}
 		}, ...tabPages.map(({ tabNode }) => tabNode));
+		tabList.mltInput = ({ page: askedPath }) => {
+			const askedPage = tabPages.find(({ pagePath }) => pagePath === askedPath);
+			return askedPage && turnPage(askedPage);
+		};
 		openPage(tabPages.find(({ pageData }) => pageData.isOpen) ?? tabPages[0]);
 		return [tabList, ...tabPages.map(({ pageNode }) => pageNode)];
 	},
@@ -179,8 +275,52 @@ export const BLOCK_KINDS = {
 	figures: (blockData) => el("dl", null, ...blockData.items.map((figureData) => el("div", { "data-state": figureData.state },
 		el("dt", null, figureData.name), el("dd", null, valueNode(figureData.value, figureData)), figureData.note && el("dd", { class: "note" }, figureData.note)))),
 
-	/** One measure over several names, from zero up. The value stands beside each bar, so the chart is its own table. */
-	chart(blockData) {
+	/** One thing or person whole: the box of an item as its head, what can be done, the facts of a `record`, and `pages` behind tabs. The head raises no command, whatever an answer says. */
+	card: (blockData, blockPath, blockTools) => [
+		itemNode({ ...blockData.item, command: null }),
+		blockData.menu && itemsNode(blockData.menu, `${blockPath}/menu`, blockTools),
+		blockData.fields && blockNode({ kind: "record", fields: blockData.fields, values: blockData.values }, `${blockPath}/facts`, blockTools),
+		blockData.pages && blockNode({ kind: "tabs", pages: blockData.pages }, `${blockPath}/pages`, blockTools)
+	],
+
+	/** Each value with its source. One that differs from its `default` is marked and says the default, and only there an item with `isReset` is offered. */
+	settings: (blockData, blockPath, blockTools) => el("setting-list", { role: "list" }, ...blockData.items.map((settingData, settingIndex) => {
+		const isChanged = settingData.default !== undefined && settingData.kind !== "secret" && JSON.stringify(settingData.value) !== JSON.stringify(settingData.default);
+		return el("setting-row", { role: "listitem", class: isChanged && "changed" },
+			el("b", { "data-icon": settingData.icon }, fieldLabel(settingData)),
+			el("setting-value", null, valueNode(settingData.value, settingData)),
+			settingData.source && el("setting-source", null, settingData.source),
+			isChanged && el("setting-default", null, valueNode(settingData.default, settingData)),
+			settingData.hint && el("small", null, settingData.hint),
+			settingData.menu && itemsNode(settingData.menu.filter((menuItem) => isChanged || !menuItem.isReset), `${blockPath}/${settingIndex}`, blockTools));
+	})),
+
+	/** Its `entries`, or those of an `address`, which is asked for each span. A press raises the command that the application names, whatever an answer says. */
+	calendar(blockData, blockPath, blockTools) {
+		if (blockData.address && !blockTools.readEntries) {
+			return null;
+		}
+		const hostNode = el("block-calendar", { "mlt-input": blockTools.entriesCommand }), itemCalendar = new ItemCalendar(hostNode, {
+			label: blockData.label, zone: blockData.zone, view: blockData.view,
+			readEntries: async (askedSpan) => (blockData.address ? await blockTools.readEntries(blockData.address, { ...blockData.values, ...askedSpan }) : blockData.entries).map((entryData) => ({ ...entryData, command: blockTools.entryCommand, argument: entryData.argument ?? entryData.id })),
+			menuNode: (entryData) => entryData.menu?.length ? blockTools.menuNode(`${blockPath}/${entryData.id}`, entryData) : null
+		});
+		hostNode.mltInput = () => { itemCalendar.refresh(); };
+		itemCalendar.open({ day: blockData.day });
+		return hostNode;
+	},
+
+	compare: compareNodes,
+
+	"day-bars": dayBarsNodes,
+
+	line: timeLineNodes,
+
+	/** With `sources` the figures of `chartNodes`. With `items` one measure over several names, from zero up. The value stands beside each bar, so the chart is its own table. */
+	chart(blockData, blockPath, blockTools) {
+		if (blockData.sources) {
+			return chartNodes(blockData, blockPath, blockTools);
+		}
 		const greatestValue = Math.max(...blockData.items.map((barData) => barData.value));
 		return el("table", null, el("tbody", null, ...blockData.items.map((barData) => el("tr", null,
 			el("th", { scope: "row" }, barData.name),
@@ -192,10 +332,34 @@ export const BLOCK_KINDS = {
 /** Adds kinds of block for every answer, `{ <kind>: (blockData, blockPath, blockTools) => element }`. A kind that is there takes the new one. */
 export const addBlockKinds = (drawByKind) => { Object.assign(BLOCK_KINDS, drawByKind); };
 
-/** One block on screen: the drawing of the application for its `id`, then for its kind, then the one here. A kind nobody knows shows the text it carries, so a newer service stays readable. The bar of its `commands` stands below. Null where neither is there. */
+/** One block on screen: the drawing of the application for its `id`, then for its kind, then the one here. A kind nobody knows shows the text it carries, so a newer service stays readable. The bar of its `commands` stands below, and the button of its `help` beside the title. Null where there is neither content nor bar. */
 export function blockNode(blockData, blockPath, blockTools) {
 	const { byId = {}, byKind } = blockTools.drawings ?? {}, kindTable = { ...BLOCK_KINDS, ...byKind };
 	const drawNode = Object.hasOwn(byId, blockData.id) ? byId[blockData.id] : Object.hasOwn(kindTable, blockData.kind) ? kindTable[blockData.kind] : BLOCK_KINDS.text;
 	const drawnContent = drawNode(blockData, blockPath, blockTools), commandBar = blockData.commands && itemsNode(blockData.commands, `${blockPath}/commands`, blockTools);
-	return (commandBar || drawnContent) && el("view-block", { "data-kind": blockData.kind, "data-id": blockData.id }, blockData.title && el("h2", null, blockData.title), drawnContent, commandBar);
+	const helpButton = blockData.help && buttonNode("help");
+	if (helpButton) {
+		helpButton.setAttribute("aria-expanded", "false");
+		helpButton.addEventListener("click", () => {
+			const helpNode = el("block-help", { tabindex: "-1" }, blockNode(blockData.help.kind ? blockData.help : { kind: "text", text: blockData.help }, `${blockPath}/help`, blockTools));
+			openPanel(helpButton, helpNode);
+			// with the focus in it a screen reader reads it, and Escape gives the focus back
+			helpNode.contains(document.activeElement) || helpNode.focus({ preventScroll: true });
+		});
+	}
+	return (commandBar || drawnContent) && el("view-block", { "data-kind": blockData.kind, "data-id": blockData.id }, blockData.title ? el("h2", null, blockData.title, helpButton) : helpButton, drawnContent, commandBar);
+}
+
+/** Draws a block that stands with newer data. A chart under the same title changes in its place, and any other content is built again. */
+export function updateBlock(drawnBlock, blockData, blockPath, blockTools) {
+	const chartNode = drawnBlock.querySelector(":scope > chart-body");
+	if (chartNode && blockData.kind === "chart" && blockData.sources && (drawnBlock.querySelector(":scope > h2")?.textContent ?? "") === (blockData.title ?? "")) {
+		chartNode.mltUpdate(blockData);
+		return;
+	}
+	const nextBlock = blockNode(blockData, blockPath, blockTools);
+	drawnBlock.replaceChildren(...nextBlock?.childNodes ?? []);
+	for (const [dataName, dataText] of [["data-kind", blockData.kind], ["data-id", blockData.id]]) {
+		dataText === undefined ? drawnBlock.removeAttribute(dataName) : drawnBlock.setAttribute(dataName, dataText);
+	}
 }

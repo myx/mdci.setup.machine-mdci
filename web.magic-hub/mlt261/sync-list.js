@@ -1,7 +1,15 @@
-// A list on screen that follows a list of items, and touches only the rows that changed. See README.
+// A list on screen that follows a list of items, and touches only the rows that changed. See docs/controls.md, "A list that follows its data".
+
+import { moveNode } from "./motion.js";
 
 /** What each row was drawn from: `{ rowKey, rowStamp }`. A child with no entry is not a row of a list and is left alone. */
 const drawnRows = new WeakMap();
+
+/** The lists that were drawn before. What comes into one the first time does not move. */
+const drawnLists = new WeakSet();
+
+/** With more rows than this at once, none moves. */
+const MOVING_ROWS = 20;
 
 /** Remember the focused element of a list. The function returned gives the focus back where it was lost. A field keeps its own selection. */
 function holdFocus(listNode) {
@@ -16,7 +24,8 @@ function holdFocus(listNode) {
 	const rowKey = drawnRows.get(rowNode)?.rowKey;
 	const nodeIndex = [rowNode, ...rowNode.querySelectorAll("*")].indexOf(focusedNode);
 	return () => {
-		if (document.activeElement === focusedNode) {
+		// a list inside a row has given its own focus back already
+		if (document.activeElement !== listNode && listNode.contains(document.activeElement)) {
 			return;
 		}
 		let returnNode = focusedNode;
@@ -46,7 +55,7 @@ export function syncList(listNode, itemList, { key: keyOf = (itemData) => itemDa
 		wantedKeys.add(rowKey);
 	}
 	const returnFocus = holdFocus(listNode);
-	const oldNodes = new Map();
+	const oldNodes = new Map(), goneNodes = [], newNodes = [], changedNodes = [];
 	for (const childNode of [...listNode.children]) {
 		const drawnRow = drawnRows.get(childNode);
 		if (drawnRow === undefined) {
@@ -55,8 +64,16 @@ export function syncList(listNode, itemList, { key: keyOf = (itemData) => itemDa
 		if (wantedKeys.has(drawnRow.rowKey)) {
 			oldNodes.set(drawnRow.rowKey, childNode);
 		} else {
-			childNode.remove();
+			goneNodes.push(childNode);
 		}
+	}
+	const isMoving = drawnLists.has(listNode) && goneNodes.length + itemList.length - oldNodes.size <= MOVING_ROWS;
+	drawnLists.add(listNode);
+	for (const goneNode of goneNodes) {
+		// it is no row any more, and leaves when its motion is over
+		drawnRows.delete(goneNode);
+		goneNode.inert = true;
+		isMoving ? moveNode(goneNode, "ui-row-out", () => goneNode.remove()) : goneNode.remove();
 	}
 	const nextRow = (fromNode) => {
 		let foundNode = fromNode;
@@ -72,6 +89,7 @@ export function syncList(listNode, itemList, { key: keyOf = (itemData) => itemDa
 		let rowNode = oldNodes.get(rowKey);
 		if (rowNode === undefined) {
 			rowNode = buildRow(itemData);
+			newNodes.push(rowNode);
 		} else if (drawnRows.get(rowNode).rowStamp !== rowStamp) {
 			if (updateRow === null) {
 				const newNode = buildRow(itemData);
@@ -82,6 +100,7 @@ export function syncList(listNode, itemList, { key: keyOf = (itemData) => itemDa
 			} else {
 				updateRow(rowNode, itemData);
 			}
+			changedNodes.push(rowNode);
 		}
 		drawnRows.set(rowNode, { rowKey, rowStamp });
 		if (rowNode === expectedNode) {
@@ -94,4 +113,6 @@ export function syncList(listNode, itemList, { key: keyOf = (itemData) => itemDa
 		}
 	}
 	returnFocus();
+	isMoving && newNodes.forEach((newNode) => moveNode(newNode, "ui-row-in"));
+	changedNodes.length <= MOVING_ROWS && changedNodes.forEach((changedNode) => moveNode(changedNode, "ui-row-light"));
 }

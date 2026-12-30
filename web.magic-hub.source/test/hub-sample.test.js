@@ -25,9 +25,10 @@ await runCases({
 	async "it opens on what waits, what runs and the lines"(hubStage) {
 		await hubStage.open();
 		await hubStage.showTexts(TILE_NAMES, ["May I restart the web server?", "Which mode opens first?", "shop/office-tools", "Is the lamp of Office broken?", "Is the certificate renewed?", "Lamps", "Night build of the farm", "Portal screens", "Build changed projects", "Build changed projects", "Deploy to a host"]);
-		assertEqual(hubStage.texts("index-header small"), ["5", "1", "2", "3"], "counts");
+		assertEqual(hubStage.texts("index-list > index-header small"), ["5", "1", "2", "3"], "counts");
 		assertEqual(hubStage.findAll("index-list > index-header > span").map((headNode) => headNode.dataset.t), ["waiting", "parts", "running", "lines"], "headings");
-		await hubStage.showTexts("index-list > part-place index-header > span", ["Lamps"]);
+		await hubStage.showTexts("index-list > part-place index-header > span", ["", "Lamps"]);
+		assertEqual(hubStage.findAll("index-list board-panel").map((panelNode) => panelNode.dataset.panel), ["sessions", "pending", "team", "machine", "disk", "token-trend"], "the figures of the rig");
 		assertEqual(hubStage.findAll("index-menu button").map((modeNode) => modeNode.dataset.arg), ["home", "groups", "sessions", "people", "questions", "stuck", "runs", "asks", "dispatch", "actions", "tasks"], "modes");
 		assertEqual(hubStage.findAll("index-menu button[aria-pressed=true]").map((modeNode) => modeNode.dataset.arg), ["home"], "the mode that is open");
 		assertEqual(hubStage.texts("screen.index header-logo"), ["Magic Hub"], "name");
@@ -52,11 +53,44 @@ await runCases({
 			assertEqual(localStorage.getItem("portal.mode"), modeName, "the mode kept");
 		}
 		await hubStage.pressEntry("index-mode/more-lists");
-		for (const [modeName, tileNames] of Object.entries({ data: ["Backlog", "Vault"], places: ["This rig", "web-1"], consoles: ["Source console", "Deploy console"], config: ["Working hours", "Models"], manuals: ["How a session works"] })) {
+		for (const [modeName, tileNames] of Object.entries({ data: ["Backlog", "Vault"], places: ["This rig", "web-1"], deploys: ["tools/site", "tools/mail"], consoles: ["Source console", "Deploy console"], config: ["Working hours", "Models"], manuals: ["How a session works"] })) {
 			await hubStage.pressEntry(`index-mode/more-lists/${modeName}:${modeName}`);
 			await hubStage.showTexts(TILE_NAMES, tileNames);
 			await hubStage.find(`index-menu button[data-arg="${modeName}"][aria-pressed=true]`);
 		}
+	},
+
+	async "a manual and the help of a command are read in the demo"(hubStage) {
+		await hubStage.open();
+		await hubStage.pressEntry("index-mode/more-lists");
+		await hubStage.pressEntry("index-mode/more-lists/manuals:manuals");
+		await pressTile(hubStage, "manuals/m1");
+		await hubStage.pressEntry("document/open:manuals/m1");
+		await hubStage.find("screen.document .card h3");
+		await hubStage.press("screen.document button.button-close");
+		await hubStage.pressEntry("index-mode/more-lists/places:places");
+		await pressTile(hubStage, "places/l1");
+		await hubStage.pressEntry("document/open:places/l1");
+		await hubStage.find("screen.document h2[data-t=place-stands]");
+		await hubStage.press("screen.document button.button-close");
+		await hubStage.pressEntry("index-mode/more-lists/deploys:deploys");
+		await hubStage.press("index-header button[mlt-click=ask-build]");
+		await hubStage.press("modal-screen button.button-build");
+		await hubStage.showTexts("screen.task header-body b", ["Ingest the source"]);
+		await hubStage.press("screen.task header-side button.button-close");
+		await pressTile(hubStage, "deploys/tools:site");
+		await hubStage.pressEntry("document/open:deploys/tools:site");
+		await hubStage.find("screen.document h2[data-t=deploy-runs]");
+		await hubStage.press("screen.document button[data-arg=steps]");
+		await hubStage.press("modal-screen button.button-deploy");
+		await hubStage.type("modal-screen form-review input", "tools/site");
+		await hubStage.press("modal-screen button.button-deploy");
+		await hubStage.showTexts("screen.task header-body b", ["tools/site"]);
+		await hubStage.press("screen.task header-side button.button-close");
+		await hubStage.type("input[name=find]", "lampswitch");
+		await pressTile(hubStage, "helps/LampSwitch.fn.sh");
+		await hubStage.pressEntry("document/open:helps/LampSwitch.fn.sh");
+		await hubStage.find("screen.document .card pre");
 	},
 
 	async "the menu of a product counts its work, and a count opens as many rows in the role of the product"(hubStage) {
@@ -786,6 +820,24 @@ await runCases({
 		assertEqual(languageNames.map((languageName) => [languageName, saidKeys.en.filter((textKey) => !saidKeys[languageName].includes(textKey)), saidKeys[languageName].length === saidKeys.en.length]), languageNames.map((languageName) => [languageName, [], true]), "the texts that a language lacks");
 	},
 
+	async "no text of the page stands beside the same text of the library"(hubStage) {
+		await hubStage.open({ keptValues: { "portal.lang": "ru" } });
+		await hubStage.find("html[lang=ru]");
+		const pageDocument = hubStage.frameWindow.document, languageRules = [...[...pageDocument.styleSheets].find((pageSheet) => pageSheet.href?.includes("portal-lang-ru.css")).cssRules];
+		const textsOf = (ruleList) => ruleList.flatMap((layerRule) => [...layerRule.cssRules ?? []]).filter((textRule) => /^"[^"]/.test(textRule.style?.content));
+		const pageTexts = textsOf(languageRules), libraryTexts = textsOf(languageRules.flatMap((importRule) => [...importRule.styleSheet?.cssRules ?? []])).filter((textRule) => textRule.selectorText.endsWith("::before"));
+		assertEqual([pageTexts.length > 0, libraryTexts.length > 0], [true, true], "the texts of both");
+		assertEqual(libraryTexts.flatMap(({ selectorText }) => {
+			// an element for each part of the selector, one inside the other
+			let innerNode = pageDocument.body;
+			for (const nodePart of selectorText.replace("::before", "").replace(/:is\(([^,()]*),[^()]*\)/gu, "$1").replace(/:[a-z-]+\([^()]*\)/gu, "").split(/[ >]+/u)) {
+				innerNode = innerNode.appendChild(pageDocument.createElement(/^[a-z][a-z0-9-]*/u.exec(nodePart)?.[0] ?? "span"));
+				innerNode.classList.add(...[...nodePart.matchAll(/\.([\w-]+)/gu)].map((classMatch) => classMatch[1]));
+			}
+			return pageTexts.some((textRule) => textRule.selectorText.endsWith("::after") && innerNode.matches(textRule.selectorText.replace("::after", ""))) ? [selectorText] : [];
+		}), [], "said twice");
+	},
+
 	async "looks and languages change at once, and the browser keeps them"(hubStage) {
 		await hubStage.open();
 		await hubStage.pressEntry("account/look");
@@ -857,7 +909,7 @@ await runCases({
 		await hubStage.open({ keptValues: { "portal.look": "desktop" } });
 		const stateNode = await hubStage.find("index-list button.tile > i");
 		const rowNode = stateNode.parentNode, rowStyle = hubStage.frameWindow.getComputedStyle(rowNode);
-		assertEqual(rowStyle.gridTemplateColumns.split(" ").length, 5, "a column for each part");
+		assertEqual(rowStyle.gridTemplateColumns.split(" ").length, 6, "a column for each part");
 		assertEqual(rowNode.getBoundingClientRect().right - stateNode.getBoundingClientRect().right > parseFloat(rowStyle.fontSize) * 1.5, true, "the room of the arrow");
 	},
 

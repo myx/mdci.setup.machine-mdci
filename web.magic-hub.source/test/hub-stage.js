@@ -99,8 +99,10 @@ class HubStage {
 		return this.until(() => this.findAll(nodeSelector).length === 0, `${nodeSelector} gone`);
 	}
 
+	/** The words of the nodes. The line of the organisation stands before those of a foot, drawn by the style. */
 	texts(nodeSelector) {
-		return this.findAll(nodeSelector).map((foundNode) => foundNode.textContent);
+		const lineOf = (foundNode) => foundNode.localName === "screen-foot" ? this.frameWindow.getComputedStyle(foundNode, "::before").content.replace(/^"|"$|^(?:none|normal)$/gu, "").replace(/\\(["\\])/gu, "$1") : "";
+		return this.findAll(nodeSelector).map((foundNode) => lineOf(foundNode) + foundNode.textContent);
 	}
 
 	/** Waits until the texts of the nodes are these. A failure shows what stood there instead. */

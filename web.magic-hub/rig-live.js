@@ -12,6 +12,9 @@ const pieceAround = (foundText, searchWords) => {
 	return shownFrom > 0 ? shownText.replace(/^(?:\S{0,39}\s)?/, "… ") : shownText;
 };
 
+/** A help as Markdown: its headings stay, and what is set out in lines, by tabs or as syntax, keeps them. */
+const helpMarkdown = (helpText) => helpText.split(/^(#{1,6}\s.*)$/m).map((helpPiece, pieceIndex) => pieceIndex % 2 || !/^(?:\t|📘 syntax: )/m.test(helpPiece) || /^\s*```/m.test(helpPiece) ? helpPiece : `\n~~~~~~\n${helpPiece.replace(/^\t{1,2}/gm, "").replace(/^\n+|\s+$/g, "")}\n~~~~~~\n`).join("");
+
 /** `readRole` gives the role a session starts in. The service holds it from then on, and `act-as` alone changes it. */
 export function createLiveRig(hubModel, apiAddress, readRole) {
 	const frameTransport = new FrameTransport({ url: apiAddress, readRole });
@@ -41,13 +44,15 @@ export function createLiveRig(hubModel, apiAddress, readRole) {
 		const { lines: outputLines, start: logStart } = openedTask;
 		return { log: outputLines.at(-1) === "" ? outputLines.slice(0, -1) : outputLines, logStart };
 	};
+	// a task that waits is `queued` here, as `waiting` is said of what waits for a person
+	const shownState = (taskState) => taskState === "waiting" ? "queued" : taskState;
 	const takeTasks = ({ lines: lineRows, tasks: taskRows, gone: goneIds = [] }) => {
 		taskRows.forEach((taskData) => wireTasks.set(taskData.id, taskData));
 		goneIds.forEach((taskId) => wireTasks.delete(taskId));
 		hubModel.fill("taskLines", lineRows.map(({ name: lineName, way: lineWay }) => ({ id: lineName, way: lineWay })));
-		// the newest first; a task that waits is `queued` here, as `waiting` is said of what waits for a person
+		// the newest first
 		hubModel.fill("tasks", [...wireTasks.values()].sort((oneTask, otherTask) => (oneTask.asked > otherTask.asked ? -1 : 1)).map((taskData) => ({
-			id: taskData.id, line: taskData.line, action: taskData.action, name: taskData.name ?? taskData.action ?? taskData.id, state: taskData.state === "waiting" ? "queued" : taskData.state,
+			id: taskData.id, line: taskData.line, action: taskData.action, name: taskData.name ?? taskData.action ?? taskData.id, state: shownState(taskData.state),
 			note: [taskData.by ?? taskData.account ?? taskData.trigger, taskData.reason].filter(Boolean).join(", "), exitStatus: taskData.reason ? undefined : taskData.status, ...outputOf(taskData.id)
 		})));
 	};
@@ -143,6 +148,28 @@ export function createLiveRig(hubModel, apiAddress, readRole) {
 			const { items: askItems, more: hasMore } = (await frameTransport.ask("asks-read", { after: afterAsk })).arguments;
 			return { more: hasMore, rows: askItems.map(({ title: askTitle, state: askState, ...askData }) => ({ ...askData, name: askTitle, askState })) };
 		},
+		/** The manuals of these kinds, as rows of the portal. */
+		manuals: async (kindNames) => (await Promise.all(kindNames.map((kindName) => frameTransport.ask("manual-list", { kind: kindName })))).flatMap(({ arguments: { kind: manualKind, entries: foundEntries } }) => foundEntries.map(({ name: projectName, title: manualTitle }) => ({ id: `${manualKind}:${projectName}`.replaceAll("/", ":"), name: manualTitle || projectName, note: manualTitle && projectName, manualKind, project: projectName }))),
+		readManual: async ({ manualKind, project: projectName }) => (await frameTransport.ask("manual-read", { kind: manualKind, name: projectName })).arguments.text,
+		panels: async () => (await frameTransport.ask("dashboard-read")).arguments.panels,
+		/** The workspaces and folders the rig knows by name, as rows of the portal. */
+		places: async () => (await frameTransport.ask("place-list")).arguments.entries.map(({ name: placeName, label: placeLabel, kind: placeKind, path: placePath, state: placeState, isHere, sessions: sessionCount }) => ({ id: placeName, name: placeLabel, note: placePath, placeKind, isAbsent: placeState === "absent", isHere, sessionCount })),
+		readPlace: async (placeName) => (await frameTransport.ask("place-read", { name: placeName })).arguments,
+		/** The projects that go to a host, as rows of the portal, and whether the tooling that deploys is missing. */
+		async deploys() {
+			const { entries: deployEntries, isMissing } = (await frameTransport.ask("deploy-list")).arguments;
+			return { isMissing, rows: deployEntries.map(({ name: projectName, targets: targetCount, last: lastRun }) => ({ id: projectName.replaceAll("/", ":"), name: projectName, targetCount, ...lastRun && { state: shownState(lastRun.state), lastAt: lastRun.at } })) };
+		},
+		async readDeploy(projectName) {
+			const { arguments: deployFacts } = await frameTransport.ask("deploy-read", { name: projectName });
+			return { ...deployFacts, runs: deployFacts.runs.map((runRow) => ({ ...runRow, state: shownState(runRow.state) })) };
+		},
+		/** The commands of the tooling whose name or help holds these words, as rows of the portal. */
+		async searchHelp(queryText) {
+			const { entries: foundEntries, more: hasMore } = (await frameTransport.ask("help-search", { query: queryText })).arguments;
+			return { more: hasMore, rows: foundEntries.map(({ name: commandName, project: projectName, summary: helpSummary }) => ({ id: commandName, name: commandName, note: projectName, member: helpSummary })) };
+		},
+		readHelp: async (commandName) => helpMarkdown((await frameTransport.ask("help-read", { name: commandName })).arguments.text),
 		/** The setup of the rig with its stamp, or nothing where it is the one with `keptStamp`. */
 		async readSetup(keptStamp) {
 			const { stamp: setupStamp, setup: rigSetup } = (await frameTransport.ask("setup-read", { stamp: keptStamp })).arguments;

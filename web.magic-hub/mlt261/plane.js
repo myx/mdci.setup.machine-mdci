@@ -1,7 +1,24 @@
 // Plane owns the screen stack and walks it. Screens know nothing about their siblings.
 // It does no layout: no measuring, no positioning, no getBoundingClientRect. Layout is CSS.
 
-import { ScreenInitial } from "./screens.js";
+import { BalloonStack } from "./balloon.js";
+import { buttonNode } from "./buttons.js";
+import { hearHints } from "./hint.js";
+import { el } from "./markup.js";
+import { moveNode } from "./motion.js";
+import { ScreenInitial, ScreenNamed } from "./screens.js";
+
+/** The states that every application has. Each is a screen with a picture, the words of its name and the button that leads on. */
+const BASIC_STATES = {
+	connecting: { icon: "connect" },
+	offline: { icon: "offline", buttons: ["retry"] },
+	error: { icon: "warn", buttons: ["retry"] },
+	unknown: { icon: "question" },
+	obsolete: { icon: "warn", buttons: ["refresh"] }
+};
+
+/** What a plane raised itself. Any other `mlt:command` comes from an element of the application, or from a person at the console. */
+const raisedEvents = new WeakSet();
 
 const INTERACTIVE_TAGS = new Set(["BUTTON", "LABEL", "INPUT", "SELECT", "TEXTAREA", "A", "SUMMARY"]);
 
@@ -34,12 +51,25 @@ export class Plane {
 	#waitingNode = null;
 	#noteNode;
 	#noteTimer = 0;
+	#balloonStack;
+	#shadeNode = null;
+	/** Whether the pane lay over the page when it was looked at last. */
+	#wasOver = false;
+	#paneOpener = null;
+	// the kept screens, in the order they were opened
+	#windowScreens = new Set();
 	#dialogMakers = new Map();
-	#stateMakers = new Map();
+	#stateMakers = new Map(Object.entries(BASIC_STATES).map(([stateName, stateParts]) => [stateName, () => this.enter(new ScreenNamed(this.templates, stateName, stateParts))]));
+	#lineNode = el("net-line", { class: "connection", role: "status" }, el("span"), buttonNode("retry", "retry"));
 
-	constructor(rootElement, { templates: templateSet, contextTemplate = null } = {}) {
+	/** `contextOver` lets the pane of the menus lie over the page: "always", or "narrow" for a pane that stands beside the page where there is room for both. */
+	constructor(rootElement, { templates: templateSet, contextTemplate = null, contextOver = null } = {}) {
 		if (!rootElement) {
 			throw new TypeError("mlt: Plane needs its root element");
+		}
+		// `mlt-check.js` has told the person, and nothing of the application starts behind those words
+		if (document.documentElement.dataset.browser === "obsolete") {
+			throw new Error("mlt: this browser is too old for the page");
 		}
 		if (!templateSet) {
 			throw new TypeError("mlt: Plane needs a TemplateSet");
@@ -51,9 +81,7 @@ export class Plane {
 		this.context = null;
 		this.contextBody = null;
 
-		if (rootElement.mltInitialHTML === undefined) {
-			rootElement.mltInitialHTML = rootElement.innerHTML;
-		}
+		rootElement.mltInitialNodes ??= [...rootElement.childNodes].map((initialNode) => initialNode.cloneNode(true));
 
 		const firstElement = rootElement.firstElementChild;
 		if (firstElement) {
@@ -66,16 +94,40 @@ export class Plane {
 			this.context = templateSet.get(contextTemplate);
 			this.contextBody = this.context.querySelector("context-body");
 			rootElement.append(this.context);
+			if (contextOver) {
+				rootElement.dataset.contextOver = contextOver;
+				this.context.tabIndex = -1;
+				this.#shadeNode = rootElement.appendChild(el("pane-shade"));
+				this.#shadeNode.mltClick = () => this.closeContext();
+				// a window that turns puts the pane beside the page, and never lets one that stood there fall over it
+				const sizeObserver = new ResizeObserver(() => this.isContextOver && !this.#wasOver ? this.closeContext() : this.checkContext());
+				sizeObserver.observe(rootElement);
+				this.signal.addEventListener("abort", () => sizeObserver.disconnect());
+			}
 		}
 
-		// it stands there from the start, because a screen reader hears only a change of what it knows
+		// both stand there from the start, because a screen reader hears only a change of what it knows
 		this.#noteNode = document.createElement("plane-note");
 		this.#noteNode.setAttribute("role", "status");
-		rootElement.append(this.#noteNode);
-
 		const planeSignal = this.#abortController.signal;
+		this.#balloonStack = new BalloonStack(planeSignal);
+		rootElement.append(this.#lineNode, this.#noteNode, this.#balloonStack.node);
+
+		hearHints(rootElement, planeSignal);
 		rootElement.addEventListener("click", this.#onClick.bind(this), { capture: true, signal: planeSignal });
 		rootElement.addEventListener("keydown", this.#onKeyDown.bind(this), { capture: true, signal: planeSignal });
+		rootElement.addEventListener("input", ({ target: typedNode }) => {
+			const inputCommand = typedNode.getAttribute("mlt-input");
+			inputCommand && this.command(inputCommand, typedNode, { text: typedNode.value });
+		}, { signal: planeSignal });
+		// before every `onCommand`, so what comes from outside goes the way of any command
+		rootElement.addEventListener("mlt:command", (commandEvent) => {
+			if (!raisedEvents.has(commandEvent)) {
+				const { command: commandName, target: targetNode, data: commandData } = commandEvent.detail;
+				commandEvent.stopImmediatePropagation();
+				this.command(commandName, targetNode ?? (commandEvent.target === rootElement ? null : commandEvent.target), commandData) || commandEvent.preventDefault();
+			}
+		}, { signal: planeSignal });
 	}
 
 	/** Passed to anything registering listeners that must die with this plane. */
@@ -83,17 +135,37 @@ export class Plane {
 		return this.#abortController.signal;
 	}
 
+	/** The open windows, `{ screen, isShown }`: every screen with `isKept` that was entered and not let go, in the order they were opened. */
+	get windows() {
+		return [...this.#windowScreens].map((windowScreen) => ({ screen: windowScreen, isShown: windowScreen.status !== "initial" }));
+	}
+
+	/** Listen for a window that is opened, shown, put out of sight or let go. The `detail` of the event has the `windows`. Torn down with the plane. */
+	onWindows(windowsHandler) {
+		this.element.addEventListener("mlt:windows", windowsHandler, { signal: this.signal });
+		return this;
+	}
+
+	#tellWindows() {
+		this.element.dispatchEvent(new CustomEvent("mlt:windows", { detail: { windows: this.windows } }));
+	}
+
 	/** Remove every listener this plane registered and drop its stack. */
 	destroy() {
+		this.#balloonStack.clear();
+		this.#balloonStack.node.remove();
 		this.#abortController.abort();
 		clearTimeout(this.#noteTimer);
 		this.#noteNode.remove();
+		this.#lineNode.remove();
+		this.#shadeNode?.remove();
 		while (this.view) {
 			const leavingScreen = this.view;
 			this.view = leavingScreen.parent || null;
 			leavingScreen.dispose();
 		}
 		this.screen = null;
+		this.#windowScreens.clear();
 		return this;
 	}
 
@@ -102,8 +174,10 @@ export class Plane {
 	 * screen's is destroyed first -- this walk is the plane's, not the screen's.
 	 */
 	enter(enteringScreen) {
+		enteringScreen.isModal || enteringScreen.isBlocker || this.isContextOver && this.closeContext();
 		enteringScreen.plane = this;
 		enteringScreen.create();
+		let isWindowMoved = enteringScreen.isKept;
 
 		while (this.view && this.view.priority <= enteringScreen.priority) {
 			if (this.view === enteringScreen) {
@@ -114,22 +188,27 @@ export class Plane {
 			const leavingScreen = this.view;
 			this.view = leavingScreen.parent || null;
 			leavingScreen.dispose();
+			isWindowMoved ||= leavingScreen.isKept;
 		}
 
 		if (enteringScreen.parent === null) {
 			enteringScreen.parent = this.view;
 		}
-		if (enteringScreen.isKept && enteringScreen.screen.isConnected) {
-			enteringScreen.screen.classList.remove("ui-hide");
-		} else {
-			enteringScreen.insert(this);
-		}
+		// it may still be on its way out
+		enteringScreen.screen.classList.remove("ui-hide", "ui-disappear");
+		enteringScreen.isKept && enteringScreen.screen.isConnected || enteringScreen.insert(this);
+		moveNode(enteringScreen.screen, "ui-appear");
 		if (enteringScreen.isView) {
 			this.view && this.view.leave();
 			this.view = enteringScreen;
 		}
 		enteringScreen.activate(this);
 		this.checkContext();
+		if (enteringScreen.isKept) {
+			this.#windowScreens.add(enteringScreen);
+			enteringScreen.onRelease = () => this.#windowScreens.delete(enteringScreen) && this.#tellWindows();
+		}
+		isWindowMoved && this.#tellWindows();
 		return enteringScreen;
 	}
 
@@ -152,6 +231,10 @@ export class Plane {
 		return this;
 	}
 
+	get dialogIds() {
+		return [...this.#dialogMakers.keys()];
+	}
+
 	/** Opens a dialog by its ID. Resolves to what the person did, and to nothing where the box was closed. */
 	async openDialog(dialogId, dialogData = {}) {
 		if (!this.#dialogMakers.has(dialogId)) {
@@ -160,12 +243,16 @@ export class Plane {
 		return this.#dialogMakers.get(dialogId)(this, dialogData);
 	}
 
-	/** Adds the screens of a state by their names, `{ <name>: (plane) => <enters its screen> }`: offline, connecting and the like. A name that is there takes the new one. */
+	/** Adds the screens of a state by their names, `{ <name>: (plane) => <enters its screen> }`. A name that is there, those of the library among them, takes the new one. */
 	addStates(makersByName) {
 		for (const [stateName, stateMaker] of Object.entries(makersByName)) {
 			this.#stateMakers.set(stateName, stateMaker);
 		}
 		return this;
+	}
+
+	get stateNames() {
+		return [...this.#stateMakers.keys()];
 	}
 
 	openState(stateName) {
@@ -176,16 +263,23 @@ export class Plane {
 		return this;
 	}
 
-	/** Puts the word of the connection on the plane as `data-net`, where the styles show a line for it. */
+	/** Puts the word of the connection on the plane as `data-net`. While it is `offline` or `connecting` a line says so, unless the screen does. */
 	showConnection(stateWord) {
 		this.element.dataset.net = stateWord;
+		return this;
+	}
+
+	/** Gives every `screen-foot` the line of the organisation, a plain text. An empty one takes it away. */
+	showFootLine(footText) {
+		const footLine = footText?.replace(/[\s\p{Cc}]+/gu, " ").trim();
+		this.element.style.setProperty("--ui-foot-line", footLine ? JSON.stringify(footLine) : "");
 		return this;
 	}
 
 	/** Reset the plane to the markup the server sent. */
 	reset() {
 		this.destroy();
-		this.element.innerHTML = this.element.mltInitialHTML;
+		this.element.replaceChildren(...this.element.mltInitialNodes.map((initialNode) => initialNode.cloneNode(true)));
 		return this;
 	}
 
@@ -206,9 +300,35 @@ export class Plane {
 		return Boolean(isActive);
 	}
 
+	/** Whether the pane is open and lies over the page, which is dimmed and out of reach then. */
+	get isContextOver() {
+		return Boolean(this.#shadeNode && this.context.classList.contains("-lt-open") && getComputedStyle(this.#shadeNode).display !== "none");
+	}
+
+	/** Opens the pane. One that lies over the page takes the focus. */
+	openContext() {
+		const isOverBefore = this.isContextOver;
+		this.contextClass("-lt-open", true);
+		if (this.isContextOver && !isOverBefore) {
+			this.#paneOpener = document.activeElement;
+			this.screen === this.view && this.context.focus({ preventScroll: true });
+		}
+		return this.checkContext();
+	}
+
+	/** Closes the pane, and gives the focus back to what had it. */
+	closeContext() {
+		const isFocusInside = this.context?.contains(document.activeElement);
+		this.contextClass("-lt-open", false);
+		this.checkContext();
+		isFocusInside && this.#paneOpener?.focus({ preventScroll: true });
+		this.#paneOpener = null;
+		return this;
+	}
+
 	/** Whether CSS is currently showing the context pane. The stylesheet decides, not JS. */
 	contextShown() {
-		const contextSize = getComputedStyle(this.element)
+		const contextSize = getComputedStyle(this.context ?? this.element)
 			.getPropertyValue("--lt-right-context-sz")
 			.trim();
 		return contextSize !== "" && contextSize !== "0" ? contextSize : false;
@@ -216,26 +336,50 @@ export class Plane {
 
 	checkContext() {
 		this.contextClass("-lt-element-focused", this.focusedElement);
+		if (this.#shadeNode) {
+			this.#wasOver = this.isContextOver;
+			const isPageHeld = this.#wasOver || Boolean(this.view && (this.view.isModal || this.view.isBlocker));
+			for (const pageScreen of this.element.querySelectorAll(":scope > screen")) {
+				pageScreen.inert = isPageHeld;
+			}
+		}
 		return this;
 	}
 
 	/**
 	 * Raise a command. The active screen gets first refusal; returning true stops it there.
 	 * Otherwise it leaves as a bubbling `mlt:command` event -- the consumer's seam.
+	 * A text for a field whose `mlt-input` has this name goes into that field, which then raises the command.
 	 */
 	command(commandName, targetNode = null, commandData = undefined) {
 		if (!commandName) {
 			return false;
 		}
+		// a part of that name takes it and raises the command itself, and one that has nothing to change lets it pass
+		for (const partNode of commandData && typeof commandData === "object" ? this.element.querySelectorAll(`[mlt-input="${CSS.escape(commandName)}"]`) : []) {
+			if (partNode === targetNode) {
+				continue;
+			}
+			const partAnswer = partNode.mltInput?.(commandData);
+			if (partAnswer !== undefined) {
+				return partAnswer;
+			}
+			if (!partNode.mltInput && typeof commandData.text === "string" && partNode.value !== commandData.text) {
+				partNode.value = commandData.text;
+				return partNode.dispatchEvent(new InputEvent("input", { bubbles: true }));
+			}
+		}
 		const activeScreen = this.view;
 		if (activeScreen && activeScreen.onEvent && activeScreen.onEvent(commandName, commandData, targetNode) === true) {
 			return true;
 		}
-		return this.element.dispatchEvent(new CustomEvent("mlt:command", {
+		const raisedEvent = new CustomEvent("mlt:command", {
 			detail: { command: commandName, target: targetNode, data: commandData },
 			bubbles: true,
 			cancelable: true
-		}));
+		});
+		raisedEvents.add(raisedEvent);
+		return this.element.dispatchEvent(raisedEvent);
 	}
 
 	/** Listen for commands raised on this plane. Torn down with the plane. */
@@ -272,6 +416,17 @@ export class Plane {
 		clearTimeout(this.#noteTimer);
 		this.#noteNode.replaceChildren(...noteParts);
 		this.#noteTimer = setTimeout(() => this.#noteNode.replaceChildren(), 4000);
+		return this;
+	}
+
+	/** Tells a news that needs no answer, `{ text, level }`: a text or a node, of the level `info`, `warn`, `error` or `done`. `actNode` is one button. Gives what takes it away. */
+	showBalloon(balloonData, actNode) {
+		return this.#balloonStack.show(balloonData, actNode);
+	}
+
+	/** Takes all balloons away, as at a sign-out. */
+	clearBalloons() {
+		this.#balloonStack.clear();
 		return this;
 	}
 
@@ -338,8 +493,8 @@ export class Plane {
 				return;
 			}
 		}
-		// Empty space: only with no box open, outside the context pane, and not at the end of selecting a text.
-		if (this.screen === this.view && !(this.context && this.context.contains(userEvent.target)) && getSelection().isCollapsed) {
+		// Empty space: only with no box open, outside the context pane and what lies over the page, and not at the end of selecting a text.
+		if (this.screen === this.view && !userEvent.target.closest("[popover]") && !(this.context && this.context.contains(userEvent.target)) && getSelection().isCollapsed) {
 			this.command(this.element.getAttribute("mlt-click-empty"), this.element);
 		}
 	}
@@ -349,7 +504,11 @@ export class Plane {
 			return;
 		}
 		if (keyEvent.key === "Escape") {
-			this.command("click-button-close", keyEvent.target);
+			if (this.screen === this.view && this.isContextOver) {
+				this.closeContext();
+			} else {
+				this.command("click-button-close", keyEvent.target);
+			}
 			keyEvent.preventDefault();
 			keyEvent.stopPropagation();
 			return;

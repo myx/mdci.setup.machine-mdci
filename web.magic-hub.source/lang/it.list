@@ -23,6 +23,7 @@ tasks|Attività e code
 actions-tree|Tutte le azioni per indirizzo
 data|Dati del team
 places|Luoghi
+deploys|Deploy
 consoles|Console
 config|Configurazione
 manuals|Manuali
@@ -164,6 +165,7 @@ q-invite|Indirizzo e-mail o nome
 q-link|Indirizzo o chiave della macchina
 q-message|Messaggio
 q-answer|La tua risposta
+q-deploy|Questo va a ogni host indicato qui. I deploy partono uno dopo l’altro, e continuano anche se chiudi l’Hub.
 q-launch|Chi e per che cosa
 q-run|Imposta i parametri
 q-open-address|Questo indirizzo lo apre in qualsiasi finestra:
@@ -288,6 +290,7 @@ s-unstarted|Questa sessione è stata avviata ma non è cominciata: non è stato 
 s-pause-asked|La sospensione è richiesta. Le esecuzioni si fermano al prossimo punto di arresto.
 s-pause-held|È già sospesa.
 s-asks-none|Non hai ancora chiesto nulla.
+s-deploy-missing|Gli strumenti di deploy non sono installati qui.
 item|Voce del piano
 board-running|In corso
 board-pending|Sta per iniziare
@@ -314,6 +317,129 @@ way-queue-latest|attende solo il più recente
 show-more|Mostra altro
 review-by|Lo accetta
 documents|Documenti
+helps|Comandi degli strumenti
+manuals-user|Per chi usa
+manuals-maintainer|Per chi mantiene
+figures|Numeri del sistema
+arrange|Disponi
+level-warn|Da guardare
+level-bad|Serve un intervento
+s-panels-fault|Non è stato possibile leggere i numeri del sistema
+s-none-sessions|Qui non è ancora stata letta nessuna sessione.
+s-none-pending|Qui nessuno ha ancora chiesto niente.
+panel-sessions|Sessioni e agenti
+panel-pending|Domande aperte
+panel-tokens|Token delle sessioni
+panel-top-sessions|Sessioni con più token
+panel-token-trend|Token per giorno e membro
+panel-team|Il team
+panel-team-data|Dati del team
+panel-loop|Ciclo principale
+panel-machine|La macchina
+panel-disk|Spazio su disco
+panel-testing|Controlli da ripetere
+figure-sessions-sessions-running|Sessioni in corso
+figure-sessions-sessions-waiting|Sessioni in attesa
+figure-sessions-sessions-unclosed|Sessioni non chiuse
+figure-sessions-sessions-paused|Sessioni in pausa
+figure-sessions-agents-working|Agenti al lavoro
+figure-sessions-agents-waiting|Agenti in attesa
+figure-sessions-control-alive|Thread di controllo attivi
+figure-sessions-control-gone|Thread di controllo finiti
+figure-sessions-deaths-unanswered|Esecuzioni interrotte senza decisione
+figure-sessions-usage-limit|Ferme per il limite d’uso, riaprono
+figure-sessions-provider-refusal|Ferme per un rifiuto del fornitore
+figure-sessions-sessions-refused|Sessioni rifiutate
+figure-sessions-refusals-total|Rifiuti in tutto
+figure-pending-open|Domande aperte
+figure-pending-asker-gone|Nessuno aspetta la risposta
+figure-pending-human-owner|Per il proprietario del sistema
+figure-pending-oldest-age|Età della domanda più vecchia
+figure-tokens-running|Token delle sessioni in corso
+figure-tokens-running-sessions|Sessioni in corso contate
+figure-tokens-running-average|Media per sessione in corso
+figure-tokens-finished-today|Token delle sessioni finite oggi
+figure-tokens-finished-today-sessions|Sessioni finite oggi
+figure-tokens-finished-today-average|Media per sessione finita
+figure-tokens-not-whole|Sessioni contate in parte
+figure-team-members|Membri conosciuti
+figure-team-startable|Membri che possono partire
+figure-team-running|Membri al lavoro ora
+figure-team-data-root|Cartella dei dati
+figure-team-data-mode|Modalità dello spazio di lavoro
+figure-team-data-present|I dati ci sono
+figure-team-data-size|Dimensione dei dati
+figure-team-data-audit-items|Voci del registro
+figure-team-data-audit-month|Voci di questo mese
+figure-team-data-audit-newest|Età dell’ultima voce
+figure-team-data-vault-items|Documenti in archivio
+figure-team-data-vault-newest|Età dell’ultimo documento
+figure-team-data-board|Sulla bacheca:
+figure-loop-main-loop-outcome|Ultimo esito
+figure-loop-main-loop-age|Tempo dall’ultimo giro
+figure-loop-main-loop-failures|Errori di fila
+figure-machine-load-1|Carico in un minuto
+figure-machine-load-5|Carico in cinque minuti
+figure-machine-load-15|Carico in quindici minuti
+figure-machine-processors|Processori
+figure-machine-memory-used|Memoria in uso
+figure-machine-memory-free|Memoria libera
+figure-machine-uptime|Accesa da
+volume-workspace|Spazio di lavoro:
+volume-temp|File temporanei:
+volume-team-data|Dati del team:
+figure-disk-size|dimensione
+figure-disk-used|usato
+figure-disk-free|libero
+figure-testing-waiting|Controlli in attesa
+figure-testing-oldest-age|Età del più vecchio
+places-workspace|Spazi di lavoro degli strumenti
+places-directory|Cartelle
+place-here|L’Hub lavora da qui
+place-absent|La cartella non c’è
+place-sessions|Sessioni:
+place-read-only|Sola lettura
+place-read-write|Si può modificare
+place-stands|Che cosa contiene
+place-members|Membri del team
+place-commands|Comandi
+stands-console|Console
+stands-member-home|Casa di un membro del team
+stands-team-data-root|Dati del team
+deploy-targets|Host:
+deploy-note|Che cosa fa un deploy di questo progetto, come lo dicono i progetti. Nessun host è stato interrogato.
+deploy|Avvia il deploy
+deploy-hosts|Host
+deploy-last|Ultimo deploy:
+deploy-runs|Ultimi deploy da qui
+deploy-scripts|Ultimi script creati qui
+deploy-kind-sync|Solo file
+deploy-kind-exec|Solo passi di installazione
+deploy-kind-full|File e passi di installazione
+deploy-folders|Che cosa carica
+deploy-steps|Passi di installazione, nell’ordine in cui vengono eseguiti
+deploy-settings|Impostazioni
+deploy-from|Da
+deploy-no-values|Un valore non viene mai mostrato qui.
+deploy-requires|Che cosa richiede
+deploy-changes|Cambiato dall’ultimo deploy da qui
+deploy-compare-same|Da allora non è cambiato nulla di ciò che carica.
+deploy-compare-none|Da qui non è mai partito un deploy, quindi non c’è nulla da confrontare.
+deploy-change-added|aggiunto
+deploy-change-changed|modificato
+deploy-change-removed|rimosso
+deploy-uningested|Non ancora acquisito
+deploy-uningested-note|Questi file sono diversi dai sorgenti acquisiti l’ultima volta. Acquisiscili prima di un deploy.
+deploy-key-found|C’è una chiave ssh.
+deploy-key-missing|Nessuna chiave ssh in
+deploy-no-key|Un deploy richiede una chiave ssh per ogni host. Finché ne manca una, non si può avviare nulla.
+ask-build|Compila o acquisisci
+build|Avvia
+q-build|Un deploy invia i sorgenti come sono stati acquisiti e compilati l’ultima volta. Questo gira come attività, una dopo l’altra, e continua anche se chiudi l’Hub. Non parte mentre un deploy è in corso o in attesa.
+build-way|Che cosa fare
+build-ingest|Acquisisci ciò che è cambiato nei sorgenti
+build-index|Ricrea l’indice dei sorgenti
+build-distro|Compila tutto. Le cartelle distro ed export vengono riscritte.
 version|Versione
 comments|Commenti
 document|Documento
@@ -481,7 +607,7 @@ drop-font|Rimuovi il carattere
 privacy-link|Pagina sulla privacy: un indirizzo che inizia con https:// o mailto:
 contact-link|Contatto: un indirizzo che inizia con https:// o mailto:
 demo-offer|Offri un giro tra voci inventate, senza accesso
-foot-line|Riga in fondo alle schermate
+foot-line|Riga del copyright o altra riga in fondo
 default-look|Aspetto
 default-side|Lato del menu
 save|Salva per tutti

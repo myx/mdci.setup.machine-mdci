@@ -1,5 +1,5 @@
 // The rig made up: it takes the wire commands of the service, and changes the model itself.
-import { SAMPLE_ROWS, SAMPLE_PARTS, SAMPLE_PROJECTS } from "./sample.js";
+import { SAMPLE_ROWS, SAMPLE_PANELS, SAMPLE_PARTS, SAMPLE_PROJECTS } from "./sample.js";
 import { momentDate } from "./mlt261/index.js";
 
 const SAMPLE_PERSONS = { owner: { type: "tier-owner", name: "Rig owner", email: "owner@example.org" }, client: { type: "tier-client", name: "Client", email: "client@example.org" }, guest: { type: "tier-contact", name: "Guest", email: "guest@example.org" } };
@@ -9,11 +9,11 @@ const TIER_LISTS = { "tier-contact": ["home", "groups", "sessions", "people", "q
 const TIER_OFFERS = {
 	"tier-contact": ["knowledge-search", "product-read", "stuck-read", "runs-read", "closed-read", "question-ask", "ask-seen", "asks-read", "dispatch-read", "account-keys", "account-save", "drop-account", "leave-group"],
 	"tier-client": ["question-words", "execute-action:message", "create-group", "link-device", "unlink-device"],
-	"tier-admin": ["execute-action:pause", "execute-action:resume", "execute-action:stop", "execute-action:restart", "execute-action:launch", "stop-plan", "outside-read", "outside-picture", "outside-sites", "dispatch-open", "dispatch-ask", "tasks-read", "task-stop", "person-read", "group-invite-member", "drop-membership", "try-link"],
+	"tier-admin": ["execute-action:pause", "execute-action:resume", "execute-action:stop", "execute-action:restart", "execute-action:launch", "stop-plan", "outside-read", "outside-picture", "outside-sites", "dispatch-open", "dispatch-ask", "tasks-read", "task-stop", "manual-list", "manual-read", "help-search", "help-read", "dashboard-read", "place-list", "place-read", "deploy-list", "deploy-read", "deploy-start", "build-start", "person-read", "group-invite-member", "drop-membership", "try-link"],
 	"tier-owner": ["talk-search", "question-answer", "project-read", "project-approve", "project-drop"]
 };
 /** The rows of these are for a tier and the ones above it. */
-const SET_TIERS = { tasks: "tier-admin", jira: "tier-admin", confluence: "tier-admin", talk: "tier-owner" };
+const SET_TIERS = { tasks: "tier-admin", manuals: "tier-admin", helps: "tier-admin", places: "tier-admin", deploys: "tier-admin", jira: "tier-admin", confluence: "tier-admin", talk: "tier-owner" };
 
 /** `isVisitor`: a guest of a real rig looks round, so nobody is the owner and the setup of that rig stays. `readRole` gives the role to start in. */
 export function createSampleRig(hubModel, isVisitor = false, readRole) {
@@ -51,6 +51,8 @@ export function createSampleRig(hubModel, isVisitor = false, readRole) {
 		"link-device": ({ device: sessionId, group: groupId }) => patchSession(sessionId, (sessionRow) => ({ groups: [...new Set([...sessionRow.groups, groupId])] })),
 		"unlink-device": ({ device: sessionId }) => hubModel.drop("sessions", sessionId),
 		"task-stop": ({ task: taskId }) => { hubModel.put("tasks", { id: taskId, state: "stopped" }); },
+		"deploy-start": ({ name: projectName }) => { const taskId = `t${Date.now()}`; hubModel.put("tasks", { id: taskId, name: projectName, line: "deploy", note: "Rig owner", state: "running", log: ["Started."] }); return { task: taskId }; },
+		"build-start": ({ way: wayName }) => { const taskId = `t${Date.now()}`; hubModel.put("tasks", { id: taskId, name: { ingest: "Ingest the source", index: "Make the source index anew", distro: "Build everything" }[wayName], line: "build", note: "Rig owner", state: "running", log: ["Started."] }); return { task: taskId }; },
 		"account-keys": () => ({ keys: [
 			{ id: "owner-laptop", name: "Laptop", state: "active", fingerprint: "SHA256:7dGq0fV3mXyT1uKc", isUsed: true }, { id: "owner-old-phone", name: "Old phone", state: "revoked", fingerprint: "SHA256:Qb9rL2sWnE8aZp4H", isUsed: false }] }),
 		"group-invite-member": () => {},
@@ -111,6 +113,18 @@ export function createSampleRig(hubModel, isVisitor = false, readRole) {
 		async runs() { return { more: false, rows: hubModel.all("runs") }; },
 		async closed() { return { more: false, rows: hubModel.all("closed") }; },
 		async asks() { return { more: false, rows: hubModel.all("asks").toSorted((oneAsk, otherAsk) => momentDate(otherAsk.asked) - momentDate(oneAsk.asked)) }; },
+		manuals: async () => hubModel.all("manuals"),
+		readManual: async ({ text: manualText }) => manualText,
+		panels: async () => SAMPLE_PANELS,
+		places: async () => hubModel.all("places"),
+		readPlace: async (placeName) => {
+			const { name: placeLabel, note: placePath, isHere } = hubModel.get("places", placeName);
+			return { label: placeLabel, path: placePath, ceiling: "read-write", state: "present", isHere, facts: [], stands: [{ kind: "console", name: "FarmConsole.sh", path: `${placePath}/FarmConsole.sh` }], members: [], commands: [{ name: "Build the farm", package: "farm/hosts", runs: "output" }] };
+		},
+		deploys: async () => ({ rows: hubModel.all("deploys") }),
+		readDeploy: async (projectName) => ({ name: projectName, plan: "11-22", compare: "changed", requires: [{ name: "tools-base" }], changes: [{ change: "added", kind: "folder", what: `folder data/site -> /usr/local/www (from ${projectName})` }], files: Array.from({ length: 13 }, (_, fileIndex) => ({ change: fileIndex ? "changed" : "added", path: `data/site/page-${fileIndex + 1}.html` })), uningested: [{ file: "data/site/page-1.html" }], keys: Array.from({ length: hubModel.get("deploys", projectName.replace("/", ":")).targetCount }, (_, hostIndex) => ({ target: `web-${hostIndex + 1}.example.org:22`, state: "found", where: "" })), hosts: Array.from({ length: hubModel.get("deploys", projectName.replace("/", ":")).targetCount }, (_, hostIndex) => ({ target: `web-${hostIndex + 1}.example.org:22` })), folders: [{ folder: "data/site", place: "/usr/local/www", by: projectName }], steps: [{ script: "host/base.txt", by: "tools/base" }, { script: "host/site.txt", by: projectName }], settings: [{ name: "SITE_NAME", does: "create", by: "tools/base" }], scripts: [{ kind: "full", made: Date.now() / 1000 - 7200 }], runs: [{ task: "t2", way: "files", state: "failed", at: Date.now() / 1000 - 7100, by: "Rig owner" }, { task: "t0", way: "full", state: "done", at: Date.now() / 1000 - 90000, by: "Rig owner" }] }),
+		searchHelp: async () => ({ more: false, rows: hubModel.all("helps") }),
+		readHelp: async (commandName) => hubModel.get("helps", commandName).text,
 		openItem: async (itemId) => ({ text: `# ${hubModel.get("board", itemId).title}\n\nWhat is to be done, and when it is done:\n\n- [x] the list of hosts\n- [ ] one run on \`web-1\`\n\n> A run that fails changes nothing.\n`, more: false }),
 		parts: async () => SAMPLE_PARTS,
 		async callPart(partId, callName, callValues) {

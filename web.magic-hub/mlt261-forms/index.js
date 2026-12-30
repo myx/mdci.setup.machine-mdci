@@ -1,4 +1,4 @@
-// The published entry point. See README.
+// The published entry point. See docs/forms.md.
 
 export { Form, addForms } from "./form.js";
 export { basicDialogs } from "./dialogs.js";

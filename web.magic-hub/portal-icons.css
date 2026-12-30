@@ -25,7 +25,6 @@
 	:is([data-i="settings"], [data-icon="settings"])::before { mask-image: url(i/settings.svg); }
 	:is([data-i="language"], [data-icon="language"])::before { mask-image: url(i/language.svg); }
 	:is([data-i="key"], [data-icon="key"])::before { mask-image: url(i/key.svg); }
-	:is([data-i="reset"], [data-icon="reset"])::before { mask-image: url(i/reset.svg); }
 	:is([data-i="retry"], [data-icon="retry"])::before { mask-image: url(i/retry.svg); }
 	:is([data-i="connect"], [data-icon="connect"])::before { mask-image: url(i/connect.svg); }
 	:is([data-i="debug"], [data-icon="debug"])::before { mask-image: url(i/debug.svg); }

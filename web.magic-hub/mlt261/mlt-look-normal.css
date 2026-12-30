@@ -56,10 +56,6 @@
 		font-weight: 700;
 	}
 
-	header-logo {
-		background-image: none;
-	}
-
 	view-text {
 		color: var(--ui-ink);
 	}

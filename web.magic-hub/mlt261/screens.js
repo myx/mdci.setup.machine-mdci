@@ -1,6 +1,9 @@
 // No module-level mutable state and no ambient plane: a screen receives its Plane in activate().
 // The priority stack walk itself lives in Plane, which is the object that owns the stack.
 
+import { buttonNode } from "./buttons.js";
+import { moveNode } from "./motion.js";
+
 /** Priority bands. A screen entering destroys every current view whose priority is <= its own. */
 export const PRIORITY = Object.freeze({
 	MODAL: 1000,
@@ -9,28 +12,6 @@ export const PRIORITY = Object.freeze({
 	VIEW: 3100,
 	INITIAL: 9999
 });
-
-/** Wait for a node's own animations to finish, then remove it. Replaces a fixed timeout. */
-async function fadeAndRemove(screenNode) {
-	screenNode.classList.add("ui-disappear");
-	const nodeAnimations = screenNode.getAnimations ? screenNode.getAnimations({ subtree: true }) : [];
-	if (nodeAnimations.length > 0) {
-		await Promise.allSettled(nodeAnimations.map((nodeAnimation) => nodeAnimation.finished));
-	}
-	screenNode.remove();
-}
-
-function announceNode(screenNode) {
-	screenNode.classList.add("ui-appear");
-	const nodeAnimations = screenNode.getAnimations ? screenNode.getAnimations({ subtree: true }) : [];
-	if (nodeAnimations.length === 0) {
-		screenNode.classList.remove("ui-appear");
-		return;
-	}
-	Promise.allSettled(nodeAnimations.map((nodeAnimation) => nodeAnimation.finished)).then(() => {
-		screenNode.classList.remove("ui-appear");
-	});
-}
 
 /**
  * Lifecycle: initial -> ready -> active. `create`/`leave`/`destroy` are callable by anyone;
@@ -43,6 +24,8 @@ export class ScreenAbstract {
 	screen = null;
 	/** true keeps the screen in the page, out of sight, when another takes its place: a frame that leaves the page starts anew. */
 	isKept = false;
+	/** Set by the plane that keeps the screen as a window: what it does once the screen is let go. */
+	onRelease = null;
 	_focusedElement = null;
 
 	get priority() {
@@ -160,17 +143,19 @@ export class ScreenAbstract {
 	onLeave() {}
 
 	onDestroy() {
-		if (this.isKept) {
-			this.screen.classList.add("ui-hide");
-			return;
-		}
-		this.screen && fadeAndRemove(this.screen);
+		this.screen && moveNode(this.screen, "ui-disappear", () => {
+			// it may have been entered again meanwhile
+			if (this.status === "initial") {
+				this.isKept ? this.screen.classList.add("ui-hide") : this.screen.remove();
+			}
+		});
 	}
 
 	/** A kept screen goes for good: at once where it is out of sight, else when it is left. */
 	release() {
 		this.isKept = false;
 		this.status === "initial" && this.screen.remove();
+		this.onRelease?.();
 	}
 
 	get focusedElement() {
@@ -214,7 +199,6 @@ export class ScreenFocuser extends ScreenAbstract {
 
 	onCreate() {
 		super.onCreate();
-		announceNode(this.screen);
 		this.screen.addEventListener("click", () => {
 			this.parent && this.parent.focusElement(null);
 			this.plane && this.plane.checkContext();
@@ -266,7 +250,6 @@ export class ScreenBlocker extends ScreenAbstract {
 	onCreate() {
 		super.onCreate();
 		this.checkFocused();
-		announceNode(this.screen);
 	}
 
 	onEnter() {
@@ -294,6 +277,8 @@ export class ScreenBlocker extends ScreenAbstract {
 
 /** A modal. Reuses the blocker below it when there is one, otherwise raises its own. */
 export class ScreenModal extends ScreenAbstract {
+	// for the ID of a title: the box before this one may still be in the page
+	static #boxCount = 0;
 	blocker = null;
 	head = null;
 	body = null;
@@ -332,7 +317,7 @@ export class ScreenModal extends ScreenAbstract {
 		}
 		super.insert(ownerPlane);
 		this.#openerNode = document.activeElement;
-		this.#heldNodes = [...ownerPlane.element.children].filter((besideNode) => besideNode !== this.screen && besideNode !== this.blocker.screen && !besideNode.inert);
+		this.#heldNodes = [...ownerPlane.element.children].filter((besideNode) => besideNode !== this.screen && besideNode !== this.blocker.screen && besideNode.localName !== "balloon-stack" && !besideNode.inert);
 		for (const heldNode of this.#heldNodes) {
 			heldNode.inert = true;
 		}
@@ -347,9 +332,14 @@ export class ScreenModal extends ScreenAbstract {
 		}
 		this.screen.setAttribute("role", "dialog");
 		this.screen.setAttribute("aria-modal", "true");
+		const titleNode = this.head?.querySelector("header-body");
+		if (titleNode) {
+			ScreenModal.#boxCount += 1;
+			titleNode.id = `mlt-box-title-${ScreenModal.#boxCount}`;
+			this.screen.setAttribute("aria-labelledby", titleNode.id);
+		}
 		// A press on its empty part leaves the focus in the box, so Escape is still heard.
 		this.screen.tabIndex = -1;
-		announceNode(this.screen);
 	}
 
 	onEnter() {
@@ -397,6 +387,26 @@ export class ScreenFullView extends ScreenAbstract {
 		if (this.plane && this.plane.screen === this) {
 			this.plane.screen = this.parent;
 		}
+	}
+}
+
+/** A screen of a picture, a text and buttons, out of the template `screen-plain`. Its words stand in the stylesheet of the language, by its name. */
+export class ScreenNamed extends ScreenFullView {
+	#screenName;
+
+	constructor(templateSet, screenName, { icon: iconName = null, buttons: buttonNames = [] } = {}) {
+		super();
+		this.#screenName = screenName;
+		this.screen = templateSet.get("screen-plain");
+		this.screen.classList.add(screenName);
+		this.screen.querySelector("view-text").classList.add(screenName);
+		const imageNode = this.screen.querySelector("view-image");
+		iconName ? imageNode?.setAttribute("data-i", iconName) : imageNode?.remove();
+		this.screen.querySelector("view-commands").append(...buttonNames.map((buttonName) => buttonNode(buttonName, buttonName)));
+	}
+
+	get name() {
+		return this.#screenName;
 	}
 }
 

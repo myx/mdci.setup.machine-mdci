@@ -1,5 +1,6 @@
 // A text of Markdown as elements. Nothing of the text is ever markup: HTML in it is shown as it was written.
 
+import { copyNode } from "../mlt261/copy.js";
 import { el } from "../mlt261/markup.js";
 import { linkNode } from "../mlt261/values.js";
 
@@ -84,7 +85,8 @@ function lineNodes(textLines, nestDepth) {
 		if (textLine.trim() === "") { continue; }
 		if (fenceMatch) {
 			while (lineIndex < textLines.length && !textLines[lineIndex].trimStart().startsWith(fenceMatch[1])) { lineIndex += 1; }
-			madeNodes.push(el("pre", null, el("code", null, textLines.slice(firstLine + 1, lineIndex).join("\n"))));
+			const codeText = textLines.slice(firstLine + 1, lineIndex).join("\n");
+			madeNodes.push(copyNode(codeText, el("pre", null, el("code", null, codeText))));
 			lineIndex += 1;
 		} else if (headingMatch) {
 			// the block has its title at the second level, so a text begins at the third

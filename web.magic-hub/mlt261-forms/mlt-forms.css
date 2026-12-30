@@ -59,6 +59,39 @@
 		grid-column: 1 / -1;
 	}
 
+	/* the way on lies over the end of the input, once there is something to go on with */
+	form-row:has(> .button-go) {
+		grid-template-columns: minmax(0, 1fr) auto;
+	}
+
+	form-row:has(> .button-go) > :not(.button-go) {
+		grid-column: 1 / -1;
+	}
+
+	form-row:has(> .button-go) > :is(input, .button-go) {
+		grid-row: 2;
+	}
+
+	form-row:has(> .button-go) > input:not([type="checkbox"]) {
+		padding-inline-end: 3em;
+	}
+
+	form-row > .button-go {
+		display: grid;
+		grid-column: 2;
+		z-index: 1;
+		place-content: center;
+		min-inline-size: 2.5em;
+	}
+
+	form-row > .button-go::after {
+		font-size: 0;
+	}
+
+	form-row > input:is(:placeholder-shown, :read-only) ~ .button-go {
+		display: none;
+	}
+
 	form-unit {
 		overflow-wrap: anywhere;
 	}
@@ -74,7 +107,7 @@
 	}
 
 	/* a menu and a search have an arrow at their inline end, drawn in the colour of their text, with room kept for it */
-	:is(form-row > select, form-search > input):not([multiple]) {
+	:is(form-row > select, form-money select, form-search > input):not([multiple]) {
 		padding-inline-end: calc(var(--lt-gap) * 2 + 1em);
 		background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
 		background-position: right calc(var(--lt-gap) + 0.35em) center, right var(--lt-gap) center;
@@ -82,13 +115,13 @@
 		background-repeat: no-repeat;
 	}
 
-	:is(form-row > select, form-search > input):not([multiple]):dir(rtl) {
+	:is(form-row > select, form-money select, form-search > input):not([multiple]):dir(rtl) {
 		background-position: left var(--lt-gap) center, left calc(var(--lt-gap) + 0.35em) center;
 	}
 
 	/* in forced colours the browser draws its own arrow */
 	@media (forced-colors: active) {
-		form-row > select:not([multiple]) {
+		:is(form-row > select, form-money select):not([multiple]) {
 			appearance: auto;
 			background-image: none;
 		}
@@ -104,7 +137,7 @@
 		overflow: auto;
 	}
 
-	form-row input[type="checkbox"], form-choice:not([data-shows="tabs"]) input {
+	:is(form-row, form-options) input[type="checkbox"], form-choice:not([data-shows="tabs"]) input {
 		appearance: auto;
 		inline-size: 1.4em;
 		block-size: 1.4em;
@@ -167,9 +200,34 @@
 		min-inline-size: 0;
 	}
 
-	form-search > :is(input, option-list, search-none) {
+	form-search > :is(input, option-list, search-state) {
 		flex: 0 0 100%;
 		min-inline-size: 0;
+	}
+
+	search-state {
+		display: block;
+	}
+
+	/* empty it stays there for a screen reader, and takes no row */
+	search-state:has(> [hidden]) {
+		position: absolute;
+	}
+
+	/* the cross stands in the input before its arrow, and takes no room in the row */
+	form-search > .button-clear {
+		display: grid;
+		flex: none;
+		place-content: center;
+		align-self: center;
+		inline-size: 2em;
+		min-block-size: 2em;
+		margin-inline: calc(-3em - var(--lt-gap) * 3) calc(1em + var(--lt-gap) * 2);
+		cursor: pointer;
+	}
+
+	form-search > input:not([multiple]) {
+		padding-inline-end: calc(3em + var(--lt-gap) * 2);
 	}
 
 	form-search > .chosen-option {
@@ -211,6 +269,13 @@
 	search-none {
 		display: block;
 		padding-block: calc(var(--lt-gap) / 2);
+	}
+
+	search-none:is(.fault, .more) {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--lt-gap);
 	}
 
 	/* options in a table: a long one scrolls in its own place, under a head that stays */
@@ -385,12 +450,12 @@
 		overflow-wrap: anywhere;
 	}
 
-	form-colour {
+	form-colour, form-address {
 		display: flex;
 		gap: var(--lt-gap);
 	}
 
-	form-colour > input {
+	:is(form-colour, form-address) > input {
 		min-block-size: var(--lt-clickable-sz);
 		border: 1px solid;
 		border-radius: var(--lt-radius);
@@ -401,12 +466,114 @@
 		cursor: pointer;
 	}
 
-	form-colour > input[type="text"] {
+	form-colour > input[type="text"], form-address > input {
 		flex: 1;
 		min-inline-size: 0;
 		padding: var(--lt-gap);
 		user-select: text;
 		-webkit-user-select: text;
+	}
+
+	form-week > week-day {
+		display: grid;
+		grid-template-columns: 7em minmax(0, 1fr);
+		gap: var(--lt-gap);
+		align-items: start;
+	}
+
+	/* tall enough for a finger, which draws along it and scrolls the page across it */
+	form-week week-bar {
+		block-size: 2em;
+		cursor: crosshair;
+		touch-action: pan-y;
+	}
+
+	form-week > week-day > form-rows {
+		grid-column: 2;
+	}
+
+	form-week > week-day > .button-other-days {
+		grid-column: 2;
+		justify-self: start;
+	}
+
+	form-week > week-day > .button-other-days:is([hidden], :disabled) {
+		display: none;
+	}
+
+	/* the days to choose, and the button that takes the hours for them */
+	panel-body.week-days {
+		display: grid;
+		gap: var(--lt-gap);
+		padding: var(--lt-gap);
+	}
+
+	/* the two ends of one span of hours side by side, and their button after them */
+	form-week form-item {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--lt-gap);
+		align-items: end;
+	}
+
+	form-week form-item > form-row {
+		flex: 1 1 6em;
+	}
+
+	form-flag {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--lt-gap);
+		align-items: center;
+	}
+
+	form-span, form-period, form-money {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--lt-gap);
+	}
+
+	:is(form-span, form-period, form-money) > label {
+		display: flex;
+		flex: 1 1 8em;
+		gap: calc(var(--lt-gap) / 2);
+		align-items: center;
+		min-inline-size: 0;
+	}
+
+	/* the name of each part is only read aloud, so it takes no room */
+	form-money > label {
+		gap: 0;
+	}
+
+	form-money > .money-currency {
+		flex: none;
+	}
+
+	:is(form-span, form-period, form-money) :is(input, select) {
+		min-block-size: var(--lt-clickable-sz);
+		padding: var(--lt-gap);
+		border: 1px solid;
+		border-radius: var(--lt-radius);
+	}
+
+	:is(form-span, form-period, form-money) input {
+		flex: 1;
+		min-inline-size: 0;
+		inline-size: 100%;
+	}
+
+	/* a small picture beside the text, as the button that copies */
+	form-address > a {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		flex: none;
+		min-inline-size: var(--lt-clickable-sz);
+	}
+
+	form-address > a::after {
+		font-size: 0;
 	}
 
 	form-commands {
@@ -427,7 +594,7 @@
 		opacity: 0.25;
 	}
 
-	form-row [aria-invalid="true"]:is(input, select, textarea, form-choice, form-search) {
+	form-row [aria-invalid="true"]:is(input, select, textarea, form-choice, form-search, form-address, form-span, form-period, form-money) {
 		outline: 2px solid var(--ui-bad, #c22);
 	}
 

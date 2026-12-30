@@ -1,4 +1,4 @@
-// The basic dialogs of an interface, each known by its ID. See README, "Dialogs".
+// The basic dialogs of an interface, each known by its ID. See docs/dialogs.md.
 
 import { buttonNode } from "../mlt261/buttons.js";
 import { copyNode } from "../mlt261/copy.js";
@@ -40,6 +40,9 @@ class ScreenDialog extends ScreenModal {
 	#startNode = null;
 	#askedCommand = null;
 	#isSending = false;
+	/** The question before typed text is dropped, and where the person was typing. Empty while nothing is asked. */
+	#askNodes = [];
+	#typedNode = null;
 
 	constructor(templateSet, dialogId, dialogRow, dialogData, formOptions) {
 		super(templateSet, templateSet.has(`dialog-${dialogId}`) ? `dialog-${dialogId}` : undefined);
@@ -79,6 +82,8 @@ class ScreenDialog extends ScreenModal {
 			});
 			commandsNode = this.#dialogForm.node;
 			commandsNode.querySelector("form-commands").prepend(buttonNode("cancel", "close"));
+			// who types on or sends has answered the question
+			["input", "submit"].forEach((eventName) => commandsNode.addEventListener(eventName, () => this.#dropQuestion()));
 			// with nothing to fill in first, the word and the plan are there at once
 			this.#askedCommand = (neededWord || planName) && formFields.length === 0 ? commandNames[0] : null;
 		}
@@ -130,13 +135,34 @@ class ScreenDialog extends ScreenModal {
 		this.#askedCommand && this.#dialogForm.submit(this.#askedCommand);
 	}
 
-	/** Escape and a press beside the box throw away nothing typed. The buttons of the box do. */
-	onEvent(commandName) {
-		if (commandName === "close" || commandName === "click-button-close") {
-			commandName === "click-button-close" && this.isTouched || this.plane.closeModal();
+	#dropQuestion() {
+		this.#askNodes.forEach((askNode) => askNode.remove());
+		this.#askNodes = [];
+		this.screen.querySelector("form-commands").classList.remove("ui-hide");
+	}
+
+	/** With something typed only Cancel closes at once. Escape, the head and a press beside the box ask first, and the same again goes back to the text. */
+	onEvent(commandName, commandData, targetNode) {
+		if (!["close", "click-button-close", "keep-typed", "drop-typed"].includes(commandName)) {
+			return undefined;
+		}
+		if (this.#isSending && commandName === "click-button-close" && this.isTouched) {
 			return true;
 		}
-		return undefined;
+		if (commandName === "drop-typed" || this.#isSending || !this.isTouched || targetNode?.matches(".button-cancel")) {
+			this.plane.closeModal();
+		} else if (this.#askNodes.length > 0) {
+			this.#dropQuestion();
+			(this.#typedNode ?? this.#dialogForm).focus();
+		} else {
+			const formCommands = this.screen.querySelector("form-commands");
+			this.#typedNode = this.#dialogForm.node.contains(document.activeElement) ? document.activeElement : null;
+			this.#askNodes = [el("view-text", { class: "leave", role: "alert" }), el("view-commands", null, buttonNode("back", "keep-typed", { look: "main" }), buttonNode("leave", "drop-typed", { look: "danger" }))];
+			formCommands.classList.add("ui-hide");
+			formCommands.after(...this.#askNodes);
+			this.#askNodes[1].firstElementChild.focus();
+		}
+		return true;
 	}
 
 	onDestroy() {
@@ -145,7 +171,7 @@ class ScreenDialog extends ScreenModal {
 	}
 }
 
-/** The basic dialogs for `addDialogs` of a plane. `formOptions` are those of a form that hold for each: `controls` and `records`. */
+/** The basic dialogs for `addDialogs` of a plane. `formOptions` are those of a form that hold for each: `controls`, `records`, `find` and `findChosen`. */
 export const basicDialogs = (formOptions = {}) => Object.fromEntries(Object.entries(BASIC_DIALOGS).map(([dialogId, dialogRow]) => [dialogId, (dialogPlane, dialogData) =>
 	dialogPlane.enter(new ScreenDialog(dialogPlane.templates, dialogId, dialogRow, dialogData, formOptions)).answer
 ]));

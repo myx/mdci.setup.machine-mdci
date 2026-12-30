@@ -1,0 +1,80 @@
+@charset "UTF-8";
+
+/* The words of the library itself. A label, a hint and a refusal of the service are data and never stand here. */
+
+@layer mlt.lang {
+	form-error.required::after { content: "Это обязательно."; }
+	form-error.wrong::after { content: "Записано неверно."; }
+	form-error.long::after { content: "Слишком длинно."; }
+	form-error.low::after { content: "Слишком мало."; }
+	form-error.high::after { content: "Слишком много."; }
+	form-error.order::after { content: "Конец раньше начала."; }
+	form-error.past::after { content: "Это уже прошло."; }
+	form-error.gone::after { content: "Этого больше нет."; }
+	form-error.inside::after { content: "Проверьте отмеченные поля."; }
+
+	form-review label.label-word::before { content: "Чтобы продолжить, введите:"; }
+
+	button.button-add::after { content: "Добавить"; }
+	button.button-other-days::after { content: "Для других дней"; }
+	button.button-take-hours::after { content: "Взять эти часы"; }
+	button.button-remove::after { content: "Удалить"; }
+	button.button-retry::after { content: "Повторить"; }
+	:is(label, list-option).option-none > option-name::before { content: "Нет"; }
+	search-none::before { content: "Ничего не найдено"; }
+	search-none.few::before { content: "Введите три буквы или больше"; }
+	search-none.busy::before { content: "Поиск…"; }
+	search-none.more::before { content: "Есть ещё. Уточните запрос"; }
+	search-none.fault::before { content: none; }
+	label.option-yes > option-name::before { content: "Да"; }
+	label.option-no > option-name::before { content: "Нет"; }
+	label.option-all > option-name::before { content: "Все"; }
+
+	label.flag-until::before { content: "До"; }
+	label.label-weekFrom::before { content: "С"; }
+	label.label-weekTo::before { content: "По"; }
+	label.span-from::before { content: "С"; }
+	label.span-to::before { content: "По"; }
+	/* read aloud, and not shown */
+	label.money-amount::before { content: "" / "Сумма"; }
+	label.money-currency::before { content: "" / "Валюта"; }
+
+	b.dialog-message::before { content: "Сообщение"; }
+	b.dialog-error::before { content: "Что-то пошло не так"; }
+	b.dialog-confirm::before { content: "Подтвердите"; }
+	b.dialog-confirm-word::before { content: "Подтвердите"; }
+	b.dialog-ask-value::before { content: "Заполните"; }
+	b.dialog-link::before { content: "Адрес"; }
+	b.dialog-link-blocked::before { content: "Открыть в новой вкладке"; }
+	b.dialog-leave::before { content: "Покинуть страницу?"; }
+	b.dialog-sign-in-ways::before { content: "Войти"; }
+	b.dialog-sign-in-address::before { content: "Войти"; }
+	b.dialog-sign-in-code::before { content: "Введите код"; }
+	b.dialog-sign-in-password::before { content: "Войти"; }
+	b.dialog-new-version::before { content: "Новая версия"; }
+	b.dialog-install::before { content: "Установить"; }
+	b.dialog-offline::before { content: "Нет связи"; }
+	b.dialog-connecting::before { content: "Соединение"; }
+	b.dialog-expired::before { content: "Вы вышли"; }
+	b.dialog-refused::before { content: "Отказано"; }
+	b.dialog-obsolete::before { content: "Устарело"; }
+	view-text.link-blocked::after { content: "Браузер не открыл вкладку. Откройте по этой ссылке:"; }
+	view-text.leave::after { content: "Введённое не отправлено."; }
+	view-text.sign-in-ways::after { content: "Выберите способ входа."; }
+	view-text.sign-in-code::after { content: "Код в сообщении, которое вам отправлено."; }
+	view-text.new-version::after { content: "Новая версия страницы готова."; }
+	view-text.expired::after { content: "Время этого входа истекло."; }
+	view-text.refused::after { content: "Служба отказала."; }
+
+	button.button-ok::after { content: "ОК"; }
+	button.button-leave::after { content: "Покинуть"; }
+	button.button-sign-in::after { content: "Войти"; }
+	button.button-new-version::after { content: "Загрузить"; }
+	button.button-install::after { content: "Установить"; }
+	label.label-address::before { content: "Адрес электронной почты"; }
+	label.label-code::before { content: "Код"; }
+	label.label-password::before { content: "Пароль"; }
+
+	label.label-mapName::before { content: "Имя"; }
+	label.label-mapValue::before { content: "Значение"; }
+}

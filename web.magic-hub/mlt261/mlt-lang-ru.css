@@ -1,0 +1,158 @@
+@charset "UTF-8";
+
+/* Chrome text, delivered as a stylesheet: swapping one <link> changes the whole UI
+   language with no re-render and no JS.
+
+   CHROME ONLY. Every string here is authored by the application and fixed at build time.
+   Data text -- anything that came from a server, a file or a user -- never appears in a
+   `content:` property: it goes through setText()/el() in markup.js. A `content:` string
+   cannot be interpolated, so trying to put data here does not work by accident, it simply
+   cannot be done. That is the intended boundary, not a limitation to route around. */
+
+@layer mlt.lang {
+	/* screen states */
+	view-text.connecting::after { content: "Соединение…"; }
+	view-text.offline::after { content: "Нет связи со службой."; }
+	view-text.unknown::after { content: "Здесь такого нет."; }
+	view-text.obsolete::after { content: "Эта страница слишком старая для службы."; }
+	net-line.connection > span::after { content: "Нет связи. Данные на экране могли устареть."; }
+	view-text.error::after { content: "Что-то пошло не так."; }
+	view-text.empty::after, index-list[data-none=""]:empty::after { content: "Здесь пока ничего нет."; }
+	p.find-none::after { content: "Ничего не найдено."; }
+	output-list.cut::before { content: "Более старые строки не хранятся."; }
+	text-parts > nav::before { content: "Содержание"; }
+	view-text.loading::after, wait-word::after { content: "Загрузка…"; }
+	view-text.javascript::after { content: "Для этого приложения нужен JavaScript."; }
+	view-text.unsupported::after { content: "Этот браузер не поддерживается."; }
+
+	/* values */
+	span.flag-unanswered::after { content: "Нет ответа"; }
+	time.to-come::before { content: "через "; }
+	problem-level.level-error::after { content: "Ошибка"; }
+	problem-level.level-warn::after { content: "Предупреждение"; }
+	problem-level.level-info::after { content: "Заметка"; }
+	problem-level.level-done::after { content: "Готово"; }
+	button.button-stop::after { content: "Остановить"; }
+	:is(bars-none, line-none)::before { content: "Пока ничего"; }
+	span.series-other::before { content: "Другое"; }
+	span.chart-rest::before { content: "Остальные"; }
+	span.chart-rest.all::before { content: "Все"; }
+	span.series-none::before { content: "Нет"; }
+	span.series-sum::before { content: "Всего"; }
+	span.series-together::before { content: "Все вместе"; }
+	.greatest-part::before { content: "Больше всего: "; }
+	.highest-bucket::before { content: "Самое высокое: "; }
+	.lowest-bucket::before { content: "Самое низкое: "; }
+	chart-sentence > span::after { content: ". "; }
+	.part-fact.total::before { content: "Всего"; }
+	.part-fact.latest::before { content: "Последнее"; }
+	.part-fact.least::before { content: "Минимум"; }
+	.part-fact.average::before { content: "Среднее"; }
+	.part-fact.greatest::before { content: "Максимум"; }
+	.part-fact.share::before { content: "Доля"; }
+	.show-alone::after { content: "Только"; }
+	.show-alone.all::after { content: "Все"; }
+	.pin-source::after { content: "Закрепить"; }
+	.pin-source[aria-pressed=true]::after { content: "Открепить"; }
+	.find-member::before { content: "Найти"; }
+	.whole-time::after { content: "Всё время"; }
+	[data-way=bars]::after { content: "Полосы"; }
+	[data-way=columns]::after { content: "Столбцы"; }
+	[data-way=areas]::after { content: "Области"; }
+	[data-way=lines]::after { content: "Линии"; }
+	[data-way=pie]::after { content: "Круг"; }
+	[data-way=table]::after { content: "Таблица"; }
+	[data-way=share]::after { content: "Доля"; }
+	summary.as-table::before { content: "В виде таблицы"; }
+	button.button-reset::after { content: "Вернуть по умолчанию"; }
+	span.secret-there::before { content: "Задано"; }
+	span.secret-missing::before { content: "Не задано"; }
+	setting-source::before { content: "Откуда: "; }
+	setting-default::before { content: "По умолчанию: "; }
+	panel-state.panel-loading::before { content: "Загрузка"; }
+	panel-state.panel-old::before { content: "Устарело"; }
+	panel-state.panel-failed::before { content: "Не прочитано"; }
+	panel-state.panel-empty::before { content: "Здесь пусто"; }
+	button.button-move-earlier::after { content: "Переместить раньше"; }
+	button.button-go::after { content: "Дальше"; }
+	button.button-move-later::after { content: "Переместить позже"; }
+	button.button-hide::after { content: "Скрыть"; }
+	step-state.step-done::after { content: "Готово"; }
+	step-state.step-now::after { content: "Сейчас"; }
+	step-state.step-failed::after { content: "Не удалось"; }
+	step-state.step-to-do::after { content: "Предстоит"; }
+	step-state.step-skipped::after { content: "Пропущено"; }
+	.state[data-state="check-well"]::after { content: "В порядке"; }
+	.state[data-state="check-warning"]::after { content: "Предупреждение"; }
+	.state[data-state="check-failed"]::after { content: "Сбой"; }
+	.state[data-state="check-unknown"]::after { content: "Неизвестно"; }
+	check-age::before { content: "Проверено "; }
+	check-age::after { content: " назад"; }
+	:is(.tile, pane-block) > b:empty::after { content: "Без имени"; }
+	or-line > b::after { content: "или"; }
+	summary.more-items::after { content: "Ещё"; }
+	summary.more-detail::after { content: "Подробности"; }
+	summary.all-fields::after { content: "Все поля"; }
+	button.same-lines::after { content: "Строк без изменений: " attr(data-count); }
+	compare-count.count-gone::after { content: "Удалено: " attr(data-count); }
+	compare-count.count-new::after { content: "Новых: " attr(data-count); }
+	button.button-next-gone::after { content: "Следующая удалённая"; }
+	p.compare-same::after { content: "Тексты одинаковы."; }
+	value-copy.copied::after { content: "Скопировано"; }
+	value-copy.blocked::after { content: "Браузер не открыл вкладку, поэтому адрес скопирован."; }
+	value-copy.refused::after { content: "Выделено. Скопируйте с клавиатуры."; }
+
+	/* commands: the words stand in ::after, because ::before holds the picture */
+	button.button-copy::after { content: "Копировать"; }
+	button.button-copy-table::after { content: "Копировать как CSV"; }
+	button.button-help::after { content: "Справка"; }
+	button.button-close::after { content: "Закрыть"; }
+	button.picture-open::after { content: "Показать крупно"; }
+	button.button-cancel::after { content: "Отмена"; }
+	button.button-confirm::after { content: "ОК"; }
+	button.button-retry::after { content: "Повторить"; }
+	button.button-back::after { content: "Назад"; }
+	button.button-newest::after { content: "Новейшее"; }
+	button.button-send::after { content: "Отправить"; }
+	label.label-message::after { content: "Сообщение"; }
+	button.button-menu::after { content: "Меню"; }
+	button.button-refresh::after { content: "Обновить"; }
+	button.button-clear::after { content: "Очистить"; }
+	button.button-show-more::after { content: "Ещё"; }
+	button.button-turn-order::after { content: "Обратный порядок"; }
+	label.label-order::before { content: "Упорядочить: "; }
+	label.pick-all::after { content: "Выбрать все показанные"; }
+	record-count::before { content: "Найдено: "; }
+	button.button-move-to::after { content: "Переместить в"; }
+	stage-refusal::before { content: "Не перемещено: "; }
+	picked-count::before { content: "Выбрано: "; }
+	:is(button.button-open, .menu-open)::after { content: "Открыть"; }
+	:is(button.button-open-tab, a.button-open-tab, .menu-open-tab)::after { content: "Открыть в новой вкладке"; }
+	:is(button.button-open-address, .menu-open-address)::after { content: "Адрес"; }
+	.menu-tester::after { content: "Для проверки"; }
+	.menu-test-size::after { content: "Размер страницы"; }
+	.menu-test-holds::after { content: "Что здесь действует"; }
+	.menu-test-states::after { content: "Состояния"; }
+	.menu-test-dialogs::after { content: "Диалоги"; }
+	.menu-test-connection::after { content: "Связь"; }
+	.menu-test-page::after { content: "Назад к странице"; }
+
+	/* a calendar */
+	button.button-calendar-back::after { content: "Раньше"; }
+	button.button-calendar-today::after { content: "Сегодня"; }
+	button.button-calendar-on::after { content: "Позже"; }
+	calendar-views > .view-day::after { content: "День"; }
+	calendar-views > .view-week::after { content: "Неделя"; }
+	calendar-views > .view-month::after { content: "Месяц"; }
+	calendar-none::before { content: "Здесь ничего нет"; }
+	.calendar-more > span::after { content: " ещё"; }
+	calendar-views > .view-list::after { content: "Список"; }
+	[data-when="past"] entry-when::before { content: "Прошло"; }
+	[data-when="now"] entry-when::before { content: "Сейчас"; }
+	[data-when="to-come"] entry-when::before { content: "Предстоит"; }
+	calendar-zone:not(:empty)::before { content: "Время: "; }
+
+	/* modal chrome */
+	modal-head.modal-alert::before { content: "Уведомление"; }
+	modal-head.modal-confirm::before { content: "Подтвердите"; }
+}

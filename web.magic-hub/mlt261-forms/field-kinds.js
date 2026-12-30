@@ -1,10 +1,12 @@
-// The controls of the known kinds of field. See README, "A control of your own", for what a control is.
+// The controls of the known kinds of field. See docs/fields.md, "A control of your own", for what a control is.
 
-import { buttonNode } from "../mlt261/buttons.js";
+import { buttonIcon, buttonNode } from "../mlt261/buttons.js";
 import { copyNode } from "../mlt261/copy.js";
+import { ASKED_LENGTH, TYPING_REST } from "../mlt261/find.js";
 import { el, replaceChildren } from "../mlt261/markup.js";
-import { CLOCK_SHAPE, DAY_SHAPE, MAIL_SHAPE, PHONE_SHAPE, momentDate, optionId, optionName, valueNode } from "../mlt261/values.js";
+import { CLOCK_SHAPE, DAY_SHAPE, LINK_SHAPE, MAIL_SHAPE, linkNode, momentDate, optionId, optionName, valueNode } from "../mlt261/values.js";
 import { FieldGroup, faultLines } from "./field-group.js";
+import { TYPED_KINDS, createFormatControl } from "./typed-kinds.js";
 
 let choiceNumber = 0;
 
@@ -26,39 +28,55 @@ function createOptionLabel(inputNode, optionData, isShort) {
 /** A text as the search compares it: case and accents left out. */
 export const foldText = (plainText) => plainText.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
-/** Whether a `choice` or `several` is found by typing: asked for, or too long for its other shapes. */
-const takesSearch = (fieldData) => !fieldData.columns && (fieldData.shows ?? (fieldData.options.length > 20 ? "search" : null)) === "search";
+/** Whether a `choice` or `several` is found by typing: asked for, found at the service, or too long for its other shapes. */
+const takesSearch = (fieldData) => fieldData.isRemote || !fieldData.columns && (fieldData.shows ?? (fieldData.options.length > 20 ? "search" : null)) === "search";
 
-/** One control for `choice` and `several`: typed words narrow the list that stands under the input. See README, "Options found by typing". */
-function createSearchControl(fieldData, isSeveral) {
+/** One control for `choice` and `several`: typed words narrow the list that stands under the input. See docs/fields.md, "Options found by typing". */
+function createSearchControl(fieldData, isSeveral, formTools) {
+	const { isRemote, isPaged, options: startOptions = [] } = fieldData;
+	if (isRemote && !formTools.find) {
+		throw new Error(`mlt: the options of the field '${fieldData.name}' are at the service, and the form has no 'find'`);
+	}
 	choiceNumber += 1;
 	const listName = `mlt-choice-${choiceNumber}`, entryByNode = new WeakMap(), entryById = new Map();
-	const inputNode = el("input", { type: "text", role: "combobox", "aria-expanded": "false", "aria-controls": listName, "aria-autocomplete": "list", "aria-required": fieldData.required ? "true" : null, autocomplete: "off", spellcheck: "false" });
-	// an empty text stands for no choice, as among the radios
-	const entryList = (isSeveral || fieldData.required ? fieldData.options : ["", ...fieldData.options]).map((optionData, optionIndex) => {
+	const inputNode = el("input", { type: "text", role: "combobox", "aria-expanded": "false", "aria-controls": listName, "aria-autocomplete": "list", "aria-required": fieldData.required ? "true" : null, autocomplete: "off", spellcheck: "false", placeholder: " " });
+	const crossNode = buttonNode("clear", null);
+	// the Tab key goes on to the next field, and the text is cleared by the keys as in any field
+	crossNode.tabIndex = -1;
+	let entryNumber = 0;
+	const createEntry = (optionData, isFound = false) => {
+		entryNumber += 1;
 		const isNone = !isSeveral && optionData === "";
-		const itemNode = el("list-option", { role: "option", id: `${listName}-${optionIndex}`, class: isNone ? "option-none" : null, "aria-disabled": optionData.refusal ? "true" : null },
+		const itemNode = el("list-option", { role: "option", id: `${listName}-${entryNumber}`, class: isNone ? "option-none" : null, "aria-disabled": optionData.refusal ? "true" : null },
 			isNone ? el("option-name") : createOptionParts(optionData));
 		const optionEntry = {
 			itemNode,
 			optionData,
+			isFound,
 			takenId: isNone ? null : optionId(optionData),
 			foldedText: isNone ? "" : foldText([optionName(optionData), optionData.shortName, optionData.hint, optionId(optionData)].join(" "))
 		};
 		entryByNode.set(itemNode, optionEntry);
 		entryById.set(optionEntry.takenId, optionEntry);
 		return optionEntry;
-	});
+	};
+	// an empty text stands for no choice, as among the radios
+	let entryList = (isSeveral || fieldData.required ? startOptions : ["", ...startOptions]).map((optionData) => createEntry(optionData));
 	// no stop of the Tab key, which a list that scrolls is in some browsers
 	const listNode = el("option-list", { role: "listbox", id: listName, tabindex: "-1", "aria-multiselectable": isSeveral ? "true" : null, hidden: true }, entryList.map((optionEntry) => optionEntry.itemNode));
 	const noneNode = el("search-none", { hidden: true });
-	const searchNode = el("form-search", null, inputNode, listNode, noneNode);
+	// a screen reader hears what comes into a place that it knows already
+	const searchNode = el("form-search", null, inputNode, crossNode, listNode, el("search-state", { role: "status" }, noneNode));
 	// in the order of the presses, which the chosen buttons keep
 	const takenIds = new Set();
-	let activeEntry = null, isOpen = false;
+	// chosen ones known by their ID alone, and those of them that the service has no more
+	const unnamedIds = new Set(), goneIds = new Set();
+	let activeEntry = null, isOpen = false, askNumber = 0, restTimer = 0, nameNumber = 0, nameFault = "";
+	// what the service was asked for, and what it gave so far
+	let askedText = "", foundIds = new Set(), readCount = 0;
 
 	const readValue = () => isSeveral
-		? entryList.filter((optionEntry) => takenIds.has(optionEntry.takenId)).map((optionEntry) => optionEntry.takenId)
+		? isRemote ? [...takenIds] : entryList.filter((optionEntry) => takenIds.has(optionEntry.takenId)).map((optionEntry) => optionEntry.takenId)
 		: takenIds.values().next().value ?? null;
 	const openEntries = () => entryList.filter((optionEntry) => !optionEntry.itemNode.hidden && !optionEntry.optionData.refusal);
 	const markActive = (nextEntry) => {
@@ -72,15 +90,99 @@ function createSearchControl(fieldData, isSeveral) {
 		inputNode.setAttribute("aria-activedescendant", nextEntry.itemNode.id);
 		nextEntry.itemNode.scrollIntoView({ block: "nearest" });
 	};
+	const showState = (stateWord, faultText = "") => {
+		noneNode.hidden = stateWord === "";
+		noneNode.className = stateWord === "none" ? "" : stateWord;
+		replaceChildren(noneNode, faultText ? [el("span", null, faultText), buttonNode("retry", null, { look: "command" })] : stateWord === "more" && isPaged ? buttonNode("show-more", null, { look: "command" }) : null);
+		stateWord === "busy" ? searchNode.setAttribute("aria-busy", "true") : searchNode.removeAttribute("aria-busy");
+	};
+	/** Shows what has the typed words, and what the service found for them. Returns how many. */
 	const showFitting = (typedText) => {
 		const typedWords = foldText(typedText).split(/\s+/);
 		let shownCount = 0;
-		for (const { itemNode, foldedText } of entryList) {
-			itemNode.hidden = !typedWords.every((typedWord) => foldedText.includes(typedWord));
+		for (const { itemNode, foldedText, takenId } of entryList) {
+			itemNode.hidden = !foundIds.has(takenId) && !typedWords.every((typedWord) => foldedText.includes(typedWord));
 			shownCount += !itemNode.hidden;
 		}
 		listNode.hidden = shownCount === 0;
-		noneNode.hidden = shownCount > 0;
+		return shownCount;
+	};
+	/** A chosen one that stood by its ID gets its name. */
+	const nameEntry = (optionData) => {
+		const namedId = optionId(optionData), oldEntry = entryById.get(namedId), namedEntry = createEntry(optionData, true);
+		unnamedIds.delete(namedId);
+		goneIds.delete(namedId);
+		namedEntry.itemNode.hidden = oldEntry.itemNode.hidden;
+		oldEntry.itemNode.replaceWith(namedEntry.itemNode);
+		oldEntry.chosenNode?.remove();
+		activeEntry === oldEntry && markActive(namedEntry);
+	};
+	/** What was found before goes, but for what is taken, and the new finds come in their order. */
+	const replaceFound = (foundOptions) => {
+		for (const { isFound, itemNode, takenId } of entryList) {
+			if (isFound && !takenIds.has(takenId) && !foundIds.has(takenId)) {
+				itemNode.remove();
+				entryById.delete(takenId);
+				unnamedIds.delete(takenId);
+			}
+		}
+		for (const optionData of foundOptions) {
+			if (unnamedIds.has(optionId(optionData))) {
+				nameEntry(optionData);
+			} else if (!entryById.has(optionId(optionData))) {
+				createEntry(optionData, true);
+			}
+		}
+		const foundEntries = [...new Set([...foundIds, ...foundOptions.map(optionId)])].map((foundId) => entryById.get(foundId)), foundEntrySet = new Set(foundEntries);
+		listNode.append(...foundEntries.map((optionEntry) => optionEntry.itemNode));
+		entryList = [...entryList.map(({ takenId }) => entryById.get(takenId)).filter((optionEntry) => optionEntry && !foundEntrySet.has(optionEntry)), ...foundEntries];
+	};
+	/** Asks for the first page of the typed words, or for the one after what was read. */
+	const askService = async () => {
+		askNumber += 1;
+		const ownNumber = askNumber, firstIndex = readCount;
+		showState("busy");
+		let foundPage = [], faultText = "";
+		try {
+			foundPage = await formTools.find(fieldData, askedText.trim(), { from: firstIndex });
+		} catch (findError) {
+			faultText = findError.detail ?? findError.message;
+		}
+		if (ownNumber !== askNumber) {
+			return;
+		}
+		const foundOptions = foundPage.rows ?? foundPage, pageIds = new Set(foundOptions.map(optionId));
+		foundIds = new Set([...foundIds, ...pageIds]);
+		readCount += foundOptions.length;
+		replaceFound(foundOptions);
+		const shownCount = showFitting(askedText);
+		showState(faultText ? "fault" : shownCount === 0 ? "none" : foundPage.hasMore ? "more" : "", faultText);
+		const shownEntries = openEntries(), nextEntry = firstIndex > 0 && shownEntries.find((optionEntry) => pageIds.has(optionEntry.takenId));
+		// a list that was only opened marks nothing, so Enter takes no other choice
+		if (nextEntry || askedText !== "" && !shownEntries.includes(activeEntry)) {
+			markActive(nextEntry || (shownEntries[0] ?? null));
+		}
+	};
+	/** The answer to a question that is on its way is not wanted any more. */
+	const dropQuestion = () => {
+		askNumber += 1;
+		clearTimeout(restTimer);
+		foundIds = new Set();
+		readCount = 0;
+	};
+	const showTyped = (typedText) => {
+		askedText = typedText;
+		dropQuestion();
+		const shownCount = showFitting(typedText);
+		if (!isRemote) {
+			showState(shownCount ? "" : "none");
+			return;
+		}
+		const isAsking = isPaged || typedText.trim().length >= ASKED_LENGTH;
+		showState(isAsking ? "busy" : "few");
+		if (isAsking) {
+			restTimer = setTimeout(askService, TYPING_REST);
+		}
 	};
 	const showTaken = () => {
 		for (const { itemNode, takenId } of entryList) {
@@ -89,7 +191,7 @@ function createSearchControl(fieldData, isSeveral) {
 		if (!isSeveral) {
 			return;
 		}
-		for (const chosenNode of searchNode.querySelectorAll(":scope > button")) {
+		for (const chosenNode of searchNode.querySelectorAll(":scope > .chosen-option")) {
 			chosenNode.remove();
 		}
 		for (const takenId of takenIds) {
@@ -107,6 +209,36 @@ function createSearchControl(fieldData, isSeveral) {
 		inputNode.value = chosenEntry?.takenId ? optionName(chosenEntry.optionData) : "";
 		inputNode === document.activeElement && inputNode.select();
 	};
+	const readFault = () => [...takenIds].some((takenId) => goneIds.has(takenId)) ? "gone" : "";
+	/** Asks for the names of the chosen ones that came by their ID alone. */
+	const askNames = async () => {
+		nameNumber += 1;
+		const ownNumber = nameNumber, askedIds = [...unnamedIds];
+		let namedOptions = [];
+		nameFault = "";
+		showState("");
+		searchNode.setAttribute("aria-busy", "true");
+		try {
+			namedOptions = await formTools.findChosen(fieldData, askedIds);
+		} catch (findError) {
+			nameFault = findError.detail ?? findError.message;
+		}
+		if (ownNumber !== nameNumber) {
+			return;
+		}
+		if (!nameFault) {
+			namedOptions.forEach((optionData) => unnamedIds.has(optionId(optionData)) && nameEntry(optionData));
+			entryList = entryList.map(({ takenId }) => entryById.get(takenId));
+			askedIds.forEach((askedId) => unnamedIds.has(askedId) && goneIds.add(askedId));
+			showTaken();
+		}
+		if (!isOpen) {
+			restoreText();
+			showState(nameFault ? "fault" : "", nameFault);
+		}
+		// the field shows the fault, as it does with each other one
+		readFault() && searchNode.dispatchEvent(new CustomEvent("control-fault", { bubbles: true }));
+	};
 	// the plane takes Escape on its way down, so an open list takes it before that, at the window
 	const takeEscape = (keyEvent) => {
 		if (keyEvent.key === "Escape" && keyEvent.composedPath().includes(searchNode)) {
@@ -119,7 +251,7 @@ function createSearchControl(fieldData, isSeveral) {
 	const openList = (typedText) => {
 		isOpen = true;
 		inputNode.setAttribute("aria-expanded", "true");
-		showFitting(typedText);
+		showTyped(typedText);
 		isSeveral || entryById.get(readValue())?.itemNode.scrollIntoView({ block: "nearest" });
 		window.addEventListener("keydown", takeEscape, true);
 	};
@@ -127,8 +259,15 @@ function createSearchControl(fieldData, isSeveral) {
 		isOpen = false;
 		inputNode.setAttribute("aria-expanded", "false");
 		listNode.hidden = true;
-		noneNode.hidden = true;
 		markActive(null);
+		if (isRemote) {
+			dropQuestion();
+			replaceFound([]);
+		}
+		if (unnamedIds.size === 0) {
+			nameFault = "";
+		}
+		showState(nameFault ? "fault" : "", nameFault);
 		window.removeEventListener("keydown", takeEscape, true);
 	};
 	const takeEntry = (optionEntry) => {
@@ -145,8 +284,8 @@ function createSearchControl(fieldData, isSeveral) {
 		showTaken();
 		if (!isSeveral) {
 			closeList();
-		} else if (isOpen) {
-			showFitting("");
+		} else if (isOpen && askedText !== "") {
+			showTyped("");
 		}
 		restoreText();
 		if (!isSame) {
@@ -180,7 +319,7 @@ function createSearchControl(fieldData, isSeveral) {
 		// typed words are no value, so the form hears nothing of them
 		inputEvent.stopPropagation();
 		if (isOpen) {
-			showFitting(inputNode.value);
+			showTyped(inputNode.value);
 		} else {
 			openList(inputNode.value);
 		}
@@ -198,13 +337,26 @@ function createSearchControl(fieldData, isSeveral) {
 			return;
 		}
 		const pressedNode = clickEvent.target.closest("list-option, button");
-		if (pressedNode) {
+		if (pressedNode === crossNode) {
+			inputNode.value = "";
+			inputNode.focus();
+			if (entryById.has(null) && readValue() !== null) {
+				takeEntry(entryById.get(null));
+			} else {
+				openList("");
+				markActive(null);
+			}
+		} else if (noneNode.contains(pressedNode)) {
+			// the pressed button goes away
+			inputNode.focus();
+			isOpen ? askService() : askNames();
+		} else if (pressedNode) {
 			takeEntry(entryByNode.get(pressedNode));
 			inputNode.focus();
 		}
 	});
-	// the input keeps the focus at a press on the list
-	listNode.addEventListener("mousedown", (pressEvent) => pressEvent.preventDefault());
+	// the input keeps the focus at a press on the list and on a button, also where a browser gives a pressed button none
+	searchNode.addEventListener("mousedown", (pressEvent) => pressEvent.target === inputNode || pressEvent.preventDefault());
 	searchNode.addEventListener("keydown", (keyEvent) => {
 		// a key that an input method is composing with is its own
 		if (keyEvent.target !== inputNode || keyEvent.isComposing || inputNode.readOnly) {
@@ -234,15 +386,28 @@ function createSearchControl(fieldData, isSeveral) {
 		write(newValue) {
 			const wantedIds = new Set((isSeveral ? newValue ?? [] : [newValue ?? ""]).map(String));
 			takenIds.clear();
-			// a value that is no option any more is left out
-			for (const { takenId } of entryList) {
-				wantedIds.has(takenId) && takenIds.add(takenId);
+			if (isRemote) {
+				// one that only the service knows shows its ID until it is found
+				wantedIds.delete("");
+				const newIds = [...wantedIds].filter((wantedId) => !entryById.has(wantedId));
+				wantedIds.forEach((wantedId) => takenIds.add(wantedId));
+				replaceFound(newIds);
+				newIds.forEach((newId) => unnamedIds.add(newId));
+			} else {
+				// a value that is no option any more is left out
+				entryList.forEach(({ takenId }) => wantedIds.has(takenId) && takenIds.add(takenId));
 			}
 			showTaken();
 			restoreText();
-		}
+			unnamedIds.size > 0 && formTools.findChosen && askNames();
+		},
+		fault: readFault
 	};
 }
+
+/** What is wrong with a text by the `max` and the `pattern` of its field. */
+export const textFault = (typedText, fieldData) => typedText === "" ? "" : typedText.length > fieldData.max ? "long"
+	: fieldData.pattern !== undefined && !new RegExp(`^(?:${fieldData.pattern})$`, "u").test(typedText) ? "wrong" : "";
 
 function createTextControl(inputNode, fieldData) {
 	return {
@@ -251,20 +416,12 @@ function createTextControl(inputNode, fieldData) {
 		write(newValue) {
 			inputNode.value = newValue ?? "";
 		},
-		fault() {
-			if (inputNode.value === "") {
-				return "";
-			}
-			if (fieldData.max !== undefined && inputNode.value.length > fieldData.max) {
-				return "long";
-			}
-			return fieldData.pattern !== undefined && !new RegExp(`^(?:${fieldData.pattern})$`, "u").test(inputNode.value) ? "wrong" : "";
-		}
+		fault: () => textFault(inputNode.value, fieldData)
 	};
 }
 
 /** A control of one text that is `null` where empty, and wrong where it is not written in the shape of its kind. */
-function createShapedControl(inputNode, fieldData, valueShape) {
+export function createShapedControl(inputNode, fieldData, valueShape) {
 	const textControl = createTextControl(inputNode, fieldData);
 	return {
 		...textControl,
@@ -351,7 +508,7 @@ function createRadioControl(optionList, showsAs, isRequired, columnList) {
 }
 
 /** For a kind that nobody types: the value is shown as a view shows it, and sent as it came. */
-function createShownControl(fieldData) {
+export function createShownControl(fieldData) {
 	const shownNode = el("form-value");
 	let keptValue = null;
 	return {
@@ -366,13 +523,45 @@ function createShownControl(fieldData) {
 
 /** The kinds of field, each by its name. `addFieldKinds` adds to them. */
 export const FIELD_KINDS = {
-	link: createShownControl,
+	...TYPED_KINDS,
+
+	/** Typed only where the field says `isTyped`, else shown. The link beside the input opens what is typed, once it is right. */
+	link(fieldData) {
+		if (!fieldData.isTyped) {
+			return createShownControl(fieldData);
+		}
+		const inputNode = el("input", { type: "url", autocomplete: "off", spellcheck: "false" }), linkControl = createShapedControl(inputNode, fieldData, LINK_SHAPE);
+		const addressNode = el("form-address", null, inputNode);
+		const showLink = () => {
+			addressNode.querySelector("a")?.remove();
+			const openNode = linkNode(inputNode.value);
+			// a text that is no address, or one that no link takes, has none
+			if (LINK_SHAPE.test(inputNode.value) && openNode.localName === "a") {
+				openNode.className = "button-open-tab command";
+				openNode.dataset.i = buttonIcon("open-tab");
+				addressNode.append(openNode);
+			}
+		};
+		inputNode.addEventListener("input", showLink);
+		return {
+			...linkControl,
+			node: addressNode,
+			write(newValue) {
+				linkControl.write(newValue);
+				showLink();
+			}
+		};
+	},
+
 	image: createShownControl,
 	bytes: createShownControl,
-	period: createShownControl,
+	elapsed: createShownControl,
 	list: createShownControl,
 
-	text: (fieldData) => createTextControl(el("input", { type: "text", autocomplete: fieldData.autocomplete ?? "off" }), fieldData),
+	text(fieldData) {
+		const inputNode = el("input", { type: "text", autocomplete: fieldData.autocomplete ?? "off" });
+		return fieldData.format ? createFormatControl(inputNode, fieldData) : createTextControl(inputNode, fieldData);
+	},
 
 	password: (fieldData) => createTextControl(el("input", { type: "password", autocomplete: fieldData.autocomplete ?? "off" }), fieldData),
 
@@ -393,7 +582,6 @@ export const FIELD_KINDS = {
 
 	mail: (fieldData) => createShapedControl(el("input", { type: "email", inputmode: "email", autocomplete: fieldData.autocomplete ?? "off" }), fieldData, MAIL_SHAPE),
 
-	phone: (fieldData) => createShapedControl(el("input", { type: "tel", autocomplete: "off" }), fieldData, PHONE_SHAPE),
 
 	number(fieldData) {
 		// with a step the browser counts it from the min of the input, or from 0
@@ -416,6 +604,9 @@ export const FIELD_KINDS = {
 		};
 	},
 
+	/** The sign stands after the input, as a `unit` does. */
+	percent: (fieldData) => FIELD_KINDS.number(fieldData),
+
 	flag(fieldData) {
 		if (fieldData.isOpen) {
 			const radioControl = createRadioControl([{ id: true, name: "" }, { id: false, name: "" }], "radio", fieldData.required);
@@ -431,6 +622,20 @@ export const FIELD_KINDS = {
 			};
 		}
 		const inputNode = el("input", { type: "checkbox" });
+		if (fieldData.hasEnd) {
+			const endControl = FIELD_KINDS.moment(), endNode = el("label", { class: "flag-until" }, endControl.node), showEnd = () => { endNode.hidden = !inputNode.checked; };
+			inputNode.addEventListener("input", showEnd);
+			return {
+				node: el("form-flag", null, inputNode, endNode),
+				read: () => inputNode.checked && (endControl.read() === null || { until: endControl.read() }),
+				write(newValue) {
+					inputNode.checked = Boolean(newValue);
+					endControl.write(newValue?.until ?? null);
+					showEnd();
+				},
+				fault: () => (!inputNode.checked ? "" : endControl.fault() || (endControl.read() !== null && Date.parse(endControl.read()) <= Date.now() ? "past" : ""))
+			};
+		}
 		return {
 			node: inputNode,
 			read: () => inputNode.checked,
@@ -440,9 +645,9 @@ export const FIELD_KINDS = {
 		};
 	},
 
-	choice(fieldData) {
+	choice(fieldData, formTools) {
 		if (takesSearch(fieldData)) {
-			return createSearchControl(fieldData, false);
+			return createSearchControl(fieldData, false, formTools);
 		}
 		const showsAs = fieldData.columns ? "table" : fieldData.shows ?? (fieldData.options.length <= 7 && fieldData.options.some((optionData) => optionData.hint || optionData.fields) ? "radio" : "menu");
 		if (showsAs === "menu") {
@@ -462,9 +667,9 @@ export const FIELD_KINDS = {
 		return radioControl;
 	},
 
-	several(fieldData) {
+	several(fieldData, formTools) {
 		if (takesSearch(fieldData)) {
-			return createSearchControl(fieldData, true);
+			return createSearchControl(fieldData, true, formTools);
 		}
 		const inputNodes = fieldData.options.map((optionData) => el("input", { type: "checkbox", value: optionId(optionData) }));
 		const optionTable = fieldData.columns && createOptionTable(fieldData.columns, fieldData.options, inputNodes, el("input", { type: "checkbox" }));
@@ -530,7 +735,7 @@ export const FIELD_KINDS = {
 	},
 
 	/** One record of the collection the field names. The application gives the records. */
-	record: (fieldData, formTools) => FIELD_KINDS.choice({ ...fieldData, options: formTools.records(fieldData.collection) }),
+	record: (fieldData, formTools) => FIELD_KINDS.choice(fieldData.isRemote ? fieldData : { ...fieldData, options: formTools.records(fieldData.collection) }, formTools),
 
 	/** A record of `people`, or of the collection the field names. */
 	person: (fieldData, formTools) => FIELD_KINDS.record({ ...fieldData, collection: fieldData.collection ?? "people" }, formTools),

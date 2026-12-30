@@ -1,6 +1,6 @@
-// The fields that stand together: those of a form, or those of one row in a list of rows. See README.
+// The fields that stand together: those of a form, or those of one row in a list of rows. See docs/fields.md.
 
-import { buttonNode } from "../mlt261/buttons.js";
+import { buttonIcon, buttonNode } from "../mlt261/buttons.js";
 import { el, replaceChildren } from "../mlt261/markup.js";
 import { optionId } from "../mlt261/values.js";
 import { FIELD_KINDS } from "./field-kinds.js";
@@ -18,7 +18,7 @@ export class FieldGroup {
 
 	#fieldEntries = new Map();
 
-	/** `formTools` holds `controls`, `records` and `blocks` of the form. `startValues` go before the defaults of the fields. */
+	/** `formTools` holds `controls`, `records`, `find`, `findChosen` and `blocks` of the form. `startValues` go before the defaults of the fields. */
 	constructor(fieldList, formTools, startValues = {}) {
 		const takenFields = [...fieldList];
 		for (const [fieldIndex, fieldData] of takenFields.entries()) {
@@ -64,7 +64,7 @@ export class FieldGroup {
 		const errorNode = el("form-error", { id: `${fieldId}-error`, role: "alert" });
 		fieldControl.node.id = fieldId;
 		fieldControl.node.setAttribute("aria-labelledby", labelNode.id);
-		const unitNode = fieldData.unit && el("form-unit", { id: `${fieldId}-unit` }, fieldData.unit);
+		const unitText = fieldData.kind === "percent" ? "%" : fieldData.unit, unitNode = unitText && el("form-unit", { id: `${fieldId}-unit` }, unitText);
 		fieldControl.node.setAttribute("aria-describedby", `${unitNode ? `${unitNode.id} ` : ""}${fieldId}-hint ${errorNode.id}`);
 		if (fieldControl.node.matches("input, select, textarea")) {
 			fieldData.required && fieldControl.node.setAttribute("aria-required", "true");
@@ -84,7 +84,11 @@ export class FieldGroup {
 				}
 			}
 		}
-		const rowNode = el("form-row", { "data-kind": fieldData.kind, class: fieldData.required ? "required" : null }, labelNode, fieldControl.node, unitNode, el("form-hint", { id: `${fieldId}-hint` }, fieldData.hint), errorNode);
+		if (fieldData.hasGo) {
+			// the stylesheet sees by the placeholder whether something is typed
+			fieldControl.node.placeholder ||= " ";
+		}
+		const rowNode = el("form-row", { "data-kind": fieldData.kind, class: fieldData.required ? "required" : null }, labelNode, fieldControl.node, fieldData.hasGo && el("button", { type: "submit", class: "button-go", "data-i": buttonIcon("go") }), unitNode, el("form-hint", { id: `${fieldId}-hint` }, fieldData.hint), errorNode);
 		rowNode.addEventListener("input", (inputEvent) => {
 			// a list and a group may hold a block, and typing there changes no field
 			if (rowNode.contains(inputEvent.target.closest("form-block"))) {
@@ -92,6 +96,11 @@ export class FieldGroup {
 			}
 			this.#markField(fieldData.name, "");
 			this.#showFields();
+		});
+		// a control that learns later that its value is wrong
+		rowNode.addEventListener("control-fault", (faultEvent) => {
+			faultEvent.stopPropagation();
+			this.#markField(fieldData.name, fieldControl.fault());
 		});
 		this.nodes.set(fieldData.name, rowNode);
 		return errorNode;

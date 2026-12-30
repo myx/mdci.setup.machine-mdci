@@ -1,0 +1,80 @@
+@charset "UTF-8";
+
+/* The words of the library itself. A label, a hint and a refusal of the service are data and never stand here. */
+
+@layer mlt.lang {
+	form-error.required::after { content: "È obbligatorio."; }
+	form-error.wrong::after { content: "Non è scritto correttamente."; }
+	form-error.long::after { content: "È troppo lungo."; }
+	form-error.low::after { content: "È troppo piccolo."; }
+	form-error.high::after { content: "È troppo grande."; }
+	form-error.order::after { content: "La fine precede l'inizio."; }
+	form-error.past::after { content: "È già passato."; }
+	form-error.gone::after { content: "Non esiste più."; }
+	form-error.inside::after { content: "Controlla i campi segnati."; }
+
+	form-review label.label-word::before { content: "Per continuare, scrivi:"; }
+
+	button.button-add::after { content: "Aggiungi"; }
+	button.button-other-days::after { content: "Per altri giorni"; }
+	button.button-take-hours::after { content: "Usa questi orari"; }
+	button.button-remove::after { content: "Rimuovi"; }
+	button.button-retry::after { content: "Riprova"; }
+	:is(label, list-option).option-none > option-name::before { content: "Nessuno"; }
+	search-none::before { content: "Nessun risultato"; }
+	search-none.few::before { content: "Scrivi almeno tre lettere"; }
+	search-none.busy::before { content: "Ricerca in corso…"; }
+	search-none.more::before { content: "Ce ne sono altri. Continua a scrivere"; }
+	search-none.fault::before { content: none; }
+	label.option-yes > option-name::before { content: "Sì"; }
+	label.option-no > option-name::before { content: "No"; }
+	label.option-all > option-name::before { content: "Tutti"; }
+
+	label.flag-until::before { content: "Fino a"; }
+	label.label-weekFrom::before { content: "Da"; }
+	label.label-weekTo::before { content: "A"; }
+	label.span-from::before { content: "Da"; }
+	label.span-to::before { content: "A"; }
+	/* read aloud, and not shown */
+	label.money-amount::before { content: "" / "Importo"; }
+	label.money-currency::before { content: "" / "Valuta"; }
+
+	b.dialog-message::before { content: "Messaggio"; }
+	b.dialog-error::before { content: "Qualcosa è andato storto"; }
+	b.dialog-confirm::before { content: "Conferma"; }
+	b.dialog-confirm-word::before { content: "Conferma"; }
+	b.dialog-ask-value::before { content: "Compila"; }
+	b.dialog-link::before { content: "Indirizzo"; }
+	b.dialog-link-blocked::before { content: "Apri in una nuova scheda"; }
+	b.dialog-leave::before { content: "Lasciare questa pagina?"; }
+	b.dialog-sign-in-ways::before { content: "Accedi"; }
+	b.dialog-sign-in-address::before { content: "Accedi"; }
+	b.dialog-sign-in-code::before { content: "Inserisci il codice"; }
+	b.dialog-sign-in-password::before { content: "Accedi"; }
+	b.dialog-new-version::before { content: "Una nuova versione"; }
+	b.dialog-install::before { content: "Installa"; }
+	b.dialog-offline::before { content: "Nessuna connessione"; }
+	b.dialog-connecting::before { content: "Connessione in corso"; }
+	b.dialog-expired::before { content: "Disconnesso"; }
+	b.dialog-refused::before { content: "Rifiutato"; }
+	b.dialog-obsolete::before { content: "Non aggiornato"; }
+	view-text.link-blocked::after { content: "Il browser non ha aperto la scheda. Aprila da questo link:"; }
+	view-text.leave::after { content: "Quello che hai scritto non è stato inviato."; }
+	view-text.sign-in-ways::after { content: "Scegli come accedere."; }
+	view-text.sign-in-code::after { content: "Il codice è nel messaggio che ti è stato inviato."; }
+	view-text.new-version::after { content: "È pronta una nuova versione di questa pagina."; }
+	view-text.expired::after { content: "Il tempo di questo accesso è scaduto."; }
+	view-text.refused::after { content: "Il servizio ha rifiutato."; }
+
+	button.button-ok::after { content: "OK"; }
+	button.button-leave::after { content: "Lascia"; }
+	button.button-sign-in::after { content: "Accedi"; }
+	button.button-new-version::after { content: "Carica"; }
+	button.button-install::after { content: "Installa"; }
+	label.label-address::before { content: "Indirizzo e-mail"; }
+	label.label-code::before { content: "Codice"; }
+	label.label-password::before { content: "Password"; }
+
+	label.label-mapName::before { content: "Nome"; }
+	label.label-mapValue::before { content: "Valore"; }
+}

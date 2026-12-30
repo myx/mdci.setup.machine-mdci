@@ -1,0 +1,158 @@
+@charset "UTF-8";
+
+/* Chrome text, delivered as a stylesheet: swapping one <link> changes the whole UI
+   language with no re-render and no JS.
+
+   CHROME ONLY. Every string here is authored by the application and fixed at build time.
+   Data text -- anything that came from a server, a file or a user -- never appears in a
+   `content:` property: it goes through setText()/el() in markup.js. A `content:` string
+   cannot be interpolated, so trying to put data here does not work by accident, it simply
+   cannot be done. That is the intended boundary, not a limitation to route around. */
+
+@layer mlt.lang {
+	/* screen states */
+	view-text.connecting::after { content: "Verbindung wird aufgebaut…"; }
+	view-text.offline::after { content: "Keine Verbindung zum Dienst."; }
+	view-text.unknown::after { content: "So etwas gibt es hier nicht."; }
+	view-text.obsolete::after { content: "Diese Seite ist zu alt für den Dienst."; }
+	net-line.connection > span::after { content: "Keine Verbindung. Das Gezeigte kann veraltet sein."; }
+	view-text.error::after { content: "Etwas ist schiefgegangen."; }
+	view-text.empty::after, index-list[data-none=""]:empty::after { content: "Hier ist noch nichts."; }
+	p.find-none::after { content: "Nichts gefunden."; }
+	output-list.cut::before { content: "Ältere Zeilen werden nicht aufbewahrt."; }
+	text-parts > nav::before { content: "Inhalt"; }
+	view-text.loading::after, wait-word::after { content: "Wird geladen…"; }
+	view-text.javascript::after { content: "Diese Anwendung braucht JavaScript."; }
+	view-text.unsupported::after { content: "Dieser Browser wird nicht unterstützt."; }
+
+	/* values */
+	span.flag-unanswered::after { content: "Nicht beantwortet"; }
+	time.to-come::before { content: "in "; }
+	problem-level.level-error::after { content: "Fehler"; }
+	problem-level.level-warn::after { content: "Warnung"; }
+	problem-level.level-info::after { content: "Hinweis"; }
+	problem-level.level-done::after { content: "Erledigt"; }
+	button.button-stop::after { content: "Anhalten"; }
+	:is(bars-none, line-none)::before { content: "Noch nichts"; }
+	span.series-other::before { content: "Andere"; }
+	span.chart-rest::before { content: "Übrige"; }
+	span.chart-rest.all::before { content: "Alle"; }
+	span.series-none::before { content: "Keine"; }
+	span.series-sum::before { content: "Gesamt"; }
+	span.series-together::before { content: "Alle zusammen"; }
+	.greatest-part::before { content: "Am größten: "; }
+	.highest-bucket::before { content: "Höchster Wert: "; }
+	.lowest-bucket::before { content: "Niedrigster Wert: "; }
+	chart-sentence > span::after { content: ". "; }
+	.part-fact.total::before { content: "Summe"; }
+	.part-fact.latest::before { content: "Zuletzt"; }
+	.part-fact.least::before { content: "Minimum"; }
+	.part-fact.average::before { content: "Mittel"; }
+	.part-fact.greatest::before { content: "Maximum"; }
+	.part-fact.share::before { content: "Anteil"; }
+	.show-alone::after { content: "Nur"; }
+	.show-alone.all::after { content: "Alle"; }
+	.pin-source::after { content: "Anheften"; }
+	.pin-source[aria-pressed=true]::after { content: "Lösen"; }
+	.find-member::before { content: "Suchen"; }
+	.whole-time::after { content: "Ganze Zeit"; }
+	[data-way=bars]::after { content: "Balken"; }
+	[data-way=columns]::after { content: "Säulen"; }
+	[data-way=areas]::after { content: "Flächen"; }
+	[data-way=lines]::after { content: "Linien"; }
+	[data-way=pie]::after { content: "Kreis"; }
+	[data-way=table]::after { content: "Tabelle"; }
+	[data-way=share]::after { content: "Anteil"; }
+	summary.as-table::before { content: "Als Tabelle"; }
+	button.button-reset::after { content: "Auf Standard zurücksetzen"; }
+	span.secret-there::before { content: "Gesetzt"; }
+	span.secret-missing::before { content: "Nicht gesetzt"; }
+	setting-source::before { content: "Aus: "; }
+	setting-default::before { content: "Standard: "; }
+	panel-state.panel-loading::before { content: "Wird geladen"; }
+	panel-state.panel-old::before { content: "Nicht aktuell"; }
+	panel-state.panel-failed::before { content: "Nicht gelesen"; }
+	panel-state.panel-empty::before { content: "Hier ist nichts"; }
+	button.button-move-earlier::after { content: "Nach vorn"; }
+	button.button-go::after { content: "Weiter"; }
+	button.button-move-later::after { content: "Nach hinten"; }
+	button.button-hide::after { content: "Ausblenden"; }
+	step-state.step-done::after { content: "Fertig"; }
+	step-state.step-now::after { content: "Jetzt"; }
+	step-state.step-failed::after { content: "Fehlgeschlagen"; }
+	step-state.step-to-do::after { content: "Offen"; }
+	step-state.step-skipped::after { content: "Ausgelassen"; }
+	.state[data-state="check-well"]::after { content: "In Ordnung"; }
+	.state[data-state="check-warning"]::after { content: "Warnung"; }
+	.state[data-state="check-failed"]::after { content: "Fehlgeschlagen"; }
+	.state[data-state="check-unknown"]::after { content: "Unbekannt"; }
+	check-age::before { content: "Vor "; }
+	check-age::after { content: " geprüft"; }
+	:is(.tile, pane-block) > b:empty::after { content: "Ohne Namen"; }
+	or-line > b::after { content: "oder"; }
+	summary.more-items::after { content: "Mehr"; }
+	summary.more-detail::after { content: "Einzelheiten"; }
+	summary.all-fields::after { content: "Alle Felder"; }
+	button.same-lines::after { content: attr(data-count) " gleiche Zeilen"; }
+	compare-count.count-gone::after { content: "Entfernt: " attr(data-count); }
+	compare-count.count-new::after { content: "Neu: " attr(data-count); }
+	button.button-next-gone::after { content: "Nächste entfernte"; }
+	p.compare-same::after { content: "Beide sind gleich."; }
+	value-copy.copied::after { content: "Kopiert"; }
+	value-copy.blocked::after { content: "Der Browser hat keinen Tab geöffnet, daher ist die Adresse kopiert."; }
+	value-copy.refused::after { content: "Markiert. Kopieren Sie es mit der Tastatur."; }
+
+	/* commands: the words stand in ::after, because ::before holds the picture */
+	button.button-copy::after { content: "Kopieren"; }
+	button.button-copy-table::after { content: "Als CSV kopieren"; }
+	button.button-help::after { content: "Hilfe"; }
+	button.button-close::after { content: "Schließen"; }
+	button.picture-open::after { content: "Groß zeigen"; }
+	button.button-cancel::after { content: "Abbrechen"; }
+	button.button-confirm::after { content: "OK"; }
+	button.button-retry::after { content: "Erneut versuchen"; }
+	button.button-back::after { content: "Zurück"; }
+	button.button-newest::after { content: "Neueste"; }
+	button.button-send::after { content: "Senden"; }
+	label.label-message::after { content: "Nachricht"; }
+	button.button-menu::after { content: "Menü"; }
+	button.button-refresh::after { content: "Aktualisieren"; }
+	button.button-clear::after { content: "Leeren"; }
+	button.button-show-more::after { content: "Mehr"; }
+	button.button-turn-order::after { content: "Reihenfolge umkehren"; }
+	label.label-order::before { content: "Ordnen nach "; }
+	label.pick-all::after { content: "Alle gezeigten auswählen"; }
+	record-count::before { content: "Gefunden: "; }
+	button.button-move-to::after { content: "Verschieben nach"; }
+	stage-refusal::before { content: "Nicht verschoben: "; }
+	picked-count::before { content: "Ausgewählt: "; }
+	:is(button.button-open, .menu-open)::after { content: "Öffnen"; }
+	:is(button.button-open-tab, a.button-open-tab, .menu-open-tab)::after { content: "In neuem Tab öffnen"; }
+	:is(button.button-open-address, .menu-open-address)::after { content: "Adresse"; }
+	.menu-tester::after { content: "Für Tester"; }
+	.menu-test-size::after { content: "Größe der Seite"; }
+	.menu-test-holds::after { content: "Was hier gilt"; }
+	.menu-test-states::after { content: "Zustände"; }
+	.menu-test-dialogs::after { content: "Dialoge"; }
+	.menu-test-connection::after { content: "Verbindung"; }
+	.menu-test-page::after { content: "Zurück zur Seite"; }
+
+	/* a calendar */
+	button.button-calendar-back::after { content: "Früher"; }
+	button.button-calendar-today::after { content: "Heute"; }
+	button.button-calendar-on::after { content: "Später"; }
+	calendar-views > .view-day::after { content: "Tag"; }
+	calendar-views > .view-week::after { content: "Woche"; }
+	calendar-views > .view-month::after { content: "Monat"; }
+	calendar-none::before { content: "Hier ist nichts"; }
+	.calendar-more > span::after { content: " weitere"; }
+	calendar-views > .view-list::after { content: "Liste"; }
+	[data-when="past"] entry-when::before { content: "Vorbei"; }
+	[data-when="now"] entry-when::before { content: "Jetzt"; }
+	[data-when="to-come"] entry-when::before { content: "Kommt noch"; }
+	calendar-zone:not(:empty)::before { content: "Zeit in "; }
+
+	/* modal chrome */
+	modal-head.modal-alert::before { content: "Mitteilung"; }
+	modal-head.modal-confirm::before { content: "Bitte bestätigen"; }
+}

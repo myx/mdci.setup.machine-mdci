@@ -1,4 +1,4 @@
-// What most applications need besides their interface: the connection, the keys of a person and the model. One file, with no import and no element of a page. See README.
+// What most applications need besides their interface: the connection, the keys of a person and the model. One file, with no import and no element of a page. See the pages in docs/.
 
 // The connection: one socket to a service, and nothing of what the service does.
 
@@ -37,6 +37,7 @@ export const FRAME_DIALECT = {
  *  - `session`: a session began or was restored; `detail` is the whole `session-data`. The model is replaced by it.
  *  - `account`: a sign-in is needed; `detail` is the `account-expected` arguments.
  *  - `notice`: `detail` is `{ command, arguments }` of a frame that answers no request.
+ *  - `kept`: the service took what `keepSession` asked; `detail` is its word.
  */
 export class FrameTransport extends EventTarget {
 	#serviceUrl;
@@ -53,10 +54,11 @@ export class FrameTransport extends EventTarget {
 	#sessionToken = null;
 	#failureCount = 0;
 	#retryTimer = 0;
+	#firstStep = () => null;
 	#onOnline = () => this.#openSocket();
 	#onOffline = () => this.#loseSocket("the network is gone");
 
-	constructor({ url: serviceUrl, createSocket = (socketUrl) => new WebSocket(socketUrl), dialect: ownDialect = {}, connectTime = 10000, replyTime = 130000, readRole = null }) {
+	constructor({ url: serviceUrl, createSocket = (socketUrl) => new WebSocket(socketUrl), dialect: ownDialect = {}, connectTime = 10000, replyTime = 130000, readRole = null, session: startToken = null }) {
 		super();
 		this.#serviceUrl = new URL(serviceUrl, location.href);
 		this.#serviceUrl.protocol = this.#serviceUrl.protocol.replace("http", "ws");
@@ -65,10 +67,16 @@ export class FrameTransport extends EventTarget {
 		this.#connectTime = connectTime;
 		this.#replyTime = replyTime;
 		this.#readRole = readRole;
+		this.#sessionToken = startToken;
 	}
 
 	get state() {
 		return this.#currentState;
+	}
+
+	/** `firstStep()` is asked at each connection, before the session is restored. It gives a promise to wait for, or null. Where that one fails, nobody is restored and the connection is tried again. */
+	startWith(firstStep) {
+		this.#firstStep = firstStep;
 	}
 
 	/** Connect now, the wait for a retry included. A listener given twice is added once. */
@@ -109,6 +117,7 @@ export class FrameTransport extends EventTarget {
 		if (!keepAnswer.ok) {
 			throw new FrameError("keep-session", `status ${keepAnswer.status}`);
 		}
+		this.#tellEvent("kept", keepTime);
 	}
 
 	/** Leave the session with no word to the service, for a sign-out that cannot reach it. An answer on its way is dropped with the connection, and the next one starts signed out. */
@@ -138,14 +147,21 @@ export class FrameTransport extends EventTarget {
 		const newSocket = this.#createSocket(this.#serviceUrl.href);
 		this.#liveSocket = newSocket;
 		const connectTimer = setTimeout(() => this.#liveSocket === newSocket && this.#loseSocket("no connection"), this.#connectTime);
-		newSocket.onopen = () => {
+		// A failed restore says nothing about the session, so the token stays and the connection is tried again.
+		const onFailure = (startError) => {
+			if (this.#liveSocket === newSocket && this.#currentState === "connecting") {
+				this.#loseSocket(startError.detail ?? startError.message);
+			}
+		};
+		const restoreSession = () => {
 			clearTimeout(connectTimer);
-			// A failed restore says nothing about the session, so the token stays and the connection is tried again.
-			this.#sendRequest("restore-session", { session: this.#sessionToken }).catch((restoreError) => {
-				if (this.#liveSocket === newSocket && this.#currentState === "connecting") {
-					this.#loseSocket(restoreError.detail);
-				}
-			});
+			if (this.#liveSocket === newSocket) {
+				this.#sendRequest("restore-session", { session: this.#sessionToken }).catch(onFailure);
+			}
+		};
+		newSocket.onopen = () => {
+			const waitedStep = this.#firstStep();
+			waitedStep ? waitedStep.then(restoreSession, onFailure) : restoreSession();
 		};
 		newSocket.onmessage = (messageEvent) => this.#frameDialect.readFrames(messageEvent.data, [...this.#pendingRequests.keys()]).forEach((readFrame) => this.#receiveFrame(readFrame));
 		newSocket.onclose = () => {
@@ -166,7 +182,7 @@ export class FrameTransport extends EventTarget {
 		clearTimeout(this.#retryTimer);
 		const pendingEntries = [...this.#pendingRequests.values()];
 		this.#pendingRequests.clear();
-		this.#setState("offline");
+		this.#setState(this.#isWanted ? "offline" : "closed");
 		for (const pendingEntry of pendingEntries) {
 			clearTimeout(pendingEntry.replyTimer);
 			pendingEntry.rejectAnswer(new FrameError(pendingEntry.commandName, reasonText));
@@ -612,6 +628,95 @@ function readStore(storeName, storeReader) {
 	}
 }
 
+/**
+ * What is open and chosen, as one record, for the menus and the screens to be drawn from. `viewFields` names each field with its `startValue`, and where they are wanted:
+ * `valueReach` as that of `KeptValues`, `clearedNames` for the fields that go back to their start when this one changes, `isAllowed(value)`, `isShared` for a choice that stays when the person leaves, and `isSteered` for one that the service may set by `notify-view`.
+ * The event `change` has the names of the changed fields in its `detail`, once for all the changes of a turn.
+ */
+export class ViewState extends EventTarget {
+	#viewFields;
+	#heldValues = new Map();
+	#keptPlaces = new Map();
+	/** The names of the fields that go with the person. */
+	#personNames;
+	/** Whether what a person chooses is written to the browser. */
+	#isKeeping = true;
+	#changedNames = new Set();
+
+	constructor({ storagePrefix, viewFields, messageRouter, tellRefusal }) {
+		super();
+		this.#viewFields = new Map(Object.entries(viewFields));
+		this.#personNames = [...this.#viewFields.keys()].filter((fieldName) => !viewFields[fieldName].isShared);
+		for (const [fieldName, { valueReach, clearedNames = [] }] of this.#viewFields) {
+			clearedNames.forEach((clearedName) => this.#fieldOf(clearedName));
+			valueReach && this.#keptPlaces.set(fieldName, new KeptValues(storagePrefix, valueReach));
+			this.#heldValues.set(fieldName, this.#keptValue(fieldName));
+		}
+		messageRouter?.onMessage("notify-view", (steeredValues) => {
+			const refusedName = Object.keys(steeredValues).find((fieldName) => !this.#viewFields.get(fieldName)?.isSteered);
+			refusedName === undefined ? this.set(steeredValues) : tellRefusal(new FrameError("notify-view", `no steered field '${refusedName}'`));
+		});
+	}
+
+	/** The value of a field, or its start while the value is not allowed. */
+	get(fieldName) {
+		const { startValue, isAllowed } = this.#fieldOf(fieldName), heldValue = this.#heldValues.get(fieldName);
+		return !isAllowed || isAllowed(heldValue) ? heldValue : startValue;
+	}
+
+	/** Sets the fields given, and clears those that hang on a changed one, but for the ones given beside it. */
+	set(newValues) {
+		const setValues = new Map(Object.entries(newValues));
+		setValues.forEach((_newValue, fieldName) => this.#fieldOf(fieldName));
+		// a field that is cleared joins the end of the walk, and clears its own
+		for (const [fieldName, newValue] of setValues) {
+			if (isSame(this.#heldValues.get(fieldName), newValue)) {
+				continue;
+			}
+			this.#heldValues.set(fieldName, newValue);
+			const { startValue, isShared, clearedNames } = this.#fieldOf(fieldName);
+			(this.#isKeeping || isShared) && this.#keptPlaces.get(fieldName)?.[typeof startValue === "string" ? "set" : "setData"](fieldName, newValue);
+			this.#changedNames.size === 0 && queueMicrotask(() => {
+				const changedNames = this.#changedNames;
+				this.#changedNames = new Set();
+				this.dispatchEvent(new CustomEvent("change", { detail: changedNames }));
+			});
+			this.#changedNames.add(fieldName);
+			clearedNames?.forEach((clearedName) => setValues.has(clearedName) || setValues.set(clearedName, this.#fieldOf(clearedName).startValue));
+		}
+	}
+
+	/** Takes every field that is not shared back to its start, and out of the browser. */
+	leavePerson() {
+		this.startAnew(false);
+		this.#personNames.forEach((fieldName) => this.#keptPlaces.get(fieldName)?.take(fieldName));
+		this.#isKeeping = true;
+	}
+
+	/**
+	 * Begins the fields of a person anew, for a look at the application as another person. With `isKeeping` false they stand at their start, and nothing chosen from then on is written to the browser.
+	 * With true, after the look, the own choices stand as the browser kept them.
+	 */
+	startAnew(isKeeping) {
+		this.#isKeeping = false;
+		this.set(Object.fromEntries(this.#personNames.map((fieldName) => [fieldName, isKeeping ? this.#keptValue(fieldName) : this.#fieldOf(fieldName).startValue])));
+		this.#isKeeping = isKeeping;
+	}
+
+	/** A text is kept as it is, and anything else as JSON. */
+	#keptValue(fieldName) {
+		const { startValue } = this.#fieldOf(fieldName);
+		return this.#keptPlaces.get(fieldName)?.[typeof startValue === "string" ? "get" : "getData"](fieldName, startValue) ?? startValue;
+	}
+
+	#fieldOf(fieldName) {
+		if (!this.#viewFields.has(fieldName)) {
+			throw new Error(`mpa: no view field '${fieldName}'`);
+		}
+		return this.#viewFields.get(fieldName);
+	}
+}
+
 /** The commands and lists that the service gives a person in the role held. It hides what is not given, and decides no right: the service does. */
 export class PersonOffers {
 	#offeredCommands = new Set();
@@ -744,6 +849,11 @@ export class ServiceLists extends EventTarget {
 		return this.#listRows[listName];
 	}
 
+	/** Every list by its name, in the form that `load` takes. */
+	whole() {
+		return { ...this.#listRows };
+	}
+
 	/** Takes every list from an answer of the service. One that it does not have is empty. */
 	load(answerData) {
 		for (const listName of Object.keys(this.#listRows)) {
@@ -783,17 +893,118 @@ export class MessageRouter {
 	}
 }
 
+/**
+ * Opens what the service names by `notify-open`: a screen or a window of the application by `{ <name>: (data) => … }`, or a dialog of the plane by its ID.
+ * While `isBusy()`, as with a text half typed, `offerView(view, openNow)` is called in its place. An unknown name and a failure go to `tellRefusal(error)`.
+ */
+export class ServiceViews {
+	/** The views that were offered and not opened yet. They go with the person they came for. */
+	#offeredViews = new Set();
+
+	constructor({ transport, router, plane, screens = {}, windows = {}, commands = [], isBusy = () => false, offerView, tellRefusal }) {
+		const openView = async ({ kind: viewKind, name: viewName, data: viewData = {}, answer: askedAnswer }) => {
+			if (viewKind === "dialog") {
+				await plane.openDialog(viewName, askedAnswer ? { ...viewData, send: (formValues, pressedCommand) => transport.ask(askedAnswer.command, { ...formValues, action: pressedCommand, ...askedAnswer.arguments }) } : viewData);
+				return;
+			}
+			if (viewKind === "command" && commands.includes(viewName)) {
+				plane.command(viewName, null, viewData);
+				return;
+			}
+			const viewOpeners = { screen: screens, window: windows }[viewKind] ?? {};
+			if (!Object.hasOwn(viewOpeners, viewName)) {
+				throw new FrameError("notify-open", `no ${viewKind} '${viewName}'`);
+			}
+			await viewOpeners[viewName](viewData);
+		};
+		router.onMessage("notify-open", (namedView) => {
+			if (!isBusy()) {
+				openView(namedView).catch(tellRefusal);
+				return;
+			}
+			this.#offeredViews.add(namedView);
+			offerView(namedView, async () => { this.#offeredViews.delete(namedView) && await openView(namedView).catch(tellRefusal); });
+		});
+		transport.addEventListener("account", () => this.#offeredViews.clear());
+	}
+}
+
+/** How long lists are kept where the service names no end of the session: as long as `keepSession("week")` keeps one. */
+const LISTS_LAST = 604800000;
+
+/**
+ * The last lists of the service, kept in the browser for a start with no connection. They are those of one person with their time, and never the session itself.
+ * They are written when a session starts, when its connection is lost, and when the page is hidden. They go with every end or refusal of the session, and with the person before.
+ * `readPerson(sessionData)` gives what the application needs of the person to show them, with no secret in it, or null for one who did not choose to stay signed in.
+ * `openLists({ person, time })` shows the old lists, which `serviceLists` has by then. `time` is in milliseconds.
+ */
+export class KeptLists {
+	#serviceLists;
+	#keptValues;
+	#openLists;
+	/** Whose lists are kept now, and until when they count. Null while no session stands. */
+	#keptFor = null;
+	#isOldShown = false;
+
+	constructor({ transport, serviceLists, keptValues, readPerson, openLists }) {
+		this.#serviceLists = serviceLists;
+		this.#keptValues = keptValues;
+		this.#openLists = openLists;
+		transport.addEventListener("session", ({ detail: sessionData }) => {
+			const personData = readPerson(sessionData);
+			this.#leaveLists();
+			this.#keptFor = personData && { person: personData, until: sessionData.expire ? sessionData.expire * 1000 : Date.now() + LISTS_LAST };
+			// the lists may be loaded by a listener after this one
+			queueMicrotask(this.#keepLists);
+		});
+		transport.addEventListener("account", () => this.#leaveLists());
+		transport.addEventListener("state", ({ detail: stateWord }) => {
+			if (stateWord === "offline" || stateWord === "closed") {
+				this.#keepLists();
+				this.#keptFor = null;
+			}
+		});
+		addEventListener("visibilitychange", this.#keepLists);
+		addEventListener("pagehide", this.#keepLists);
+		// a sign-out in another window takes the lists away, and what stands here goes with them
+		addEventListener("storage", () => { this.#isOldShown && keptValues.get("lists") === undefined && transport.forgetSession(); });
+	}
+
+	/** Shows what is kept, for a start with no connection. Says whether there was something to show. */
+	open() {
+		const { person: keptPerson, until: lastMoment, time: keptTime, lists: listRows } = this.#keptValues.getData("lists", {});
+		if (!(lastMoment > Date.now())) {
+			this.#leaveLists();
+			return false;
+		}
+		this.#isOldShown = true;
+		this.#serviceLists.load(listRows);
+		this.#openLists({ person: keptPerson, time: keptTime });
+		return true;
+	}
+
+	/** Where the storage is full, the ones written before stay with their own time. */
+	#keepLists = () => { this.#keptFor && this.#keptValues.setData("lists", { ...this.#keptFor, time: Date.now(), lists: this.#serviceLists.whole() }); };
+
+	#leaveLists() {
+		this.#keptFor = null;
+		this.#isOldShown = false;
+		this.#keptValues.take("lists");
+	}
+}
+
 // The break and the return of the connection.
 
 /**
- * Shows a person how the connection stands. The plane hears each state by its word, for a line. A screen opens only where the person has nothing open: `connecting` at the start, `offline` at a loss, once for all the tries that follow.
+ * Shows a person how the connection stands. The plane hears each state by its word, for a line. A screen opens only where the person has nothing open: `connecting` at the start, `offline` at a loss, once for all the tries that follow. A connection that the application closed is no loss.
  * `isOccupied()` says whether something is open or typed, which then stays. `onConnect()` is called each time the service answers after a connection was made, whoever is signed in.
+ * `openKept()` may show the last lists in place of `offline`, and says whether it did: that is `open` of `KeptLists`.
  */
 export class ConnectionGuide {
 	#lastState = "";
 	#isLossShown = false;
 
-	constructor({ transport, plane, isOccupied, onConnect }) {
+	constructor({ transport, plane, isOccupied, onConnect, openKept = () => false }) {
 		transport.addEventListener("state", ({ detail: stateWord }) => {
 			const isStart = this.#lastState === "", isAnswered = stateWord === "guest" || stateWord === "member", isReturn = isAnswered && this.#lastState === "connecting";
 			this.#lastState = stateWord;
@@ -802,9 +1013,9 @@ export class ConnectionGuide {
 				this.#isLossShown = false;
 			} else if (stateWord === "connecting") {
 				isStart && !isOccupied() && plane.openState("connecting");
-			} else if (!this.#isLossShown && !isOccupied()) {
+			} else if (stateWord === "offline" && !this.#isLossShown && !isOccupied()) {
 				this.#isLossShown = true;
-				plane.openState("offline");
+				openKept() || plane.openState("offline");
 			}
 			isReturn && onConnect();
 		});
@@ -816,17 +1027,23 @@ export class ConnectionGuide {
 /**
  * The session over a transport: the role it has, and its end in every window of the browser.
  * `readAccount(sessionData)` says whose it is. The windows that share `channelName` end together where it is the same person.
+ * `keptValues`, of the reach `browser`, holds the mark `signed-out` from a sign-out with no connection until the service dropped or replaced the kept session.
  */
 export class PersonSession {
 	#transport;
+	#keptValues;
 	#otherWindows;
 	#ownAccount = null;
 	#askedRole = null;
 
-	constructor({ transport, channelName, readAccount }) {
+	constructor({ transport, channelName, keptValues = new KeptValues(`${channelName}.`), readAccount }) {
 		this.#transport = transport;
+		this.#keptValues = keptValues;
 		this.#otherWindows = new BroadcastChannel(channelName);
 		this.#otherWindows.onmessage = ({ data: endedAccount }) => { endedAccount !== null && endedAccount === this.#ownAccount && this.#endSession(); };
+		transport.startWith(() => keptValues.get("signed-out") === undefined ? null : transport.keepSession("none"));
+		// the old kept session is gone, dropped or replaced by that of the next person
+		transport.addEventListener("kept", () => keptValues.take("signed-out"));
 		transport.addEventListener("session", ({ detail: sessionData }) => { this.#ownAccount = readAccount(sessionData); });
 		transport.addEventListener("account", () => { this.#ownAccount = null; });
 	}
@@ -849,11 +1066,22 @@ export class PersonSession {
 		}
 	}
 
-	/** The kept session goes first, as only the service can drop it. Where that fails the person stays signed in, and the caller is told. */
+	/**
+	 * Says whether the service knows. With no connection the person is signed out at once, and the kept session is dropped at the next connection, before anybody is restored.
+	 * With one the kept session goes first. Where the service refuses that, the person stays signed in and the caller is told.
+	 */
 	async signOut() {
+		if (this.#transport.state !== "guest" && this.#transport.state !== "member") {
+			this.#otherWindows.postMessage(this.#ownAccount);
+			// the lists go first, and leave room for the mark in a full storage
+			this.#transport.forgetSession();
+			this.#keptValues.set("signed-out", "yes");
+			return false;
+		}
 		await this.#transport.keepSession("none");
 		this.#otherWindows.postMessage(this.#ownAccount);
 		await this.#endSession();
+		return true;
 	}
 
 	/** Nobody stays signed in here, whether the service can be reached or not. */
@@ -887,10 +1115,10 @@ export class StepFlow {
 		return this.#shownStep;
 	}
 
-	/** Begins at the first step, with nothing of the time before. */
-	open() {
-		this.#flowData = {};
-		this.#shownStep = this.#firstStep;
+	/** Begins at the first step or at the one named, with nothing of the time before. */
+	open(stepName = this.#firstStep, startValues = {}) {
+		this.#flowData = startValues;
+		this.#shownStep = stepName;
 		this.show();
 	}
 
@@ -947,9 +1175,12 @@ export function signInSteps({ transport, openKey, leaveFor, keepTime }) {
 		await transport.keepSession(keepTime);
 		return undefined;
 	};
-	const goBack = () => ["ways"];
+	const goBack = () => ["ways"], wayActs = { "sign-in": signIn, "mail-code": askCode };
 	return {
-		ways: { "sign-in": signIn, "mail-code": askCode },
+		ways: wayActs,
+		// where a return from a provider begins, by the word of its result
+		refused: { ...wayActs, back: goBack },
+		expired: { ...wayActs, back: goBack },
 		unregistered: { "sign-in": signIn, back: goBack },
 		code: {
 			"mail-code": askCode,
@@ -963,6 +1194,117 @@ export function signInSteps({ transport, openKey, leaveFor, keepTime }) {
 				}
 				await transport.keepSession(keepTime);
 				return undefined;
+			}
+		}
+	};
+}
+
+/**
+ * The way out to a sign-in provider and back. The service sends the browser on from `<serviceUrl>/sign-in/<way>`, and does the exchange with the provider.
+ * A sign-in that went well comes back as a plain start. Any other has its result in the address: `?sign-in=expired`, or `?sign-in=refused#<the address that the provider proved>`.
+ * `askAlive()` gives an answer of the service, because an installed application that leaves with no connection ends on a page of the browser.
+ */
+export class ProviderTrip {
+	#visitValues;
+	#addressBook;
+	#serviceUrl;
+	#keepTime;
+	#askAlive;
+	#openPage;
+
+	constructor({ visitValues, addressBook, serviceUrl, keepTime, askAlive = () => fetch(serviceUrl, { cache: "no-store", signal: AbortSignal.timeout(10000) }), openPage = (pageAddress) => location.assign(pageAddress) }) {
+		this.#visitValues = visitValues;
+		this.#addressBook = addressBook;
+		this.#serviceUrl = serviceUrl;
+		this.#keepTime = keepTime;
+		this.#askAlive = askAlive;
+		this.#openPage = openPage;
+	}
+
+	/** Leaves the page, and keeps the way and the address that was asked for. With no service at hand it is refused as not sent. */
+	async leave(wayName) {
+		const aliveAnswer = await this.#askAlive().catch(() => null);
+		if (!aliveAnswer || aliveAnswer.status >= 500) {
+			throw new FrameError("sign-in", "offline", true);
+		}
+		this.#addressBook?.keep();
+		this.#visitValues.set("way", wayName);
+		this.#openPage(`${this.#serviceUrl}/sign-in/${encodeURIComponent(wayName)}?keep=${this.#keepTime}`);
+	}
+
+	/** Takes the result off the address: `{ resultWord, wayName, refusedAddress }`, or null for a start that is no such return. Call it before `takeKept` of the address book. */
+	takeReturn() {
+		const wayName = this.#visitValues.take("way", ""), pageAddress = new URL(location.href), resultWord = pageAddress.searchParams.get("sign-in");
+		if (resultWord !== "refused" && resultWord !== "expired") {
+			return null;
+		}
+		let refusedAddress = "";
+		try {
+			// anybody can write such a link, so a text that is no address is never shown
+			refusedAddress = /^[^\s@]+@[^\s@]+$/.exec(decodeURIComponent(pageAddress.hash.slice(1)))?.[0] ?? "";
+		} catch { /* a broken one counts as none */ }
+		pageAddress.searchParams.delete("sign-in");
+		history.replaceState(history.state, "", pageAddress.pathname + pageAddress.search);
+		return { resultWord, wayName, refusedAddress };
+	}
+}
+
+/**
+ * What a person typed and did not send. `hasUnsent()` says whether there is any, and is asked at each moment that would lose it.
+ * While there is some, the browser asks too before it leaves the page.
+ */
+export class UnsentGuard {
+	#plane;
+	#hasUnsent;
+	#leaveWatch = new AbortController();
+
+	constructor({ plane, hasUnsent }) {
+		this.#plane = plane;
+		this.#hasUnsent = hasUnsent;
+		addEventListener("beforeunload", (leaveEvent) => { this.#hasUnsent() && leaveEvent.preventDefault(); }, { signal: this.#leaveWatch.signal });
+	}
+
+	/** Does `leaveAct()` and gives its answer: at once with nothing unsent, else after a yes in the dialog `dialogId`, which takes the rest as its data. A closed dialog gives nothing. */
+	async leave(leaveAct, { dialogId = "leave", ...dialogData } = {}) {
+		return !this.#hasUnsent() || await this.#plane.openDialog(dialogId, dialogData) ? leaveAct() : undefined;
+	}
+
+	/** The browser asks no more, as right before the application loads the page anew on the word of the person. */
+	release() {
+		this.#leaveWatch.abort();
+	}
+}
+
+/**
+ * The commands of `followCommands`, where those in `commandQuestions` ask first: `{ <name>: (argument) => <the data of a dialog> }`, with `dialogId` where it is not `confirm`. No data means no question.
+ * The work is sent from the box, so a refusal stands there. The values of its fields come to the action with the data of the command.
+ */
+export function askedCommands(plane, commandActions, commandQuestions) {
+	return { ...commandActions, ...Object.fromEntries(Object.entries(commandQuestions).map(([commandName, readQuestion]) => [commandName, async (commandArgument, pressedNode, commandData) => {
+		const askedQuestion = readQuestion(commandArgument);
+		if (!askedQuestion) {
+			return commandActions[commandName](commandArgument, pressedNode, commandData);
+		}
+		const { dialogId = "confirm", ...dialogData } = askedQuestion;
+		return (await plane.openDialog(dialogId, {
+			commands: [commandName],
+			...dialogData,
+			send: (formValues) => commandActions[commandName](commandArgument, pressedNode, { ...commandData, ...formValues })
+		}))?.result;
+	}])) };
+}
+
+/**
+ * The commands of the page itself, for `followCommands`: `new-version` where `keptFiles` is given, with the `UnsentGuard` that asks before typed text is lost, and `install` where `installOffer` is.
+ * `readInstallSteps(word)` gives the text of the steps by hand, for a browser that does not ask by itself.
+ */
+export function pageCommands({ plane, unsentGuard, keptFiles, installOffer, readInstallSteps }) {
+	return {
+		...keptFiles && { "new-version": () => unsentGuard.leave(() => keptFiles.startVersion(), { dialogId: "new-version" }) },
+		...installOffer && {
+			async install() {
+				const stepsWord = await installOffer.ask();
+				stepsWord && await plane.openDialog("install", { text: readInstallSteps(stepsWord) });
 			}
 		}
 	};
@@ -1005,7 +1347,7 @@ export class AddressBook {
 		if (openedHash.length < 2) {
 			return this.#openFirst();
 		}
-		const [, addressKind, writtenText] = /^#(\w+):(.+)$/.exec(openedHash) ?? [];
+		const [, addressKind, writtenText] = /^#([\w-]+)[:=](.+)$/.exec(openedHash) ?? [];
 		let addressText;
 		try {
 			addressText = decodeURIComponent(writtenText);
@@ -1036,12 +1378,20 @@ export class AddressBook {
 	}
 }
 
+/** So many screens of a trail stay in the page, each whole and with its frames. An older one is put there again by Back. */
+const TRAIL_LENGTH = 10;
+
 /** The screens that led to the open one by a link, each with what the application wants to find again there. They stay out of sight for Back, and any other way lets them go. */
 export class ScreenTrail {
 	#trailSteps = [];
 
 	get depth() {
 		return this.#trailSteps.length;
+	}
+
+	/** Every screen that Back can reach, the first one first. Those that are no longer in the page are among them, so typed text is looked for here. */
+	get screens() {
+		return this.#trailSteps.map(({ screen: heldScreen }) => heldScreen);
 	}
 
 	/** The steps for what a link on this screen opens. The screen is kept from now on. */
@@ -1055,10 +1405,239 @@ export class ScreenTrail {
 		const leftSteps = this.#trailSteps.filter((trailStep) => !trailSteps.includes(trailStep) && trailStep.screen !== openedScreen);
 		this.#trailSteps = trailSteps;
 		leftSteps.forEach(({ screen: leftScreen }) => leftScreen.release());
+		// a trail grows by one step at a time
+		trailSteps.at(-TRAIL_LENGTH - 1)?.screen.release();
 	}
 
 	/** Where Back leads: the screen, its state, and the steps to enter it with. */
 	lastStep() {
 		return { ...this.#trailSteps.at(-1), trailSteps: this.#trailSteps.slice(0, -1) };
+	}
+}
+
+// The application in the browser: its kept files, its install, and the count on its icon.
+
+/** A page that asks for Trusted Types takes the address of a worker from a policy alone. It stays in this file, so nothing else gets an address through it. */
+let workerPolicy = null;
+
+/**
+ * The files that the worker of an application keeps, one whole version of them. `filesName` is the `name` in the list of the worker.
+ * `offerVersion()` is called when a new version is there whole. It starts only by `startVersion`, so nothing changes under a person.
+ */
+export class KeptFiles {
+	#workerUrl;
+	#filesName;
+	#offerVersion;
+	#reloadPage;
+	#workerHost;
+	#cacheStore;
+	#registration = null;
+
+	constructor({ workerUrl, filesName, offerVersion, reloadPage = () => location.reload(), workerHost = navigator.serviceWorker, cacheStore = globalThis.caches }) {
+		this.#workerUrl = workerUrl;
+		this.#filesName = filesName;
+		this.#offerVersion = offerVersion;
+		this.#reloadPage = reloadPage;
+		this.#workerHost = workerHost;
+		this.#cacheStore = cacheStore;
+	}
+
+	/** Registers the worker. Says whether the browser keeps the files: without them the application runs all the same, but does not open with no connection. */
+	async start() {
+		try {
+			workerPolicy ??= globalThis.trustedTypes?.createPolicy("mpa-worker", { createScriptURL: String });
+			this.#registration = await this.#workerHost?.register(workerPolicy?.createScriptURL(this.#workerUrl) ?? this.#workerUrl, { updateViaCache: "none" }) ?? null;
+		} catch {
+			return false;
+		}
+		if (this.#registration) {
+			this.#registration.waiting && this.#offerVersion();
+			this.#watchVersion();
+			this.#registration.addEventListener("updatefound", () => this.#watchVersion());
+		}
+		return this.#registration !== null;
+	}
+
+	#watchVersion() {
+		const newWorker = this.#registration.installing;
+		// the first worker of a browser brings nothing new
+		this.#registration.active && newWorker?.addEventListener("statechange", () => newWorker.state === "installed" && this.#offerVersion());
+	}
+
+	/** Looks for a new version, as at a return of the connection. */
+	async look() {
+		await this.#registration?.update().catch(() => {});
+	}
+
+	/** Starts the version that waits, and loads the page anew once it runs. What a person typed is asked about before. */
+	startVersion() {
+		const waitingWorker = this.#registration?.waiting;
+		if (!waitingWorker) {
+			// another window has started it already
+			this.#reloadPage();
+			return;
+		}
+		waitingWorker.addEventListener("statechange", () => waitingWorker.state === "activated" && this.#reloadPage());
+		waitingWorker.postMessage("take-over");
+	}
+
+	/** Drops the worker and every version it kept. The next load of the page brings the files anew. */
+	async drop() {
+		const cacheNames = await this.#cacheStore?.keys() ?? [];
+		await Promise.all([this.#registration?.unregister(), ...cacheNames.filter((cacheName) => cacheName.startsWith(`${this.#filesName}-files:`)).map((cacheName) => this.#cacheStore.delete(cacheName))]);
+	}
+}
+
+/** The install of an application. The offer of the browser is held until a person asks for it. `onInstalled()` is called once it was made. */
+export class InstallOffer {
+	#browser;
+	#heldOffer = null;
+	#isInstalled = false;
+
+	constructor({ onInstalled = () => {}, browser = navigator } = {}) {
+		this.#browser = browser;
+		addEventListener("beforeinstallprompt", (offerEvent) => {
+			offerEvent.preventDefault();
+			this.#heldOffer = offerEvent;
+		});
+		addEventListener("appinstalled", () => {
+			this.#isInstalled = true;
+			onInstalled();
+		});
+	}
+
+	/** Whether the page runs in a browser that does not have it as an application yet, as far as the browser says. */
+	get isPossible() {
+		return !this.#isInstalled && matchMedia("(display-mode: browser)").matches;
+	}
+
+	/** Lets the browser ask, and gives null. With no offer it gives the word of the steps that a person takes by hand: `ios`, `mac` or `other`. */
+	async ask() {
+		const askedOffer = this.#heldOffer;
+		if (askedOffer) {
+			// it serves once
+			this.#heldOffer = null;
+			await askedOffer.prompt();
+			return null;
+		}
+		const { userAgent: agentText, maxTouchPoints: touchCount } = this.#browser;
+		// an iPad says that it is a Mac, and a Mac has no touch
+		if (/iPhone|iPad/.test(agentText) || (/Macintosh/.test(agentText) && touchCount > 1)) {
+			return "ios";
+		}
+		return /Macintosh.*Version\/\S+ Safari/.test(agentText) ? "mac" : "other";
+	}
+}
+
+/** Shows `readCount()` on the icon of the installed application at each change of the lists, and nothing once nobody is signed in. Not every browser has the count, and one may refuse it. */
+export function followCount({ transport, serviceLists, readCount, browser = navigator }) {
+	const showCount = (shownCount) => browser.setAppBadge?.(shownCount).catch(() => {});
+	serviceLists.addEventListener("change", () => showCount(readCount()));
+	transport.addEventListener("account", () => showCount(0));
+}
+
+// The whole of it.
+
+/**
+ * An application: one call makes the parts above and joins them. Each part stands on it for what an application adds, and also works without it. See docs/application.md for every option.
+ * `openHome(sessionData)` opens the first screen of a person in a role, once, and not at a return of the connection. `openGuest(accountData)` opens the one for nobody signed in. The rows are in `serviceLists` by then.
+ */
+export class Application {
+	/** Whose screens are open, or null while nobody is signed in. */
+	#shownAccount = null;
+	#sessionData = null;
+
+	constructor({
+		storagePrefix, plane, service: serviceOptions, lists: listRules = {}, readAccount, openHome, openGuest, signIn: signInOptions, addresses: addressOpeners, openUnknown,
+		commands: ownCommands = {}, questions: commandQuestions = {}, messages: messageHandlers = {}, views: viewOptions, viewFields = {}, lastLists: lastListOptions, files: fileOptions, install: installOptions,
+		hasUnsent = () => false, tellRefusal = (refusedError) => plane.openDialog("error", { detail: refusedError.message })
+	}) {
+		this.keptValues = new KeptValues(storagePrefix);
+		this.taskRunner = new TaskRunner();
+		this.unsentGuard = new UnsentGuard({ plane, hasUnsent });
+		this.serviceLists = new ServiceLists(listRules);
+		const transport = this.transport = new FrameTransport(serviceOptions);
+		this.personSession = new PersonSession({ transport, channelName: `${storagePrefix}session`, keptValues: this.keptValues, readAccount });
+		this.messageRouter = new MessageRouter({ transport, serviceLists: this.serviceLists, openScreen: () => plane.view });
+		Object.entries(messageHandlers).forEach(([messageName, messageHandler]) => this.messageRouter.onMessage(messageName, messageHandler));
+		viewOptions && new ServiceViews({ transport, router: this.messageRouter, plane, isBusy: hasUnsent, tellRefusal, ...viewOptions });
+		this.viewState = new ViewState({ storagePrefix: `${storagePrefix}view.`, viewFields, messageRouter: this.messageRouter, tellRefusal });
+		const lastLists = lastListOptions && new KeptLists({ transport, serviceLists: this.serviceLists, keptValues: this.keptValues, ...lastListOptions });
+		if (fileOptions) {
+			const { reloadPage = () => location.reload(), ...workerOptions } = fileOptions;
+			this.keptFiles = new KeptFiles({ ...workerOptions, reloadPage: () => { this.unsentGuard.release(); reloadPage(); } });
+		}
+		new ConnectionGuide({ transport, plane, isOccupied: () => this.#shownAccount !== null || hasUnsent(), onConnect: () => this.keptFiles?.look(), openKept: () => lastLists?.open() ?? false });
+		const visitValues = new KeptValues(storagePrefix, "visit");
+		if (addressOpeners) {
+			this.addressBook = new AddressBook({ visitValues, openFirst: () => openHome(this.#sessionData), openUnknown });
+			Object.entries(addressOpeners).forEach(([addressKind, openAddress]) => this.addressBook.registerAddress(addressKind, openAddress));
+		}
+		// how the sign-in at a provider ended that brought the browser here, until it is told
+		let tripResult = null;
+		if (signInOptions) {
+			const { showStep, steps: ownSteps, keepTime = "visit", openKey = async () => null, leaveFor, askAlive } = signInOptions;
+			const providerTrip = new ProviderTrip({ visitValues, addressBook: this.addressBook, serviceUrl: serviceOptions.url, keepTime, askAlive });
+			tripResult = providerTrip.takeReturn();
+			this.signInFlow = new StepFlow({
+				steps: {
+					// a provider takes the page away, and the address comes back with it
+					...signInSteps({ transport, keepTime, openKey, leaveFor: leaveFor ? (wayName) => { this.addressBook?.keep(); return leaveFor(wayName); } : (wayName) => providerTrip.leave(wayName) }),
+					...ownSteps
+				},
+				firstStep: "ways",
+				showStep
+			});
+		}
+		// the address of a refused sign-in stands in the same place, and is off by now
+		this.addressBook?.takeKept();
+		transport.addEventListener("account", ({ detail: accountData }) => {
+			this.#shownAccount = null;
+			plane.clearBalloons();
+			this.taskRunner.cancel();
+			this.addressBook?.close();
+			this.viewState.leavePerson();
+			this.serviceLists.load({});
+			openGuest(accountData);
+			// it comes again after each break of the connection
+			if (this.signInFlow?.step === null) {
+				const { resultWord, ...resultValues } = tripResult ?? {};
+				tripResult = null;
+				this.signInFlow.open(resultWord, resultValues);
+			} else {
+				this.signInFlow?.show();
+			}
+		});
+		transport.addEventListener("session", ({ detail: sessionData }) => {
+			this.signInFlow?.end();
+			this.#sessionData = sessionData;
+			// another role has other rows and other rights, so it starts as another person does
+			const sessionAccount = readAccount(sessionData), isOther = this.#shownAccount !== sessionAccount || this.personSession.askedRole !== null;
+			this.#shownAccount !== null && this.#shownAccount !== sessionAccount && this.viewState.leavePerson();
+			this.#shownAccount = sessionAccount;
+			isOther && this.taskRunner.cancel();
+			this.serviceLists.load(sessionData);
+			isOther && (this.addressBook ? this.addressBook.open() : openHome(sessionData));
+			// somebody is signed in all the same: an expired try is over, and a refused one is told
+			const { resultWord, ...resultValues } = tripResult ?? {};
+			tripResult = null;
+			resultWord === "refused" && signInOptions.showStep(resultWord, { ...resultValues, isSignedIn: true });
+		});
+		const { readSteps: readInstallSteps, ...offerOptions } = installOptions ?? {};
+		if (installOptions) {
+			this.installOffer = new InstallOffer(offerOptions);
+		}
+		followCommands(plane, {
+			"sign-in": () => this.signInFlow?.show(),
+			"sign-out": () => this.unsentGuard.leave(() => this.personSession.signOut()),
+			retry: () => transport.open(),
+			...pageCommands({ plane, unsentGuard: this.unsentGuard, keptFiles: this.keptFiles, installOffer: this.installOffer, readInstallSteps }),
+			...askedCommands(plane, ownCommands, commandQuestions)
+		}, tellRefusal);
+	}
+
+	start() {
+		this.keptFiles?.start();
+		this.transport.open();
 	}
 }
