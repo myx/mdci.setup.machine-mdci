@@ -217,10 +217,19 @@ Team-owned rules for `mdci`, the universal team rig installer: it gives a FreeBS
 
 ## The accounts of the Hub come from the host's project
 
-A person signs in to the Hub by the address of an account, and the host's project names those accounts. The four lines it declares are in `README.md`, "Fragments".
+
+A person signs in to the Hub by the address of an account, and the host's project names those accounts. The four lines it declares are in `docs/hub-setup.md`, "Accounts of the infrastructure".
 
 - `builders/image-prepare/3885-hub-accounts.sh` writes `accounts.list` at image prepare. The list is made from the project index, so it follows the groups an account stands in.
 - The list only links an address to an account. A contact of the team with the Keyword `login:<account>` gives the tier. An account without such a contact signs in to nothing.
 - A project file that is missing from the source cache gives an empty list with only a warning. Read the prepared `accounts.list` before a deploy that changes accounts.
 - Without the `context-variable` line the Hub has no accounts, and a list of an earlier deploy is taken away.
 - `MdciHubAccountsCheck` holds the builder and the install step.
+
+## The Hub: where each part stands, and what is planned
+
+- `docs/hub.md` is for the people who work in the Hub, and `docs/hub-setup.md` for whoever sets up a host. A new list, command or setting of the Hub changes them in the same work.
+- The page is `web.magic-hub`. It draws only through the libraries `ui-mlt-library` (what is drawn and pressed) and `ui-mpa-library` (transport, session, sign-in steps, kept files). Their copies stand in the page. A copy is taken from a commit of its library and never edited here.
+- The service, its lists, its commands and its checks stand in `sh-lib/rig` and `sh-test` of `myx.distro-agents`. It decides what a person sees. The page shows what it gets and adds no rule of its own.
+- Planned: the service, its sign-in, its sessions and its start command come to this package, so that a host with none of the agents, deploy, source and remote tooling has a Hub. Each installed subsystem then declares its own lists and commands.
+- Planned: whatever the Manager Console can show or do, the Hub can too, by the same operation. `AgentsHubConsoleParityCheck` of `myx.distro-agents` names what is missing, and its limit only goes down.

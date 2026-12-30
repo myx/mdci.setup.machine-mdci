@@ -4046,6 +4046,11 @@ await runCases({
 		await hubStage.press("screen.login button.button-resend");
 		await hubStage.until(() => hubService.asked("sign-in-challenge").length === 2, "the second ask for a code");
 		await hubStage.absent("screen.login p[data-t=s-code-refused]");
+		await hubStage.press("screen.login button.button-back");
+		await hubStage.find("screen.login button.button-google");
+		assertEqual((await hubStage.find("screen.login input")).value, "ada@example.org", "the address typed before, after a step back");
+		await hubStage.press("screen.login button.button-continue");
+		await hubStage.find("screen.login p[data-t=s-code-sent]");
 		await hubStage.type("screen.login input", "12345678");
 		await hubStage.press("screen.login button.button-login");
 		await hubStage.find("screen.index");

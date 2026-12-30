@@ -1,5 +1,5 @@
 // The rig of the service, over the transport library. It keeps the lists as the wire has them, and gives the portal its own collections.
-import { BrowserKey, ConnectionGuide, FrameError, FrameTransport, KeptValues, MessageRouter, Passkey, PersonSession, ServiceLists, signInWithKey } from "./mpa261/mpa.js";
+import { BrowserKey, ConnectionGuide, FrameError, FrameTransport, KeptValues, MessageRouter, Passkey, PersonSession, ServiceLists, signInSteps } from "./mpa261/mpa.js";
 import { momentDate } from "./mlt261/index.js";
 
 /** The last lines of an output that stay in the page. */
@@ -213,33 +213,20 @@ export function createLiveRig(hubModel, apiAddress, readRole) {
 		closeSession(sessionId) { openedSessions.delete(sessionId); fillModel(); },
 		retry: () => frameTransport.open(),
 		browserKeyLine: async () => (await BrowserKey.load()).publicLine,
-		/** With a key of this browser. Answers nothing, or the public line of a key the rig refused, which its owner registers. Any other way is an address of the service, which sends the browser on. */
-		async signIn(wayName) {
-			if (wayName !== "key" && wayName !== "passkey") {
+		/** The steps of the sign-in. A way with no key of this browser is an address of the service, which sends the browser on. */
+		signInSteps: signInSteps({
+			transport: frameTransport,
+			keepTime: "week",
+			openKey: async (wayName) => ({ key: () => BrowserKey.load(), passkey: async () => await Passkey.load() ?? await Passkey.create(location.hostname) })[wayName]?.() ?? null,
+			async leaveFor(wayName) {
 				// an installed app that leaves with no connection ends on the error page of the browser, so the service is asked first
 				const aliveAnswer = await fetch(apiAddress, { cache: "no-store", headers: { "X-Portal-Wait": "0" }, signal: AbortSignal.timeout(10000) }).catch(() => null);
 				if (!aliveAnswer || aliveAnswer.status >= 500) { throw new FrameError("sign-in", "offline", true); }
 				ownAddresses.keep();
 				new KeptValues("portal.", "visit").set("way", wayName);
 				location.assign(`${apiAddress}/sign-in/${encodeURIComponent(wayName)}?keep=week`);
-				return "";
 			}
-			const ownKey = wayName === "key" ? await BrowserKey.load() : await Passkey.load() ?? await Passkey.create(location.hostname);
-			try {
-				await signInWithKey(frameTransport, ownKey);
-			} catch (signError) {
-				if (signError instanceof FrameError && signError.command === "sign-in-verify" && signError.detail === "refused") { return ownKey.publicLine; }
-				throw signError;
-			}
-			await frameTransport.keepSession("week");
-			return "";
-		},
-		/** A code goes to the address by e-mail, where a contact holds it. Answers the token of this ask, and the same for an address nobody holds. */
-		askCode: async (emailAddress) => (await frameTransport.ask("sign-in-challenge", { provider: "email", email: emailAddress })).arguments.request,
-		async signInByCode(codeRequest, typedCode) {
-			await frameTransport.ask("sign-in-verify", { provider: "email", ...codeRequest, code: typedCode });
-			await frameTransport.keepSession("week");
-		},
+		}),
 		signOut: () => personSession.signOut(),
 		send: async (commandName, commandValues) => (await frameTransport.ask(commandName, commandValues)).arguments
 	};

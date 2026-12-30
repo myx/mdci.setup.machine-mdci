@@ -124,6 +124,12 @@ export function createSampleRig(hubModel, isVisitor = false, readRole) {
 		async openSession() {},
 		closeSession() {},
 		retry() {},
+		/** A sign-in of its own, where any code and password will do. */
+		signInSteps: {
+			ways: { "mail-code": (emailAddress) => ["confirm", { email: emailAddress }] },
+			confirm: { "take-code": () => ["new-code"], back: () => ["ways"] },
+			"new-code": { back: () => ["confirm"] }
+		},
 		signIn: async (wayWord) => enterRole("", SAMPLE_PERSONS[wayWord]),
 		async signOut() {},
 		async send(commandName, commandValues) { return WIRE_COMMANDS[commandName](commandValues) ?? {}; }

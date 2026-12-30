@@ -862,6 +862,112 @@ export class PersonSession {
 	}
 }
 
+// The flows: what a person goes through step by step.
+
+/**
+ * One flow. `steps` names each step with its acts, `{ <step>: { <act>: (argument, flowData) => [nextStep, values] } }`.
+ * An act answers where it leads, with values for the flow to hold, or nothing to stay. It may answer late.
+ * `showStep(stepName, flowData)` puts a step on screen. An application replaces a step, or adds one, by its name in `steps`.
+ */
+export class StepFlow {
+	#flowSteps;
+	#firstStep;
+	#showStep;
+	#shownStep = null;
+	#flowData = {};
+
+	constructor({ steps, firstStep, showStep }) {
+		this.#flowSteps = steps;
+		this.#firstStep = firstStep;
+		this.#showStep = showStep;
+	}
+
+	/** The name of the step on screen, or null where the flow is over or did not begin. */
+	get step() {
+		return this.#shownStep;
+	}
+
+	/** Begins at the first step, with nothing of the time before. */
+	open() {
+		this.#flowData = {};
+		this.#shownStep = this.#firstStep;
+		this.show();
+	}
+
+	/** Puts the step on screen once more, after something else stood there. */
+	show() {
+		this.#showStep(this.#shownStep, this.#flowData);
+	}
+
+	/** Ends the flow and forgets what it held. */
+	end() {
+		this.#flowData = {};
+		this.#shownStep = null;
+	}
+
+	/** Does an act of the step on screen. An answer that comes after another step was shown leads nowhere. A failure is thrown whenever it comes. */
+	async take(actName, actArgument) {
+		if (this.#shownStep === null) {
+			return;
+		}
+		const stepActs = this.#flowSteps[this.#shownStep], startedData = this.#flowData;
+		if (!Object.hasOwn(stepActs, actName)) {
+			throw new Error(`mpa: the step '${this.#shownStep}' has no act '${actName}'`);
+		}
+		const [nextStep, newValues] = await stepActs[actName](actArgument, startedData) ?? [];
+		if (nextStep === undefined || this.#flowData !== startedData) {
+			return;
+		}
+		this.#flowData = { ...startedData, ...newValues };
+		this.#shownStep = nextStep;
+		this.show();
+	}
+}
+
+/**
+ * The steps of the sign-in, for a `StepFlow` that begins at `ways`. The session itself comes by the event `session` of the transport.
+ * `openKey(wayName)` gives the key of this browser for a way, or null where the way is a provider, for which `leaveFor(wayName)` leaves the page.
+ */
+export function signInSteps({ transport, openKey, leaveFor, keepTime }) {
+	// what the service does not know is for the person to mend, any other fault is told
+	const isRefusedProof = (proofError) => proofError instanceof FrameError && proofError.command === "sign-in-verify" && proofError.detail === "refused";
+	const askCode = async (emailAddress) => ["code", { email: emailAddress, request: (await transport.ask("sign-in-challenge", { provider: "email", email: emailAddress })).arguments.request, isRefused: false }];
+	const signIn = async (wayName) => {
+		const ownKey = await openKey(wayName);
+		if (!ownKey) {
+			await leaveFor(wayName);
+			return undefined;
+		}
+		try {
+			await signInWithKey(transport, ownKey);
+		} catch (proofError) {
+			if (isRefusedProof(proofError)) { return ["unregistered", { wayName, keyLine: ownKey.publicLine }]; }
+			throw proofError;
+		}
+		await transport.keepSession(keepTime);
+		return undefined;
+	};
+	const goBack = () => ["ways"];
+	return {
+		ways: { "sign-in": signIn, "mail-code": askCode },
+		unregistered: { "sign-in": signIn, back: goBack },
+		code: {
+			"mail-code": askCode,
+			back: goBack,
+			async "code-sign-in"(typedCode, { email, request }) {
+				try {
+					await transport.ask("sign-in-verify", { provider: "email", email, request, code: typedCode });
+				} catch (proofError) {
+					if (isRefusedProof(proofError)) { return ["code", { isRefused: true }]; }
+					throw proofError;
+				}
+				await transport.keepSession(keepTime);
+				return undefined;
+			}
+		}
+	};
+}
+
 // The addresses, and the steps back.
 
 /**

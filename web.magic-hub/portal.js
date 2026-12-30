@@ -1,5 +1,5 @@
 import { Plane, BackSteps, MenuStack, TemplateSet, ScreenFullView, StyleChannel, el, openTab, setText, replaceChildren, valueNode, textNodes, momentDate, momentNode, optionId, itemNode, linkNode, openEntries, syncList, addButtons, buttonIcon, buttonNode } from "./mlt261/index.js";
-import { AddressBook, KeptValues, Model, PersonOffers, ScreenTrail, TaskRunner, addressCommands, followCommands } from "./mpa261/mpa.js";
+import { AddressBook, KeptValues, Model, PersonOffers, ScreenTrail, StepFlow, TaskRunner, addressCommands, followCommands } from "./mpa261/mpa.js";
 import { Form, FIELD_KINDS, addFieldKinds, addForms, basicDialogs, foldText } from "./mlt261-forms/index.js";
 import { blockNode } from "./mlt261-blocks/index.js";
 import { brandProperties } from "./mlt261-styles/brand.js";
@@ -60,7 +60,7 @@ const EDGE_SETS = { person: "people", group: "groups", session: "sessions", node
 const keptValues = new KeptValues("portal."), windowValues = new KeptValues("portal.", "window"), visitValues = new KeptValues("portal.", "visit");
 /** The role to start in: the one chosen last, and in a look the one of that look. */
 const keptRole = () => signedPerson.lookedId ? hubState.roleId : windowValues.get("role", "");
-const hubState = { ownSites: {}, openFrames: new Map(), listPlaces: new Map(), unsentLines: new Map(), outsideWords: new Map(), cutFinds: new Set(), isFinding: false, indexMode: [...INDEX_MODES, ...MORE_MODES].find((modeName) => modeName === keptValues.get("mode")) ?? "home", onlyGroup: windowValues.get("only", ""), findText: "", findKind: "", pickedPath: null, openGroup: "", openFolders: new Set(), boardState: "running", boardPage: { counts: {}, more: false }, stuckPage: null, runState: "failed", runsPage: null, closedPage: null, asksPage: null, askFolds: new Map(), partList: [], openPart: null, partBrought: new Map(), heldItems: new Map(), productCards: new Map(), loadFaults: new Map(), roleList: [], roleId: "", openWindows: [], roleFind: "", loginStep: "initial", loginEmail: "" };
+const hubState = { ownSites: {}, openFrames: new Map(), listPlaces: new Map(), unsentLines: new Map(), outsideWords: new Map(), cutFinds: new Set(), isFinding: false, indexMode: [...INDEX_MODES, ...MORE_MODES].find((modeName) => modeName === keptValues.get("mode")) ?? "home", onlyGroup: windowValues.get("only", ""), findText: "", findKind: "", pickedPath: null, openGroup: "", openFolders: new Set(), boardState: "running", boardPage: { counts: {}, more: false }, stuckPage: null, runState: "failed", runsPage: null, closedPage: null, asksPage: null, askFolds: new Map(), partList: [], openPart: null, partBrought: new Map(), heldItems: new Map(), productCards: new Map(), loadFaults: new Map(), roleList: [], roleId: "", openWindows: [], roleFind: "" };
 // what a person asked is no list of the service: the command that reads it opens it
 const personOffers = new PersonOffers({ listNames: [...INDEX_MODES, ...MORE_MODES], listCommands: { asks: "asks-read" } });
 const { mayCall, isHidden } = personOffers;
@@ -283,33 +283,35 @@ function loginForm(formId, startValues, onValues, ...otherNodes) {
 	loginNode.node.querySelector("form-commands").prepend(...otherNodes);
 	return loginNode.node;
 }
-function showLogin() {
+/** The sign-in, over the steps of the rig: each is named there with what it does, and here with how it looks. */
+function showSignIn(stepName, { email: typedAddress = "", isRefused, keyLine, wayName: triedWay }) {
 	const loginScreen = enterScreen("login", (screenParts) => {
 		screenParts.sideBar.append(buttonNode("language", "menu-language"), menuButton());
 		screenParts.formPlace = el("login-body");
 		screenParts.mainBody.append(screenParts.formPlace);
 	});
 	const stepNodes = {
-		initial: () => [el("login-about", null, el("h1", { "data-t": "login" }), el("p", { "data-t": "s-intro" })), hubRig.isLive ? el("login-enter", null, el("login-ways", null,
+		ways: () => [el("login-about", null, el("h1", { "data-t": "login" }), el("p", { "data-t": "s-intro" })), hubRig.isLive ? el("login-enter", null, el("login-ways", null,
 			// the rig checks a passkey as it checks a key
 			...hubState.signInWays.filter((wayName) => wayName !== "email").flatMap((wayName) => (wayName === "key" ? ["key", "passkey"] : [wayName])).sort((oneWay, otherWay) => otherWay.endsWith("key") - oneWay.endsWith("key"))
 				.map((wayName) => buttonNode(wayName, "sign-in", { look: "command", argument: wayName }))),
-			hubState.signInWays.includes("email") ? loginForm("sign-in-email", {}, ({ email: typedEmail }) => commandActions["mail-code"](typedEmail)) : null, el("login-demo", null, buttonNode("demo", "open-demo", { look: "command" }))) : el("login-enter", null,
+			hubState.signInWays.includes("email") ? loginForm("sign-in-email", { email: typedAddress }, ({ email: typedEmail }) => signInFlow.take("mail-code", typedEmail)) : null, el("login-demo", null, buttonNode("demo", "open-demo", { look: "command" }))) : el("login-enter", null,
 			el("login-ways", null, buttonNode("key", "sign-in", { look: "command", argument: "owner" }), buttonNode("passkey", "sign-in", { look: "command", argument: "owner" })),
-			loginForm("sign-in-email", { email: hubState.loginEmail }, ({ email: typedEmail }) => { hubState.loginEmail = typedEmail; commandActions["login-step"]("confirm"); }),
+			loginForm("sign-in-email", { email: typedAddress }, ({ email: typedEmail }) => signInFlow.take("mail-code", typedEmail)),
 			el("p", { "data-t": "or" }),
 			el("login-ways", null, ...["google", "keycloak", "facebook"].map((wayName) => buttonNode(wayName, "sign-in", { look: "command", argument: "owner" })), buttonNode("demo", "sign-in", { look: "command", argument: "guest" })))],
-		unregistered: () => [el("h1", { "data-t": "login" }), el("p", { "data-t": "s-key-line" }), el("p", { class: "address" }, hubState.keyLine), el("view-commands", null, buttonNode("back", "login"), buttonNode("retry", "sign-in", { argument: hubState.keyWay, look: "main" }))],
-		confirm: () => [el("h1", null, hubState.loginEmail), el("p", { "data-t": "s-code" }), el("view-commands", null, buttonNode("back", "login"), buttonNode("have-code", "login-step", { argument: "validate" }), buttonNode("send-code", "login-step", { argument: "validate", look: "main" }))],
-		"mail-code": () => [el("h1", null, hubState.codeRequest.email), el("p", { "data-t": hubState.isCodeRefused ? "s-code-refused" : "s-code-sent" }),
-			loginForm("sign-in-code", {}, ({ code: typedCode }) => commandActions["code-sign-in"](typedCode)),
-			el("view-commands", null, buttonNode("back", "login"), buttonNode("resend", "mail-code", { argument: hubState.codeRequest.email }))],
-		validate: () => [el("h1", null, hubState.loginEmail), loginForm("sign-in-new", {}, () => commandActions["sign-in"]("client"), buttonNode("back", "login-step", { argument: "confirm" }), buttonNode("resend", "login-step", { argument: "confirm" }))]
+		unregistered: () => [el("h1", { "data-t": "login" }), el("p", { "data-t": "s-key-line" }), el("p", { class: "address" }, keyLine), el("view-commands", null, buttonNode("back", "login-step", { argument: "back" }), buttonNode("retry", "sign-in", { argument: triedWay, look: "main" }))],
+		confirm: () => [el("h1", null, typedAddress), el("p", { "data-t": "s-code" }), el("view-commands", null, buttonNode("back", "login-step", { argument: "back" }), buttonNode("have-code", "login-step", { argument: "take-code" }), buttonNode("send-code", "login-step", { argument: "take-code", look: "main" }))],
+		code: () => [el("h1", null, typedAddress), el("p", { "data-t": isRefused ? "s-code-refused" : "s-code-sent" }),
+			loginForm("sign-in-code", {}, ({ code: typedCode }) => signInFlow.take("code-sign-in", typedCode)),
+			el("view-commands", null, buttonNode("back", "login-step", { argument: "back" }), buttonNode("resend", "mail-code", { argument: typedAddress }))],
+		"new-code": () => [el("h1", null, typedAddress), loginForm("sign-in-new", {}, () => commandActions["sign-in"]("client"), buttonNode("back", "login-step", { argument: "back" }), buttonNode("resend", "login-step", { argument: "back" }))]
 	};
-	replaceChildren(loginScreen.formPlace, ...stepNodes[hubState.loginStep]());
+	replaceChildren(loginScreen.formPlace, ...stepNodes[stepName]());
 	loginScreen.formPlace.querySelector("input")?.focus();
 	resetPane();
 }
+const signInFlow = new StepFlow({ steps: hubRig.signInSteps, firstStep: "ways", showStep: showSignIn });
 
 /* ---- index ---- */
 function showIndex() {
@@ -1576,24 +1578,13 @@ const commandActions = {
 	"open-demo": () => { demoValues.set("demo", "open"); location.reload(); },
 	login: () => {
 		if (isDemo) { demoValues.take("demo"); return location.reload(); }
-		Object.assign(hubState, { loginStep: "initial", codeRequest: null }); showLogin();
+		signInFlow.open();
 	},
-	"mail-code": async (emailAddress) => { Object.assign(hubState, { codeRequest: { email: emailAddress, request: await hubRig.askCode(emailAddress) }, isCodeRefused: false }); commandActions["login-step"]("mail-code"); },
-	"code-sign-in": async (typedCode) => {
-		try {
-			await hubRig.signInByCode(hubState.codeRequest, typedCode);
-		} catch (codeError) {
-			if (codeError.detail !== "refused") { throw codeError; }
-			hubState.isCodeRefused = true;
-			commandActions["login-step"]("mail-code");
-		}
-	},
-	"login-step": (stepName) => { hubState.loginStep = stepName; showLogin(); },
+	"mail-code": (emailAddress) => signInFlow.take("mail-code", emailAddress),
+	"login-step": (actName) => signInFlow.take(actName),
 	"sign-in": async (wayWord) => {
 		if (hubRig.isLive) {
-			Object.assign(hubState, { keyWay: wayWord, keyLine: await hubRig.signIn(wayWord) });
-			hubState.keyLine && commandActions["login-step"]("unregistered");
-			return;
+			return signInFlow.take("sign-in", wayWord);
 		}
 		hubState.showAgain = showIndex; stateScreens.connecting(); setTimeout(() => hubRig.signIn(wayWord), 500);
 	},
@@ -1885,7 +1876,7 @@ hubRig.open({
 		return hubRig.readSetup(hubSetup.stamp ?? null).then(async (rigSetup) => { if (rigSetup) { await applySetup(rigSetup); paneMenus.draw(); } }, () => {});
 	},
 	onSession(signedUser) {
-		hubState.codeRequest = null;
+		signInFlow.end();
 		const lookedId = signedUser.looker ? signedUser.account : "", isLookChanged = lookedId !== signedPerson.lookedId, isArriving = isLookChanged || !hubState.showAgain;
 		// a look begins or ends: the window starts anew, and the own one with what was chosen there
 		if (isLookChanged) {
@@ -1938,16 +1929,16 @@ hubRig.open({
 		leavePerson();
 		// the next person at this browser gets no line that this one typed
 		keptValues.take("typed");
-		Object.assign(hubState, { signInWays: offeredWays, keyLine: "", keyWay: "", loginEmail: "" });
+		hubState.signInWays = offeredWays;
 		// nor the role of the one who leaves. With nobody here, as at a start, it waits for the person to come back
 		signedPerson.account && ["role", "only"].forEach((valueName) => windowValues.take(valueName));
 		signedPerson = { id: "me", name: "", note: "", lookedId: "" }; hubPlane.element.dataset.look = "";
 		// the connection may drop while the person reads the mail: the code they type is still for the same ask
-		hubState.codeRequest ? currentScreen?.name === "login" || commandActions["login-step"]("mail-code") : commandActions.login();
+		signInFlow.step === "code" ? currentScreen?.name === "login" || signInFlow.show() : commandActions.login();
 		showRefusal(null);
 		if (expiredWay !== null) {
 			const wayName = expiredWay;
-			openBox({ dialog: "expired", title: "login", text: "s-sign-expired", ...offeredWays.includes(wayName) && { ok: wayName, then: () => hubRig.signIn(wayName) } });
+			openBox({ dialog: "expired", title: "login", text: "s-sign-expired", ...offeredWays.includes(wayName) && { ok: wayName, then: () => commandActions["sign-in"](wayName) } });
 			expiredWay = null;
 		}
 	}
