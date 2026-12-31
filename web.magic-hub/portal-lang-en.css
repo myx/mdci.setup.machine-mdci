@@ -4,7 +4,7 @@
 @import url("mlt261-forms/mlt-forms-lang-en.css");
 @layer mlt.lang {
 	:is([data-t="account"], button.button-account, label.label-account, .menu-account)::after { content: "Account"; }
-	:is([data-t="status"], button.button-status, label.label-status, .menu-status)::after { content: "Settings"; }
+	:is([data-t="interface"], button.button-interface, label.label-interface, .menu-interface)::after { content: "Interface"; }
 	:is([data-t="settings"], button.button-settings, label.label-settings, .menu-settings)::after { content: "Settings"; }
 	:is([data-t="language"], button.button-language, label.label-language, .menu-language)::after { content: "Language"; }
 	:is([data-t="debug"], button.button-debug, label.label-debug, .menu-debug)::after { content: "Debug"; }
@@ -27,6 +27,15 @@
 	:is([data-t="actions-tree"], button.button-actions-tree, label.label-actions-tree, .menu-actions-tree)::after { content: "All actions by address"; }
 	:is([data-t="data"], button.button-data, label.label-data, .menu-data)::after { content: "Team data"; }
 	:is([data-t="places"], button.button-places, label.label-places, .menu-places)::after { content: "Places"; }
+	:is([data-t="plans"], button.button-plans, label.label-plans, .menu-plans)::after { content: "Plans"; }
+	:is([data-t="plans-running"], button.button-plans-running, label.label-plans-running, .menu-plans-running)::after { content: "In work"; }
+	:is([data-t="plans-preparing"], button.button-plans-preparing, label.label-plans-preparing, .menu-plans-preparing)::after { content: "Being prepared"; }
+	:is([data-t="plans-unknown"], button.button-plans-unknown, label.label-plans-unknown, .menu-plans-unknown)::after { content: "With no state"; }
+	:is([data-t="plans-done"], button.button-plans-done, label.label-plans-done, .menu-plans-done)::after { content: "Done, not closed yet"; }
+	:is([data-t="plans-closed"], button.button-plans-closed, label.label-plans-closed, .menu-plans-closed)::after { content: "Archive"; }
+	:is([data-t="plan-epic"], button.button-plan-epic, label.label-plan-epic, .menu-plan-epic)::after { content: "Epic"; }
+	:is([data-t="plan-plan"], button.button-plan-plan, label.label-plan-plan, .menu-plan-plan)::after { content: "Plan"; }
+	:is([data-t="plan-open"], button.button-plan-open, label.label-plan-open, .menu-plan-open)::after { content: "Still open"; }
 	:is([data-t="deploys"], button.button-deploys, label.label-deploys, .menu-deploys)::after { content: "Deploys"; }
 	:is([data-t="consoles"], button.button-consoles, label.label-consoles, .menu-consoles)::after { content: "Consoles"; }
 	:is([data-t="config"], button.button-config, label.label-config, .menu-config)::after { content: "Configuration"; }
@@ -42,6 +51,8 @@
 	:is([data-t="pause"], button.button-pause, label.label-pause, .menu-pause)::after { content: "Pause"; }
 	:is([data-t="resume"], button.button-resume, label.label-resume, .menu-resume)::after { content: "Resume"; }
 	:is([data-t="stop"], button.button-stop, label.label-stop, .menu-stop)::after { content: "Stop"; }
+	:is([data-t="join"], button.button-join, label.label-join, .menu-join)::after { content: "Bring in the coordinator"; }
+	:is([data-t="kill"], button.button-kill, label.label-kill, .menu-kill)::after { content: "End at once"; }
 	:is([data-t="launch"], button.button-launch, label.label-launch, .menu-launch)::after { content: "Start a session"; }
 	:is([data-t="add-to-group"], button.button-add-to-group, label.label-add-to-group, .menu-add-to-group)::after { content: "Add to a workspace"; }
 	:is([data-t="unlink"], button.button-unlink, label.label-unlink, .menu-unlink)::after { content: "Remove from the list"; }
@@ -59,7 +70,7 @@
 	:is([data-t="allow"], button.button-allow, label.label-allow, .menu-allow)::after { content: "Allow"; }
 	:is([data-t="deny"], button.button-deny, label.label-deny, .menu-deny)::after { content: "Deny"; }
 	:is([data-t="logout"], button.button-logout, label.label-logout, .menu-logout)::after { content: "Sign out"; }
-	:is([data-t="profile"], button.button-profile, label.label-profile, .menu-profile)::after { content: "Profile"; }
+	:is([data-t="own-name"], button.button-own-name, label.label-own-name, .menu-own-name)::after { content: "Your name"; }
 	:is([data-t="app-settings"], button.button-app-settings, label.label-app-settings, .menu-app-settings)::after { content: "Application settings"; }
 	:is([data-t="tokens"], button.button-tokens, label.label-tokens, .menu-tokens)::after { content: "API tokens"; }
 	:is([data-t="keys"], button.button-keys, label.label-keys, .menu-keys)::after { content: "Keys and passkeys"; }
@@ -94,12 +105,6 @@
 	:is([data-t="facebook"], button.button-facebook, label.label-facebook, .menu-facebook)::after { content: "Facebook"; }
 	:is([data-t="demo"], button.button-demo, label.label-demo, .menu-demo)::after { content: "Look around as a guest"; }
 	:is([data-t="or"], button.button-or, label.label-or, .menu-or)::after { content: "or"; }
-	:is([data-t="lang-en"], button.button-lang-en, label.label-lang-en, .menu-lang-en)::after { content: "English"; }
-	:is([data-t="lang-de"], button.button-lang-de, label.label-lang-de, .menu-lang-de)::after { content: "Deutsch"; }
-	:is([data-t="lang-it"], button.button-lang-it, label.label-lang-it, .menu-lang-it)::after { content: "Italiano"; }
-	:is([data-t="lang-ru"], button.button-lang-ru, label.label-lang-ru, .menu-lang-ru)::after { content: "Русский"; }
-	:is([data-t="lang-browser"], button.button-lang-browser, label.label-lang-browser, .menu-lang-browser)::after { content: "As the browser"; }
-	:is([data-t="lang-system"], button.button-lang-system, label.label-lang-system, .menu-lang-system)::after { content: "As the system"; }
 	:is([data-t="look-baseline"], button.button-look-baseline, label.label-look-baseline, .menu-look-baseline)::after { content: "Baseline"; }
 	:is([data-t="look-simple"], button.button-look-simple, label.label-look-simple, .menu-look-simple)::after { content: "Simple"; }
 	:is([data-t="look-boring"], button.button-look-boring, label.label-look-boring, .menu-look-boring)::after { content: "Boring"; }
@@ -113,7 +118,6 @@
 	:is([data-t="clear-cookies"], button.button-clear-cookies, label.label-clear-cookies, .menu-clear-cookies)::after { content: "Clear cookies"; }
 	:is([data-t="clear-caches"], button.button-clear-caches, label.label-clear-caches, .menu-clear-caches)::after { content: "Clear caches"; }
 	:is([data-t="look-soft"], button.button-look-soft, label.label-look-soft, .menu-look-soft)::after { content: "Soft"; }
-	:is([data-t="look-common"], button.button-look-common, label.label-look-common, .menu-look-common)::after { content: "As set for everyone"; }
 	:is([data-t="as-guest"], button.button-as-guest, label.label-as-guest, .menu-as-guest)::after { content: "Try as: guest"; }
 	:is([data-t="as-client"], button.button-as-client, label.label-as-client, .menu-as-client)::after { content: "Try as: client"; }
 	:is([data-t="as-owner"], button.button-as-owner, label.label-as-owner, .menu-as-owner)::after { content: "Try as: owner"; }
@@ -153,6 +157,11 @@
 	:is([data-t="s-wants-access"], button.button-s-wants-access, label.label-s-wants-access, .menu-s-wants-access)::after { content: "Asks for access. To let this person in, add the address to a contact in the console."; }
 	:is([data-t="dismiss"], button.button-dismiss, label.label-dismiss, .menu-dismiss)::after { content: "Dismiss"; }
 	:is([data-t="q-dismiss"], button.button-q-dismiss, label.label-q-dismiss, .menu-q-dismiss)::after { content: "Dismiss this request? The address cannot ask again for 30 days."; }
+	:is([data-t="pass-question"], button.button-pass-question, label.label-pass-question, .menu-pass-question)::after { content: "Pass on to another person"; }
+	:is([data-t="q-pass-question"], button.button-q-pass-question, label.label-q-pass-question, .menu-q-pass-question)::after { content: "Who should answer this question? It stays open and waits for that person, and you can no longer answer it. They see who passed it on, and your reason."; }
+	:is([data-t="dismiss-question"], button.button-dismiss-question, label.label-dismiss-question, .menu-dismiss-question)::after { content: "Dismiss without an answer"; }
+	:is([data-t="q-dismiss-question"], button.button-q-dismiss-question, label.label-q-dismiss-question, .menu-q-dismiss-question)::after { content: "Dismiss this question? Nothing is answered or decided, and nobody waits for it any more. Whoever asked sees that, with your reason."; }
+	:is([data-t="reason"], button.button-reason, label.label-reason, .menu-reason)::after { content: "Reason"; }
 	:is([data-t="new-version"], button.button-new-version, label.label-new-version, .menu-new-version)::after { content: "Start the new version"; }
 	:is([data-t="s-demo"], button.button-s-demo, label.label-s-demo, .menu-s-demo)::after { content: "These records are made up. Nothing here is of this rig."; }
 	:is([data-t="s-new-version"], button.button-s-new-version, label.label-s-new-version, .menu-s-new-version)::after { content: "A new version is ready."; }
@@ -160,6 +169,8 @@
 	:is([data-t="q-role"], button.button-q-role, label.label-q-role, .menu-q-role)::after { content: "What you have typed is not sent yet and will be lost. Take the other role?"; }
 	:is([data-t="q-drop-account"], button.button-q-drop-account, label.label-q-drop-account, .menu-q-drop-account)::after { content: "Your sign-in is removed. The rig keeps the contact record."; }
 	:is([data-t="q-stop"], button.button-q-stop, label.label-q-stop, .menu-q-stop)::after { content: "Stop this? What it has written so far is kept."; }
+	:is([data-t="q-join"], button.button-q-join, label.label-q-join, .menu-q-join)::after { content: "Bring magic-coordinator into this session? It gets the task to assess it, to unblock it with the people in its thread, and to report. It works on by itself after that."; }
+	:is([data-t="q-kill"], button.button-q-kill, label.label-q-kill, .menu-q-kill)::after { content: "End this session at once? Its agents are cut off, and none of them hands back its work. This cannot be undone."; }
 	:is([data-t="q-unlink"], button.button-q-unlink, label.label-q-unlink, .menu-q-unlink)::after { content: "Remove this from your list? The session itself goes on."; }
 	:is([data-t="q-leave-group"], button.button-q-leave-group, label.label-q-leave-group, .menu-q-leave-group)::after { content: "Leave this workspace?"; }
 	:is([data-t="q-drop-member"], button.button-q-drop-member, label.label-q-drop-member, .menu-q-drop-member)::after { content: "Remove this person from the workspace?"; }
@@ -170,6 +181,7 @@
 	:is([data-t="q-message"], button.button-q-message, label.label-q-message, .menu-q-message)::after { content: "Message"; }
 	:is([data-t="q-answer"], button.button-q-answer, label.label-q-answer, .menu-q-answer)::after { content: "Your answer"; }
 	:is([data-t="q-deploy"], button.button-q-deploy, label.label-q-deploy, .menu-q-deploy)::after { content: "This goes to every host named here. One deploy follows another, and it goes on when the Hub is closed."; }
+	:is([data-t="q-deploy-sync"], button.button-q-deploy-sync, label.label-q-deploy-sync, .menu-q-deploy-sync)::after { content: "This pulls the source of the project from its repository. Uncommitted work that is in the way goes into a git stash. Commits that were not pushed then go to a branch of their own."; }
 	:is([data-t="q-launch"], button.button-q-launch, label.label-q-launch, .menu-q-launch)::after { content: "Who, and what for"; }
 	:is([data-t="q-run"], button.button-q-run, label.label-q-run, .menu-q-run)::after { content: "Set the parameters"; }
 	:is([data-t="q-open-address"], button.button-q-open-address, label.label-q-open-address, .menu-q-open-address)::after { content: "This address opens it in any window:"; }
@@ -224,6 +236,13 @@
 	:is([data-t="runs-closed"], button.button-runs-closed, label.label-runs-closed, .menu-runs-closed)::after { content: "Closed"; }
 	:is([data-t="s-stop-plan"], button.button-s-stop-plan, label.label-s-stop-plan, .menu-s-stop-plan)::after { content: "Each of these runs hands back its work and ends at its next wait."; }
 	:is([data-t="s-stop-plan-none"], button.button-s-stop-plan-none, label.label-s-stop-plan-none, .menu-s-stop-plan-none)::after { content: "Nothing runs in this session now."; }
+	:is([data-t="s-kill-runs"], button.button-s-kill-runs, label.label-s-kill-runs, .menu-s-kill-runs)::after { content: "These agents are cut off:"; }
+	:is([data-t="s-kill-runs-none"], button.button-s-kill-runs-none, label.label-s-kill-runs-none, .menu-s-kill-runs-none)::after { content: "None of its agents runs any more."; }
+	:is([data-t="s-kill-questions"], button.button-s-kill-questions, label.label-s-kill-questions, .menu-s-kill-questions)::after { content: "These questions are dismissed with no answer:"; }
+	:is([data-t="s-kill-records"], button.button-s-kill-records, label.label-s-kill-records, .menu-s-kill-records)::after { content: "Its open records are closed."; }
+	:is([data-t="s-kill-stays"], button.button-s-kill-stays, label.label-s-kill-stays, .menu-s-kill-stays)::after { content: "This stays as it is:"; }
+	:is([data-t="s-kill-stays-run"], button.button-s-kill-stays-run, label.label-s-kill-stays-run, .menu-s-kill-stays-run)::after { content: "Runs on another host"; }
+	:is([data-t="s-kill-stays-question"], button.button-s-kill-stays-question, label.label-s-kill-stays-question, .menu-s-kill-stays-question)::after { content: "A question to the owner of the rig"; }
 	:is([data-t="s-keyword-plan"], button.button-s-keyword-plan, label.label-s-keyword-plan, .menu-s-keyword-plan)::after { content: "This is what changes:"; }
 	:is([data-t="s-keyword-plan-none"], button.button-s-keyword-plan-none, label.label-s-keyword-plan-none, .menu-s-keyword-plan-none)::after { content: "Nothing else changes by it."; }
 	:is([data-t="plan-added"], button.button-plan-added, label.label-plan-added, .menu-plan-added)::after { content: "comes too"; }
@@ -336,6 +355,12 @@
 	:is([data-t="panel-tokens"], button.button-panel-tokens, label.label-panel-tokens, .menu-panel-tokens)::after { content: "Tokens of the sessions"; }
 	:is([data-t="panel-top-sessions"], button.button-panel-top-sessions, label.label-panel-top-sessions, .menu-panel-top-sessions)::after { content: "Sessions with the most tokens"; }
 	:is([data-t="panel-token-trend"], button.button-panel-token-trend, label.label-panel-token-trend, .menu-panel-token-trend)::after { content: "Tokens by day and member"; }
+	:is([data-t="chart-token-trend"], button.button-chart-token-trend, label.label-chart-token-trend, .menu-chart-token-trend)::after { content: "Tokens and runs"; }
+	:is([data-t="chart"], button.button-chart, label.label-chart, .menu-chart)::after { content: "Chart"; }
+	:is([data-t="chart-by-member"], button.button-chart-by-member, label.label-chart-by-member, .menu-chart-by-member)::after { content: "Member"; }
+	:is([data-t="chart-by-routine"], button.button-chart-by-routine, label.label-chart-by-routine, .menu-chart-by-routine)::after { content: "Routine"; }
+	:is([data-t="chart-by-preset"], button.button-chart-by-preset, label.label-chart-by-preset, .menu-chart-by-preset)::after { content: "Preset"; }
+	:is([data-t="chart-tokens"], button.button-chart-tokens, label.label-chart-tokens, .menu-chart-tokens)::after { content: "Tokens"; }
 	:is([data-t="panel-team"], button.button-panel-team, label.label-panel-team, .menu-panel-team)::after { content: "The team"; }
 	:is([data-t="panel-team-data"], button.button-panel-team-data, label.label-panel-team-data, .menu-panel-team-data)::after { content: "Data of the team"; }
 	:is([data-t="panel-loop"], button.button-panel-loop, label.label-panel-loop, .menu-panel-loop)::after { content: "Main loop"; }
@@ -415,6 +440,12 @@
 	:is([data-t="deploy"], button.button-deploy, label.label-deploy, .menu-deploy)::after { content: "Deploy"; }
 	:is([data-t="deploy-hosts"], button.button-deploy-hosts, label.label-deploy-hosts, .menu-deploy-hosts)::after { content: "Hosts"; }
 	:is([data-t="deploy-last"], button.button-deploy-last, label.label-deploy-last, .menu-deploy-last)::after { content: "Last deploy:"; }
+	:is([data-t="failed-deploys"], button.button-failed-deploys, label.label-failed-deploys, .menu-failed-deploys)::after { content: "Failed deploys"; }
+	:is([data-t="deploy-faults"], button.button-deploy-faults, label.label-deploy-faults, .menu-deploy-faults)::after { content: "Why the last deploy failed"; }
+	:is([data-t="deploy-stopped-at"], button.button-deploy-stopped-at, label.label-deploy-stopped-at, .menu-deploy-stopped-at)::after { content: "Stopped at"; }
+	:is([data-t="deploy-again"], button.button-deploy-again, label.label-deploy-again, .menu-deploy-again)::after { content: "Deploy again"; }
+	:is([data-t="open-output"], button.button-open-output, label.label-open-output, .menu-open-output)::after { content: "Open the output"; }
+	:is([data-t="deploy-page"], button.button-deploy-page, label.label-deploy-page, .menu-deploy-page)::after { content: "The deployed project"; }
 	:is([data-t="deploy-runs"], button.button-deploy-runs, label.label-deploy-runs, .menu-deploy-runs)::after { content: "Last deploys from here"; }
 	:is([data-t="deploy-scripts"], button.button-deploy-scripts, label.label-deploy-scripts, .menu-deploy-scripts)::after { content: "Scripts last made here"; }
 	:is([data-t="deploy-kind-sync"], button.button-deploy-kind-sync, label.label-deploy-kind-sync, .menu-deploy-kind-sync)::after { content: "Files only"; }
@@ -434,9 +465,20 @@
 	:is([data-t="deploy-change-removed"], button.button-deploy-change-removed, label.label-deploy-change-removed, .menu-deploy-change-removed)::after { content: "removed"; }
 	:is([data-t="deploy-uningested"], button.button-deploy-uningested, label.label-deploy-uningested, .menu-deploy-uningested)::after { content: "Not taken in yet"; }
 	:is([data-t="deploy-uningested-note"], button.button-deploy-uningested-note, label.label-deploy-uningested-note, .menu-deploy-uningested-note)::after { content: "These files differ from the source as it was last taken in. Take them in before a deploy."; }
+	:is([data-t="deploy-uncommitted"], button.button-deploy-uncommitted, label.label-deploy-uncommitted, .menu-deploy-uncommitted)::after { content: "Not committed yet"; }
+	:is([data-t="deploy-commit-same"], button.button-deploy-commit-same, label.label-deploy-commit-same, .menu-deploy-commit-same)::after { content: "Everything in its source is committed."; }
+	:is([data-t="deploy-commit-none"], button.button-deploy-commit-none, label.label-deploy-commit-none, .menu-deploy-commit-none)::after { content: "Its source is in no git checkout that can be read here."; }
+	:is([data-t="deploy-sync"], button.button-deploy-sync, label.label-deploy-sync, .menu-deploy-sync)::after { content: "Sync the source"; }
 	:is([data-t="check-hosts"], button.button-check-hosts, label.label-check-hosts, .menu-check-hosts)::after { content: "Check now"; }
 	:is([data-t="deploy-host-reached"], button.button-deploy-host-reached, label.label-deploy-host-reached, .menu-deploy-host-reached)::after { content: "It answers by ssh."; }
 	:is([data-t="deploy-host-unknown"], button.button-deploy-host-unknown, label.label-deploy-host-unknown, .menu-deploy-host-unknown)::after { content: "It gave no answer by ssh, so nothing is known of it."; }
+	:is([data-t="hosts"], button.button-hosts, label.label-hosts, .menu-hosts)::after { content: "Hosts"; }
+	:is([data-t="host"], button.button-host, label.label-host, .menu-host)::after { content: "Host"; }
+	:is([data-t="silent-hosts"], button.button-silent-hosts, label.label-silent-hosts, .menu-silent-hosts)::after { content: "Hosts with no answer"; }
+	:is([data-t="host-check"], button.button-host-check, label.label-host-check, .menu-host-check)::after { content: "Its last check"; }
+	:is([data-t="host-projects"], button.button-host-projects, label.label-host-projects, .menu-host-projects)::after { content: "What stands on it"; }
+	:is([data-t="host-never"], button.button-host-never, label.label-host-never, .menu-host-never)::after { content: "It was not asked from here yet."; }
+	:is([data-t="host-answered"], button.button-host-answered, label.label-host-answered, .menu-host-answered)::after { content: "Last answer:"; }
 	:is([data-t="deploy-key-found"], button.button-deploy-key-found, label.label-deploy-key-found, .menu-deploy-key-found)::after { content: "An ssh key is there."; }
 	:is([data-t="deploy-key-missing"], button.button-deploy-key-missing, label.label-deploy-key-missing, .menu-deploy-key-missing)::after { content: "No ssh key in"; }
 	:is([data-t="deploy-no-key"], button.button-deploy-no-key, label.label-deploy-no-key, .menu-deploy-no-key)::after { content: "A deploy needs an ssh key for each of its hosts. Nothing can be started until each has one."; }
@@ -463,7 +505,6 @@
 	:is([data-t="kind-organisation"], button.button-kind-organisation, label.label-kind-organisation, .menu-kind-organisation)::after { content: "Organisations"; }
 	:is([data-t="kind-member"], button.button-kind-member, label.label-kind-member, .menu-kind-member)::after { content: "team member"; }
 	:is([data-t="more-lists"], button.button-more-lists, label.label-more-lists, .menu-more-lists)::after { content: "More lists"; }
-	:is([data-t="look"], button.button-look, label.label-look, .menu-look)::after { content: "Look"; }
 	:is([data-t="try-as"], button.button-try-as, label.label-try-as, .menu-try-as)::after { content: "Try as"; }
 	:is([data-t="show-screen"], button.button-show-screen, label.label-show-screen, .menu-show-screen)::after { content: "Show a screen"; }
 	:is([data-t="about"], button.button-about, label.label-about, .menu-about)::after { content: "About and account"; }
@@ -473,7 +514,7 @@
 	:is([data-t="tier-contact"], button.button-tier-contact, label.label-tier-contact, .menu-tier-contact)::after { content: "contact"; }
 	:is([data-t="tier-moot"], button.button-tier-moot, label.label-tier-moot, .menu-tier-moot)::after { content: "new"; }
 	:is([data-t="refused"], button.button-refused, label.label-refused, .menu-refused)::after { content: "This was not done"; }
-	:is([data-t="q-profile"], button.button-q-profile, label.label-q-profile, .menu-q-profile)::after { content: "You may change your name here. Your address and tier are changed by an administrator of the rig."; }
+	:is([data-t="q-own-name"], button.button-q-own-name, label.label-q-own-name, .menu-q-own-name)::after { content: "An administrator of the rig changes your address and your tier."; }
 	:is([data-t="q-keys"], button.button-q-keys, label.label-q-keys, .menu-q-keys)::after { content: "These keys open the Hub under your name."; }
 	:is([data-t="add-key"], button.button-add-key, label.label-add-key, .menu-add-key)::after { content: "Add a key"; }
 	:is([data-t="revoke-key"], button.button-revoke-key, label.label-revoke-key, .menu-revoke-key)::after { content: "Revoke the key"; }
@@ -588,8 +629,6 @@
 	:is([data-t="key-used"], button.button-key-used, label.label-key-used, .menu-key-used)::after { content: "You signed in with this key"; }
 	:is([data-t="key-revoked"], button.button-key-revoked, label.label-key-revoked, .menu-key-revoked)::after { content: "Revoked"; }
 	:is([data-t="q-soon"], button.button-q-soon, label.label-q-soon, .menu-q-soon)::after { content: "This screen is not drawn yet."; }
-	:is([data-t="side"], button.button-side, label.label-side, .menu-side)::after { content: "Menu side"; }
-	:is([data-t="side-common"], button.button-side-common, label.label-side-common, .menu-side-common)::after { content: "As set for everyone"; }
 	:is([data-t="side-left"], button.button-side-left, label.label-side-left, .menu-side-left)::after { content: "Left"; }
 	:is([data-t="side-right"], button.button-side-right, label.label-side-right, .menu-side-right)::after { content: "Right"; }
 	:is([data-t="this-rig"], button.button-this-rig, label.label-this-rig, .menu-this-rig)::after { content: "This rig"; }
@@ -626,7 +665,7 @@
 	form-error.high::after { content: "This is too large."; }
 	form-error.heavy::after { content: "This file is too large."; }
 	form-error.inside::after { content: "Look at the marked fields."; }
-	form:is([data-form=person], [data-form=profile]) label.label-name::after { content: "Name"; }
+	form:is([data-form=person], [data-form=own-name]) label.label-name::after { content: "Name"; }
 	form[data-form=add-key] label.label-key::after { content: "Public key, one line"; }
 	form-review label.label-word::before { content: "To go on, type:"; }
 	:is([data-t="copy"], button.button-copy, label.label-copy, .menu-copy)::after { content: "Copy"; }

@@ -1,6 +1,6 @@
 # The texts of the Hub in German, `<key>|<text>`, in the order they are written. make-chrome.py makes portal-lang-de.css of them, and refuses a language whose keys are not those of en.list.
 account|Konto
-status|Einstellungen
+interface|Oberfläche
 settings|Einstellungen
 language|Sprache
 debug|Fehlersuche
@@ -23,6 +23,15 @@ tasks|Aufgaben und Warteschlangen
 actions-tree|Alle Aktionen nach Adresse
 data|Teamdaten
 places|Orte
+plans|Pläne
+plans-running|In Arbeit
+plans-preparing|In Vorbereitung
+plans-unknown|Ohne Status
+plans-done|Erledigt, noch nicht geschlossen
+plans-closed|Archiv
+plan-epic|Epic
+plan-plan|Plan
+plan-open|Noch offen
 deploys|Deployments
 consoles|Konsolen
 config|Konfiguration
@@ -38,6 +47,8 @@ message|Nachricht senden
 pause|Anhalten
 resume|Fortsetzen
 stop|Beenden
+join|Koordinator hinzuziehen
+kill|Sofort beenden
 launch|Sitzung starten
 add-to-group|Zu einem Arbeitsbereich hinzufügen
 unlink|Aus der Liste entfernen
@@ -55,7 +66,7 @@ answer|Antworten
 allow|Erlauben
 deny|Ablehnen
 logout|Abmelden
-profile|Profil
+own-name|Ihr Name
 app-settings|Einstellungen der Anwendung
 tokens|API-Token
 keys|Schlüssel und Passkeys
@@ -90,12 +101,6 @@ keycloak|KeyCloak
 facebook|Facebook
 demo|Als Gast umsehen
 or|oder
-lang-en|English
-lang-de|Deutsch
-lang-it|Italiano
-lang-ru|Русский
-lang-browser|Wie der Browser
-lang-system|Wie das System
 look-baseline|Basis
 look-simple|Schlicht
 look-boring|Langweilig
@@ -109,7 +114,6 @@ show-wait|Zeigen: Schlüssel nicht registriert
 clear-cookies|Cookies löschen
 clear-caches|Cache leeren
 look-soft|Weich
-look-common|Wie für alle festgelegt
 as-guest|Ansehen als: Gast
 as-client|Ansehen als: Kunde
 as-owner|Ansehen als: Eigentümer
@@ -149,6 +153,11 @@ s-waits-verdict|Diese Arbeit wartet auf die Entscheidung ihres Prüfers. Von Ihn
 s-wants-access|Bittet um Zugang. Um diese Person einzulassen, tragen Sie die Adresse in der Konsole bei einem Kontakt ein.
 dismiss|Verwerfen
 q-dismiss|Diese Anfrage verwerfen? Von dieser Adresse kann 30 Tage lang nicht erneut gefragt werden.
+pass-question|An eine andere Person weitergeben
+q-pass-question|Wer soll diese Frage beantworten? Sie bleibt offen und wartet dann auf diese Person, und Sie können sie nicht mehr beantworten. Die Person sieht, wer sie weitergegeben hat, und Ihren Grund.
+dismiss-question|Ohne Antwort schließen
+q-dismiss-question|Diese Frage schließen? Nichts wird beantwortet oder entschieden, und niemand wartet mehr darauf. Wer gefragt hat, sieht das und Ihren Grund.
+reason|Grund
 new-version|Neue Version starten
 s-demo|Diese Einträge sind erfunden. Nichts davon stammt von dieser Maschine.
 s-new-version|Eine neue Version ist bereit.
@@ -156,6 +165,8 @@ q-new-version|Was Sie eingegeben haben, ist noch nicht gesendet und geht verlore
 q-role|Was Sie eingegeben haben, ist noch nicht gesendet und geht verloren. Die andere Rolle übernehmen?
 q-drop-account|Ihre Anmeldung wird entfernt. Die Maschine behält den Kontakteintrag.
 q-stop|Dies beenden? Was bisher geschrieben wurde, bleibt erhalten.
+q-join|magic-coordinator in diese Sitzung holen? Er erhält die Aufgabe, sie zu prüfen, mit den Personen in ihrem Thread voranzubringen und zu berichten. Danach arbeitet er selbstständig weiter.
+q-kill|Diese Sitzung sofort beenden? Ihre Agenten werden abgebrochen, und keiner übergibt seine Arbeit. Das lässt sich nicht rückgängig machen.
 q-unlink|Aus Ihrer Liste entfernen? Die Sitzung selbst läuft weiter.
 q-leave-group|Diesen Arbeitsbereich verlassen?
 q-drop-member|Diese Person aus dem Arbeitsbereich entfernen?
@@ -166,6 +177,7 @@ q-link|Adresse oder Schlüssel der Maschine
 q-message|Nachricht
 q-answer|Ihre Antwort
 q-deploy|Dies geht an jeden hier genannten Host. Ein Deployment folgt auf das andere, und es läuft weiter, wenn der Hub geschlossen wird.
+q-deploy-sync|Dies holt den Quelltext des Projekts aus seinem Repository. Nicht committete Arbeit, die im Weg ist, kommt in einen Git-Stash. Nicht gepushte Commits kommen dann auf einen eigenen Branch.
 q-launch|Wer und wofür
 q-run|Parameter festlegen
 q-open-address|Diese Adresse öffnet es in jedem Fenster:
@@ -220,6 +232,13 @@ runs-open|Ohne Abschluss verschwunden
 runs-closed|Geschlossen
 s-stop-plan|Jeder dieser Läufe übergibt seine Arbeit und endet bei seinem nächsten Warten.
 s-stop-plan-none|In dieser Sitzung läuft jetzt nichts.
+s-kill-runs|Diese Agenten werden abgebrochen:
+s-kill-runs-none|Keiner ihrer Agenten läuft noch.
+s-kill-questions|Diese Fragen werden ohne Antwort geschlossen:
+s-kill-records|Ihre offenen Einträge werden geschlossen.
+s-kill-stays|Das bleibt, wie es ist:
+s-kill-stays-run|Läuft auf einem anderen Host
+s-kill-stays-question|Eine Frage an den Eigentümer des Rigs
 s-keyword-plan|Das ändert sich:
 s-keyword-plan-none|Sonst ändert sich dadurch nichts.
 plan-added|kommt dazu
@@ -332,6 +351,12 @@ panel-pending|Offene Fragen
 panel-tokens|Tokens der Sitzungen
 panel-top-sessions|Sitzungen mit den meisten Tokens
 panel-token-trend|Tokens nach Tag und Mitglied
+chart-token-trend|Tokens und Läufe
+chart|Diagramm
+chart-by-member|Mitglied
+chart-by-routine|Routine
+chart-by-preset|Voreinstellung
+chart-tokens|Tokens
 panel-team|Das Team
 panel-team-data|Daten des Teams
 panel-loop|Hauptschleife
@@ -411,6 +436,12 @@ deploy-note|Was ein Deployment dieses Projekts tut, so wie es die Projekte angeb
 deploy|Deployment starten
 deploy-hosts|Hosts
 deploy-last|Letztes Deployment:
+failed-deploys|Fehlgeschlagene Deployments
+deploy-faults|Warum das letzte Deployment fehlschlug
+deploy-stopped-at|Angehalten bei
+deploy-again|Erneut bereitstellen
+open-output|Ausgabe öffnen
+deploy-page|Das bereitgestellte Projekt
 deploy-runs|Letzte Deployments von hier
 deploy-scripts|Zuletzt hier erstellte Skripte
 deploy-kind-sync|Nur Dateien
@@ -430,9 +461,20 @@ deploy-change-changed|geändert
 deploy-change-removed|entfernt
 deploy-uningested|Noch nicht eingelesen
 deploy-uningested-note|Diese Dateien weichen vom zuletzt eingelesenen Quelltext ab. Lesen Sie sie vor einem Deployment ein.
+deploy-uncommitted|Noch nicht committet
+deploy-commit-same|Der gesamte Quelltext des Projekts ist committet.
+deploy-commit-none|Der Quelltext liegt in keinem Git-Checkout, der sich hier lesen lässt.
+deploy-sync|Quelltext abgleichen
 check-hosts|Jetzt prüfen
 deploy-host-reached|Er antwortet per SSH.
 deploy-host-unknown|Er hat per SSH nicht geantwortet, also ist nichts über ihn bekannt.
+hosts|Hosts
+host|Host
+silent-hosts|Hosts ohne Antwort
+host-check|Letzte Prüfung
+host-projects|Was darauf läuft
+host-never|Er wurde von hier noch nicht gefragt.
+host-answered|Letzte Antwort:
 deploy-key-found|Ein SSH-Schlüssel ist vorhanden.
 deploy-key-missing|Kein SSH-Schlüssel in
 deploy-no-key|Ein Deployment braucht für jeden Host einen SSH-Schlüssel. Bis jeder einen hat, lässt sich nichts starten.
@@ -459,7 +501,6 @@ kind-product|Produkte
 kind-organisation|Organisationen
 kind-member|Teammitglied
 more-lists|Weitere Listen
-look|Aussehen
 try-as|Ansehen als
 show-screen|Bildschirm zeigen
 about|Info und Konto
@@ -469,7 +510,7 @@ tier-client|Kunde
 tier-contact|Kontakt
 tier-moot|neu
 refused|Dies wurde nicht ausgeführt
-q-profile|Hier können Sie Ihren Namen ändern. Adresse und Stufe ändert ein Admin der Maschine.
+q-own-name|Adresse und Stufe ändert ein Admin der Maschine.
 q-keys|Diese Schlüssel öffnen den Hub unter Ihrem Namen.
 add-key|Schlüssel hinzufügen
 revoke-key|Schlüssel widerrufen
@@ -584,8 +625,6 @@ q-no-keys|Für Sie ist kein Schlüssel registriert.
 key-used|Mit diesem Schlüssel sind Sie angemeldet
 key-revoked|Widerrufen
 q-soon|Dieser Bildschirm ist noch nicht gezeichnet.
-side|Seite des Menüs
-side-common|Wie für alle festgelegt
 side-left|Links
 side-right|Rechts
 this-rig|Diese Maschine

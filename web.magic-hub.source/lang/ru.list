@@ -1,6 +1,6 @@
 # The texts of the Hub in Russian, `<key>|<text>`, in the order they are written. make-chrome.py makes portal-lang-ru.css of them, and refuses a language whose keys are not those of en.list.
 account|Аккаунт
-status|Настройки
+interface|Интерфейс
 settings|Настройки
 language|Язык
 debug|Отладка
@@ -23,6 +23,15 @@ tasks|Задачи и очереди
 actions-tree|Все действия по адресам
 data|Данные команды
 places|Места
+plans|Планы
+plans-running|В работе
+plans-preparing|Готовятся
+plans-unknown|Без состояния
+plans-done|Сделаны, ещё не закрыты
+plans-closed|Архив
+plan-epic|Эпик
+plan-plan|План
+plan-open|Ещё открыто
 deploys|Развёртывания
 consoles|Консоли
 config|Конфигурация
@@ -38,6 +47,8 @@ message|Отправить сообщение
 pause|Приостановить
 resume|Продолжить
 stop|Остановить
+join|Позвать координатора
+kill|Завершить сразу
 launch|Начать сеанс
 add-to-group|Добавить к рабочему месту
 unlink|Убрать из списка
@@ -55,7 +66,7 @@ answer|Ответить
 allow|Разрешить
 deny|Отклонить
 logout|Выйти
-profile|Профиль
+own-name|Ваше имя
 app-settings|Настройки приложения
 tokens|Токены API
 keys|Ключи доступа
@@ -90,12 +101,6 @@ keycloak|KeyCloak
 facebook|Facebook
 demo|Войти гостем
 or|или
-lang-en|English
-lang-de|Deutsch
-lang-it|Italiano
-lang-ru|Русский
-lang-browser|Как в браузере
-lang-system|Как в системе
 look-baseline|Базовый
 look-simple|Простой
 look-boring|Скучный
@@ -109,7 +114,6 @@ show-wait|Показать: ключ не зарегистрирован
 clear-cookies|Очистить cookies
 clear-caches|Очистить кэш
 look-soft|Мягкий
-look-common|Как задано для всех
 as-guest|Попробовать как: гость
 as-client|Попробовать как: клиент
 as-owner|Попробовать как: владелец
@@ -149,6 +153,11 @@ s-waits-verdict|Эта работа ждёт решения своего про�
 s-wants-access|Просит доступ. Чтобы впустить этого человека, добавьте адрес к контакту в консоли.
 dismiss|Отклонить запрос
 q-dismiss|Отклонить этот запрос? С этого адреса нельзя будет просить снова 30 дней.
+pass-question|Передать другому
+q-pass-question|Кто должен ответить на этот вопрос? Он останется открытым и будет ждать этого человека, а вы ответить уже не сможете. Человек увидит, кто передал вопрос, и вашу причину.
+dismiss-question|Закрыть без ответа
+q-dismiss-question|Закрыть этот вопрос? Ответа и решения не будет, и никто его больше не ждёт. Кто спросил, увидит это и вашу причину.
+reason|Причина
 new-version|Запустить новую версию
 s-demo|Эти записи вымышлены. Здесь нет ничего с этой машины.
 s-new-version|Готова новая версия.
@@ -156,6 +165,8 @@ q-new-version|Набранный текст ещё не отправлен и п
 q-role|Набранный текст ещё не отправлен и пропадёт. Перейти к другой роли?
 q-drop-account|Ваш вход будет удалён. Запись контакта на машине останется.
 q-stop|Остановить? Уже записанное сохранится.
+q-join|Позвать magic-coordinator в этот сеанс? Он получит задачу: оценить сеанс, сдвинуть его с места вместе с людьми в его обсуждении и отчитаться. Дальше он работает сам.
+q-kill|Завершить этот сеанс сразу? Его агенты будут прерваны, и никто не сдаст свою работу. Отменить это нельзя.
 q-unlink|Убрать из списка? Сам сеанс продолжится.
 q-leave-group|Покинуть это рабочее место?
 q-drop-member|Убрать участника из рабочего места?
@@ -166,6 +177,7 @@ q-link|Адрес или ключ машины
 q-message|Сообщение
 q-answer|Ваш ответ
 q-deploy|Это уйдёт на каждый названный здесь хост. Развёртывания идут одно за другим и продолжаются, даже если закрыть Hub.
+q-deploy-sync|Исходники проекта будут загружены из его репозитория. Незакоммиченная работа, которая мешает, попадёт в git stash. Неотправленные коммиты тогда окажутся в отдельной ветке.
 q-launch|Кто и для чего
 q-run|Задайте параметры
 q-open-address|Этот адрес открывает это в любом окне:
@@ -220,6 +232,13 @@ runs-open|Пропали без закрытия
 runs-closed|Закрытые
 s-stop-plan|Каждый из этих запусков сдаёт свою работу и завершается на следующем ожидании.
 s-stop-plan-none|Сейчас в этом сеансе ничего не работает.
+s-kill-runs|Эти агенты будут прерваны:
+s-kill-runs-none|Ни один его агент уже не работает.
+s-kill-questions|Эти вопросы закроются без ответа:
+s-kill-records|Его открытые записи будут закрыты.
+s-kill-stays|Это останется как есть:
+s-kill-stays-run|Работает на другом хосте
+s-kill-stays-question|Вопрос владельцу рига
 s-keyword-plan|Вот что изменится:
 s-keyword-plan-none|Больше ничего не изменится.
 plan-added|добавится
@@ -332,6 +351,12 @@ panel-pending|Открытые вопросы
 panel-tokens|Токены сеансов
 panel-top-sessions|Сеансы с наибольшим числом токенов
 panel-token-trend|Токены по дням и участникам
+chart-token-trend|Токены и запуски
+chart|График
+chart-by-member|Участник
+chart-by-routine|Процедура
+chart-by-preset|Пресет
+chart-tokens|Токены
 panel-team|Команда
 panel-team-data|Данные команды
 panel-loop|Главный цикл
@@ -411,6 +436,12 @@ deploy-note|Что делает развёртывание этого проек
 deploy|Развернуть
 deploy-hosts|Хосты
 deploy-last|Последнее развёртывание:
+failed-deploys|Неудачные развёртывания
+deploy-faults|Почему последнее развёртывание не удалось
+deploy-stopped-at|Остановилось на
+deploy-again|Развернуть снова
+open-output|Открыть вывод
+deploy-page|Развёрнутый проект
 deploy-runs|Последние развёртывания отсюда
 deploy-scripts|Последние скрипты, созданные здесь
 deploy-kind-sync|Только файлы
@@ -430,9 +461,20 @@ deploy-change-changed|изменено
 deploy-change-removed|удалено
 deploy-uningested|Ещё не принято
 deploy-uningested-note|Эти файлы отличаются от исходников, принятых в последний раз. Примите их до развёртывания.
+deploy-uncommitted|Ещё не в коммите
+deploy-commit-same|Все исходники проекта закоммичены.
+deploy-commit-none|Исходники не лежат ни в одной рабочей копии git, которую можно прочитать здесь.
+deploy-sync|Обновить исходники
 check-hosts|Проверить сейчас
 deploy-host-reached|Отвечает по ssh.
 deploy-host-unknown|Не ответил по ssh, поэтому о нём ничего не известно.
+hosts|Хосты
+host|Хост
+silent-hosts|Хосты без ответа
+host-check|Последняя проверка
+host-projects|Что на нём стоит
+host-never|Отсюда его ещё не проверяли.
+host-answered|Последний ответ:
 deploy-key-found|Ключ ssh есть.
 deploy-key-missing|Нет ключа ssh в
 deploy-no-key|Для развёртывания нужен ключ ssh для каждого хоста. Пока он есть не у всех, начать нельзя.
@@ -459,7 +501,6 @@ kind-product|Продукты
 kind-organisation|Организации
 kind-member|участник команды
 more-lists|Ещё списки
-look|Вид
 try-as|Попробовать как
 show-screen|Показать экран
 about|О портале и аккаунте
@@ -469,7 +510,7 @@ tier-client|клиент
 tier-contact|контакт
 tier-moot|новый
 refused|Это не выполнено
-q-profile|Имя можно изменить здесь. Адрес и уровень меняет администратор машины.
+q-own-name|Адрес и уровень меняет администратор машины.
 q-keys|Эти ключи открывают Hub от вашего имени.
 add-key|Добавить ключ
 revoke-key|Отозвать ключ
@@ -584,8 +625,6 @@ q-no-keys|Для вас не зарегистрировано ни одного 
 key-used|С этим ключом вы вошли
 key-revoked|Отозван
 q-soon|Этот экран ещё не нарисован.
-side|Сторона меню
-side-common|Как задано для всех
 side-left|Слева
 side-right|Справа
 this-rig|Эта машина

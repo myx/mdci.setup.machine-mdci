@@ -4,17 +4,19 @@ import { buttonIcon, buttonNode } from "../mlt261/buttons.js";
 import { copyNode } from "../mlt261/copy.js";
 import { ASKED_LENGTH, TYPING_REST } from "../mlt261/find.js";
 import { el, replaceChildren } from "../mlt261/markup.js";
-import { CLOCK_SHAPE, DAY_SHAPE, LINK_SHAPE, MAIL_SHAPE, linkNode, momentDate, optionId, optionName, valueNode } from "../mlt261/values.js";
+import { nameOption, wordsNode } from "../mlt261/option-words.js";
+import { CLOCK_SHAPE, DAY_SHAPE, LINK_SHAPE, MAIL_SHAPE, hasNodeName, linkNode, momentDate, nameNodes, optionId, optionName, valueNode } from "../mlt261/values.js";
 import { FieldGroup, faultLines } from "./field-group.js";
 import { TYPED_KINDS, createFormatControl } from "./typed-kinds.js";
 
 let choiceNumber = 0;
 
-/** What an option shows: its name with its icon, and the hint or the reason why it cannot be chosen. */
-function createOptionParts(optionData, isShort = false) {
+/** What an option shows: its name with its icon, and the hint or the reason why it cannot be chosen. `hearWords` is told the text of a name that is an element. */
+function createOptionParts(optionData, isShort = false, hearWords = null) {
 	const noteText = optionData.refusal || optionData.hint;
 	return [
-		el("option-name", { "data-icon": optionData.icon, title: isShort && optionData.shortName ? optionName(optionData) : null }, isShort && optionData.shortName || optionName(optionData)),
+		el("option-name", { "data-icon": optionData.icon, title: isShort && optionData.shortName && !hasNodeName(optionData) ? optionName(optionData) : null },
+			hearWords && hasNodeName(optionData) ? wordsNode(optionData, hearWords) : isShort && optionData.shortName || nameNodes(optionData)),
 		noteText ? el("small", null, noteText) : null
 	];
 }
@@ -47,16 +49,19 @@ function createSearchControl(fieldData, isSeveral, formTools) {
 	const createEntry = (optionData, isFound = false) => {
 		entryNumber += 1;
 		const isNone = !isSeveral && optionData === "";
-		const itemNode = el("list-option", { role: "option", id: `${listName}-${entryNumber}`, class: isNone ? "option-none" : null, "aria-disabled": optionData.refusal ? "true" : null },
-			isNone ? el("option-name") : createOptionParts(optionData));
-		const optionEntry = {
-			itemNode,
-			optionData,
-			isFound,
-			takenId: isNone ? null : optionId(optionData),
-			foldedText: isNone ? "" : foldText([optionName(optionData), optionData.shortName, optionData.hint, optionId(optionData)].join(" "))
+		const optionEntry = { optionData, isFound, takenId: isNone ? null : optionId(optionData) };
+		const takeWords = (shownName) => {
+			optionEntry.shownName = shownName;
+			optionEntry.foldedText = isNone ? "" : foldText([shownName, optionData.shortName, optionData.hint, optionId(optionData)].join(" "));
 		};
-		entryByNode.set(itemNode, optionEntry);
+		takeWords(optionName(optionData));
+		optionEntry.itemNode = el("list-option", { role: "option", id: `${listName}-${entryNumber}`, class: isNone ? "option-none" : null, "aria-disabled": optionData.refusal ? "true" : null },
+			isNone ? el("option-name") : createOptionParts(optionData, false, (shownName) => {
+				takeWords(shownName);
+				// what is being typed stays
+				isOpen || readValue() !== optionEntry.takenId || restoreText();
+			}));
+		entryByNode.set(optionEntry.itemNode, optionEntry);
 		entryById.set(optionEntry.takenId, optionEntry);
 		return optionEntry;
 	};
@@ -197,7 +202,7 @@ function createSearchControl(fieldData, isSeveral, formTools) {
 		for (const takenId of takenIds) {
 			const optionEntry = entryById.get(takenId);
 			if (!optionEntry.chosenNode) {
-				optionEntry.chosenNode = el("button", { type: "button", class: "chosen-option", disabled: Boolean(optionEntry.optionData.refusal) }, optionName(optionEntry.optionData));
+				optionEntry.chosenNode = el("button", { type: "button", class: "chosen-option", disabled: Boolean(optionEntry.optionData.refusal) }, nameNodes(optionEntry.optionData));
 				entryByNode.set(optionEntry.chosenNode, optionEntry);
 			}
 			inputNode.before(optionEntry.chosenNode);
@@ -206,7 +211,7 @@ function createSearchControl(fieldData, isSeveral, formTools) {
 	// the text of a choice is selected, so typing replaces it
 	const restoreText = () => {
 		const chosenEntry = isSeveral ? undefined : entryById.get(readValue());
-		inputNode.value = chosenEntry?.takenId ? optionName(chosenEntry.optionData) : "";
+		inputNode.value = chosenEntry?.takenId ? chosenEntry.shownName : "";
 		inputNode === document.activeElement && inputNode.select();
 	};
 	const readFault = () => [...takenIds].some((takenId) => goneIds.has(takenId)) ? "gone" : "";
@@ -451,13 +456,20 @@ function createOptionTable(columnList, optionList, inputNodes, allNode) {
 			}
 			const noteText = optionData.refusal || optionData.hint, rowCells = optionData.cells ?? [optionData.name ?? optionId(optionData)];
 			const cellNodes = shownColumns.map((columnData, cellIndex) => {
-				const cellContent = valueNode(Array.isArray(rowCells) ? rowCells[columnData.columnIndex] : rowCells[columnData.name], columnData);
+				const cellContent = !optionData.cells && columnData.columnIndex === 0 && hasNodeName(optionData) ? nameNodes(optionData)
+					: valueNode(Array.isArray(rowCells) ? rowCells[columnData.columnIndex] : rowCells[columnData.name], columnData);
 				return el("td", { "data-column": columnData.label, "data-kind": columnData.kind },
 					cellIndex === 0 ? [el("option-name", null, cellContent), noteText ? el("small", null, noteText) : null] : cellContent);
 			});
 			inputNode.disabled = Boolean(optionData.refusal);
-			inputNode.setAttribute("aria-label", optionData.name ?? cellNodes[0]?.firstElementChild.textContent ?? "");
-			return el("tr", null, el("td", { class: "row-pick" }, inputNode), cellNodes);
+			const nameInput = (inputName) => inputNode.setAttribute("aria-label", inputName);
+			if (!hasNodeName(optionData)) {
+				nameInput(optionData.name ?? cellNodes[0]?.firstElementChild.textContent ?? "");
+				return el("tr", null, el("td", { class: "row-pick" }, inputNode), cellNodes);
+			}
+			const unseenName = wordsNode(optionData, nameInput);
+			unseenName.hidden = true;
+			return el("tr", null, el("td", { class: "row-pick" }, inputNode, unseenName), cellNodes);
 		})));
 	const showAll = () => {
 		if (!allNode) {
@@ -652,7 +664,7 @@ export const FIELD_KINDS = {
 		const showsAs = fieldData.columns ? "table" : fieldData.shows ?? (fieldData.options.length <= 7 && fieldData.options.some((optionData) => optionData.hint || optionData.fields) ? "radio" : "menu");
 		if (showsAs === "menu") {
 			const selectNode = el("select", null, el("option", { value: "" }), ...fieldData.options.map((optionData) =>
-				el("option", { value: optionId(optionData), title: optionData.hint, disabled: Boolean(optionData.refusal) }, optionData.refusal ? `${optionName(optionData)} (${optionData.refusal})` : optionName(optionData))));
+				nameOption(el("option", { value: optionId(optionData), title: optionData.hint, disabled: Boolean(optionData.refusal) }), optionData, optionData.refusal ? ` (${optionData.refusal})` : "")));
 			return {
 				node: selectNode,
 				read: () => selectNode.value || null,

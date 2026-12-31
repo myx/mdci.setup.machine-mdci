@@ -1,6 +1,6 @@
 # The texts of the Hub in Italian, `<key>|<text>`, in the order they are written. make-chrome.py makes portal-lang-it.css of them, and refuses a language whose keys are not those of en.list.
 account|Account
-status|Impostazioni
+interface|Interfaccia
 settings|Impostazioni
 language|Lingua
 debug|Diagnostica
@@ -23,6 +23,15 @@ tasks|Attività e code
 actions-tree|Tutte le azioni per indirizzo
 data|Dati del team
 places|Luoghi
+plans|Piani
+plans-running|In lavorazione
+plans-preparing|In preparazione
+plans-unknown|Senza stato
+plans-done|Fatti, non ancora chiusi
+plans-closed|Archivio
+plan-epic|Epic
+plan-plan|Piano
+plan-open|Ancora aperto
 deploys|Deploy
 consoles|Console
 config|Configurazione
@@ -38,6 +47,8 @@ message|Invia un messaggio
 pause|Sospendi
 resume|Riprendi
 stop|Ferma
+join|Fai entrare il coordinatore
+kill|Termina subito
 launch|Avvia una sessione
 add-to-group|Aggiungi a un’area di lavoro
 unlink|Togli dall’elenco
@@ -55,7 +66,7 @@ answer|Rispondi
 allow|Consenti
 deny|Nega
 logout|Esci
-profile|Profilo
+own-name|Il tuo nome
 app-settings|Impostazioni dell’applicazione
 tokens|Token API
 keys|Chiavi e passkey
@@ -90,12 +101,6 @@ keycloak|KeyCloak
 facebook|Facebook
 demo|Dai un’occhiata come ospite
 or|oppure
-lang-en|English
-lang-de|Deutsch
-lang-it|Italiano
-lang-ru|Русский
-lang-browser|Come il browser
-lang-system|Come il sistema
 look-baseline|Base
 look-simple|Semplice
 look-boring|Noioso
@@ -109,7 +114,6 @@ show-wait|Mostra: chiave non registrata
 clear-cookies|Cancella i cookie
 clear-caches|Svuota la cache
 look-soft|Morbido
-look-common|Come deciso per tutti
 as-guest|Prova come: ospite
 as-client|Prova come: cliente
 as-owner|Prova come: proprietario
@@ -149,6 +153,11 @@ s-waits-verdict|Questo lavoro attende la decisione di chi lo verifica. A te non 
 s-wants-access|Chiede l’accesso. Per far entrare questa persona, aggiungi l’indirizzo a un contatto nella console.
 dismiss|Respingi
 q-dismiss|Respingere questa richiesta? Da questo indirizzo non si potrà chiedere di nuovo per 30 giorni.
+pass-question|Passa a un’altra persona
+q-pass-question|Chi deve rispondere a questa domanda? Resta aperta e aspetta quella persona, e tu non puoi più rispondere. La persona vede chi l’ha passata e il tuo motivo.
+dismiss-question|Chiudi senza risposta
+q-dismiss-question|Chiudere questa domanda? Non si risponde e non si decide nulla, e nessuno aspetta più. Chi ha chiesto lo vede, con il tuo motivo.
+reason|Motivo
 new-version|Avvia la nuova versione
 s-demo|Queste voci sono inventate. Qui non c’è nulla di questa macchina.
 s-new-version|È pronta una nuova versione.
@@ -156,6 +165,8 @@ q-new-version|Ciò che hai scritto non è ancora inviato e andrà perso. Avviare
 q-role|Ciò che hai scritto non è ancora inviato e andrà perso. Passare all’altro ruolo?
 q-drop-account|Il tuo accesso viene rimosso. La macchina conserva la scheda del contatto.
 q-stop|Fermare? Ciò che è già scritto resta.
+q-join|Far entrare magic-coordinator in questa sessione? Riceve il compito di valutarla, di sbloccarla con le persone della sua discussione e di riferire. Poi lavora da solo.
+q-kill|Terminare subito questa sessione? I suoi agenti vengono interrotti e nessuno consegna il suo lavoro. Non si può annullare.
 q-unlink|Togliere dal tuo elenco? La sessione continua.
 q-leave-group|Lasciare questa area di lavoro?
 q-drop-member|Togliere questa persona dall’area di lavoro?
@@ -166,6 +177,7 @@ q-link|Indirizzo o chiave della macchina
 q-message|Messaggio
 q-answer|La tua risposta
 q-deploy|Questo va a ogni host indicato qui. I deploy partono uno dopo l’altro, e continuano anche se chiudi l’Hub.
+q-deploy-sync|Questo scarica i sorgenti del progetto dal suo repository. Le modifiche senza commit che sono d’intralcio finiscono in uno stash di git. I commit non inviati finiscono allora in un branch a parte.
 q-launch|Chi e per che cosa
 q-run|Imposta i parametri
 q-open-address|Questo indirizzo lo apre in qualsiasi finestra:
@@ -220,6 +232,13 @@ runs-open|Scomparse senza chiusura
 runs-closed|Chiuse
 s-stop-plan|Ognuna di queste esecuzioni consegna il suo lavoro e termina alla sua prossima attesa.
 s-stop-plan-none|Ora in questa sessione non è in corso nulla.
+s-kill-runs|Questi agenti vengono interrotti:
+s-kill-runs-none|Nessuno dei suoi agenti è ancora in esecuzione.
+s-kill-questions|Queste domande vengono chiuse senza risposta:
+s-kill-records|I suoi record aperti vengono chiusi.
+s-kill-stays|Questo resta com’è:
+s-kill-stays-run|In esecuzione su un altro host
+s-kill-stays-question|Una domanda al proprietario del rig
 s-keyword-plan|Ecco che cosa cambia:
 s-keyword-plan-none|Non cambia nient’altro.
 plan-added|si aggiunge
@@ -332,6 +351,12 @@ panel-pending|Domande aperte
 panel-tokens|Token delle sessioni
 panel-top-sessions|Sessioni con più token
 panel-token-trend|Token per giorno e membro
+chart-token-trend|Token ed esecuzioni
+chart|Grafico
+chart-by-member|Membro
+chart-by-routine|Routine
+chart-by-preset|Preimpostazione
+chart-tokens|Token
 panel-team|Il team
 panel-team-data|Dati del team
 panel-loop|Ciclo principale
@@ -411,6 +436,12 @@ deploy-note|Che cosa fa un deploy di questo progetto, come lo dicono i progetti 
 deploy|Avvia il deploy
 deploy-hosts|Host
 deploy-last|Ultimo deploy:
+failed-deploys|Deploy falliti
+deploy-faults|Perché l’ultimo deploy è fallito
+deploy-stopped-at|Fermo a
+deploy-again|Ripeti il deploy
+open-output|Apri l’output
+deploy-page|Il progetto del deploy
 deploy-runs|Ultimi deploy da qui
 deploy-scripts|Ultimi script creati qui
 deploy-kind-sync|Solo file
@@ -430,9 +461,20 @@ deploy-change-changed|modificato
 deploy-change-removed|rimosso
 deploy-uningested|Non ancora acquisito
 deploy-uningested-note|Questi file sono diversi dai sorgenti acquisiti l’ultima volta. Acquisiscili prima di un deploy.
+deploy-uncommitted|Non ancora nel commit
+deploy-commit-same|Tutti i sorgenti del progetto sono nel commit.
+deploy-commit-none|I sorgenti non sono in un checkout git leggibile da qui.
+deploy-sync|Sincronizza i sorgenti
 check-hosts|Controlla ora
 deploy-host-reached|Risponde via ssh.
 deploy-host-unknown|Non ha risposto via ssh, quindi non se ne sa nulla.
+hosts|Host
+host|Host
+silent-hosts|Host senza risposta
+host-check|Ultimo controllo
+host-projects|Che cosa ospita
+host-never|Da qui non è ancora stato interrogato.
+host-answered|Ultima risposta:
 deploy-key-found|C’è una chiave ssh.
 deploy-key-missing|Nessuna chiave ssh in
 deploy-no-key|Un deploy richiede una chiave ssh per ogni host. Finché ne manca una, non si può avviare nulla.
@@ -459,7 +501,6 @@ kind-product|Prodotti
 kind-organisation|Organizzazioni
 kind-member|membro del team
 more-lists|Altri elenchi
-look|Aspetto
 try-as|Prova come
 show-screen|Mostra una schermata
 about|Informazioni e account
@@ -469,7 +510,7 @@ tier-client|cliente
 tier-contact|contatto
 tier-moot|nuovo
 refused|Non è stato fatto
-q-profile|Qui puoi cambiare il tuo nome. L’indirizzo e il livello li cambia un admin della macchina.
+q-own-name|L’indirizzo e il livello li cambia un admin della macchina.
 q-keys|Queste chiavi aprono l’Hub a tuo nome.
 add-key|Aggiungi una chiave
 revoke-key|Revoca la chiave
@@ -584,8 +625,6 @@ q-no-keys|Per te non è registrata nessuna chiave.
 key-used|Hai effettuato l’accesso con questa chiave
 key-revoked|Revocata
 q-soon|Questa schermata non è ancora disegnata.
-side|Lato del menu
-side-common|Come deciso per tutti
 side-left|Sinistra
 side-right|Destra
 this-rig|Questa macchina

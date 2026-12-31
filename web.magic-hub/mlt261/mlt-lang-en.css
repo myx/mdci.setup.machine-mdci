@@ -35,7 +35,6 @@
 	problem-level.level-danger::after { content: "Danger"; }
 	button.button-stop::after { content: "Stop"; }
 	:is(bars-none, line-none)::before { content: "Nothing yet"; }
-	span.series-other::before { content: "Other"; }
 	span.chart-rest::before { content: "The Rest"; }
 	span.chart-rest.all::before { content: "All"; }
 	span.series-none::before { content: "None"; }
@@ -77,7 +76,6 @@
 	[data-way=pie]::after { content: "Pie"; }
 	[data-way=table]::after { content: "Table"; }
 	[data-way=share]::after { content: "Share"; }
-	summary.as-table::before { content: "As a table"; }
 	button.button-reset::after { content: "Back to default"; }
 	span.secret-there::before { content: "Set"; }
 	span.secret-missing::before { content: "Not set"; }
@@ -131,8 +129,13 @@
 	.gauge-level[data-state="check-failed"]::after { content: "Too high"; }
 	.gauge-level.low[data-state="check-warning"]::after { content: "Low"; }
 	.gauge-level.low[data-state="check-failed"]::after { content: "Too low"; }
-	.gauge-level.not-read[data-state="check-failed"]::after { content: "Not read"; }
-	.gauge-counted::before { content: "Counted "; }
+	:is(.gauge-level, .figure-level).not-read[data-state="check-failed"]::after { content: "Not read"; }
+	:is(.gauge-counted, .figure-counted)::before { content: "Counted "; }
+	.gauge-forecast::before { content: "At this pace the limit is reached on "; }
+	.gauge-forecast.none::before { content: "At this pace the limit is not reached"; }
+	.gauge-forecast.low::before { content: "At this pace it runs out on "; }
+	.gauge-forecast.low.none::before { content: "At this pace it does not run out"; }
+	.figure-level[data-state="check-warning"]::after { content: "Not up to date"; }
 	check-age::before { content: "Checked "; }
 	check-age::after { content: " ago"; }
 	:is(.tile, pane-block) > b:empty::after { content: "No name"; }
@@ -183,6 +186,16 @@
 	.menu-test-dialogs::after { content: "Dialogs"; }
 	.menu-test-connection::after { content: "Connection"; }
 	.menu-test-page::after { content: "Back to the page"; }
+	.menu-interface::after { content: "Interface"; }
+	.menu-interface-languages::after { content: "Language"; }
+	.menu-interface-language-browser::after { content: "As the browser says"; }
+	.menu-interface-language-system::after { content: "As the system"; }
+	:is(.menu-interface-look-everyone, .menu-interface-side-everyone)::after { content: "As set for everyone"; }
+	.menu-interface-looks::after { content: "Look"; }
+	.menu-interface-sides::after { content: "Side of the menu"; }
+	.menu-interface-side-end::after { content: "Right"; }
+	.menu-interface-side-start::after { content: "Left"; }
+	.menu-interface-size::after { content: "Size of the text"; }
 
 	/* a calendar */
 	button.button-calendar-back::after { content: "Before"; }

@@ -1,7 +1,7 @@
 // Values of now against their limits, as arcs or as straight bars. See docs/gauges.md.
 
 import { el } from "../mlt261/markup.js";
-import { valueNode } from "../mlt261/values.js";
+import { DAY_SHAPE, momentDate, valueNode } from "../mlt261/values.js";
 import { roundPlace, svgNode } from "./chart-forms.js";
 
 const ARC_PATH = "M10 50A40 40 0 0 1 90 50";
@@ -43,6 +43,12 @@ function gaugeParts(gaugeData, isArc, blockMeasure, nameId) {
 	if (!["high", "low"].includes(badEnd)) {
 		throw new TypeError(`The badEnd of the gauge ${calledName} is high or low, not ${badEnd}`);
 	}
+	// a day is over at its end
+	const { reachedAt } = gaugeData, isDay = DAY_SHAPE.test(reachedAt), reachedTime = reachedAt && momentDate(reachedAt).getTime() + (isDay ? 86400000 : 0);
+	if (Number.isNaN(reachedTime)) {
+		throw new TypeError(`The reachedAt of the gauge ${calledName} is a moment or null, not ${reachedAt}`);
+	}
+	const isForecast = isKnown && (isLow ? gaugeValue > 0 : gaugeValue < gaugeLimit) && (reachedAt === null || reachedTime > Date.now());
 	const isReached = (levelFrom) => knownFigure(levelFrom) && (isLow ? gaugeValue <= levelFrom : gaugeValue >= levelFrom), levelMarks = [["check-warning", warnFrom], ["check-failed", badFrom]].filter(([, levelFrom]) => knownFigure(levelFrom));
 	const stateName = problemText ? "check-failed" : !isKnown ? "check-unknown" : levelMarks.length === 0 ? null : isReached(badFrom) ? "check-failed" : isReached(warnFrom) ? "check-warning" : "check-well";
 	const isShareAlone = gaugeMeasure.kind === "percent" && gaugeLimit === 100, hasLimit = !isShareAlone && (Boolean(limitName) || knownFigure(gaugeLimit));
@@ -57,6 +63,7 @@ function gaugeParts(gaugeData, isArc, blockMeasure, nameId) {
 		meterNode: scaleNode(gaugeData, isArc, isKnown ? `${valuePart.textContent}${limitPart && !isDrawn(limitName) ? ` / ${limitPart.textContent}` : ""}${sharePart ? `, ${sharePart.textContent}` : ""}` : "–", levelMarks.filter(isMarked).map(([markState, levelFrom]) => [markState, levelFrom / gaugeLimit * 100]), nameId),
 		textNode: el("gauge-text", null, el("gauge-name", { id: isDrawn(gaugeData.name) && nameId }, gaugeData.name), el("gauge-value", null, valuePart, limitPart), sharePart, levelNode,
 			nextMark && el("small", { class: "gauge-from", "data-state": nextMark[0] }, valueNode(nextMark[1], gaugeMeasure)),
+			isForecast && el("small", { class: `gauge-forecast${isLow ? " low" : ""}${reachedAt ? "" : " none"}` }, reachedAt && valueNode(reachedAt, { kind: isDay ? "day" : "moment" })),
 			problemText && el("small", { class: "gauge-problem" }, problemText),
 			gaugeData.isOld && gaugeData.countedAt && el("small", { class: "gauge-counted" }, valueNode({ time: Date.parse(gaugeData.countedAt) / 1000 })))
 	};

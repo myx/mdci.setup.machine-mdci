@@ -111,8 +111,8 @@ await runCases({
 		await hubStage.until(() => lookNow(hubStage) === "mlt-style-simple.css" && hubStage.findAll("screen.index").length === 1, "the default look");
 		assertEqual([styleOf(hubStage, "screen.index > screen-head").backgroundColor, styleOf(hubStage, "screen.index").backgroundColor, styleOf(hubStage, "context-screen").backgroundColor], ["rgb(0, 153, 221)", "rgb(255, 255, 255)", "rgb(0, 51, 85)"], "the colours");
 		assertEqual(isPaneLeft(hubStage), true, "the side of the menu");
-		await hubStage.pressEntry("account/look");
-		assertEqual(hubStage.entryKeys("account").filter((entryKey) => entryKey.startsWith("look/")), ["look/look-common:", "look/look-baseline:baseline", "look/look-soft:soft", "look/look-simple:simple", "look/look-desktop:desktop"], "the looks offered");
+		await hubStage.findEntry("interface/interface-look-everyone:");
+		assertEqual(hubStage.entryKeys("interface").filter((entryKey) => entryKey.startsWith("interface-look")), ["interface-look-everyone:", "interface-look:baseline", "interface-look:soft", "interface-look:simple", "interface-look:desktop"], "the looks offered");
 	},
 
 	async "a person's own choice goes first, and never brings back a look that is not offered"(hubStage) {
@@ -121,15 +121,22 @@ await runCases({
 		await hubStage.find("screen.index");
 		await hubStage.until(() => localStorage.getItem("portal.setup") === keptSetup["sample.setup"], "the setup read");
 		assertEqual([lookNow(hubStage), isPaneLeft(hubStage)], ["mlt-style-desktop.css", false], "own choice");
-		await hubStage.pressEntry("account/look");
-		assertEqual(hubStage.entryKeys("account").filter((entryKey) => /^look\/look-(simple|boring)/.test(entryKey)), ["look/look-simple:simple"], "the default is offered whatever its box says");
-		await hubStage.pressEntry("account/look/look-common:");
+		await hubStage.findEntry("interface/interface-look-everyone:");
+		assertEqual(hubStage.entryKeys("interface").filter((entryKey) => /^interface-look:(simple|boring)/.test(entryKey)), ["interface-look:simple"], "the default is offered whatever its box says");
+		await hubStage.pressEntry("interface/interface-look-everyone:");
 		await hubStage.until(() => lookNow(hubStage) === "mlt-style-simple.css", "the common look again");
-		await hubStage.pressEntry("account/side");
-		await hubStage.pressEntry("account/side/side-common:");
+		await hubStage.pressEntry("interface/interface-side-everyone:");
 		await hubStage.until(() => isPaneLeft(hubStage), "the common side again");
 		await hubStage.open({ keptValues: { ...keptSetup, "portal.look": "boring" } });
 		await hubStage.until(() => lookNow(hubStage) === "mlt-style-simple.css", "the default in place of a look taken away");
+	},
+
+	async "a side that the page kept in its earlier words holds, and is the one marked"(hubStage) {
+		await hubStage.open({ keptValues: { "sample.setup": JSON.stringify({ side: "right" }), "portal.side": "left" } });
+		await hubStage.until(() => hubStage.findAll("screen.index").length === 1 && isPaneLeft(hubStage), "the side chosen before");
+		assertEqual((await hubStage.findEntry("interface/interface-side-start:start")).getAttribute("aria-checked"), "true", "the choice marked");
+		await hubStage.pressEntry("interface/interface-side-end:end");
+		await hubStage.until(() => !isPaneLeft(hubStage), "the other side");
 	},
 
 	async "on another style the name, the logo and the line at the foot stay, and the colours are those of the style"(hubStage) {
@@ -138,11 +145,10 @@ await runCases({
 		await hubStage.open({ keptValues: keptSetup });
 		await hubStage.find("screen.index > screen-head");
 		await hubStage.until(() => readPage()[0] === "rgb(0, 153, 221)", "the colours of the organisation on the default style");
-		await hubStage.pressEntry("account/look");
-		await hubStage.pressEntry("account/look/look-desktop:desktop");
+		await hubStage.pressEntry("interface/interface-look:desktop");
 		await hubStage.until(() => lookNow(hubStage) === "mlt-style-desktop.css" && ["rgb(0, 34, 170)", "rgb(20, 47, 143)"].includes(readPage()[0]), "the head in the colour of the other style, in the light or in the dark");
 		assertEqual([readPage()[1] === "rgb(0, 51, 85)", hubStage.findAll("screen.index header-logo img").length, hubStage.texts("screen.index screen-foot")[0]], [false, 1, "Lamps and Sons"], "the pane, the logo, the line");
-		await hubStage.pressEntry("account/look/look-common:");
+		await hubStage.pressEntry("interface/interface-look-everyone:");
 		await hubStage.until(() => lookNow(hubStage) === "mlt-style-baseline.css" && readPage()[1] === "rgb(0, 51, 85)", "the colours again on the default style");
 	},
 
@@ -150,9 +156,9 @@ await runCases({
 		const openOwn = (keptValues) => hubStage.open({ keptValues, changePage: (pageText) => pageText.replaceAll("mlt-style-baseline.css", "mlt-style-baseline-own.css") });
 		await openOwn({});
 		await hubStage.until(() => lookNow(hubStage) === "mlt-style-baseline-own.css" && hubStage.findAll("screen.index").length === 1, "the own style where nothing is set");
-		await hubStage.pressEntry("account/look");
-		assertEqual(hubStage.entryKeys("account").filter((entryKey) => entryKey.includes("-own")), [], "a style of its own is no choice");
-		await hubStage.pressEntry("account/look/look-soft:soft");
+		await hubStage.findEntry("interface/interface-look-everyone:");
+		assertEqual(hubStage.entryKeys("interface").filter((entryKey) => entryKey.includes("-own")), [], "a style of its own is no choice");
+		await hubStage.pressEntry("interface/interface-look:soft");
 		await hubStage.until(() => lookNow(hubStage) === "mlt-style-soft.css", "another style as it is bundled");
 		await openOwn({ "sample.setup": JSON.stringify({ look: "soft" }) });
 		await hubStage.until(() => lookNow(hubStage) === "mlt-style-soft-own.css", "the own one of another default style");
@@ -162,8 +168,8 @@ await runCases({
 
 	async "a text stays readable on every colour entered"(hubStage) {
 		await hubStage.open();
-		await hubStage.pressEntry("account/look");
-		const lookNames = hubStage.entryKeys("account").filter((entryKey) => /^look\/look-.*:./.test(entryKey)).map((entryKey) => entryKey.split(":")[1]);
+		await hubStage.findEntry("interface/interface-look-everyone:");
+		const lookNames = hubStage.entryKeys("interface").filter((entryKey) => /^interface-look:./.test(entryKey)).map((entryKey) => entryKey.split(":")[1]);
 		assertEqual(lookNames.length > 1, true, "the styles were read from the menu");
 		const enteredBrands = [["#ffffff", "#ffee00", "#eeeeee", "#fafafa"], ["#ffffff", "#0099dd"], ["#101418", "#0a1a2a", "#0099dd", "#222222"], [undefined, "#777777", "#808080"]];
 		for (const [lookName, [colourBack, colourFront, colourPane, colourInk]] of lookNames.flatMap((offeredLook) => enteredBrands.map((enteredBrand) => [offeredLook, enteredBrand]))) {

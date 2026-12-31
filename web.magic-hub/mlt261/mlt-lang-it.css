@@ -35,7 +35,6 @@
 	problem-level.level-danger::after { content: "Pericolo"; }
 	button.button-stop::after { content: "Ferma"; }
 	:is(bars-none, line-none)::before { content: "Ancora nulla"; }
-	span.series-other::before { content: "Altro"; }
 	span.chart-rest::before { content: "Gli altri"; }
 	span.chart-rest.all::before { content: "Tutte"; }
 	span.series-none::before { content: "Nessuno"; }
@@ -77,7 +76,6 @@
 	[data-way=pie]::after { content: "Torta"; }
 	[data-way=table]::after { content: "Tabella"; }
 	[data-way=share]::after { content: "Quota"; }
-	summary.as-table::before { content: "Come tabella"; }
 	button.button-reset::after { content: "Ripristina predefinito"; }
 	span.secret-there::before { content: "Impostato"; }
 	span.secret-missing::before { content: "Non impostato"; }
@@ -131,8 +129,13 @@
 	.gauge-level[data-state="check-failed"]::after { content: "Troppo alto"; }
 	.gauge-level.low[data-state="check-warning"]::after { content: "Basso"; }
 	.gauge-level.low[data-state="check-failed"]::after { content: "Troppo basso"; }
-	.gauge-level.not-read[data-state="check-failed"]::after { content: "Non letto"; }
-	.gauge-counted::before { content: "Contato "; }
+	:is(.gauge-level, .figure-level).not-read[data-state="check-failed"]::after { content: "Non letto"; }
+	:is(.gauge-counted, .figure-counted)::before { content: "Contato "; }
+	.gauge-forecast::before { content: "A questo ritmo il limite è raggiunto il "; }
+	.gauge-forecast.none::before { content: "A questo ritmo il limite non è raggiunto"; }
+	.gauge-forecast.low::before { content: "A questo ritmo si esaurisce il "; }
+	.gauge-forecast.low.none::before { content: "A questo ritmo non si esaurisce"; }
+	.figure-level[data-state="check-warning"]::after { content: "Non aggiornato"; }
 	check-age::before { content: "Controllato "; }
 	check-age::after { content: " fa"; }
 	:is(.tile, pane-block) > b:empty::after { content: "Senza nome"; }
@@ -183,6 +186,16 @@
 	.menu-test-dialogs::after { content: "Finestre di dialogo"; }
 	.menu-test-connection::after { content: "Connessione"; }
 	.menu-test-page::after { content: "Torna alla pagina"; }
+	.menu-interface::after { content: "Interfaccia"; }
+	.menu-interface-languages::after { content: "Lingua"; }
+	.menu-interface-language-browser::after { content: "Come nel browser"; }
+	.menu-interface-language-system::after { content: "Come nel sistema"; }
+	:is(.menu-interface-look-everyone, .menu-interface-side-everyone)::after { content: "Come impostato per tutti"; }
+	.menu-interface-looks::after { content: "Aspetto"; }
+	.menu-interface-sides::after { content: "Lato del menu"; }
+	.menu-interface-side-end::after { content: "A destra"; }
+	.menu-interface-side-start::after { content: "A sinistra"; }
+	.menu-interface-size::after { content: "Dimensione del testo"; }
 
 	/* a calendar */
 	button.button-calendar-back::after { content: "Prima"; }

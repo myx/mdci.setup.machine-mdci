@@ -193,87 +193,11 @@
 		gap: var(--lt-gap);
 	}
 
-	bars-moment {
-		margin-block-end: .4em;
-		font-weight: 600;
-	}
-
-	/* the scale beside the plot, and the first and the last day below it */
-	bars-frame {
-		display: grid;
-		grid-template-columns: max-content minmax(0, 1fr);
-		gap: .3em var(--lt-gap);
-	}
-
-	bars-scale {
-		display: flex;
-		flex-direction: column;
-		justify-content: space-between;
-		margin-block: -.6em;
-		font-size: .85em;
-		line-height: 1.2;
-		text-align: end;
-		font-variant-numeric: tabular-nums;
-	}
-
-	bars-plot {
-		display: flex;
-		justify-content: space-between;
-		grid-area: 1 / 2;
-		block-size: 12em;
-		touch-action: pan-y;
-	}
-
-	bars-lines {
-		display: flex;
-		grid-area: 1 / 2;
-		flex-direction: column;
-		justify-content: space-between;
-	}
-
-	bars-lines > i {
-		block-size: 0;
-		border-block-start: 1px solid;
-	}
-
-	/* the whole height of a day answers the pointer, the bar inside is thin */
-	bars-day {
-		display: flex;
-		flex: 1;
-		flex-direction: column-reverse;
-		align-items: center;
-		min-inline-size: 0;
-	}
-
-	bars-day > i {
-		box-sizing: border-box;
-		inline-size: 70%;
-		max-inline-size: 24px;
-		border-block-start: 2px solid transparent;
-		background-clip: padding-box;
-	}
-
-	bars-day > i:last-child {
-		border-start-start-radius: 4px;
-		border-start-end-radius: 4px;
-	}
-
 	/* the colour is what a mark says, so it stays on paper and under forced colours */
 	[data-series] {
 		forced-color-adjust: none;
 		-webkit-print-color-adjust: exact;
 		print-color-adjust: exact;
-	}
-
-	bars-plot:has(.pointed) > bars-day:not(.pointed) {
-		opacity: .45;
-	}
-
-	bars-edges {
-		display: flex;
-		grid-column: 2;
-		justify-content: space-between;
-		font-size: .85em;
 	}
 
 	/* a category a row: its name, its bar and its figure. A long name breaks, and the bar keeps a good part of the row */
@@ -399,35 +323,18 @@
 		text-align: end;
 	}
 
-	view-block :is(bars-legend, chart-legend) > ul {
+	view-block chart-legend > ul {
 		display: flex;
 		flex-wrap: wrap;
-		gap: .3em 1.5em;
+		gap: .3em .8em;
 		padding: 0;
 		margin: 0;
 		list-style: none;
 	}
 
-	view-block chart-legend > ul {
-		column-gap: .8em;
-	}
-
 	view-block .rest-members > ul {
 		padding: 0;
 		list-style: none;
-	}
-
-	bars-legend li {
-		display: flex;
-		gap: .4em;
-		align-items: center;
-	}
-
-	bars-legend li > i {
-		flex: none;
-		inline-size: .8em;
-		block-size: .8em;
-		border-radius: 2px;
 	}
 
 	bars-table {
@@ -483,6 +390,11 @@
 	value-copy:has(> bars-table) {
 		flex-flow: column nowrap;
 		align-items: stretch;
+	}
+
+	/* the table below its chart */
+	:is(chart-top, chart-head) ~ value-copy {
+		margin-block-start: 1.2em;
 	}
 
 	value-copy > .button-copy-table {
@@ -1396,7 +1308,8 @@
 		position: absolute;
 		inset-inline-start: calc(var(--lt-place) * 1%);
 		overflow: hidden;
-		max-inline-size: calc(var(--lt-room, 100) * 1cqi - .4em);
+		/* on a line narrower than its room asks for, a mark has no width at all */
+		max-inline-size: min(var(--lt-room, 100) * 1cqi - .4em, (100cqi - var(--lt-line-room, 0) * 1em) * 999);
 		text-overflow: ellipsis;
 		translate: max(var(--lt-place) * -1cqi, min(-50%, (100 - var(--lt-place)) * 1cqi - 100%));
 	}
@@ -2101,8 +2014,10 @@
 		flex-direction: column;
 	}
 
+	/* what does not fit beside the name gathers at the end, so the states stand below one another */
 	.bars gauge-text {
 		order: -1;
+		justify-content: flex-end;
 	}
 
 	.bars gauge-name {
@@ -2118,11 +2033,11 @@
 		font-variant-numeric: tabular-nums;
 	}
 
-	.gauge-from, .gauge-problem, .gauge-counted {
+	.gauge-from, .gauge-forecast, .gauge-problem, .gauge-counted {
 		font-size: .85em;
 	}
 
-	.gauge-problem, .gauge-counted {
+	.gauge-forecast, .gauge-problem, .gauge-counted {
 		flex-basis: 100%;
 	}
 
@@ -2213,6 +2128,12 @@
 		display: block;
 	}
 
+	compare-head > .button-next-gone {
+		display: flex;
+		gap: .4em;
+		align-items: center;
+	}
+
 	/* it stays in view, so the next place that goes is one press away */
 	compare-head {
 		position: sticky;
@@ -2299,15 +2220,6 @@
 		inline-size: 100%;
 		max-block-size: 70vh;
 		aspect-ratio: 16 / 9;
-	}
-
-	chart-bar {
-		display: block;
-		min-inline-size: 1px;
-		block-size: .9em;
-		background: currentColor;
-		border-start-end-radius: 4px;
-		border-end-end-radius: 4px;
 	}
 
 	view-block :is(ul, ol) {
@@ -2402,6 +2314,10 @@
 			flex: none;
 			max-inline-size: 45%;
 			opacity: .75;
+		}
+
+		view-block td[data-common-head]::before {
+			content: attr(data-common-head) ": " attr(data-column);
 		}
 	}
 

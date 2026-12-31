@@ -3,6 +3,7 @@
 import { buttonNode } from "./buttons.js";
 import { dragNode } from "./drag.js";
 import { el } from "./markup.js";
+import "./size-watch.js";
 import { syncList } from "./sync-list.js";
 import { valueNode } from "./values.js";
 
@@ -120,7 +121,7 @@ export class PanelBoard {
 			build: (panelData) => {
 				const madeNode = panelNode(panelData, ...[this.#drawContent(panelData)].flat().filter(Boolean));
 				madeNode.append(el("panel-bar", null, ...["move-earlier", "move-later", "hide"].map((buttonName) => buttonNode(buttonName, null, { look: "command" })), el("drag-handle", { "data-i": "drag", "aria-hidden": "true" })));
-				this.#heightObserver.observe(madeNode);
+				madeNode.sizeObserver = this.#heightObserver;
 				madePanels.push(madeNode);
 				return madeNode;
 			}

@@ -24,11 +24,11 @@ async function runLine(hubStage, typedLine) {
 await runCases({
 	async "it opens on what waits, what runs and the lines"(hubStage) {
 		await hubStage.open();
-		await hubStage.showTexts(TILE_NAMES, ["May I restart the web server?", "Which mode opens first?", "shop/office-tools", "Is the lamp of Office broken?", "Is the certificate renewed?", "Lamps", "Night build of the farm", "Portal screens", "Build changed projects", "Build changed projects", "Deploy to a host"]);
-		assertEqual(hubStage.texts("index-list > index-header small"), ["5", "1", "2", "3"], "counts");
-		assertEqual(hubStage.findAll("index-list > index-header > span").map((headNode) => headNode.dataset.t), ["waiting", "parts", "running", "lines"], "headings");
+		await hubStage.showTexts(TILE_NAMES, ["May I restart the web server?", "Which mode opens first?", "shop/office-tools", "Is the lamp of Office broken?", "Is the certificate renewed?", "tools/site", "web-2.example.org:22", "Lamps", "Night build of the farm", "Portal screens", "Build changed projects", "Build changed projects", "Deploy to a host"]);
+		assertEqual(hubStage.texts("index-list > index-header small"), ["5", "1", "1", "1", "2", "3"], "counts");
+		assertEqual(hubStage.findAll("index-list > index-header > span").map((headNode) => headNode.dataset.t), ["waiting", "failed-deploys", "silent-hosts", "parts", "running", "lines"], "headings");
 		await hubStage.showTexts("index-list > part-place index-header > span", ["", "Lamps"]);
-		assertEqual(hubStage.findAll("index-list board-panel").map((panelNode) => panelNode.dataset.panel), ["sessions", "pending", "team", "machine", "disk", "token-trend"], "the figures of the rig");
+		assertEqual(hubStage.findAll("index-list board-panel").map((panelNode) => panelNode.dataset.panel), ["sessions", "pending", "team", "machine", "disk", "top-sessions", "token-trend"], "the figures of the rig");
 		assertEqual(hubStage.findAll("index-menu button").map((modeNode) => modeNode.dataset.arg), ["home", "groups", "sessions", "people", "questions", "stuck", "runs", "asks", "dispatch", "actions", "tasks"], "modes");
 		assertEqual(hubStage.findAll("index-menu button[aria-pressed=true]").map((modeNode) => modeNode.dataset.arg), ["home"], "the mode that is open");
 		assertEqual(hubStage.texts("screen.index header-logo"), ["Magic Hub"], "name");
@@ -53,7 +53,7 @@ await runCases({
 			assertEqual(localStorage.getItem("portal.mode"), modeName, "the mode kept");
 		}
 		await hubStage.pressEntry("index-mode/more-lists");
-		for (const [modeName, tileNames] of Object.entries({ data: ["Backlog", "Vault"], places: ["This rig", "web-1"], deploys: ["tools/site", "tools/mail"], consoles: ["Source console", "Deploy console"], config: ["Working hours", "Models"], manuals: ["How a session works"] })) {
+		for (const [modeName, tileNames] of Object.entries({ plans: ["New hosts for the mail", "The week of the move"], data: ["Backlog", "Vault"], places: ["This rig", "web-1"], deploys: ["tools/site", "tools/mail"], consoles: ["Source console", "Deploy console"], config: ["Working hours", "Models"], manuals: ["How a session works"] })) {
 			await hubStage.pressEntry(`index-mode/more-lists/${modeName}:${modeName}`);
 			await hubStage.showTexts(TILE_NAMES, tileNames);
 			await hubStage.find(`index-menu button[data-arg="${modeName}"][aria-pressed=true]`);
@@ -67,6 +67,11 @@ await runCases({
 		await pressTile(hubStage, "manuals/m1");
 		await hubStage.pressEntry("document/open:manuals/m1");
 		await hubStage.find("screen.document .card h3");
+		await hubStage.press("screen.document button.button-close");
+		await hubStage.pressEntry("index-mode/more-lists/plans:plans");
+		await pressTile(hubStage, "plans/e1");
+		await hubStage.pressEntry("document/open:plans/e1");
+		await hubStage.find("screen.document h2[data-t=plan-open]");
 		await hubStage.press("screen.document button.button-close");
 		await hubStage.pressEntry("index-mode/more-lists/places:places");
 		await pressTile(hubStage, "places/l1");
@@ -210,7 +215,7 @@ await runCases({
 	async "the menu of a session: pause, resume, message, groups, stop"(hubStage) {
 		await hubStage.open();
 		await pickTile(hubStage, "sessions", "sessions/s1");
-		assertEqual(hubStage.entryKeys("session"), ["open:sessions/s1", "open-tab:sessions/s1", "message:s1", "pause:s1/pause", "stop:sessions/s1", "node:groups/g1", "node:groups/g3", "add-to-group:s1", "unlink:s1"], "entries");
+		assertEqual(hubStage.entryKeys("session"), ["open:sessions/s1", "open-tab:sessions/s1", "message:s1", "pause:s1/pause", "join:s1", "stop:sessions/s1", "kill:s1", "node:groups/g1", "node:groups/g3", "add-to-group:s1", "unlink:s1"], "entries");
 		await hubStage.pressEntry("session/pause:s1/pause");
 		await hubStage.find("[data-menu=session] [data-state=paused]");
 		await hubStage.pressEntry("session/resume:s1/resume");
@@ -260,7 +265,7 @@ await runCases({
 	async "a question is answered by a choice, by words, or allowed"(hubStage) {
 		await hubStage.open();
 		await pickTile(hubStage, "questions", "questions/q2");
-		assertEqual(hubStage.entryKeys("question"), ["node:sessions/s3", "allow:q2", "deny:q2"], "entries of a permission");
+		assertEqual(hubStage.entryKeys("question"), ["node:sessions/s3", "allow:q2", "deny:q2", "dismiss-question:q2"], "entries of a permission");
 		await hubStage.pressEntry("question/allow:q2");
 		await hubStage.showTexts(TILE_NAMES, ["Which mode opens first?", "shop/office-tools", "Is the lamp of Office broken?", "Is the certificate renewed?"]);
 		await pressTile(hubStage, "questions/q1");
@@ -550,6 +555,18 @@ await runCases({
 		await hubStage.confirmBox("stop");
 	},
 
+	async "sessions: the coordinator comes in, and an end at once closes the session with its questions"(hubStage) {
+		await hubStage.open();
+		await pickTile(hubStage, "sessions", "sessions/s1");
+		await hubStage.pressEntry("session/join:s1");
+		await hubStage.confirmBox("join");
+		await hubStage.pressEntry("session/kill:s1");
+		await hubStage.find("modal-screen [data-t=s-kill-runs]");
+		await hubStage.type("modal-screen input", "yes");
+		await hubStage.confirmBox("kill");
+		await hubStage.until(() => !hubStage.entryKeys("session").includes("kill:s1"), "a closed session has no end");
+	},
+
 	async "asks: the sample has the four kinds in the three states, with a long answer in Markdown"(hubStage) {
 		const askTiles = "index-list button.tile[data-arg^='asks/']";
 		await hubStage.open();
@@ -808,11 +825,11 @@ await runCases({
 
 	async "every language says every text of the page"(hubStage) {
 		await hubStage.open();
-		await hubStage.pressEntry("account/language");
-		const languageNames = hubStage.entryKeys("account").flatMap((entryKey) => entryKey.match(/^language\/lang-(..):/)?.[1] ?? []), saidKeys = {};
+		await hubStage.findEntry("interface/interface-language:en");
+		const languageNames = hubStage.entryKeys("interface").flatMap((entryKey) => entryKey.match(/^interface-language:(..)$/)?.[1] ?? []), saidKeys = {};
 		assertEqual(languageNames, ["en", "de", "it", "ru"], "the languages");
 		for (const languageName of languageNames) {
-			await hubStage.pressEntry(`account/language/lang-${languageName}:${languageName}`);
+			await hubStage.pressEntry(`interface/interface-language:${languageName}`);
 			await hubStage.find(`html[lang=${languageName}]`);
 			const languageSheet = [...hubStage.frameWindow.document.styleSheets].find((pageSheet) => pageSheet.href?.includes(`portal-lang-${languageName}.css`));
 			saidKeys[languageName] = [...languageSheet.cssRules].flatMap((layerRule) => [...layerRule.cssRules ?? []]).filter((textRule) => /^"[^"]/.test(textRule.style.content)).map((textRule) => textRule.selectorText);
@@ -840,20 +857,68 @@ await runCases({
 
 	async "looks and languages change at once, and the browser keeps them"(hubStage) {
 		await hubStage.open();
-		await hubStage.pressEntry("account/look");
 		for (const lookName of ["simple", "boring", "desktop", "soft", "baseline"]) {
-			await hubStage.pressEntry(`account/look/look-${lookName}:${lookName}`);
+			await hubStage.pressEntry(`interface/interface-look:${lookName}`);
 			await hubStage.find(`link#look[href$="mlt261-styles/mlt-style-${lookName}.css"]`);
-			await hubStage.find(`[data-menu-key="account/look/look-${lookName}:${lookName}"][aria-checked=true]`);
+			await hubStage.find(`[data-menu-key="interface/interface-look:${lookName}"][aria-checked=true]`);
 			assertEqual(localStorage.getItem("portal.look"), lookName, "the look kept");
 		}
-		await hubStage.pressEntry("account/language");
 		for (const [languageName, shownLanguage] of [["ru", "ru"], ["de", "de"], ["it", "it"], ["en", "en"], ["browser", null], ["system", null]]) {
-			await hubStage.pressEntry(`account/language/lang-${languageName}:${languageName}`);
-			await hubStage.find(`[data-menu-key="account/language/lang-${languageName}:${languageName}"][aria-checked=true]`);
+			const entryKey = `interface/interface-language${shownLanguage ? "" : `-${languageName}`}:${languageName}`;
+			await hubStage.pressEntry(entryKey);
+			await hubStage.find(`[data-menu-key="${entryKey}"][aria-checked=true]`);
 			shownLanguage && await hubStage.find(`html[lang=${shownLanguage}]`);
 		}
-		assertEqual(JSON.parse(localStorage.getItem("portal.open")), ["+account", "account/look", "account/language"], "the menu that was unfolded and the open entries kept");
+		assertEqual(JSON.parse(localStorage.getItem("portal.open")), ["+interface"], "the menu that was unfolded");
+		assertEqual(hubStage.findAll("context-body [data-menu]").map((menuNode) => menuNode.dataset.menu).slice(-2), ["interface", "account"], "the last menus");
+		assertEqual(hubStage.frameWindow.getComputedStyle(await hubStage.findEntry("interface/interface-look:soft"), "::before").maskImage, "none", "the ring of a choice is seen whole");
+	},
+
+	async "another language is chosen: the times and numbers on screen follow at once"(hubStage) {
+		const timesIn = (languageName) => hubStage.findAll("screen.index panel-board time").map((timeNode) => new Date(timeNode.dateTime).toLocaleDateString(languageName, { dateStyle: "medium", timeZone: "UTC" }));
+		await hubStage.open({ keptValues: { "portal.lang": "en" } });
+		await hubStage.find("screen.index panel-board time");
+		assertEqual(hubStage.texts("screen.index panel-board time"), timesIn("en"), "the times before");
+		await hubStage.pressEntry("interface/interface-language:de");
+		await hubStage.until(() => timesIn("de").length > 0 && hubStage.texts("screen.index panel-board time").join() === timesIn("de").join(), "the times of the Dashboard in German");
+		await hubStage.open({ keptValues: { "portal.lang": "en" }, addressTail: `#chart:${encodeURIComponent(JSON.stringify({ chart: "token-trend" }))}` });
+		await hubStage.until(() => /\d,\d{3},\d{3}/.test(hubStage.texts("screen.document chart-legend").join()), "the numbers of the chart in English");
+		await hubStage.pressEntry("interface/interface-language:de");
+		await hubStage.until(() => /\d\.\d{3}\.\d{3}/.test(hubStage.texts("screen.document chart-legend").join()), "the numbers of the chart in German");
+	},
+
+	async "the size of the text is chosen in the menu, and holds at the next start"(hubStage) {
+		const readSize = () => parseFloat(hubStage.frameWindow.getComputedStyle(hubStage.findAll("screen.index index-list button.tile > b")[0]).fontSize), sizeKey = "interface/interface-size";
+		await hubStage.open();
+		await hubStage.find("screen.index index-list button.tile > b");
+		const startSize = readSize(), sizeNode = await hubStage.findEntry(sizeKey);
+		await hubStage.type(`[data-menu-key="${sizeKey}"]`, "150");
+		sizeNode.dispatchEvent(new hubStage.frameWindow.Event("change", { bubbles: true }));
+		await hubStage.until(() => Math.abs(readSize() - startSize * 1.5) < .1, "the text larger by half");
+		await hubStage.until(() => localStorage.getItem("portal.text-size") === "150", "the size kept");
+		await hubStage.open({ keptValues: { "portal.text-size": "150" } });
+		await hubStage.until(() => hubStage.findAll("screen.index index-list button.tile > b").length > 0 && Math.abs(readSize() - startSize * 1.5) < .1, "the size at the next start");
+	},
+
+	async "with the largest text on a phone the state of a row leaves the title its room"(hubStage) {
+		const isUnder = () => { const [stateNode] = hubStage.findAll("index-list button.tile > i"); return stateNode.getBoundingClientRect().top >= stateNode.parentNode.querySelector("b").getBoundingClientRect().bottom - 1; };
+		for (const [sizeText, isStateUnder] of [["100", false], ["150", true]]) {
+			await hubStage.open({ keptValues: { "portal.text-size": sizeText } });
+			hubStage.frameWindow.frameElement.style.inlineSize = "375px";
+			await hubStage.find("index-list button.tile > i");
+			await hubStage.until(() => isUnder() === isStateUnder, `the state under the title with ${sizeText} percent: ${isStateUnder}`);
+		}
+	},
+
+	async "the Hub starts where the sheet of the language does not come"(hubStage) {
+		await hubStage.open({ keptValues: { "portal.lang": "de" }, prepareWindow(frameWindow) {
+			const { insertBefore } = frameWindow.Node.prototype;
+			frameWindow.Node.prototype.insertBefore = function (newNode, nextNode) {
+				if (newNode.localName === "link" && newNode.href.includes("portal-lang-de")) { newNode.dispatchEvent(new frameWindow.Event("error")); return newNode; }
+				return insertBefore.call(this, newNode, nextNode);
+			};
+		} });
+		await hubStage.find("screen.index index-list > *");
 	},
 
 	async "the head of a menu has its picture, and an entry that asks first says so"(hubStage) {
@@ -866,8 +931,8 @@ await runCases({
 	async "the head of a block has the picture of what stands under it"(hubStage) {
 		await hubStage.open();
 		const headPictures = (headSelector) => hubStage.findAll(headSelector).map((headNode) => headNode.dataset.i);
-		await hubStage.until(() => headPictures("index-list > index-header").length === 4, "the heads of the first screen");
-		assertEqual(headPictures("index-list > index-header"), ["question", "action", "session", "task"], "the first screen");
+		await hubStage.until(() => headPictures("index-list > index-header").length === 6, "the heads of the first screen");
+		assertEqual(headPictures("index-list > index-header"), ["question", "warn", "warn", "action", "session", "task"], "the first screen");
 		for (const [modeName, ...wantedPictures] of [["groups", "group", "person", "warn"], ["people", "group"], ["sessions", "session"], ["actions", "action"], ["tasks", "task"], ["dispatch", "line"]]) {
 			await pressMode(hubStage, modeName);
 			await hubStage.until(() => headPictures("index-list > index-header").length > 0, `the heads of ${modeName}`);
@@ -918,37 +983,35 @@ await runCases({
 		await hubStage.pressEntry("account/logout");
 		await hubStage.confirmBox("logout");
 		await hubStage.find("screen.login login-about p[data-t=s-intro]");
-		assertEqual(hubStage.frameWindow.getComputedStyle(hubStage.findAll("[data-menu=status] > menu-head > button")[0], "::after").content, "\"Settings\"", "the name");
+		assertEqual(hubStage.frameWindow.getComputedStyle(hubStage.findAll("[data-menu=interface] > menu-head > button")[0], "::after").content, "\"Interface\"", "the name");
 	},
 
 	async "the picture of a state stands over its text, and its commands have icons"(hubStage) {
 		await hubStage.open();
-		await hubStage.pressEntry("account/debug");
-		await hubStage.pressEntry("account/debug/show-screen");
-		await hubStage.pressEntry("account/debug/show-screen/show-offline:offline");
+		await hubStage.pressEntry("interface/debug");
+		await hubStage.pressEntry("interface/debug/show-screen");
+		await hubStage.pressEntry("interface/debug/show-screen/show-offline:offline");
 		assertEqual((await hubStage.find("screen.offline view-image")).dataset.i, "offline", "the picture");
 		assertEqual(hubStage.findAll("screen.offline view-commands > button").map((commandNode) => commandNode.dataset.i), ["retry", "reset"], "the icons");
 	},
 
 	async "each screen of a state shows, and Home leads back"(hubStage) {
 		await hubStage.open();
-		await hubStage.pressEntry("account/debug");
-		await hubStage.pressEntry("account/debug/show-screen");
-		await hubStage.pressEntry("account/debug/show-screen/show-offline:offline");
+		await hubStage.pressEntry("interface/debug");
+		await hubStage.pressEntry("interface/debug/show-screen");
+		await hubStage.pressEntry("interface/debug/show-screen/show-offline:offline");
 		await hubStage.find("screen.offline p[data-t=s-offline]");
-		await hubStage.pressEntry("status/debug");
-		await hubStage.pressEntry("status/debug/show-screen");
 		for (const stateName of ["connecting", "error", "obsolete", "account", "wait", "unknown"]) {
-			await hubStage.pressEntry(`status/debug/show-screen/show-${stateName}:${stateName}`);
+			await hubStage.pressEntry(`interface/debug/show-screen/show-${stateName}:${stateName}`);
 			await hubStage.find(`screen.${stateName} p[data-t=s-${stateName}]`);
 		}
 		await hubStage.press("screen.unknown view-commands button");
 		await hubStage.find("screen.index");
-		await hubStage.pressEntry("account/debug/show-screen/show-account:account");
+		await hubStage.pressEntry("interface/debug/show-screen/show-account:account");
 		await hubStage.showTexts("screen.account view-commands b", ["Rig owner"]);
 		await hubStage.press("screen.account button.button-language");
-		await hubStage.find("[data-menu-key=\"status/language\"][aria-expanded=true]");
-		await hubStage.pressEntry("status/debug/show-screen/show-error:error");
+		await hubStage.find("[data-menu-key=interface][aria-expanded=true]");
+		await hubStage.pressEntry("interface/debug/show-screen/show-error:error");
 		await hubStage.press("screen.error button.button-retry");
 		await hubStage.find("screen.connecting");
 		await hubStage.find("screen.index");
@@ -1006,8 +1069,8 @@ await runCases({
 		await hubStage.find("screen.connecting");
 		await hubStage.find("screen.index");
 		assertEqual(hubStage.entryKeys("index-mode").includes("launch"), false, "a client launches nothing");
-		await hubStage.pressEntry("account/debug");
-		await hubStage.pressEntry("account/debug/login");
+		await hubStage.pressEntry("interface/debug");
+		await hubStage.pressEntry("interface/debug/login");
 		await hubStage.press("screen.login button.button-demo");
 		await hubStage.find("screen.index");
 	},
@@ -1046,8 +1109,7 @@ await runCases({
 		await hubStage.press("screen.session header-side button.button-minimise");
 		await pressMode(hubStage, "tasks");
 		localStorage.setItem("other", "stays");
-		await hubStage.pressEntry("account/settings");
-		await hubStage.pressEntry("account/settings/reset");
+		await hubStage.pressEntry("interface/reset");
 		const oldDocument = hubStage.frameWindow.document;
 		await hubStage.press("modal-screen button.button-reset");
 		await hubStage.until(() => hubStage.frameWindow.document !== oldDocument && hubStage.findAll("screen.index").length === 1, "the new start");
@@ -1078,5 +1140,12 @@ await runCases({
 		await hubStage.press("screen.index header-side button.button-menu");
 		await hubStage.press("pane-shade");
 		await hubStage.absent(".-lt-context-pane.-lt-open");
+	},
+	async "a chart of the Dashboard opens in its own view, and a changed setting changes its figures"(hubStage) {
+		await hubStage.open();
+		await hubStage.press("board-panel[data-panel=token-trend] panel-head > button");
+		assertEqual((await hubStage.find("screen.document table tbody")).rows.length > 10, true, "a row a day");
+		await hubStage.press("screen.document chart-dimension:nth-of-type(1) > :last-child input");
+		await hubStage.until(() => !hubStage.findAll("screen.document chart-body")[0].textContent.includes("keeper-lamps"), "all as one source");
 	}
 });

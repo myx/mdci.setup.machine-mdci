@@ -6,6 +6,7 @@ import { commonHeads } from "./common-heads.js";
 import { isKnownPoint, linePoints } from "./line-plot.js";
 import { el, raiseState, replaceChildren, setText } from "./markup.js";
 import { syncList } from "./sync-list.js";
+import { nameOption } from "./option-words.js";
 import { momentDate, optionId, optionName, valueNode } from "./values.js";
 
 /** The service is asked once the typing has rested so long, in milliseconds. */
@@ -71,7 +72,7 @@ export class RecordTable {
 			// the choice of nothing has the name of the column, so the field says what it is about
 			if (columnOptions) {
 				const choiceNode = el("select", { "aria-label": columnLabel, onChange: () => takeFilter(choiceNode.value, 0) },
-					el("option", { value: "" }, columnLabel), ...columnOptions.map((optionData) => el("option", { value: optionId(optionData) }, optionName(optionData))));
+					el("option", { value: "" }, columnLabel), ...columnOptions.map((optionData) => nameOption(el("option", { value: optionId(optionData) }), optionData)));
 				this.#filterFields.set(columnName, choiceNode);
 				return el("record-filter", null, choiceNode);
 			}
@@ -233,7 +234,7 @@ export class RecordTable {
 		syncList(this.#bodyNode, this.#shownRows, { stamp: JSON.stringify, build: (rowData) => {
 			const { id: rowId, cells: rowCells, isMarked, command: commandName, argument: commandArgument } = rowData, cellNodes = this.#columnList.map((columnData, columnIndex) => {
 				const shownValue = columnData.actNode ? columnData.actNode(rowData) : valueNode(rowCells[columnData.name], columnData);
-				return el("td", { "data-column": columnData.label ?? columnData.name, "data-kind": columnData.kind }, columnIndex === openIndex && commandName ? el("button", { type: "button", "mlt-click": commandName, "data-arg": commandArgument }, shownValue) : shownValue);
+				return el("td", { "data-column": columnData.label ?? columnData.name, "data-common-head": columnData.group, "data-kind": columnData.kind }, columnIndex === openIndex && commandName ? el("button", { type: "button", "mlt-click": commandName, "data-arg": commandArgument }, shownValue) : shownValue);
 			});
 			return el("tr", { "data-row": rowId, "aria-current": isMarked && "true" },
 				this.#actNodes && el("td", { class: "row-pick" }, el("input", { type: "checkbox", "aria-label": cellNodes[openIndex]?.textContent, onChange: ({ target: pickBox }) => {

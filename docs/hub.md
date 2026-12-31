@@ -25,7 +25,7 @@ An address the rig does not know gets no access. The sign-in page then offers to
 
 | List | What it holds | Lowest tier |
 |---|---|---|
-| Dashboard | What needs you first, the figures of the rig from admin up, and the figures of your tools | contact |
+| Dashboard | What needs you first, from admin up the projects whose last deploy failed and the figures of the rig, and the figures of your tools | contact |
 | Workspaces | Each workspace, with who and what belongs to it, and how its work stands | contact |
 | Sessions | The sessions of the team: who takes part, what is said, what is on the list of each | contact |
 | People | The people you share a workspace with, and what each may do | contact |
@@ -35,11 +35,13 @@ An address the rig does not know gets no access. The sign-in page then offers to
 | Dispatch | The planned work, by its state | contact |
 | Actions | The tools of your projects and the operations you may run | contact |
 | Tasks and lines | What runs and what waits in line, with its output | admin |
+| Plans | The epics and plans of the team, by their state, with how much of each is done | admin |
 | Manuals | The manuals of the projects, for their users and for their maintainers | admin |
 | Places | The workspaces and folders the rig knows by name, and what stands in each | admin |
 | Deploys | The projects that go to a host, what a deploy of each stands on, its last deploys, and its start. A button at the top takes in or builds the source | admin |
+| Hosts | Each host that a project deploys to, with its last check from here, its last answer and what stands on it | admin |
 
-Manuals, Places and Deploys stand under More lists in the menu. Two more views stand there: a map of how people, workspaces and sessions belong together, and all operations as a tree.
+Plans, Manuals, Places, Deploys and Hosts stand under More lists in the menu. Two more views stand there: a map of how people, workspaces and sessions belong together, and all operations as a tree.
 
 Below admin, a list holds only what belongs to your own workspaces.
 
@@ -59,20 +61,32 @@ How to make one: `docs/project-tools.md` of the package `myx.distro-.local`.
 
 ## Common tasks
 
-- **Find something.** Type into the search field. It looks in the open lists, in the documents you may read, and from admin up in Jira, in Confluence, in the manuals by their titles, in the places, in the names of the projects that are deployed and in the help of the tooling. An owner also searches what was said in sessions. A plain question works too.
+- **Find something.** Type into the search field. It looks in the open lists, in the documents you may read, and from admin up in Jira, in Confluence, in the plans and manuals by their titles, in the places, in the names of the projects that are deployed and in the help of the tooling. An owner also searches what was said in sessions. A plain question works too.
 - **Watch the rig.** An admin sees figures on the Dashboard: sessions, open questions, the team, the main loop, the machine, the disks and the checks that wait. An owner also sees the tokens and the data of the team. A load, the memory and a disk are drawn as bars against their limit, with marks where each level begins. The percent of a load is what it asks of the processors: above 100, work waits for them. The figures are read again every half a minute while the Dashboard is on screen. The words `Worth a look` and `Needs action` mark a figure past its limit. A press on the title of some panels opens the list behind it.
+- **See which sessions take the most tokens.** An owner sees the five greatest on the Dashboard, each with a bar. The other sessions stand below as one sum, with their number. Counted are the sessions that are not over, and those that ended today. A name that ends in `+` used more than its figure says.
 - **See the tokens over time.** An owner sees a chart of the last thirty days on the Dashboard. A bar is a day, and its parts are the members with the most tokens. The other members are one grey part. All kinds of tokens count, those read from the cache too. The bar of today is pale, because the day is not over.
+- **Look at a chart in its own view.** Press the chart on the Dashboard. There you choose tokens or runs, the time, and days, weeks or months. You can keep some members, routines or presets, and join the figures by any of them. Bars, areas, lines and a pie show the same figures, and a table stands below. The address of the page holds what you chose, so a link or a bookmark opens the same chart. Whoever opens it needs the right to that chart.
 - **Arrange the figures.** Press `Arrange` in the head of the figures. Each panel can then be moved or hidden. The browser keeps the order.
 - **Look up a command.** An admin types a word of its name or of its help, and opens the find. The help shows how the command is called and what it does. Nothing is run.
+- **See how a plan goes.** An admin opens Plans and picks one. What is still open stands first, then the text. Its headings stand as a list, and each leads to its part. A plan is only read here.
 - **Ask the team.** Open Inbox and ask. The answer comes back into the Inbox.
 - **Answer a question.** Open it in the Inbox, choose an answer or write one.
-- **Speak to a session.** Open it and write below its talk. This starts at client. Pausing, resuming, stopping and starting again start at admin. A stop first shows the runs it reaches. A session opens from every list that names it, a closed one too.
+- **Close a question that is out of date.** Open it in the Inbox and choose `Dismiss without an answer`. Nothing is answered or decided. Whoever asked sees who closed it, with your reason if you give one.
+- **Pass a question on.** Open it in the Inbox and choose `Pass on to another person`. Pick the person, and give a reason if you want to. The question stays open and moves to that person’s Inbox. You can no longer answer it. A permission cannot be passed on.
+- **Speak to a session.** Open it and write below its talk. This starts at client. Pausing, resuming, stopping and starting again start at admin. A stop first shows the runs it reaches.
+- **Unblock a session.** An admin brings the coordinator into it from its menu. The coordinator assesses it, unblocks it with the people in its thread, and reports.
+- **End a session at once.** Only the owner of the rig can do this, for a session that no stop reaches. Its agents are cut off, and none hands back its work. The box first names those agents, the questions that are dismissed, and what stays. It asks for a typed word.
+- **Find a session.** A session opens from every list that names it, a closed one too.
 - **See what came of your question.** `What I asked` holds what you asked for and its state: waiting to be taken up, taken up, or answered. `Mark as read` puts an answer aside.
 - **Start failed work again.** Open the run under Runs and press `Start again`. This starts at admin.
 - **Ask for planned work.** Open Dispatch and ask for it, for another order, or for its end. This starts at admin.
 - **Take in or build the source.** An admin presses `Build or ingest` at the top of Deploys and chooses one of three ways. The first takes in what changed in the source. The second makes the index of the source anew. The third builds everything, and writes the folders `distro` and `export` of the workspace anew. It runs as a task in the line `build`, and its output opens. A build goes on after a step that failed, so the task then ends as failed, and its last lines name each project and file that is still wrong. A build does not start while a deploy runs or waits, and a deploy does not start while a build does. What somebody runs by hand is not noticed.
-- **Ask the hosts of a project.** An admin opens the project under Deploys and presses `Check now`. The Hub asks each of its hosts by ssh. The host then says whether it answered, and when. A host that gave no answer is unknown, and is never shown as well. The answers stay until the page is left.
-- **Deploy a project.** An admin opens it under Deploys, reads what goes to which host, and chooses files, install steps or both. The page names what changed since the last deploy from here, and each file that was not taken in yet, with a button to take it in. Typing the name of the project starts it. The deploy then runs as a task in the line `deploy`, one after another, and its output opens. Where a host, a folder, a step or a setting was added or removed since the page was read, nothing starts, and the page has to be read again. A file that changes after the page was read does not stop the start. What is sent is the source as it was last ingested. The host must accept the key of the account the Hub runs under. Where no key is found for a host, the page names the folder it is looked for in, and offers no start. Whether the host accepts a key shows only in the deploy itself. The page then lists the last deploys, each with its time, its way, the person and how it ended, and opens the output of those the rig still lists. Where the tooling that deploys is not installed, the list says so. A deploy that somebody ran by hand is not among them.
+- **Find what a silent host holds up.** A host that gave no answer to its last check stands on the Dashboard under Hosts with no answer. Its page says when it was asked and when it last answered, and names each project that stands on it. `Check now` asks it again. An answer takes it off the Dashboard. A press on a project opens it, to deploy it again.
+- **Ask all hosts.** An admin opens Hosts from the menu, under More lists, and presses `Check now`. No host is asked by itself.
+- **Ask the hosts of a project.** An admin opens the project under Deploys and presses `Check now`. The Hub asks each of its hosts by ssh. The host then says whether it answered, and when. A host that gave no answer is unknown, and is never shown as well. The last answer of each stays.
+- **Repair a deploy that failed.** The project stands on the Dashboard under Failed deploys. Its page then begins with the host that did not take the deploy, the install step it stopped at and the reason. `Open the output` shows what the deploy wrote. Repair the file, take in the source, and press `Deploy again`: it starts the same way once more, after you type the name of the project. The page of that output leads back to the project by the menu entry `The deployed project`.
+- **Bring the source of a project up to date.** An admin opens the project under Deploys and presses `Sync the source`. The box names each file that is not committed. Typing the name of the project starts the pull from its repository. Work that is not in the way stays as it is. Where it is in the way, uncommitted files go into a git stash, and commits that were not pushed go to a branch `GitClonePull-backup/…`. Where other files are uncommitted by then, nothing is pulled, and the page has to be read again. A project that is no git checkout of its own offers no sync. One on a branch other than `main` or `master` refuses it. Take in the source afterwards, before a deploy.
+- **Deploy a project.** An admin opens it under Deploys, reads what goes to which host, and chooses files, install steps or both. The page names what changed since the last deploy from here, and each file that was not taken in yet, with a button to take it in. It also names each file that is not committed in git yet. Such a file does not stop the start. Typing the name of the project starts it. The deploy then runs as a task in the line `deploy`, one after another, and its output opens. At its end it asks each host by ssh whether it still answers, and the last lines of the output say so. A host that gives no answer then stands on the Dashboard under Hosts with no answer. Where a host, a folder, a step or a setting was added or removed since the page was read, nothing starts, and the page has to be read again. A file that changes after the page was read does not stop the start. What is sent is the source as it was last ingested. The host must accept the key of the account the Hub runs under. Where no key is found for a host, the page names the folder it is looked for in, and offers no start. Whether the host accepts a key shows only in the deploy itself. The page then lists the last deploys, each with its time, its way, the person and how it ended, and opens the output of those the rig still lists. Where the tooling that deploys is not installed, the list says so. A deploy that somebody ran by hand is not among them.
 - **See what a person has.** Open the person, then their access. Each entry says the way it came. An admin gives and takes there, and sees what a change opens or hides before it is made.
 - **See what a role brings.** An admin opens the role. `What it opens` lists its features, and `Who has it` its people. A feature can be given to the role or hidden in it, and that counts at once for everyone who has the role.
 - **Add or change a person.** An admin adds a person, changes their details, suspends them, lets them in again or removes their access. A suspended person is signed out at once.
@@ -100,11 +114,21 @@ The Hub never leaves its own page.
 
 ## Install it as an app
 
-Choose Install in the menu of your account. Where a browser cannot do it by itself, the box says which of its own menu entries does. Without a connection the installed Hub opens with the lists it had last, and says how old they are. A sign-out removes them from the device.
+Choose Install in the menu Interface. Where a browser cannot do it by itself, the box says which of its own menu entries does. Without a connection the installed Hub opens with the lists it had last, and says how old they are. A sign-out removes them from the device.
+
+## Interface
+
+The menu Interface holds what belongs to your browser, so it is there before you sign in too:
+
+- The language of the Hub.
+- Its look: `baseline`, `soft`, `simple`, `desktop` or `boring`. An organisation may leave some out.
+- The side the menu stands on.
+- The size of the text, from 80 to 150 percent.
+- Install, the tools for finding a fault, and a reset that forgets what the browser kept.
 
 ## Your account
 
-The menu of your account holds your name and language, your keys for signing in, and the look of the Hub. The looks are `baseline`, `soft`, `simple`, `desktop` and `boring`, and an organisation may leave some out. You can also give up your access there.
+The menu of your account shows your address, your tier and your name. Press your name to change it. An admin changes the other two. The menu also holds your keys for signing in and what you may do here. You sign out there, and you can give up your access there.
 
 ## Planned
 
@@ -112,13 +136,14 @@ Not there yet:
 
 - a search inside the manuals, and links from one manual to another.
 - running a command of a place, and installing or updating subsystems.
-- deploys: the sync of the sources, and the routing.
-- settings of the rig, the schedule, spending, and planning documents.
+- deploys: the sync of all sources at once, and the routing.
+- settings of the rig, the schedule and spending.
+- the goals, backlogs, proposals and sketches of the team.
 - notifications on the device while the Hub is closed.
 - a health page of the services.
 - making a workspace, inviting people into it and leaving it.
-- a page of each member of the team, and joining a session that runs.
-- charts of other figures over time, gauges for load, memory and disks, and a page of its own for each chart.
+- a page of each member of the team.
+- charts of other figures over time, a comparison with the time before, and a chart of your own choice on the Dashboard.
 - a page for a browser that is too old for the Hub.
 
 The Manager Console of the workspace has the commands of a place, the subsystems, the settings and the schedule today.

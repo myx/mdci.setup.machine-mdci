@@ -57,7 +57,7 @@
 	:is(menu-section[data-menu=question], :is(index-header, h2):is([data-i=question], [data-i=warn])) { --menu-tone: var(--tone-head-note); }
 	:is(menu-section:is([data-menu=task], [data-menu=action]), :is(index-header, h2):is([data-i=task], [data-i=action])) { --menu-tone: var(--tone-head-direct); }
 	:is(menu-section:is([data-menu=item], [data-menu=document]), :is(index-header, h2):is([data-i=line], [data-i=record])) { --menu-tone: var(--tone-head-record); }
-	menu-section:is([data-menu=this-rig], [data-menu=status]) { --menu-tone: var(--tone-head-setup); }
+	menu-section:is([data-menu=this-rig], [data-menu=interface]) { --menu-tone: var(--tone-head-setup); }
 
 	net-line { position: absolute; inset: 0 0 auto; z-index: 900; padding: .3em .8em; text-align: center; display: none; }
 	plane:is([data-net=offline], [data-net=connecting]) > net-line.offline { display: flex; justify-content: center; align-items: center; gap: .8em; }
@@ -107,6 +107,8 @@
 	@container plane (inline-size < 480px) { .tile > :is(b, span) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; white-space: normal; overflow-wrap: anywhere; } }
 	.tile > i { grid-column: 3; grid-row: 1 / 4; font-style: normal; }
 	.tile > .state:has(+ .count) { grid-row: 1 / 3; } .tile > .state + .count { grid-row: 3; } .tile > i { justify-self: end; }
+	/* where few letters fit in a row, the state stands under the text */
+	@container plane (inline-size < 20em) { .tile > :is(i, .state:has(+ .count), .state + .count) { grid-column: 2; grid-row: auto; justify-self: start; margin-block: .2em; } }
 	.state, .count { font-size: .75em; font-style: normal; padding: .2em .6em; border-radius: 1em; white-space: nowrap; } .count { color: var(--ui-ask); background-color: var(--ui-ask-back); }
 
 	menu-head .bare { flex: none; min-inline-size: 2.4em; justify-content: center; } menu-head .bare::after { font-size: 0; }

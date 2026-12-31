@@ -264,7 +264,10 @@ rigPull part MDSC_SOURCE="$rigTmp/fonted" MDCI_MUWS_PAGE=web.magic-hub MDCI_MUWS
 rigAssert "one missing picture is left out alone, and the full name serves as the short one" "$rigRc $( rigHas "$rigTmp/page-log" 'WARNING' ) $( rigHas "$rigOut/index.html" 'apple-touch-icon' ) $( find "$rigOut" -name '*.png' | wc -l | tr -d ' ' ) $( rigField "$rigOut" short_name )" "0 1 0 3 $rigName"
 rigOut="$rigTmp/page-beside"
 rigAssert "with no mark of its own the instance has the icons of the Hub" "$( rigIcons "$rigOut" ) $( rigHas "$rigOut/index.html" '<link rel="apple-touch-icon" href="/i/hub-mark-180.png">' ) $( for rigSize in 192 512 maskable 180 ; do cmp -s "$rigFeature/web.magic-hub/i/hub-mark-$rigSize.png" "$rigOut/i/hub-mark-$rigSize.png" && printf '%s ' "$rigSize" ; done )" "/i/hub-mark-192.png 192x192 any|/i/hub-mark-512.png 512x512 any|/i/hub-mark-maskable.png 512x512 maskable|/i/hub-mark.svg any any| 1 192 512 maskable 180 "
-rigAssert "the pictures of the Hub have the sizes their headers say" "$( for rigSize in 192 512 maskable 180 ; do python3 -B "$rigHere/check-fixtures/png-pixels.py" "$rigFeature/web.magic-hub/i/hub-mark-$rigSize.png" 2> /dev/null | tr '\n' ' ' ; done )" "192x192 512x512 512x512 180x180 "
+rigAssert "the pictures of the Hub have the sizes their headers say, the mark of the Conclave in the middle, and a clear corner or its ground" \
+	"$( while read -r rigSize rigMiddle ; do python3 -B "$rigHere/check-fixtures/png-pixels.py" "$rigOut/i/hub-mark-$rigSize.png" "$rigMiddle" "$rigMiddle" 0 0 2> /dev/null | tr '\n' ' ' ; done <<< $'192 96\n512 256\nmaskable 256\n180 90' )" \
+	"192x192 f5b93bff 00000000 512x512 f5b93bff 00000000 512x512 f5b93bff 12162bff 180x180 f5b93bff 12162bff "
+rigAssert "and its .svg is the mark of the Conclave: five segments in a ring around a centre" "$( grep -o '<path ' "$rigOut/i/hub-mark.svg" | wc -l | tr -d ' ' ) $( rigHas "$rigOut/i/hub-mark.svg" 'stroke="#48D6C8"' ) $( rigHas "$rigOut/i/hub-mark.svg" '<circle cx="256" cy="256" r="80" fill="#F5B93B"/>' )" "5 1 1"
 
 rigRefused(){ ## NAME=value, the sentence after the name -- refused with it, and nothing pulled
 	rm -rf -- "$rigTmp/page-refused"

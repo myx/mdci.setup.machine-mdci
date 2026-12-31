@@ -37,6 +37,7 @@
 
 	form-row[data-kind="flag"]:has(> input) {
 		grid-template-columns: auto 1fr;
+		column-gap: var(--lt-gap);
 		align-items: center;
 	}
 
@@ -163,6 +164,13 @@
 
 	:is(form-options, form-choice) > label > small {
 		grid-column: 2;
+	}
+
+	/* in a line of text a picture has a size only as a block of its own */
+	option-name[data-icon]::before {
+		display: inline-block;
+		margin-inline-end: .4em;
+		vertical-align: text-bottom;
 	}
 
 	form-choice[data-shows="tabs"] {
@@ -463,6 +471,8 @@
 
 	form-colour > input[type="color"] {
 		inline-size: 3em;
+		/* a browser gives it a height of its own */
+		block-size: auto;
 		cursor: pointer;
 	}
 
@@ -486,6 +496,13 @@
 		block-size: 2em;
 		cursor: crosshair;
 		touch-action: pan-y;
+	}
+
+	form-item > .button-remove, form-rows > .button-add {
+		display: flex;
+		gap: .4em;
+		align-items: center;
+		justify-content: center;
 	}
 
 	form-week > week-day > form-rows {
@@ -525,6 +542,10 @@
 		flex-wrap: wrap;
 		gap: var(--lt-gap);
 		align-items: center;
+	}
+
+	.flag-until::before {
+		margin-inline-end: .4em;
 	}
 
 	form-span, form-period, form-money {

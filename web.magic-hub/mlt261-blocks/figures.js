@@ -37,13 +37,17 @@ function changeNode(figureData) {
 export function figuresNode(givenData, menuNodeOf) {
 	/** Fills one figure, new or drawn before. Its commands stay, and so does the focus on them. */
 	const fillFigure = (figureNode, figureData) => {
-		const { state: stateName, lastValues = [], compareWith } = figureData;
+		const { state: stateName, value: shownValue = null, lastValues = [], compareWith, isOld, countedAt, problem: problemText } = figureData, levelName = problemText ? "check-failed" : shownValue === null ? "check-unknown" : isOld && "check-warning";
+		const levelNode = levelName && valueNode(levelName, { kind: "state" });
+		levelNode && levelNode.classList.add("figure-level", ...problemText ? ["not-read"] : []);
+		figureNode.className = shownValue === null ? "not-known" : isOld || problemText ? "old" : "";
 		stateName ? figureNode.dataset.state = stateName : delete figureNode.dataset.state;
 		figureNode.querySelectorAll(":scope > :not(.figure-menu)").forEach((partNode) => partNode.remove());
 		figureNode.prepend(...[
-			el("dt", null, figureData.name), el("dd", null, figureData.value === null ? "–" : valueNode(figureData.value, figureData)), changeNode(figureData),
+			el("dt", null, figureData.name), el("dd", null, shownValue === null ? "–" : valueNode(shownValue, figureData)), levelNode && el("dd", { class: "figure-state" }, levelNode), problemText && el("dd", { class: "figure-problem" }, problemText), changeNode(figureData),
 			compareWith?.name && Number.isFinite(compareWith.value?.amount ?? compareWith.value) && el("dd", { class: "figure-before" }, compareWith.name, " ", valueNode(compareWith.value, figureData)),
 			lastValues.filter((oneFigure) => oneFigure !== null).length > 1 && el("dd", { class: "figure-line" }, lineNode(lastValues)),
+			countedAt && el("dd", { class: "figure-counted" }, valueNode(countedAt, { kind: "moment" })),
 			figureData.note && el("dd", { class: "note" }, figureData.note)
 		].filter(Boolean));
 	};

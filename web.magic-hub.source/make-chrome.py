@@ -3,7 +3,7 @@ import pathlib
 import sys
 here = pathlib.Path(__file__).resolve().parent.parent / "web.magic-hub"
 ## where a text stands that no `data-t`, button, label or menu names, and with `::before` where it takes the place of a word of the library
-OWN_PLACES = {"form:person-name": "form:is([data-form=person], [data-form=profile]) label.label-name", "form:add-key-line": "form[data-form=add-key] label.label-key",
+OWN_PLACES = {"form:person-name": "form:is([data-form=person], [data-form=own-name]) label.label-name", "form:add-key-line": "form[data-form=add-key] label.label-key",
               "code": "label.label-code::before", "password": "label.label-password::before", "form:review-word": "form-review label.label-word::before", "form:copied": "value-copy.copied", "form:blocked": "value-copy.blocked", "form:refused": "value-copy.refused", "form:no-option": ":is(label, list-option).option-none > option-name::before", "form:all-options": "label.option-all > option-name::before", "form:nothing-found": "search-none::before", "form:yes": "label.option-yes > option-name::before", "form:no": "label.option-no > option-name::before", "form:map-name": "label.label-mapName::before", "form:map-value": "label.label-mapValue::before", "form:unanswered": "span.flag-unanswered", "form:more-items": "summary.more-items", "form:more-detail": "summary.more-detail", "form:all-fields": "summary.all-fields", "hint:search": "[data-hint=search]:placeholder-shown + span"}
 langTexts = {}
 for langPath in sorted((pathlib.Path(__file__).resolve().parent / "lang").glob("*.list")):

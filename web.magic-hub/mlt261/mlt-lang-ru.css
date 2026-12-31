@@ -35,7 +35,6 @@
 	problem-level.level-danger::after { content: "Опасно"; }
 	button.button-stop::after { content: "Остановить"; }
 	:is(bars-none, line-none)::before { content: "Пока ничего"; }
-	span.series-other::before { content: "Другое"; }
 	span.chart-rest::before { content: "Остальные"; }
 	span.chart-rest.all::before { content: "Все"; }
 	span.series-none::before { content: "Нет"; }
@@ -77,7 +76,6 @@
 	[data-way=pie]::after { content: "Круг"; }
 	[data-way=table]::after { content: "Таблица"; }
 	[data-way=share]::after { content: "Доля"; }
-	summary.as-table::before { content: "В виде таблицы"; }
 	button.button-reset::after { content: "Вернуть по умолчанию"; }
 	span.secret-there::before { content: "Задано"; }
 	span.secret-missing::before { content: "Не задано"; }
@@ -131,8 +129,13 @@
 	.gauge-level[data-state="check-failed"]::after { content: "Слишком много"; }
 	.gauge-level.low[data-state="check-warning"]::after { content: "Мало"; }
 	.gauge-level.low[data-state="check-failed"]::after { content: "Слишком мало"; }
-	.gauge-level.not-read[data-state="check-failed"]::after { content: "Не прочитано"; }
-	.gauge-counted::before { content: "Подсчитано "; }
+	:is(.gauge-level, .figure-level).not-read[data-state="check-failed"]::after { content: "Не прочитано"; }
+	:is(.gauge-counted, .figure-counted)::before { content: "Подсчитано "; }
+	.gauge-forecast::before { content: "При таком темпе предел будет достигнут "; }
+	.gauge-forecast.none::before { content: "При таком темпе предел не будет достигнут"; }
+	.gauge-forecast.low::before { content: "При таком темпе закончится "; }
+	.gauge-forecast.low.none::before { content: "При таком темпе не закончится"; }
+	.figure-level[data-state="check-warning"]::after { content: "Устарело"; }
 	check-age::before { content: "Проверено "; }
 	check-age::after { content: " назад"; }
 	:is(.tile, pane-block) > b:empty::after { content: "Без имени"; }
@@ -183,6 +186,16 @@
 	.menu-test-dialogs::after { content: "Диалоги"; }
 	.menu-test-connection::after { content: "Связь"; }
 	.menu-test-page::after { content: "Назад к странице"; }
+	.menu-interface::after { content: "Интерфейс"; }
+	.menu-interface-languages::after { content: "Язык"; }
+	.menu-interface-language-browser::after { content: "Как в браузере"; }
+	.menu-interface-language-system::after { content: "Как в системе"; }
+	:is(.menu-interface-look-everyone, .menu-interface-side-everyone)::after { content: "Как задано для всех"; }
+	.menu-interface-looks::after { content: "Оформление"; }
+	.menu-interface-sides::after { content: "Сторона меню"; }
+	.menu-interface-side-end::after { content: "Справа"; }
+	.menu-interface-side-start::after { content: "Слева"; }
+	.menu-interface-size::after { content: "Размер текста"; }
 
 	/* a calendar */
 	button.button-calendar-back::after { content: "Раньше"; }

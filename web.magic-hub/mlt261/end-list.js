@@ -2,6 +2,7 @@
 
 import { buttonNode } from "./buttons.js";
 import { el, setText } from "./markup.js";
+import "./size-watch.js";
 
 /** So near to its end a list counts as being there. A browser rounds its sizes. */
 const END_ROOM = 2;
@@ -24,11 +25,16 @@ export class EndList {
 		hostNode.append(listNode, this.#newestButton);
 		// what grows beside the list takes its room from it
 		let shownHeight = 0;
-		new ResizeObserver(() => {
+		listNode.sizeObserver = new ResizeObserver(() => {
 			const wasAtEnd = listNode.scrollHeight - listNode.scrollTop - shownHeight < END_ROOM;
 			shownHeight = listNode.clientHeight;
-			wasAtEnd && this.goToEnd();
-		}).observe(listNode);
+			if (wasAtEnd) {
+				listNode.scrollTop = listNode.scrollHeight;
+				// the button gives its room to the list, and a size changed while sizes are told is an error of the page
+				setTimeout(() => this.#isAtEnd() && this.#noteEnd());
+			}
+		});
+		listNode.sizeObserver.observe(listNode);
 	}
 
 	/** Change the rows by `drawRows()`. `lastId` names the last one after it, and `countAfter(seenId)` says how many follow the one that was seen. */

@@ -3,6 +3,7 @@
 
 import { buttonNode } from "./buttons.js";
 import { moveNode } from "./motion.js";
+import { watchParts } from "./size-watch.js";
 
 /** Priority bands. A screen entering destroys every current view whose priority is <= its own. */
 export const PRIORITY = Object.freeze({
@@ -146,7 +147,12 @@ export class ScreenAbstract {
 		this.screen && moveNode(this.screen, "ui-disappear", () => {
 			// it may have been entered again meanwhile
 			if (this.status === "initial") {
-				this.isKept ? this.screen.classList.add("ui-hide") : this.screen.remove();
+				if (this.isKept) {
+					this.screen.classList.add("ui-hide");
+					watchParts(this.screen, false);
+				} else {
+					this.screen.remove();
+				}
 			}
 		});
 	}
@@ -434,13 +440,14 @@ export class ScreenInitial extends ScreenFullView {
 	activate(ownerPlane) {
 		this.plane = ownerPlane;
 		this.status = "active";
-		this.screen.classList.remove("ui-inactive");
+		this.screen.classList.remove("ui-inactive", "ui-disappear");
 		return this;
 	}
 
-	leave() {
+	/** It is seen under a box, and under a screen until that one covers it. */
+	leave(enteringScreen) {
 		this.status = "ready";
-		this.screen.classList.add("ui-inactive");
+		enteringScreen.isModal || enteringScreen.isBlocker || moveNode(this.screen, "ui-disappear", () => this.status === "ready" && this.screen.classList.add("ui-inactive"));
 		return this;
 	}
 

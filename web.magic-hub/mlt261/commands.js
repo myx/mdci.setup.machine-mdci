@@ -23,8 +23,8 @@ export const commandEntries = (subjectData) => [...commandSet]
 		refusal: readRefusal?.(subjectData), value: readValue?.(subjectData), isPressed: readPressed?.(subjectData)
 	}));
 
-/** The same commands as the buttons of a box or of the head of a screen. */
-export const commandButtons = (subjectData) => commandEntries(subjectData).map((entryData) => {
+/** An entry of a menu as a button of a box or of the head of a screen. */
+export function entryButton(entryData) {
 	const commandNode = buttonNode(entryData.id, entryData.refusal ? null : entryData.command ?? entryData.id, { argument: entryData.argument, look: entryData.isDanger ? "danger" : "", isPressed: entryData.isPressed });
 	entryData.icon && commandNode.setAttribute("data-i", entryData.icon);
 	entryData.label && commandNode.append(el("menu-label", null, entryData.label));
@@ -37,4 +37,7 @@ export const commandButtons = (subjectData) => commandEntries(subjectData).map((
 		commandNode.setAttribute("aria-haspopup", "dialog");
 	}
 	return commandNode;
-});
+}
+
+/** The same commands as buttons. */
+export const commandButtons = (subjectData) => commandEntries(subjectData).map(entryButton);

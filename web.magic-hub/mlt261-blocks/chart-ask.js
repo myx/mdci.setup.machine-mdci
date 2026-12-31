@@ -3,7 +3,7 @@
 import { FieldGroup } from "../mlt261-forms/field-group.js";
 import { FIELD_KINDS } from "../mlt261-forms/field-kinds.js";
 import { el, replaceChildren } from "../mlt261/markup.js";
-import { optionId, pageLanguage } from "../mlt261/values.js";
+import { DAY_SHAPE, optionId, pageLanguage } from "../mlt261/values.js";
 
 const UNIT_SECONDS = { year: 31536000, month: 2592000, week: 604800, day: 86400, hour: 3600, minute: 60 };
 /** The parts of an ISO length, in the order of the units above. */
@@ -76,6 +76,9 @@ function createSpanControl({ options: spanOptions = [], takesDates }, formTools)
 /** A value as it is compared: nothing chosen is nothing, and a list has no order. */
 const plainText = (fieldValue) => JSON.stringify(Array.isArray(fieldValue) ? fieldValue.length > 0 ? fieldValue.map(String).sort() : null : fieldValue === false ? null : fieldValue ?? null);
 
+/** Whether a choice or a time can be what was asked. An address may name one that is not offered. */
+const isOffered = ({ kind: fieldKind, options: optionList = [], takesDates }, askedValue) => !["choice", "timeSpan"].includes(fieldKind) || optionList.some((optionData) => optionId(optionData) === String(askedValue)) || (takesDates === true && String(askedValue).split("/").length === 2 && String(askedValue).split("/").every((dayText) => DAY_SHAPE.test(dayText)));
+
 /**
  * Fills `hostNode` with the controls of `fieldList`, as `askedFor` has them. `tellParts(askedParts)` hears each change that is right:
  * the value of each field that differs from its start, `undefined` for each that does not.
@@ -85,7 +88,7 @@ export function fillControls(hostNode, fieldList, askedFor, tellParts) {
 	const fieldGroup = new FieldGroup(fieldList.flatMap((fieldData) => [
 		fieldData === lengthData ? { ...fieldData, shows: "menu", options: lengthOptions(fieldData.options) } : fieldData,
 		...fieldData.isDimension ? [{ name: `join-${fieldData.name}`, kind: "flag", label: el("span", { class: "join-dimension" }), value: (askedFor.joined ?? startJoined).includes(fieldData.name) }] : []
-	]), { controls: { byKind: { timeSpan: createSpanControl } }, records: () => [] }, askedFor);
+	]), { controls: { byKind: { timeSpan: createSpanControl } }, records: () => [] }, Object.fromEntries(fieldList.filter((fieldData) => fieldData.name in askedFor && isOffered(fieldData, askedFor[fieldData.name])).map(({ name: fieldName }) => [fieldName, askedFor[fieldName]])));
 	// what has a start is never without a value
 	fieldList.filter(({ value: startValue }) => startValue !== undefined).forEach(({ name: fieldName }) => fieldGroup.nodes.get(fieldName)?.querySelector(":scope > select > [value='']")?.remove());
 	const lengthNode = lengthData && fieldGroup.nodes.get("eachLasts").querySelector("select"), lengthNodes = lengthNode && [...lengthNode.options];

@@ -12,6 +12,7 @@ import { openPanel } from "../mlt261/panel.js";
 import { PartFinder } from "../mlt261/part-finder.js";
 import { shapeNode } from "../mlt261/shape.js";
 import { linkNode, valueNode } from "../mlt261/values.js";
+import { CHART_FORMS } from "./chart-forms.js";
 import { chartNodes } from "./chart-view.js";
 import { compareNodes } from "./compare.js";
 import { dayBarsNodes } from "./day-bars.js";
@@ -58,6 +59,9 @@ function placedNode(shownValue, fieldData, valuePath, blockTools, linkAddress) {
 		: valueNode(shownValue, fieldData);
 }
 
+/** The language in which the application wrote the buttons of each bar. */
+const barLanguages = new WeakMap();
+
 /** The buttons of a menu or of a bar, with those marked `isMore` folded. Null where the application gives none. */
 function itemsNode(itemList, listPath, blockTools) {
 	// data that names a subject gets what the application offers for it, and can name no command itself
@@ -72,8 +76,12 @@ function itemsNode(itemList, listPath, blockTools) {
 			(menuItem.isMore ? foldedNodes : shownNodes).push(menuNode);
 		}
 	});
-	return shownNodes.length + foldedNodes.length > 0 ? el("block-items", null, ...shownNodes,
-		foldedNodes.length > 0 && el("details", null, el("summary", { class: "more-items" }), el("block-items", null, ...foldedNodes))) : null;
+	if (shownNodes.length + foldedNodes.length === 0) {
+		return null;
+	}
+	const itemsBar = el("block-items", null, ...shownNodes, foldedNodes.length > 0 && el("details", null, el("summary", { class: "more-items" }), el("block-items", null, ...foldedNodes)));
+	barLanguages.set(itemsBar, document.documentElement.lang);
+	return itemsBar;
 }
 
 export const BLOCK_KINDS = {
@@ -174,7 +182,7 @@ export const BLOCK_KINDS = {
 		const menuNodes = blockData.rows.map((tableRow, rowIndex) => (tableRow.menu?.length ? blockTools.menuNode(`${blockPath}/${rowIndex}`, tableRow) : null)), hasMenus = menuNodes.some(Boolean), columnList = blockData.columns?.map((columnData) => typeof columnData === "object" ? columnData : { label: columnData });
 		// where the address of a column stands in its row
 		const addressPlaces = columnList?.map((columnData) => columnData.addressFrom ? columnList.findIndex((otherColumn) => otherColumn.name === columnData.addressFrom) : -1);
-		const drawCell = (cellValue, columnData, cellPath, linkAddress) => !columnData.hidden && el("td", { "data-column": fieldLabel(columnData), "data-kind": columnData.kind }, columnData.kind === "command" ? cellValue && blockTools.itemNode(cellValue, cellPath) : placedNode(cellValue, columnData, cellPath, blockTools, linkAddress));
+		const drawCell = (cellValue, columnData, cellPath, linkAddress) => !columnData.hidden && el("td", { "data-column": fieldLabel(columnData), "data-common-head": columnData.group, "data-kind": columnData.kind }, columnData.kind === "command" ? cellValue && blockTools.itemNode(cellValue, cellPath) : placedNode(cellValue, columnData, cellPath, blockTools, linkAddress));
 		return el("block-table", null, el("table", null,
 			columnList && el("thead", null, commonHeads(columnList.filter(({ hidden: isHidden }) => !isHidden), Number(Boolean(blockData.hasNumbers)), Number(hasMenus)),
 				el("tr", null, blockData.hasNumbers && el("td"), ...columnList.map((columnData) => !columnData.hidden && el("th", { "data-kind": columnData.kind, title: labelTitle(columnData) }, columnData.icon ? el("span", { "data-icon": columnData.icon }, fieldLabel(columnData)) : fieldLabel(columnData))), hasMenus && el("th"))),
@@ -340,11 +348,12 @@ export const BLOCK_KINDS = {
 		if (!blockData.items) {
 			return chartNodes(blockData, blockPath, blockTools);
 		}
-		const greatestValue = Math.max(...blockData.items.map((barData) => barData.value));
-		return el("table", null, el("tbody", null, ...blockData.items.map((barData) => el("tr", null,
-			el("th", { scope: "row" }, barData.name),
-			el("td", null, el("chart-bar", { style: { "inline-size": `${greatestValue > 0 ? barData.value / greatestValue * 100 : 0}%` } })),
-			el("td", null, barData.label ?? valueNode(barData.value, barData))))));
+		const greatestValue = Math.max(...blockData.items.map((barData) => barData.value)) || 1;
+		// each bar may have a kind and a label of its own, so the whole item stands for its figure
+		return el("chart-rows", null, CHART_FORMS.lying.draw({
+			chartLabel: blockData.label, shownBuckets: blockData.items.map((barData) => ({ barName: barData.name, figures: [barData] })), extentRows: [blockData.items.map((barData) => [0, barData.value])], seriesKeys: ["1"],
+			scalePlace: (barValue) => barValue / greatestValue * 100, rowName: ({ barName }) => barName, figureNode: (barData) => barData.label ?? valueNode(barData.value, barData)
+		}));
 	}
 };
 
@@ -375,13 +384,14 @@ export function blockNode(blockData, blockPath, blockTools) {
 }
 
 /** The part of a block that takes newer data where it stands, by the kind of the block. */
-const MOVED_PARTS = { chart: "chart-body", "day-strip": "strip-body", figures: "dl", gauges: "gauge-list", "heat-calendar": "heat-body", parts: "parts-list", ranked: "ranked-list", "state-bands": "bands-body", states: "states-list" };
+const MOVED_PARTS = { chart: "chart-body", "day-bars": "chart-body", "day-strip": "strip-body", figures: "dl", gauges: "gauge-list", "heat-calendar": "heat-body", parts: "parts-list", ranked: "ranked-list", "state-bands": "bands-body", states: "states-list" };
 
-/** Draws a block that stands with newer data. Under the same title the kinds of `MOVED_PARTS` change in their place, a chart under another title too, and any other content is built again. */
+/** Draws a block that stands with newer data. Under the same title the kinds of `MOVED_PARTS` change in their place, a chart under another title too, and any other content is built again. So is one with buttons in another language than the page has now. */
 export function updateBlock(drawnBlock, blockData, blockPath, blockTools) {
 	const movedNode = [...drawnBlock.children].find(({ localName }) => localName === MOVED_PARTS[blockData.kind]);
 	const headNode = drawnBlock.querySelector(":scope > h2"), isSameTitle = (headNode?.textContent ?? "") === (blockData.title ?? "");
-	if (movedNode?.mltUpdate && (blockData.kind !== "chart" || !blockData.items) && (isSameTitle || (blockData.kind === "chart" && headNode && blockData.title)) && movedNode.mltUpdate(blockData) !== false) {
+	const itemsBar = drawnBlock.querySelector("block-items"), hasOldWords = itemsBar !== null && barLanguages.get(itemsBar) !== document.documentElement.lang;
+	if (!hasOldWords && movedNode?.mltUpdate && (blockData.kind !== "chart" || !blockData.items) && (isSameTitle || (blockData.kind === "chart" && headNode && blockData.title)) && movedNode.mltUpdate(blockData) !== false) {
 		if (!isSameTitle) {
 			(headNode.querySelector(".open-chart") ?? headNode).firstChild.data = blockData.title;
 		}

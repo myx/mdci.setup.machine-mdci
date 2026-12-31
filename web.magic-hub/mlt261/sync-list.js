@@ -2,7 +2,7 @@
 
 import { moveNode } from "./motion.js";
 
-/** What each row was drawn from: `{ rowKey, rowStamp }`. A child with no entry is not a row of a list and is left alone. */
+/** What each row was drawn from: `{ rowKey, rowStamp, rowLanguage }`. A child with no entry is not a row of a list and is left alone. */
 const drawnRows = new WeakMap();
 
 /** The lists that were drawn before. What comes into one the first time does not move. */
@@ -41,7 +41,7 @@ function holdFocus(listNode) {
  * Make the rows of `listNode` match `itemList`, in its order.
  *
  * - `key(item)` names a row. By default it is `item.id`.
- * - `stamp(item)` is what the row is drawn from. A row whose stamp is the same is not touched. By default it is the item itself, as a record of the Model.
+ * - `stamp(item)` is what the row is drawn from. A row whose stamp is the same is not touched, unless the page has another language now. By default it is the item itself, as a record of the Model.
  * - `build(item)` returns the element of a row.
  * - `update(rowNode, item)` changes a row in place. Without it a changed row is built again, and what was typed in it is lost.
  */
@@ -55,7 +55,7 @@ export function syncList(listNode, itemList, { key: keyOf = (itemData) => itemDa
 		wantedKeys.add(rowKey);
 	}
 	const returnFocus = holdFocus(listNode);
-	const oldNodes = new Map(), goneNodes = [], newNodes = [], changedNodes = [];
+	const oldNodes = new Map(), goneNodes = [], newNodes = [], changedNodes = [], rowLanguage = document.documentElement.lang;
 	for (const childNode of [...listNode.children]) {
 		const drawnRow = drawnRows.get(childNode);
 		if (drawnRow === undefined) {
@@ -87,22 +87,23 @@ export function syncList(listNode, itemList, { key: keyOf = (itemData) => itemDa
 		const rowKey = keyOf(itemData);
 		const rowStamp = stampOf(itemData);
 		let rowNode = oldNodes.get(rowKey);
+		const drawnRow = drawnRows.get(rowNode);
 		if (rowNode === undefined) {
 			rowNode = buildRow(itemData);
 			newNodes.push(rowNode);
-		} else if (drawnRows.get(rowNode).rowStamp !== rowStamp) {
+		} else if (drawnRow.rowStamp !== rowStamp || drawnRow.rowLanguage !== rowLanguage) {
 			if (updateRow === null) {
 				const newNode = buildRow(itemData);
-				drawnRows.set(newNode, { rowKey, rowStamp });
+				drawnRows.set(newNode, { rowKey, rowStamp, rowLanguage });
 				rowNode.replaceWith(newNode);
 				expectedNode = rowNode === expectedNode ? newNode : expectedNode;
 				rowNode = newNode;
 			} else {
 				updateRow(rowNode, itemData);
 			}
-			changedNodes.push(rowNode);
+			drawnRow.rowStamp !== rowStamp && changedNodes.push(rowNode);
 		}
-		drawnRows.set(rowNode, { rowKey, rowStamp });
+		drawnRows.set(rowNode, { rowKey, rowStamp, rowLanguage });
 		if (rowNode === expectedNode) {
 			expectedNode = nextRow(rowNode.nextElementSibling);
 		} else if (rowNode.parentNode === listNode && typeof listNode.moveBefore === "function") {

@@ -212,7 +212,7 @@ Team-owned rules for `mdci`, the universal team rig installer: it gives a FreeBS
 - The check holds no tenant string. The full-installer row takes its project path from `RIG_MDCI_INSTANCE_PROJECT`, and is skipped when it is unset.
 - The page of the Hub has its makers and its browser tests in `web.magic-hub.source`, beside the page and outside it. A rig serves `web.magic-hub` whole, so nothing that is not served stands there.
   - `make-chrome.py` writes the icons and the language files of `web.magic-hub`. A text of the page is changed in `lang/<language>.list`, in every language, never in `portal-lang-*.css`.
-  - A new language takes its own `lang/<language>.list`, a row `lang-<language>` in every list, its place in `LANG_NAMES` of `portal.js`, its `status-words` in `index.html` and `page-unknown.html` with a `words-<language>.css`, and its row in the `$muws_words` map of nginx. The words of a question stand in `AgentsRigPortalQuestion.awk` of `myx.distro-agents`.
+  - A new language takes its own `lang/<language>.list`, its name in itself in `LANG_LABELS` of `portal.js`, its `status-words` in `index.html` and `page-unknown.html` with a `words-<language>.css`, and its row in the `$muws_words` map of nginx. The words of a question stand in `AgentsRigPortalQuestion.awk` of `myx.distro-agents`.
   - `test/run-tests.py [--cdn] [<page>...]` runs the tests in the WebKit of macOS against the page as it stands. `UNFINISHED` is not a pass.
 
 ## The accounts of the Hub come from the host's project
@@ -254,6 +254,7 @@ Audience: whoever changes the page or its service. What each list does for a per
 - A person acts under their own name. No secret reaches the page, a log or an address.
 - A person acts in one role and sees what that role holds, never the sum of all their roles. The page draws the list of roles as the service sends it, and `allNode` marks one held for several products.
 - The top bar holds the mark, the name and the search. The role stands in the pane alone, so that a narrow bar keeps its room for the search.
+- Every setting of the look has a value of the Hub itself, so a host with none, or with some, still gets a whole page. The mark is then the one of the Conclave, `i/hub-mark.svg` with its four pictures. It is a copy with round corners, so the page needs nothing of the agents package. `make-icons.py` draws the pictures again, with `#12162B` as the colour.
 - What a person sees belongs to one person, one role and one screen. An answer that arrives after a change of any of them is dropped.
 - The lists kept for work without a connection leave the device at sign-out.
 
@@ -277,6 +278,11 @@ Audience: whoever changes the page or its service. What each list does for a per
 
 - Three layers stand apart: what is drawn (the library), the look (`mlt261-styles`), and the organisation (the settings `MDCI_MUWS_*` and what the owner saves for everyone).
 - A person's own choices stay in their browser and win over the common look.
+- The menu Interface is `interfaceMenu` of the library: language, look, side of the menu and size of the text. The Hub gives it what is set for everyone, and adds Install, the tools for finding a fault and the reset.
+- After another language is chosen, `drawAll` draws the lists again, and a chart in its own view asks for its figures again. The words follow by the sheet alone. The library writes the times of every open document again. The numbers of one follow when it is opened again.
+- The setup of the Hub says `left` and `right` for the side, and the library `start` and `end`. `SIDE_NAMES` in `portal.js` translates, also for a side that a browser kept under the older words.
+- `applyLook` gives a look its colours of the organisation, on the look set for everyone alone. A setup that changes only the colours runs it again, because the library applies only what differs.
+- A stylesheet that does not come never stops the start. The page keeps the sheet it has.
 - The `id` of the manifest stays `/` for good, because it is the identity of an installed app.
 
 **Figures of the rig**
@@ -286,19 +292,26 @@ Audience: whoever changes the page or its service. What each list does for a per
 - The figures are read when the Dashboard opens, and every half a minute while it is on screen. A hidden page reads nothing. A board that is being arranged is left alone.
 - A panel whose figures are the same is not drawn again.
 - A panel with the field `chart` is drawn by the block `chart` of the library. The service gives the figures, the days and the names. `panels.js` adds the label, the id and `isFixed`, so a panel has no buttons that change its form.
+- `openChart` in `portal.js` shows a chart in its own view, with the controls of the library. The service says with `askFields` what may be asked, and the page only draws it. The address `#chart:` holds the chart and the settings. It goes when the view closes. A changed setting asks the service anew, and the last figures stay until the answer comes.
+- The chart on the Dashboard and the one in its own view have different ids. So a member that a person hides in the view still stands on the Dashboard, which has no button to bring it back.
 - A level is told by words and a picture, never by its colour alone.
 - The order and the hidden panels stay in the browser as `portal.panels`.
 - A figure with the field `limit` is drawn by the block `gauges`, above the other figures of its panel. Its share is counted from the value and the limit, so a load past its limit says more than 100 percent.
-- Planned: charts of other figures over time, and a page of its own for each chart.
+- The panel `top-sessions` is drawn by the block `ranked`. Its figures `top-<n>` are the rows, and `rest` with `rest-sessions` is what the block shows as The Rest.
+- The states of the board stay plain figures. The block `parts` folds a part below one twenty-fifth of the whole into The Rest, so the few items that run or are blocked would vanish.
+- Planned: charts of other figures over time, a comparison with the time before, and a chart of a person's own choice on the Dashboard.
 
 **Deploy pages**
 
 - A value of a setting is never shown, only its name and what is done with it.
 - A start carries the digest of the plan that was read. Where the plan changed since, nothing starts.
-- The page names what changed since the last deploy from here, and the files that were not taken in yet. A list folds after its fifth row.
+- The page names what changed since the last deploy from here, the files that were not taken in yet, and those not committed. A list folds after its fifth row.
 - Where a host has no ssh key, no start is offered. The service tells the folder of a key only where the key is missing.
-- `Check now` asks each host of the project by ssh and runs nothing there. The service asks once for each press and keeps no answer. A host with no answer is unknown, and is never shown as well.
+- `Check now` asks each host of the project by ssh and runs nothing there. A host with no answer is unknown, and is never shown as well. The check keeps its answer, so every screen shows when a host was asked and when it last answered. No host is asked by itself.
+- The hosts come with the list of deploys, in one read. The first screen shows those that gave no answer to their last check. `check-hosts` asks at most four hosts at once.
 - A deploy counts as done only with exit 0 and with no `⛔ ERROR:` line in its output.
+- Where the newest deploy failed, the page of the project begins with each host that did not take it, the step and the reason. The service reads them from the end of the output, and only for the newest deploy.
+- The first screen shows the projects whose last deploy from here failed. It asks for the list of deploys each time it opens. The group is gone once a later deploy went well.
 - The start and the end stand on record under the name of the person.
 
 **Known limits**

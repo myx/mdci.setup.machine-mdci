@@ -1,6 +1,6 @@
 # The texts of the Hub in English, `<key>|<text>`, in the order they are written. make-chrome.py makes portal-lang-en.css of them, and refuses a language whose keys are not those of en.list.
 account|Account
-status|Settings
+interface|Interface
 settings|Settings
 language|Language
 debug|Debug
@@ -23,6 +23,15 @@ tasks|Tasks and lines
 actions-tree|All actions by address
 data|Team data
 places|Places
+plans|Plans
+plans-running|In work
+plans-preparing|Being prepared
+plans-unknown|With no state
+plans-done|Done, not closed yet
+plans-closed|Archive
+plan-epic|Epic
+plan-plan|Plan
+plan-open|Still open
 deploys|Deploys
 consoles|Consoles
 config|Configuration
@@ -38,6 +47,8 @@ message|Send a message
 pause|Pause
 resume|Resume
 stop|Stop
+join|Bring in the coordinator
+kill|End at once
 launch|Start a session
 add-to-group|Add to a workspace
 unlink|Remove from the list
@@ -55,7 +66,7 @@ answer|Answer
 allow|Allow
 deny|Deny
 logout|Sign out
-profile|Profile
+own-name|Your name
 app-settings|Application settings
 tokens|API tokens
 keys|Keys and passkeys
@@ -90,12 +101,6 @@ keycloak|KeyCloak
 facebook|Facebook
 demo|Look around as a guest
 or|or
-lang-en|English
-lang-de|Deutsch
-lang-it|Italiano
-lang-ru|Русский
-lang-browser|As the browser
-lang-system|As the system
 look-baseline|Baseline
 look-simple|Simple
 look-boring|Boring
@@ -109,7 +114,6 @@ show-wait|Show: key not registered
 clear-cookies|Clear cookies
 clear-caches|Clear caches
 look-soft|Soft
-look-common|As set for everyone
 as-guest|Try as: guest
 as-client|Try as: client
 as-owner|Try as: owner
@@ -149,6 +153,11 @@ s-waits-verdict|This work waits for the verdict of its reviewer. Nothing is aske
 s-wants-access|Asks for access. To let this person in, add the address to a contact in the console.
 dismiss|Dismiss
 q-dismiss|Dismiss this request? The address cannot ask again for 30 days.
+pass-question|Pass on to another person
+q-pass-question|Who should answer this question? It stays open and waits for that person, and you can no longer answer it. They see who passed it on, and your reason.
+dismiss-question|Dismiss without an answer
+q-dismiss-question|Dismiss this question? Nothing is answered or decided, and nobody waits for it any more. Whoever asked sees that, with your reason.
+reason|Reason
 new-version|Start the new version
 s-demo|These records are made up. Nothing here is of this rig.
 s-new-version|A new version is ready.
@@ -156,6 +165,8 @@ q-new-version|What you have typed is not sent yet and will be lost. Start the ne
 q-role|What you have typed is not sent yet and will be lost. Take the other role?
 q-drop-account|Your sign-in is removed. The rig keeps the contact record.
 q-stop|Stop this? What it has written so far is kept.
+q-join|Bring magic-coordinator into this session? It gets the task to assess it, to unblock it with the people in its thread, and to report. It works on by itself after that.
+q-kill|End this session at once? Its agents are cut off, and none of them hands back its work. This cannot be undone.
 q-unlink|Remove this from your list? The session itself goes on.
 q-leave-group|Leave this workspace?
 q-drop-member|Remove this person from the workspace?
@@ -166,6 +177,7 @@ q-link|Address or key of the rig
 q-message|Message
 q-answer|Your answer
 q-deploy|This goes to every host named here. One deploy follows another, and it goes on when the Hub is closed.
+q-deploy-sync|This pulls the source of the project from its repository. Uncommitted work that is in the way goes into a git stash. Commits that were not pushed then go to a branch of their own.
 q-launch|Who, and what for
 q-run|Set the parameters
 q-open-address|This address opens it in any window:
@@ -220,6 +232,13 @@ runs-open|Gone without a close
 runs-closed|Closed
 s-stop-plan|Each of these runs hands back its work and ends at its next wait.
 s-stop-plan-none|Nothing runs in this session now.
+s-kill-runs|These agents are cut off:
+s-kill-runs-none|None of its agents runs any more.
+s-kill-questions|These questions are dismissed with no answer:
+s-kill-records|Its open records are closed.
+s-kill-stays|This stays as it is:
+s-kill-stays-run|Runs on another host
+s-kill-stays-question|A question to the owner of the rig
 s-keyword-plan|This is what changes:
 s-keyword-plan-none|Nothing else changes by it.
 plan-added|comes too
@@ -332,6 +351,12 @@ panel-pending|Open questions
 panel-tokens|Tokens of the sessions
 panel-top-sessions|Sessions with the most tokens
 panel-token-trend|Tokens by day and member
+chart-token-trend|Tokens and runs
+chart|Chart
+chart-by-member|Member
+chart-by-routine|Routine
+chart-by-preset|Preset
+chart-tokens|Tokens
 panel-team|The team
 panel-team-data|Data of the team
 panel-loop|Main loop
@@ -411,6 +436,12 @@ deploy-note|What a deploy of this project does, as the projects say it and not a
 deploy|Deploy
 deploy-hosts|Hosts
 deploy-last|Last deploy:
+failed-deploys|Failed deploys
+deploy-faults|Why the last deploy failed
+deploy-stopped-at|Stopped at
+deploy-again|Deploy again
+open-output|Open the output
+deploy-page|The deployed project
 deploy-runs|Last deploys from here
 deploy-scripts|Scripts last made here
 deploy-kind-sync|Files only
@@ -430,9 +461,20 @@ deploy-change-changed|changed
 deploy-change-removed|removed
 deploy-uningested|Not taken in yet
 deploy-uningested-note|These files differ from the source as it was last taken in. Take them in before a deploy.
+deploy-uncommitted|Not committed yet
+deploy-commit-same|Everything in its source is committed.
+deploy-commit-none|Its source is in no git checkout that can be read here.
+deploy-sync|Sync the source
 check-hosts|Check now
 deploy-host-reached|It answers by ssh.
 deploy-host-unknown|It gave no answer by ssh, so nothing is known of it.
+hosts|Hosts
+host|Host
+silent-hosts|Hosts with no answer
+host-check|Its last check
+host-projects|What stands on it
+host-never|It was not asked from here yet.
+host-answered|Last answer:
 deploy-key-found|An ssh key is there.
 deploy-key-missing|No ssh key in
 deploy-no-key|A deploy needs an ssh key for each of its hosts. Nothing can be started until each has one.
@@ -459,7 +501,6 @@ kind-product|Products
 kind-organisation|Organisations
 kind-member|team member
 more-lists|More lists
-look|Look
 try-as|Try as
 show-screen|Show a screen
 about|About and account
@@ -469,7 +510,7 @@ tier-client|client
 tier-contact|contact
 tier-moot|new
 refused|This was not done
-q-profile|You may change your name here. Your address and tier are changed by an administrator of the rig.
+q-own-name|An administrator of the rig changes your address and your tier.
 q-keys|These keys open the Hub under your name.
 add-key|Add a key
 revoke-key|Revoke the key
@@ -584,8 +625,6 @@ q-no-keys|No key is registered for you.
 key-used|You signed in with this key
 key-revoked|Revoked
 q-soon|This screen is not drawn yet.
-side|Menu side
-side-common|As set for everyone
 side-left|Left
 side-right|Right
 this-rig|This rig

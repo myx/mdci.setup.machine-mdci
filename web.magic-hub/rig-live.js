@@ -151,14 +151,19 @@ export function createLiveRig(hubModel, apiAddress, readRole) {
 		/** The manuals of these kinds, as rows of the portal. */
 		manuals: async (kindNames) => (await Promise.all(kindNames.map((kindName) => frameTransport.ask("manual-list", { kind: kindName })))).flatMap(({ arguments: { kind: manualKind, entries: foundEntries } }) => foundEntries.map(({ name: projectName, title: manualTitle }) => ({ id: `${manualKind}:${projectName}`.replaceAll("/", ":"), name: manualTitle || projectName, note: manualTitle && projectName, manualKind, project: projectName }))),
 		readManual: async ({ manualKind, project: projectName }) => (await frameTransport.ask("manual-read", { kind: manualKind, name: projectName })).arguments.text,
+		/** The epics and plans of the team, as rows of the portal. */
+		plans: async () => (await frameTransport.ask("plan-list")).arguments.entries.map(({ name: planName, title: planTitle, kind: planKind, state: planState, done: doneCount, total: totalCount, points: openParts }) => ({ id: planName, name: planTitle || planName, note: planName, planKind, planState, doneCount, totalCount, openParts })),
+		readPlan: async (planName) => (await frameTransport.ask("plan-read", { name: planName })).arguments.text,
 		panels: async () => (await frameTransport.ask("dashboard-read")).arguments.panels,
+		/** One chart after `{ chart, askedFor }`, as a panel that has it. */
+		readChart: async (askedChart) => (await frameTransport.ask("chart-read", askedChart)).arguments.panels[0],
 		/** The workspaces and folders the rig knows by name, as rows of the portal. */
 		places: async () => (await frameTransport.ask("place-list")).arguments.entries.map(({ name: placeName, label: placeLabel, kind: placeKind, path: placePath, state: placeState, isHere, sessions: sessionCount }) => ({ id: placeName, name: placeLabel, note: placePath, placeKind, isAbsent: placeState === "absent", isHere, sessionCount })),
 		readPlace: async (placeName) => (await frameTransport.ask("place-read", { name: placeName })).arguments,
-		/** The projects that go to a host, as rows of the portal, and whether the tooling that deploys is missing. */
+		/** The projects that go to a host and those hosts, as rows of the portal, and whether the tooling that deploys is missing. The service of an older rig names no host. */
 		async deploys() {
-			const { entries: deployEntries, isMissing } = (await frameTransport.ask("deploy-list")).arguments;
-			return { isMissing, rows: deployEntries.map(({ name: projectName, targets: targetCount, last: lastRun }) => ({ id: projectName.replaceAll("/", ":"), name: projectName, targetCount, ...lastRun && { state: shownState(lastRun.state), lastAt: lastRun.at } })) };
+			const { entries: deployEntries, hosts: hostEntries = [], isMissing } = (await frameTransport.ask("deploy-list")).arguments;
+			return { isMissing, rows: deployEntries.map(({ name: projectName, targets: targetCount, last: lastRun }) => ({ id: projectName.replaceAll("/", ":"), name: projectName, targetCount, ...lastRun && { state: shownState(lastRun.state), lastAt: lastRun.at } })), hosts: hostEntries.map(({ state: checkState, ...hostEntry }) => ({ ...hostEntry, id: hostEntry.name, checkState })) };
 		},
 		async readDeploy(projectName) {
 			const { arguments: deployFacts } = await frameTransport.ask("deploy-read", { name: projectName });

@@ -33,15 +33,40 @@ function figureName(panelName, { name: figureKey, label: figureLabel }) {
 	return wordKeys.length ? wordKeys.flatMap((wordKey, wordIndex) => [wordIndex > 0 && " ", wordNode(wordKey)]).filter(Boolean) : figureLabel;
 }
 
-/** One panel of the service as a panel of the board, whose blocks are its chart, or its gauges and then its other figures. `canOpen(modeName)` says whether the person has that list. */
-export function panelRecord({ name: panelName, label: panelLabel, words: emptyWords, figures: panelFigures, chart: panelChart }, canOpen) {
+/** The name of a chart in its own view, where what it counts and by what are chosen. */
+export const chartTitle = ({ name: chartName, label: chartLabel }) => chartName === "token-trend" ? wordNode("chart-token-trend") : chartLabel;
+
+/** The chart of a panel as a block. A run with no member, routine or preset has "-" in its place. */
+export function chartRecord({ name: chartName, label: chartLabel, chart: chartData }) {
+	return {
+		...chartData, kind: "chart", id: chartName, label: chartLabel,
+		...chartData.sources && { sources: chartData.sources.map((sourceData) => ({ ...sourceData, name: sourceData.name || "–" })) },
+		...chartData.askFields && { askFields: chartData.askFields.map((fieldData) => fieldData.isDimension ? {
+			...fieldData,
+			label: ["member", "routine", "preset"].includes(fieldData.name) ? wordNode(`chart-by-${fieldData.name}`) : fieldData.name,
+			options: fieldData.options.map((optionText) => ({ id: optionText, name: optionText === "-" ? "–" : optionText }))
+		} : fieldData.name === "measure" ? {
+			...fieldData, options: fieldData.options.map((optionText) => ({ id: optionText, name: ({ tokens: wordNode("chart-tokens"), runs: wordNode("runs") })[optionText] ?? optionText }))
+		} : fieldData) }
+	};
+}
+
+/** One panel of the service as a panel of the board, whose blocks are its chart, the sessions with the most tokens as a ranked list, or its gauges and then its other figures. `canOpen(modeName)` says whether the person has that list, and `canOpenCharts` whether a chart opens in its own view. */
+export function panelRecord(panelRow, canOpen, canOpenCharts) {
+	const { name: panelName, words: emptyWords, figures: panelFigures, chart: panelChart } = panelRow;
 	const hasLimit = ({ limit: limitCount }) => Number.isFinite(limitCount), gaugeRows = panelFigures.filter(hasLimit), plainRows = panelFigures.filter((figureData) => !hasLimit(figureData));
+	const othersOf = (figureKey) => Number(panelFigures.find((figureData) => figureData.name === figureKey)?.value ?? 0);
 	return {
 		id: panelName,
-		title: Object.hasOwn(WORDED_FIGURES, panelName) ? wordNode(`panel-${panelName}`) : panelLabel,
+		title: Object.hasOwn(WORDED_FIGURES, panelName) ? wordNode(`panel-${panelName}`) : panelRow.label,
 		...!panelFigures.length && !panelChart && { state: "empty", reason: EMPTY_PANELS.includes(panelName) ? wordNode(`s-none-${panelName}`) : emptyWords },
 		...canOpen(PANEL_MODES[panelName]) && { command: "mode", argument: PANEL_MODES[panelName] },
-		blocks: panelChart ? [{ ...panelChart, kind: "chart", id: `panel/${panelName}`, label: panelLabel, isFixed: true, sources: panelChart.sources.map((sourceData) => ({ ...sourceData, name: sourceData.name || "–" })) }] : [gaugeRows.length > 0 && { kind: "gauges", drawAs: "bars", items: gaugeRows.map((figureData) => {
+		...panelChart && canOpenCharts && { command: "open-chart", argument: panelName },
+		// what a person hides in its own view stays on the Dashboard, so the two have an ID each
+		blocks: panelChart ? [{ ...chartRecord(panelRow), id: `panel/${panelName}`, isFixed: true }] : panelName === "top-sessions" && panelFigures.length ? [{
+			kind: "ranked", items: panelFigures.filter(({ name: figureKey }) => figureKey.startsWith("top-")).map(({ name: placeName, label: sessionName, value: tokenCount }) => ({ id: placeName, name: sessionName, value: Number(tokenCount) })),
+			leftOut: othersOf("rest") && { value: othersOf("rest"), count: othersOf("rest-sessions") }
+		}] : [gaugeRows.length > 0 && { kind: "gauges", drawAs: "bars", items: gaugeRows.map((figureData) => {
 			const { name: gaugeName, value: valueText, unit: unitName, limit: limitCount, warnFrom, badFrom } = figureData;
 			return { id: gaugeName, name: figureName(panelName, figureData), value: Number(valueText), limit: limitCount, warnFrom, badFrom, measure: { kind: UNIT_KINDS[unitName] ?? "number" } };
 		}) }, plainRows.length > 0 && { kind: "figures", items: plainRows.map((figureData) => {

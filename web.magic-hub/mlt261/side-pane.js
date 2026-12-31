@@ -3,6 +3,7 @@
 import { buttonNode } from "./buttons.js";
 import { followPointer } from "./drag.js";
 import { el } from "./markup.js";
+import "./size-watch.js";
 
 /** The size of a side and one step of the keys, in percent of the whole. */
 const LEAST_SIZE = 15, GREATEST_SIZE = 70, SIZE_STEP = 5;
@@ -64,12 +65,14 @@ export class SidePane {
 			});
 		});
 		// one that stood beside the content never falls over it as the window gets narrow
-		new ResizeObserver(() => {
+		// put off, because a size changed while sizes are told is an error of the page
+		splitNode.sizeObserver = new ResizeObserver(() => setTimeout(() => {
 			if (this.isOpen && this.isOver && !this.#wasOver) {
 				this.close();
 			}
 			this.#holdContent();
-		}).observe(splitNode);
+		}));
+		splitNode.sizeObserver.observe(splitNode);
 	}
 
 	get isOpen() {
