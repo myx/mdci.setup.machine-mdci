@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## MagicHubPlaceList.include -- the command `place-list` of the Hub, sourced by MagicHubTool.sh inside its function: the frame `place-names` (MagicHubPlaces.awk), the workspaces and the folders of the machine that the tooling knows by name.
+local placeRows managerConsolePlaceList="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/place-blocks.list"
+## the tooling reads names that may be unset
+set +u
+placeRows="$( . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalTools.ManagerPlace.include" --manager-place-list )" || return 2
+PLACE_NAME="" LC_ALL=C awk -f "$toolFolder/MagicHubJsonEmit.awk" -f "$toolFolder/MagicHubPlaces.awk" <<< "$placeRows"

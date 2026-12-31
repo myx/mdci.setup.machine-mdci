@@ -1,0 +1,17 @@
+## The lists of the Hub, declared once: a row a list, in the order they stand in, four fields with a TAB between them. Read by MagicHubApi.py, which tells the page which of them a role has. A list the role does not have gives no rows either.
+##   list            the name the page knows its picture and its texts by
+##   minimum tier    the lowest contact tier that has it
+##   concerns        `role`: the tier of the role counts, or `rig`: that of the team, and in the role of a product it is not there from tier-admin up
+##   feature         the feature of rig-portal-features.list it belongs to, or `-`. Who manages the people always has their list
+home	tier-contact	role	-
+groups	tier-contact	role	hub-groups
+sessions	tier-contact	role	hub-sessions
+people	tier-contact	role	hub-people
+questions	tier-contact	role	-
+stuck	tier-contact	role	hub-stuck
+runs	tier-contact	role	hub-runs
+dispatch	tier-contact	role	hub-dispatch
+actions	tier-contact	role	hub-actions
+tasks	tier-admin	rig	hub-tasks
+nodes	tier-contact	role	-
+actions-tree	tier-contact	role	hub-actions

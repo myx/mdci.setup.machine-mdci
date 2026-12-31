@@ -5,6 +5,9 @@ settings|Einstellungen
 language|Sprache
 debug|Fehlersuche
 index-mode|Liste
+interface-language-browser|Sprache des Browsers
+interface-language-system|Sprache des Systems
+interface-looks|Look & Feel
 session|Sitzung
 group|Arbeitsbereich
 person|Person
@@ -29,6 +32,14 @@ plans-preparing|In Vorbereitung
 plans-unknown|Ohne Status
 plans-done|Erledigt, noch nicht geschlossen
 plans-closed|Archiv
+plans-goal|Aktuelle Ziele
+plans-backlog|Backlogs
+plans-sketch|Skizzen
+plans-proposal|Vorschläge
+plan-goal|Ziele
+plan-backlog|Backlog
+plan-sketch|Skizze
+plan-proposal|Vorschlag
 plan-epic|Epic
 plan-plan|Plan
 routines|Routinen
@@ -46,8 +57,87 @@ place-how-named|Von der Routine benannt
 place-how-present|Wer da ist
 place-how-none|Niemand auf dieser Maschine
 start-routine|Diese Routine starten
+member-files|Dateien des Mitglieds
+member-grants|Worauf das Mitglied zugreifen darf
+grant-covers|Gilt für
+grant-access|Zugriff
+grant-from|Woher
+grant-ends|Bis
+member-away|Das Mitglied startet hier vorerst nichts.
+start-with|Sitzung mit diesem Mitglied starten
 q-routine|Sie folgt ihren eigenen Schritten. Sagen Sie, woran gearbeitet werden soll, wo sie das braucht. Schreiben Sie kein Geheimnis hinein.
 plan-open|Noch offen
+schedule|Arbeitszeit
+schedule-now|Jetzt
+schedule-away|Urlaub und Überstunden
+away|Im Urlaub oder in Überstunden
+set-away|Urlaub oder Überstunden
+end-away|Jetzt beenden
+set-work-time|Arbeitszeit ändern
+work-start|Von
+work-until|Bis
+work-days|Arbeitstage
+work-weekend|Wochenende
+q-set-work-time|In diesen Zeiten arbeitet das ganze Team, nach der Uhr des Teams. Außerhalb davon arbeitet es nur bei Überstunden oder in einem Notfall.
+set-overtime|Überstunden setzen
+set-flag|Setzen
+end-overtime|Überstunden beenden
+away-member|Teammitglied
+away-flag|Was es ist
+away-until|Bis
+away-open|Bis jemand es beendet
+flag-worktime|Arbeitszeit
+flag-weekend|Wochenende
+flag-holidays|Feiertage
+flag-holding|Neue Starts warten
+flag-emergency|Notfall
+flag-overtime|Überstunden
+flag-learning|Lernen
+flag-supervised|Beaufsichtigt
+flag-idle-tasks|Aufgaben für Leerlauf
+flag-vacation|Urlaub
+next-worktime-starts|Die Arbeit beginnt
+next-worktime-ends|Die Arbeit endet
+next-holidays-ends|Die Feiertage enden
+next-emergency-ends|Der Notfall endet
+next-overtime-ends|Die Überstunden enden
+day-mon|Montag
+day-tue|Dienstag
+day-wed|Mittwoch
+day-thu|Donnerstag
+day-fri|Freitag
+day-sat|Samstag
+day-sun|Sonntag
+s-schedule-free|Keine Arbeit
+q-set-away|Ein Mitglied im Urlaub bekommt keine neue Arbeit. Eines mit Überstunden arbeitet auch außerhalb der Arbeitszeit. Ohne Ende gilt es, bis jemand es beendet.
+q-end-vacation|Das Mitglied nimmt sofort wieder neue Arbeit an.
+q-end-overtime|Ab jetzt gilt wieder die Arbeitszeit.
+q-set-overtime|Das ganze Team arbeitet auch außerhalb der Arbeitszeit. Es endet zum gewählten Zeitpunkt, spätestens mit dem Beginn der nächsten Arbeitszeit.
+alarms|Nicht in Ordnung
+s-all-well|Alles in Ordnung
+subsystems|Subsysteme
+subsystem|Subsystem
+subsystems-installed|Installiert
+subsystems-missing|Nicht installiert
+subsystems-all|Alle
+subsystem-local|Installiert und aktualisiert die anderen
+subsystem-system|Gemeinsam für Quellen und Deployments
+subsystem-deploy|Deployments auf Hosts
+subsystem-source|Nimmt die Quellen auf und baut sie
+subsystem-remote|Arbeitet auf anderen Hosts
+subsystem-agents|Das Team der Agenten und der Hub
+subsystem-install|Installieren
+subsystem-update|Aktualisieren
+subsystem-update-all|Alle aktualisieren
+subsystem-uninstall|Deinstallieren
+s-subsystem-base|Es wird zusammen mit allen anderen aktualisiert.
+s-subsystem-shared|Es kommt mit Quellen und Deployments und wird mit allen anderen aktualisiert.
+s-subsystem-console|Der Hub gehört dazu, daher wird es hier nicht deinstalliert.
+s-subsystem-runner|Es führt die Aufgaben des Hubs aus, daher wird es hier nicht deinstalliert.
+s-subsystems-no-tasks|Hier führt nichts Aufgaben aus. Installieren Sie zuerst source in der Konsole, dann lassen sich die anderen hier installieren.
+q-subsystem-install|Die neueste Version wird geholt und auf dem Rig eingerichtet. Das läuft weiter, wenn der Hub geschlossen wird.
+q-subsystem-update|Die neueste Version wird geholt und ersetzt die installierte. Die Seiten des Hubs ändern sich nur mit einem Deployment. Das läuft weiter, wenn der Hub geschlossen wird.
+q-subsystem-uninstall|Es wird vom Rig entfernt, und was es tut, geht hier nicht mehr. Die Daten des Workspace bleiben.
 deploys|Deployments
 consoles|Konsolen
 config|Konfiguration
@@ -378,6 +468,17 @@ chart-tokens|Tokens
 panel-team|Das Team
 panel-team-data|Daten des Teams
 panel-loop|Hauptschleife
+panel-services|Dienste
+figure-services-schedule-thread|Der Zeitplan
+figure-services-comms-reader|Lesen der Nachrichten
+figure-services-comms-outbox|Zu sendende Nachrichten
+figure-services-planned-maintenance|Geplante Wartung, noch
+figure-services-starts-held|Starts angehalten
+value-runs|Läuft
+value-stopped|Angehalten
+value-not-started|Nicht gestartet
+value-unknown|Unbekannt
+value-no-end|Ohne Ende
 panel-machine|Die Maschine
 panel-disk|Speicherplatz
 panel-testing|Erneut zu prüfen
@@ -408,7 +509,6 @@ figure-tokens-not-whole|Nur teilweise gezählte Sitzungen
 figure-team-members|Bekannte Mitglieder
 figure-team-startable|Mitglieder, die starten können
 figure-team-running|Mitglieder bei der Arbeit
-figure-team-data-root|Ordner der Daten
 figure-team-data-mode|Betriebsart des Arbeitsbereichs
 figure-team-data-present|Die Daten sind da
 figure-team-data-size|Größe der Daten

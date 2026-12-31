@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## MagicHubDeployHostCheck.include -- the command `deploy-host-check` of the Hub, sourced by MagicHubTool.sh inside its function: {"name"} asks one deploy host by ssh whether it answers. Answers the frame `deploy-host` {"state", "at", "reached"}, where `state` is `reached` or `unknown` and `reached` stands for a host that ever answered.
+local checkHost checkRows checkState="" checkMoment="" checkReached=""
+checkHost="$( MagicHubField arguments.name )"
+## the tooling reads names that may be unset
+set +u
+checkRows="$( . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalTools.ManagerDeploy.include" --manager-deploy-host-check "$checkHost" )" || {
+	## the check ends with 1 for a name it does not know and for targets it cannot read: only the first is a refusal
+	checkRows="$( . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalTools.ManagerDeploy.include" --manager-deploy-target-list )" || return 2
+	case "$checkRows" in *$'\t'"$checkHost"$'\t'*) return 2 ;; esac
+	echo "no such host" >&2
+	return 1
+}
+IFS=$'\t' read -r _ _ checkState checkMoment checkReached <<< "$checkRows"
+printf '{"command":"deploy-host","arguments":{"state":"%s","at":%d%s}}\n' "$checkState" "$checkMoment" "${checkReached:+,\"reached\":$checkReached}"

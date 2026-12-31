@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## MagicHubDeploySync.include -- the command `deploy-sync` of the Hub, sourced by MagicHubTool.sh inside its function: {"name", "uncommitted"} pulls the source of one project from its repository, which sets aside work that is in its way. `uncommitted` is that work as the person was shown it, `<change> <path>` a line, and any other work refuses the sync. Answers the frame `deploy-synced`.
+local syncName syncShown syncRows syncAnswer
+syncName="$( MagicHubField arguments.name )"
+syncShown="$( MagicHubField arguments.uncommitted )"
+## the tooling reads names that may be unset
+set +u
+syncRows="$( . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalTools.ManagerDeploy.include" --manager-deploy-target-list )" || return 2
+case $'\n'"$syncRows" in *$'\n'"deploy-target"$'\t'"${syncName:--}"$'\t'*) ;; *) echo "no such project" >&2 ; return 1 ;; esac
+[ -d "$MMDAPP/source/$syncName/.git" ] || { echo "its source is in no git checkout that can be read here" >&2 ; return 1 ; }
+syncRows="$( . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalTools.ManagerDeploy.include" --manager-deploy-project-read "$syncName" )" || return 2
+syncRows="$( LC_ALL=C awk -F '\t' '$1 == "deploy-uncommitted" { print $2 " " $3 ; }' <<< "$syncRows" )"
+[ "$syncRows" = "$syncShown" ] || { echo "what is not committed in $syncName is not what was shown, read it again" >&2 ; return 1 ; }
+syncAnswer="$( . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalTools.ManagerDeploy.include" --manager-deploy-sync "$syncName" "$syncName" 2>&1 < /dev/null )" || {
+	## what git said is not passed on: an address in it may hold a password
+	case "$syncAnswer" in
+		*" -- nothing is synced") syncAnswer="${syncAnswer##*--manager-deploy-sync: }" ; echo "${syncAnswer% -- nothing is synced}" >&2 ;;
+		*) echo "the sync of $syncName did not complete" >&2 ;;
+	esac
+	return 1
+}
+echo '{"command":"deploy-synced","arguments":{}}'

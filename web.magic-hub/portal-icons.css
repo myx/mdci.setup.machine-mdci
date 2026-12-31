@@ -24,6 +24,8 @@
 	:is([data-i="logout"], [data-icon="logout"])::before { mask-image: url(i/logout.svg); }
 	:is([data-i="settings"], [data-icon="settings"])::before { mask-image: url(i/settings.svg); }
 	:is([data-i="language"], [data-icon="language"])::before { mask-image: url(i/language.svg); }
+	:is([data-i="calendar"], [data-icon="calendar"])::before { mask-image: url(i/calendar.svg); }
+	:is([data-i="translate"], [data-icon="translate"])::before { mask-image: url(i/translate.svg); }
 	:is([data-i="key"], [data-icon="key"])::before { mask-image: url(i/key.svg); }
 	:is([data-i="retry"], [data-icon="retry"])::before { mask-image: url(i/retry.svg); }
 	:is([data-i="connect"], [data-icon="connect"])::before { mask-image: url(i/connect.svg); }

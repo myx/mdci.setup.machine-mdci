@@ -1,5 +1,5 @@
 // The rig made up: it takes the wire commands of the service, and changes the model itself.
-import { SAMPLE_ROWS, SAMPLE_PANELS, SAMPLE_PARTS, SAMPLE_PROJECTS, sampleChart } from "./sample.js";
+import { SAMPLE_ROWS, SAMPLE_MEMBERS, SAMPLE_PANELS, SAMPLE_PARTS, SAMPLE_PROJECTS, sampleChart } from "./sample.js";
 import { momentDate } from "./mlt261/index.js";
 
 const SAMPLE_PERSONS = { owner: { type: "tier-owner", name: "Rig owner", email: "owner@example.org" }, client: { type: "tier-client", name: "Client", email: "client@example.org" }, guest: { type: "tier-contact", name: "Guest", email: "guest@example.org" } };
@@ -9,11 +9,11 @@ const TIER_LISTS = { "tier-contact": ["home", "groups", "sessions", "people", "q
 const TIER_OFFERS = {
 	"tier-contact": ["knowledge-search", "product-read", "stuck-read", "runs-read", "closed-read", "question-ask", "ask-seen", "asks-read", "dispatch-read", "account-keys", "account-save", "drop-account", "leave-group"],
 	"tier-client": ["question-words", "execute-action:message", "create-group", "link-device", "unlink-device"],
-	"tier-admin": ["execute-action:pause", "execute-action:resume", "execute-action:stop", "execute-action:restart", "execute-action:join", "execute-action:control", "execute-action:launch", "stop-plan", "outside-read", "outside-picture", "outside-sites", "dispatch-open", "dispatch-ask", "tasks-read", "task-stop", "manual-list", "manual-read", "help-search", "help-read", "dashboard-read", "chart-read", "plan-list", "plan-read", "routine-list", "routine-read", "place-list", "place-read", "deploy-list", "deploy-read", "deploy-start", "deploy-sync", "deploy-host-check", "build-start", "person-read", "group-invite-member", "drop-membership", "try-link"],
-	"tier-owner": ["execute-action:kill", "kill-plan", "talk-search", "question-answer", "question-dismiss", "question-pass", "project-read", "project-approve", "project-drop"]
+	"tier-admin": ["execute-action:pause", "execute-action:resume", "execute-action:stop", "execute-action:restart", "execute-action:join", "execute-action:control", "execute-action:launch", "stop-plan", "schedule-read", "schedule-flag", "outside-read", "outside-picture", "outside-sites", "dispatch-open", "dispatch-ask", "tasks-read", "task-stop", "manual-list", "manual-read", "help-search", "help-read", "dashboard-read", "chart-read", "plan-list", "plan-read", "routine-list", "routine-read", "member-read", "member-file-read", "place-list", "place-read", "deploy-list", "deploy-read", "deploy-start", "deploy-sync", "deploy-host-check", "build-start", "subsystem-list", "subsystem-read", "person-read", "group-invite-member", "drop-membership", "try-link"],
+	"tier-owner": ["schedule-times", "execute-action:kill", "kill-plan", "talk-search", "question-answer", "question-dismiss", "question-pass", "subsystem-run", "project-read", "project-approve", "project-drop"]
 };
 /** The rows of these are for a tier and the ones above it. */
-const SET_TIERS = { tasks: "tier-admin", manuals: "tier-admin", helps: "tier-admin", places: "tier-admin", plans: "tier-admin", routines: "tier-admin", deploys: "tier-admin", hosts: "tier-admin", jira: "tier-admin", confluence: "tier-admin", talk: "tier-owner" };
+const SET_TIERS = { tasks: "tier-admin", manuals: "tier-admin", helps: "tier-admin", places: "tier-admin", plans: "tier-admin", routines: "tier-admin", schedule: "tier-admin", deploys: "tier-admin", hosts: "tier-admin", subsystems: "tier-admin", jira: "tier-admin", confluence: "tier-admin", talk: "tier-owner" };
 
 /** `isVisitor`: a guest of a real rig looks round, so nobody is the owner and the setup of that rig stays. `readRole` gives the role to start in. */
 export function createSampleRig(hubModel, isVisitor = false, readRole) {
@@ -61,6 +61,17 @@ export function createSampleRig(hubModel, isVisitor = false, readRole) {
 		"deploy-sync": () => {},
 		"deploy-host-check": ({ name: hostName }) => ({ state: hostName.startsWith("web-1") ? "reached" : "unknown", at: Date.now() / 1000, reached: hostName.startsWith("web-1") ? Date.now() / 1000 : hubModel.get("hosts", hostName)?.reached }),
 		"build-start": ({ way: wayName }) => { const taskId = `t${Date.now()}`; hubModel.put("tasks", { id: taskId, name: { ingest: "Ingest the source", index: "Make the source index anew", distro: "Build everything" }[wayName], line: "build", note: "Rig owner", state: "running", log: ["Started."] }); return { task: taskId }; },
+		"schedule-flag": ({ flag: flagName, member: memberName, act: actName, until: untilTime }) => {
+			const nowRow = hubModel.get("schedule", "now"), otherRows = hubModel.all("schedule").filter((scheduleRow) => scheduleRow.id !== `${flagName}:${memberName}`);
+			memberName ? hubModel.fill("schedule", [...otherRows, ...(actName === "set" ? [{ id: `${flagName}:${memberName}`, name: memberName, flag: flagName, until: untilTime }] : [])])
+				: hubModel.put("schedule", { id: "now", flags: nowRow.flags.map((flagRow) => flagRow.name === flagName ? { ...flagRow, holds: actName === "set", until: untilTime } : flagRow) });
+		},
+		"schedule-times": ({ start: workStart, until: workUntil, days: daysText, weekend: weekendText }) => {
+			const nowRow = hubModel.get("schedule", "now"), weekendDays = weekendText.split(","), workDays = nowRow.week.map(({ day: dayName }) => dayName).filter((dayName) => daysText === "workdays" ? !weekendDays.includes(dayName) : daysText.split(",").includes(dayName));
+			const isWorkHour = (hourNumber) => hourNumber >= Number(workStart.slice(0, 2)) && hourNumber < Math.ceil(Number(workUntil.slice(0, 2)) + Number(workUntil.slice(3)) / 60);
+			hubModel.put("schedule", { id: "now", plan: { start: workStart, until: workUntil, days: workDays, weekend: weekendDays }, week: nowRow.week.map(({ day: dayName, hours: hourCells }) => ({ day: dayName, hours: hourCells.map((_, hourNumber) => workDays.includes(dayName) && isWorkHour(hourNumber) ? "worktime" : "") })) });
+		},
+		"subsystem-run": ({ name: subsystemName, act: actName }) => { const taskId = `t${Date.now()}`; hubModel.put("tasks", { id: taskId, name: `${actName[0].toUpperCase()}${actName.slice(1)} ${subsystemName}`, line: "deploy", note: "Rig owner", state: "running", log: ["Started."] }); return { task: taskId }; },
 		"account-keys": () => ({ keys: [
 			{ id: "owner-laptop", name: "Laptop", state: "active", fingerprint: "SHA256:7dGq0fV3mXyT1uKc", isUsed: true }, { id: "owner-old-phone", name: "Old phone", state: "revoked", fingerprint: "SHA256:Qb9rL2sWnE8aZp4H", isUsed: false }] }),
 		"group-invite-member": () => {},
@@ -129,6 +140,8 @@ export function createSampleRig(hubModel, isVisitor = false, readRole) {
 		plans: async () => hubModel.all("plans"),
 		readPlan: async (planName) => hubModel.get("plans", planName).text,
 		routines: async () => hubModel.all("routines"),
+		readMember: async (memberId) => ({ state: "active", ...SAMPLE_MEMBERS[hubModel.get("people", memberId).name] }),
+		readMemberFile: async (memberId, fileName) => `# ${fileName}\n\nWhat ${hubModel.get("people", memberId).name} reads before its work.\n`,
 		readRoutine: async (routineName) => hubModel.get("routines", routineName),
 		panels: async () => SAMPLE_PANELS,
 		readChart: async ({ chart: chartName, askedFor }) => sampleChart(chartName, askedFor),
@@ -137,6 +150,9 @@ export function createSampleRig(hubModel, isVisitor = false, readRole) {
 			const { name: placeLabel, note: placePath, isHere } = hubModel.get("places", placeName);
 			return { label: placeLabel, path: placePath, ceiling: "read-write", state: "present", isHere, facts: [], stands: [{ kind: "console", name: "FarmConsole.sh", path: `${placePath}/FarmConsole.sh` }], members: [], commands: [{ name: "Build the farm", package: "farm/hosts", runs: "output" }] };
 		},
+		schedule: async () => hubModel.all("schedule"),
+		subsystems: async () => ({ isMissing: false, rows: hubModel.all("subsystems") }),
+		readSubsystem: async (subsystemName) => ({ repository: `git@example.org:tools/${subsystemName}.git`, text: `# ${subsystemName}\n\nWhat it is for, and how to use it.` }),
 		deploys: async () => ({ rows: hubModel.all("deploys"), hosts: hubModel.all("hosts") }),
 		readDeploy: async (projectName) => ({ name: projectName, plan: "11-22", compare: "changed", requires: [{ name: "tools-base" }], changes: [{ change: "added", kind: "folder", what: `folder data/site -> /usr/local/www (from ${projectName})` }], files: Array.from({ length: 13 }, (_, fileIndex) => ({ change: fileIndex ? "changed" : "added", path: `data/site/page-${fileIndex + 1}.html` })), uningested: [{ file: "data/site/page-1.html" }], ...projectName === "tools/site" && { faults: [{ host: "web-2.example.org:22", step: "host/site.txt", reason: "no space left on the disk" }] }, commit: "changed", isCheckout: true, uncommitted: [{ change: "added", path: "data/site/page-1.html" }, { change: "changed", path: "data/site/page-2.html" }], keys: Array.from({ length: hubModel.get("deploys", projectName.replace("/", ":")).targetCount }, (_, hostIndex) => ({ target: `web-${hostIndex + 1}.example.org:22`, state: "found", where: "" })), hosts: Array.from({ length: hubModel.get("deploys", projectName.replace("/", ":")).targetCount }, (_, hostIndex) => ({ target: `web-${hostIndex + 1}.example.org:22` })), folders: [{ folder: "data/site", place: "/usr/local/www", by: projectName }], steps: [{ script: "host/base.txt", by: "tools/base" }, { script: "host/site.txt", by: projectName }], settings: [{ name: "SITE_NAME", does: "create", by: "tools/base" }], scripts: [{ kind: "full", made: Date.now() / 1000 - 7200 }], runs: [{ task: "t2", way: "files", state: "failed", at: Date.now() / 1000 - 7100, by: "Rig owner" }, { task: "t0", way: "full", state: "done", at: Date.now() / 1000 - 90000, by: "Rig owner" }] }),
 		searchHelp: async () => ({ more: false, rows: hubModel.all("helps") }),

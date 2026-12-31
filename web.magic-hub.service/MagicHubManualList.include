@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## MagicHubManualList.include -- the command `manual-list` of the Hub, sourced by MagicHubTool.sh inside its function: {"kind"} answers the frame `manual-names` (MagicHubManualList.awk), the projects that have a manual of that kind, `user` or `maintainer`.
+local manualKind manualRows
+manualKind="$( MagicHubField arguments.kind )"
+case "$manualKind" in user|maintainer) ;; *) echo "no such kind of manual" >&2 ; return 1 ;; esac
+## the source tooling reads names that may be unset
+set +u
+manualRows="$( . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalTools.ManagerManual.include" --manager-manual-read "$manualKind" )" || return 2
+MANUAL_KIND="$manualKind" LC_ALL=C awk -f "$toolFolder/MagicHubJsonEmit.awk" -f "$toolFolder/MagicHubManualList.awk" <<< "$manualRows"

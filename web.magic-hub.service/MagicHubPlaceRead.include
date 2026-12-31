@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## MagicHubPlaceRead.include -- the command `place-read` of the Hub, sourced by MagicHubTool.sh inside its function: {"name"} answers the frame `place-facts` (MagicHubPlaces.awk), one place with what stands in it, its members and its commands, which are named and never run.
+local placeName placeRows managerConsolePlaceList="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/place-blocks.list"
+placeName="$( MagicHubField arguments.name )"
+## the tooling reads names that may be unset
+set +u
+placeRows="$( . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalTools.ManagerPlace.include" --manager-place-read "$placeName" )" || {
+	## the reader ends with 1 for a name it does not know and for a block it cannot load: only the first is a refusal
+	placeRows="$( . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalTools.ManagerPlace.include" --manager-place-list )" || return 2
+	case $'\n'"$placeRows" in *$'\n'"place"$'\t'"$placeName"$'\t'*) return 2 ;; esac
+	echo "no such place" >&2
+	return 1
+}
+placeRows+=$'\n'"$( . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalTools.ManagerPlace.include" --manager-place-command-list "$placeName" )" || return 2
+PLACE_NAME="$placeName" LC_ALL=C awk -f "$toolFolder/MagicHubJsonEmit.awk" -f "$toolFolder/MagicHubPlaces.awk" <<< "$placeRows"

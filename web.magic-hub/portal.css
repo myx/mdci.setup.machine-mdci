@@ -35,16 +35,29 @@
 	:is([data-i=remove], [data-icon=remove], [data-tone=remove]) { --tint: var(--tone-danger); --tint-ink: var(--tone-danger-ink); }
 	:is(menu-section[data-menu=index-mode], :is(index-header, h2)[data-i=home]) { --menu-tone: var(--tone-head-list); }
 	:is(menu-section:is([data-menu=account], [data-menu=ask]), :is(index-header, h2)[data-i=message]) { --menu-tone: var(--tone-head-account); }
-	:is(menu-section[data-menu=person], :is(index-header, h2)[data-i=person]) { --menu-tone: var(--tone-head-person); }
+	:is(menu-section[data-menu=person], menu-section[data-menu=away], :is(index-header, h2):is([data-i=person], [data-i=calendar])) { --menu-tone: var(--tone-head-person); }
 	:is(menu-section[data-menu=group], :is(index-header, h2)[data-i=group]) { --menu-tone: var(--tone-head-group); }
 	view-block[data-kind=markdown] > h2 { --menu-tone: var(--tone-head-note); } view-block[data-kind=table] > h2 { --menu-tone: var(--tone-head-group); } view-block[data-kind=record] > h2 { --menu-tone: var(--tone-head-device); } view-block:is([data-kind=figures], [data-kind=chart]) > h2 { --menu-tone: var(--tone-head-setup); }
 	:is(menu-section[data-menu=session], :is(index-header, h2)[data-i=session]) { --menu-tone: var(--tone-head-device); }
 	:is(menu-section[data-menu=question], :is(index-header, h2):is([data-i=question], [data-i=warn])) { --menu-tone: var(--tone-head-note); }
 	:is(menu-section:is([data-menu=task], [data-menu=action]), :is(index-header, h2):is([data-i=task], [data-i=action])) { --menu-tone: var(--tone-head-direct); }
-	:is(menu-section:is([data-menu=item], [data-menu=document], [data-menu=routine]), :is(index-header, h2):is([data-i=line], [data-i=record])) { --menu-tone: var(--tone-head-record); }
+	:is(menu-section:is([data-menu=item], [data-menu=document], [data-menu=routine], [data-menu=subsystem]), :is(index-header, h2):is([data-i=line], [data-i=record])) { --menu-tone: var(--tone-head-record); }
 	menu-section[data-menu=interface] { --menu-tone: var(--tone-head-setup); }
 	menu-section[data-menu=this-rig] { --menu-tone: var(--tone-head-group); }
 
+	menu-section[data-menu=group] button[data-arg^="people/"] > menu-value { flex: none; margin-inline-start: auto; font-size: .85em; opacity: .8; }
+	schedule-now { display: block; grid-column: 1 / -1; max-inline-size: 60em; }
+	form-row:has(> :is(.label-work-days, .label-work-weekend)) > form-options { grid-template-columns: repeat(auto-fill, minmax(8.5em, 1fr)); }
+	week-hours { display: grid; gap: .5em; margin-block-start: .8em; }
+	day-hours { display: grid; grid-template-columns: 7em 1fr; gap: .2em .6em; align-items: center; }
+	day-hours > small { grid-column: 2; display: flex; flex-wrap: wrap; gap: .2em 1em; }
+	hour-strip { display: grid; grid-template-columns: repeat(24, 1fr); gap: 1px; block-size: .9em; }
+	hour-strip > i { background: currentColor; opacity: .12; }
+	hour-strip > i[data-flag=worktime] { background: var(--tone-head-direct); opacity: 1; }
+	hour-strip > i[data-flag=overtime] { background: var(--tone-head-setup); opacity: 1; }
+	hour-strip > i[data-flag=holidays] { background: var(--tone-head-group); opacity: 1; }
+	hour-strip > i[data-flag=emergency] { background: var(--tone-head-note); opacity: 1; }
+	hour-strip > i.now { outline: 2px solid currentColor; opacity: 1; }
 	net-line { position: absolute; inset: 0 0 auto; z-index: 900; padding: .3em .8em; text-align: center; display: none; }
 	plane:is([data-net=offline], [data-net=connecting]) > net-line.offline { display: flex; justify-content: center; align-items: center; gap: .8em; }
 	/* above the line to write in, which stands at the bottom of a session */
@@ -107,6 +120,7 @@
 	.card.menu-facts { gap: 0; margin: .6em; padding: 0; }
 	/* a head too narrow for its name and its button in words puts the button on a line of its own */
 	index-header:has(> title-side > button.worded) { flex-wrap: wrap; } index-header > span:has(~ title-side > button.worded) { flex-basis: 8em; }
+	index-header title-side > button.worded + button.worded { margin-inline-start: .5em; }
 	index-header title-side > button.worded { gap: .4em; margin-block: .3em; padding-inline: .7em; border: 1px solid currentColor; }
 	menu-section[data-menu=ask] menu-block button { min-block-size: 2.4em; }
 	menu-heading:is([class*="menu-source-"], :has(> .access-way)) { font-size: .85em; font-weight: 400; opacity: .8; }
@@ -211,8 +225,10 @@
 			background-color: light-dark(color-mix(in srgb, var(--tone-speech) 35%, #fff), color-mix(in srgb, var(--tone-speech) 18%, #1c1f29));
 		}
 		menu-heading { opacity: 1; font-weight: 600; }
-		[role=radio] { min-block-size: 2.2em; gap: .7em; font-size: 1em; border-radius: .25em; }
-		[role=radio]::before { box-sizing: border-box; inline-size: 1.1em; block-size: 1.1em; border-width: .13em; }
+		/* a ring takes the place of a picture of 1.25em, so that all lines begin alike; a row has a border of 1px */
+		:is(menu-heading, .menu-gauge) { column-gap: .5em; padding-inline-start: .5em; }
+		[role=radio] { min-block-size: 2.2em; gap: .5em; padding-inline-start: calc(.5em - 1px); font-size: 1em; border-radius: .25em; }
+		[role=radio]::before { box-sizing: border-box; inline-size: 1.1em; block-size: 1.1em; margin-inline: .075em; border-width: .13em; }
 		[role=radio][aria-checked=true] { font-weight: 600; background-image: linear-gradient(color-mix(in srgb, currentColor 14%, transparent) 0 100%); }
 		[role=radio][aria-checked=true]::before { background: radial-gradient(currentColor 0 42%, transparent 48%); }
 		/* what the browser or the system decides, then what a person names */

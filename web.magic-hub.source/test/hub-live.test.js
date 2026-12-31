@@ -10,7 +10,7 @@ const TIER_NAMES = ["tier-moot", "tier-contact", "tier-client", "tier-admin", "t
 const LIST_ROWS = [["tier-contact", "role", "look", "", "home"], ["tier-contact", "role", "look", "hub-groups", "groups"], ["tier-contact", "role", "look", "hub-sessions", "sessions"], ["tier-contact", "role", "look", "hub-people", "people"], ["tier-contact", "role", "look", "hub-runs", "runs"], ["tier-contact", "role", "look", "", "questions"], ["tier-contact", "role", "look", "", "stuck"], ["tier-contact", "role", "look", "hub-dispatch", "dispatch"], ["tier-contact", "role", "look", "hub-actions", "actions"], ["tier-admin", "rig", "look", "hub-tasks", "tasks"], ["tier-contact", "role", "look", "", "nodes"], ["tier-contact", "role", "look", "hub-actions", "actions-tree"], ...["data", "places", "consoles", "config", "manuals"].map((listName) => ["tier-contact", "role", "look", `hub-${listName}`, listName])];
 const COMMAND_ROWS = [
 	["tier-contact", "role", "look", "hub-sessions", "try-manage"], ["tier-client", "role", "own", "hub-sessions", "execute-action:message"], ["tier-admin", "role", "own", "hub-sessions", "execute-action:pause", "execute-action:resume", "execute-action:stop", "execute-action:restart", "execute-action:join", "execute-action:control"], ["tier-owner", "role", "own", "hub-sessions", "execute-action:kill"], ["tier-owner", "role", "look", "hub-sessions", "kill-plan"], ["tier-admin", "rig", "own", "hub-sessions", "execute-action:launch"],
-	["tier-contact", "role", "look", "hub-knowledge", "knowledge-search"], ["tier-client", "role", "look", "hub-knowledge", "question-words"], ["tier-owner", "role", "look", "hub-talk", "talk-search"], ["tier-admin", "rig", "look", "hub-outside", "outside-search"], ["tier-admin", "rig", "look", "hub-outside", "outside-read"], ["tier-admin", "rig", "look", "hub-outside", "outside-picture"], ["tier-admin", "rig", "look", "hub-outside", "outside-sites"], ["tier-admin", "rig", "look", "hub-actions", "help-search", "help-read", "manual-list", "manual-read"], ["tier-admin", "rig", "look", "hub-dashboard", "dashboard-read"], ["tier-admin", "rig", "look", "hub-dashboard", "chart-read"], ["tier-admin", "rig", "look", "hub-plans", "plan-list", "plan-read"], ["tier-admin", "rig", "look", "hub-routines", "routine-list", "routine-read"], ["tier-admin", "rig", "look", "hub-places", "place-list", "place-read"], ["tier-admin", "rig", "look", "hub-deploy", "deploy-list", "deploy-read"], ["tier-admin", "rig", "own", "hub-deploy", "deploy-start", "deploy-sync", "deploy-host-check", "build-start"],
+	["tier-admin", "rig", "look", "hub-schedule", "schedule-read"], ["tier-admin", "rig", "own", "hub-schedule", "schedule-flag"], ["tier-owner", "rig", "own", "hub-schedule", "schedule-times"], ["tier-contact", "role", "look", "hub-knowledge", "knowledge-search"], ["tier-client", "role", "look", "hub-knowledge", "question-words"], ["tier-owner", "role", "look", "hub-talk", "talk-search"], ["tier-admin", "rig", "look", "hub-outside", "outside-search"], ["tier-admin", "rig", "look", "hub-outside", "outside-read"], ["tier-admin", "rig", "look", "hub-outside", "outside-picture"], ["tier-admin", "rig", "look", "hub-outside", "outside-sites"], ["tier-admin", "rig", "look", "hub-actions", "help-search", "help-read", "manual-list", "manual-read"], ["tier-admin", "rig", "look", "hub-dashboard", "dashboard-read"], ["tier-admin", "rig", "look", "hub-dashboard", "chart-read"], ["tier-admin", "rig", "look", "hub-plans", "plan-list", "plan-read"], ["tier-admin", "rig", "look", "hub-routines", "routine-list", "routine-read"], ["tier-admin", "rig", "look", "hub-members", "member-read", "member-file-read"], ["tier-admin", "rig", "look", "hub-places", "place-list", "place-read"], ["tier-admin", "rig", "look", "hub-deploy", "deploy-list", "deploy-read"], ["tier-admin", "rig", "own", "hub-deploy", "deploy-start", "deploy-sync", "deploy-host-check", "build-start"], ["tier-admin", "rig", "look", "hub-subsystems", "subsystem-list", "subsystem-read"], ["tier-owner", "rig", "own", "hub-subsystems", "subsystem-run"],
 	["tier-contact", "role", "look", "", "stuck-read"], ["tier-contact", "role", "look", "hub-runs", "runs-read", "closed-read", "session-open"], ["tier-admin", "role", "look", "hub-sessions", "stop-plan"],
 	["tier-contact", "role", "look", "hub-groups", "product-read"], ["tier-contact", "role", "look", "hub-dispatch", "dispatch-read"], ["tier-admin", "role", "look", "hub-dispatch", "dispatch-open"], ["tier-admin", "role", "own", "hub-dispatch", "dispatch-ask"], ["tier-admin", "rig", "look", "hub-tasks", "tasks-read", "task-output"], ["tier-admin", "rig", "own", "hub-tasks", "task-stop"],
 	["tier-moot", "rig", "look", "", "act-as", "look-end", "parts-read", "part-call", "question-read", "person-access"], ["tier-moot", "rig", "own", "", "question-answer", "question-dismiss", "question-pass", "feature-request"], ["tier-contact", "rig", "own", "", "question-ask", "ask-seen"], ["tier-contact", "rig", "look", "", "asks-read"], ["tier-contact", "rig", "own", "", "account-keys", "account-save", "account-key-add", "account-key-drop", "drop-account"],
@@ -158,6 +158,20 @@ const ROUTINE_ANSWERS = {
 		{ side: "executors", entry: "keeper-?", how: "choose", members: ["Bert", "Cleo"] }, { side: "participants", entry: "expert-?", how: "choose", members: ["Dora", "Emil"] },
 		{ side: "participants", entry: "magic-*", how: "all", members: ["Finn"] }, { side: "participants", entry: "oncall-?", how: "none", members: [] }] : [{ side: "executors", entry: "Bert", how: "named", members: ["Bert"] }] }]
 };
+/** A schedule on a Monday: work from 7 to 20, overtime behind it, and one member away with an end. */
+const scheduleAnswer = (isOvertime, awayRows) => ["schedule-record", {
+	day: "mon", time: "10:20", zone: "UTC", next: { what: "worktime-ends", seconds: 3600 }, away: awayRows, plan: { start: "07:00", until: "20:00", days: ["mon", "tue", "wed", "thu", "fri"], weekend: ["sat", "sun"] },
+	flags: [{ name: "worktime", holds: true, left: 0 }, { name: "holidays", holds: false, left: 0 }, { name: "overtime", holds: isOvertime, left: isOvertime ? 7200 : 0 }],
+	week: ["mon", "sun"].map((dayName) => ({ day: dayName, hours: Array.from({ length: 24 }, (_, hourNumber) => dayName === "sun" ? "weekend" : hourNumber > 6 && hourNumber < 20 ? "worktime,learning" : hourNumber > 19 ? "overtime" : "") }))
+}];
+/** The subsystems of a rig: one of each reason why an act is not offered, and one that is missing. */
+const subsystemRow = (subsystemName, rowState, roleName, ...actNames) => ({ name: subsystemName, state: rowState, role: roleName, acts: actNames });
+const SUBSYSTEM_ROWS = [subsystemRow(".local", "installed", "base"), subsystemRow("deploy", "installed", "", "update", "uninstall"), subsystemRow("remote", "missing", "", "install"), subsystemRow("agents", "installed", "console", "update")];
+const SUBSYSTEM_ANSWERS = {
+	"subsystem-list": () => ["subsystem-names", { isMissing: false, entries: SUBSYSTEM_ROWS }],
+	"subsystem-read": ({ name }) => ["subsystem-text", { name, repository: "git@rig.example:tools/deploy.git", text: "# Deploys\n\n## Use\n\nIt **deploys**.\n" }]
+};
+const SUBSYSTEM_TILES = "index-list button.tile[data-arg^='subsystems/']";
 const ROUTINE_TILES = "index-list button.tile[data-arg^='routines/']";
 const PLAN_TILES = "index-list button.tile[data-arg^='plans/']";
 /** The places a rig knows by name: its own workspace, and a folder that is gone. */
@@ -185,6 +199,7 @@ const PANEL_ROWS = [
 	{ name: "pending", label: "Pending Questions", words: "Press Enter on this line", figures: [] },
 	{ name: "lamps", label: "Lamps Lit", words: "", figures: [figureRow("burning", "Burning For", "7320", { unit: "seconds" }), figureRow("keeper", "Keeper", "Bert", { unit: "" })] }
 ];
+const ALARM_TILES = "index-list button.tile[mlt-click=show-panel]";
 const panelsAnswer = (panelRows = PANEL_ROWS) => ["dashboard-panels", { panels: panelRows }];
 /** A chart of the Dashboard as the service sends it, and the same as it was asked for in its own view. */
 const TREND_CHART = { measure: { kind: "number", addsUp: "always" }, eachLasts: "day", isLastUnfinished: true, moments: ["2026-05-01", "2026-05-02"], sources: [{ id: "keeper-lamps", name: "keeper-lamps", values: [900, 300] }, { id: "-", name: "", values: [500, 0] }] };
@@ -238,6 +253,8 @@ const ANSWERS = {
 	"routine-list": () => ["routine-names", { entries: [] }],
 	"place-list": () => ["place-names", { entries: [] }],
 	"deploy-list": () => ["deploy-projects", { entries: [] }],
+	"schedule-read": () => scheduleAnswer(false, []),
+	"subsystem-list": () => ["subsystem-names", { isMissing: false, entries: [] }],
 	"outside-search": ({ source, query }) => ["outside-found", { source, query, isServed: false, entries: [] }],
 	"question-words": ({ query }) => ["question-worded", { query, words: [] }],
 	"parts-read": () => ["parts-data", { parts: [{ id: "lamps", name: "Lamps", icon: "action", start: "home" }] }],
@@ -476,6 +493,8 @@ await runCases({
 		await hubStage.find(PANEL_NAMES);
 		assertEqual(hubStage.findAll("index-list panel-head b").map(wordsOf), ["panel-sessions", "panel-disk", "panel-pending", "Lamps Lit"], "the names of the panels");
 		assertEqual(hubStage.findAll("index-list board-panel dt").map(wordsOf), ["figure-sessions-sessions-running", "figure-sessions-sessions-unclosed", "volume-workspace figure-disk-used", "Attic Volume Free", "Burning For", "Keeper"], "the names of the figures");
+		const keeperNode = hubStage.findAll("board-panel[data-panel=lamps] view-block[data-kind=record] dd")[0], sizeOf = (shownNode) => parseFloat(hubStage.frameWindow.getComputedStyle(shownNode).fontSize);
+		assertEqual([keeperNode?.textContent, sizeOf(keeperNode) < sizeOf(hubStage.findAll("board-panel[data-panel=lamps] view-block[data-kind=figures] dd")[0])], ["Bert", true], "a fact in words is no figure, and its letters are smaller");
 		assertEqual(hubStage.texts("index-list board-panel dd:not(.note)"), ["1,200", "3", "960 GB", "0 byte", "2 hr 2 min", "Bert"], "the values");
 		assertEqual(hubStage.findAll("index-list board-panel dd.note").map(wordsOf), ["level-warn", "level-bad 96%"], "what is said below a value");
 		const inkOf = (nodePath) => hubStage.frameWindow.getComputedStyle(hubStage.findAll(nodePath)[0]).color;
@@ -487,6 +506,38 @@ await runCases({
 		assertEqual(hubStage.findAll("index-list panel-state").map((stateNode) => [stateNode.className, wordsOf(stateNode)]), [["panel-empty", "s-none-pending"]], "a panel with nothing to count, in the words of the Hub");
 		await hubStage.press("index-list board-panel[data-panel=sessions] panel-head > button");
 		await hubStage.find("index-menu button[data-arg=sessions][aria-pressed=true]");
+	},
+
+	async "health: what is not well stands above the figures, the worst first, with its value and its way"(hubStage) {
+		await hubStage.open(createService({ "dashboard-read": () => panelsAnswer() }).openOptions);
+		await hubStage.find(ALARM_TILES);
+		assertEqual(hubStage.findAll(ALARM_TILES).map((tileNode) => [tileNode.dataset.arg, tileNode.dataset.i, wordsOf(tileNode.querySelector("b")), tileNode.querySelector("[data-t^=level-]").dataset.t]), [["disk", "danger", "volume-workspace figure-disk-used", "level-bad"], ["sessions", "warn", "figure-sessions-sessions-unclosed", "level-warn"]], "what is not well");
+		assertEqual(hubStage.findAll(ALARM_TILES)[0].textContent.includes("960 GB"), true, "the value by its unit");
+		assertEqual(hubStage.texts("[data-menu-key='index-mode/home:home'] menu-value"), ["2"], "the number in the menu");
+		assertEqual(hubStage.findAll("[data-t=s-all-well]").length, 0, "said to be well");
+		await hubStage.press(`${ALARM_TILES}[data-arg=disk]`);
+		await hubStage.until(() => hubStage.frameWindow.document.activeElement?.closest("board-panel")?.dataset.panel === "disk", "the panel of the disk is reached");
+	},
+
+	async "health: a service that stopped is said in words, above the figures and in its panel"(hubStage) {
+		const servicesPanel = { name: "services", label: "Services", words: "", figures: [figureRow("schedule-thread", "Schedule Thread", "stopped", { unit: "", level: "bad" }), figureRow("comms-reader", "Messages Reader", "runs", { unit: "", level: "ok" }), figureRow("starts-held", "Starts Held", "no-end", { unit: "" })] };
+		await hubStage.open(createService({ "dashboard-read": () => panelsAnswer([servicesPanel]) }).openOptions);
+		await hubStage.until(() => hubStage.findAll(ALARM_TILES).length === 1, "the alarm of the service");
+		assertEqual(hubStage.findAll(`${ALARM_TILES} [data-t]`).map((wordNode) => wordNode.dataset.t), ["figure-services-schedule-thread", "level-bad", "value-stopped", "panel-services"], "the words of the alarm");
+		assertEqual(hubStage.findAll("panel-board [data-t^='value-']").map((wordNode) => wordNode.dataset.t), ["value-stopped", "value-runs", "value-no-end"], "the words of the panel");
+	},
+
+	async "health: a rig with nothing wrong says so, and one with nothing judged says nothing"(hubStage) {
+		let diskLevel = "bad";
+		await hubStage.open(createService({ "dashboard-read": () => panelsAnswer([{ name: "disk", label: "Disk Space", words: "", figures: [figureRow("workspace-used", "Workspace Volume Used", "61", { unit: "bytes", level: diskLevel })] }]) }).openOptions);
+		await hubStage.find(ALARM_TILES);
+		diskLevel = "ok";
+		await hubStage.press("index-list button.button-reload");
+		await hubStage.find("index-list part-place [data-t=s-all-well]");
+		assertEqual([hubStage.findAll(ALARM_TILES).length, hubStage.findAll("[data-menu-key='index-mode/home:home'] menu-value").length], [0, 0], "the alarm is gone, from the menu too");
+		diskLevel = "";
+		await hubStage.press("index-list button.button-reload");
+		await hubStage.absent("[data-t=s-all-well]");
 	},
 
 	async "figures: a panel with a chart draws it by member, with the others as one, and no buttons to change its look"(hubStage) {
@@ -606,14 +657,14 @@ await runCases({
 	},
 
 	async "figures: they are read again while the Dashboard is on screen, and only a panel that changed is drawn anew"(hubStage) {
-		const timedBodies = [];
+		const timedBodies = [], rareBodies = [];
 		let runningCount = "1200";
 		const hubService = createService({ "dashboard-read": () => panelsAnswer(PANEL_ROWS.map((panelRow) => panelRow.name === "sessions" ? { ...panelRow, figures: [figureRow("sessions-running", "Sessions Running", runningCount)] } : panelRow)) });
 		const { prepareWindow } = hubService.openOptions;
 		await hubStage.open({ ...hubService.openOptions, prepareWindow(frameWindow) {
 			prepareWindow(frameWindow);
 			const pageTimeout = frameWindow.setTimeout.bind(frameWindow);
-			frameWindow.setTimeout = (timedBody, waitTime, ...bodyWords) => waitTime === 30000 ? timedBodies.push(timedBody) : pageTimeout(timedBody, waitTime, ...bodyWords);
+			frameWindow.setTimeout = (timedBody, waitTime, ...bodyWords) => waitTime === 30000 ? timedBodies.push(timedBody) : waitTime === 300000 ? rareBodies.push(timedBody) : pageTimeout(timedBody, waitTime, ...bodyWords);
 			Object.defineProperty(frameWindow.document, "hidden", { get: () => frameWindow.isPutAway === true });
 		} });
 		await hubStage.until(() => timedBodies.length === 1, "the next read planned");
@@ -631,7 +682,9 @@ await runCases({
 		await hubStage.until(() => timedBodies.length === 1 && hubService.asked("dashboard-read").length === 3, "a read as the page comes back");
 		await pressMode(hubStage, "sessions");
 		timedBodies.shift()();
-		assertEqual([hubService.asked("dashboard-read").length, timedBodies.length], [3, 0], "another list reads none");
+		assertEqual([hubService.asked("dashboard-read").length, timedBodies.length], [3, 0], "another list reads none so soon");
+		rareBodies.pop()();
+		await hubStage.until(() => hubService.asked("dashboard-read").length === 4 && rareBodies.length > 0, "a rare read, for the number of alarms in the menu");
 	},
 
 	async "figures: those that could not be read are said, and the last ones stay"(hubStage) {
@@ -2913,6 +2966,50 @@ await runCases({
 		await hubStage.absent("screen.document h2[data-t=plan-open]");
 	},
 
+	async "people: a team member opens with what it is for, its sessions, its files and what it may touch"(hubStage) {
+		const signedSession = createSession();
+		const hubService = createService({
+			"restore-session": () => ["session-data", { ...signedSession, members: [...signedSession.members, { group: "team", account: "member:Cleo", name: "Cleo", kind: "member", tier: "" }] }],
+			"member-read": ({ name }) => ["member-record", { name, state: "onvacation", facts: [{ name: "", text: "Looks after the **farm**." }, { name: "Reports to", text: "Bert" }], files: [{ name: "SKILL.md", bytes: 2048, isText: true }, { name: "mark.bin", bytes: 3, isText: false }], grants: [{ kind: "floor", access: "read", covers: "the farm", from: "its scope", ends: "" }] }],
+			"member-file-read": ({ name, file }) => ["member-text", { name, file, text: "# Cleo\n\nIt **farms**.\n" }]
+		});
+		await hubStage.open({ ...hubService.openOptions, keptValues: { "portal.mode": "people", "portal.only": "team" } });
+		await pressTile(hubStage, "people/member:Cleo");
+		await hubStage.pressEntry("person/open:people/member:Cleo");
+		await hubStage.showTexts("screen.document header-body b", ["Cleo"]);
+		assertEqual(hubService.asked("member-read"), [{ name: "Cleo" }], "what was read");
+		assertEqual(hubStage.findAll("screen.document h2[data-t]").map((headNode) => headNode.dataset.t), ["member-files", "member-grants"], "the cards of one that works on nothing");
+		await hubStage.find("screen.document [data-t=member-away]");
+		assertEqual(hubStage.texts("screen.document strong").slice(0, 2), ["farm", "Reports to"], "what it is for, and what it says of itself");
+		assertEqual(hubStage.texts("screen.document block-table td"), ["the farm", "read", "its scope", ""], "what it may touch");
+		assertEqual(hubStage.findAll("screen.document button[data-arg^='people/member:Cleo/']").map((fileNode) => fileNode.dataset.arg), ["people/member:Cleo/SKILL.md"], "only a text can be read");
+		await hubStage.press("screen.document button[data-arg='people/member:Cleo/SKILL.md']");
+		await hubStage.showTexts("screen.document strong", ["farms"]);
+		assertEqual([hubService.asked("member-file-read"), hubStage.texts("screen.document header-body b")], [[{ name: "Cleo", file: "SKILL.md" }], ["Cleo", "SKILL.md"]], "the file, and its name");
+		await hubStage.press("screen.document header-side button.button-close");
+		await hubStage.find("screen.document [data-t=member-grants]");
+	},
+
+	async "people: a session is started with the member that was picked, and one who may not read members has no page"(hubStage) {
+		const signedSession = createSession(), cleoRow = { group: "team", account: "member:Cleo", name: "Cleo", kind: "member", tier: "" };
+		const sessionAnswer = { "restore-session": () => ["session-data", { ...signedSession, members: [...signedSession.members, cleoRow] }] };
+		const hubService = createService({ ...sessionAnswer, "execute-action": () => ["action-done", { action: "launch", device: "s1" }] });
+		await hubStage.open({ ...hubService.openOptions, keptValues: { "portal.mode": "people", "portal.only": "team" } });
+		await pressTile(hubStage, "people/member:Cleo");
+		await hubStage.pressEntry("person/start-with:Cleo");
+		await hubStage.find("modal-screen form-row");
+		assertEqual(hubStage.findAll("modal-screen input[type=checkbox]:checked").map((boxNode) => boxNode.value), ["Cleo"], "who is picked");
+		await hubStage.type(`${fieldRow("goal")} textarea`, "Light the hall");
+		await hubStage.confirmBox("launch");
+		await hubStage.find("screen.session");
+		assertEqual(hubService.asked("execute-action"), [{ action: "launch", kind: "coworking", member: "Cleo", also: "", goal: "Light the hall", name: "" }], "the start");
+		const closedUser = { ...signedSession.user, offers: signedSession.user.offers.filter((commandName) => commandName !== "member-read") };
+		const closedService = createService({ "restore-session": () => ["session-data", { ...signedSession, user: closedUser, members: [...signedSession.members, cleoRow] }] });
+		await hubStage.open({ ...closedService.openOptions, keptValues: { "portal.mode": "people", "portal.only": "team" } });
+		await pressTile(hubStage, "people/member:Cleo");
+		assertEqual(hubStage.entryKeys("person").filter((entryKey) => entryKey.startsWith("open:")), [], "no page to open");
+	},
+
 	async "routines: each stands by whether it can be started, and one is read with its places first"(hubStage) {
 		const hubService = createService(ROUTINE_ANSWERS);
 		await hubStage.open({ ...hubService.openOptions, keptValues: { "portal.mode": "routines" } });
@@ -2970,6 +3067,18 @@ await runCases({
 		assertEqual(closedService.asked("routine-list"), [], "asked for with no right to it");
 	},
 
+	async "plans: goals, backlogs, sketches and proposals stand under a head of their own, and a closed one in the archive"(hubStage) {
+		const planEntry = (planName, planKind, planState = "unknown") => ({ name: planName, title: `The ${planKind}`, kind: planKind, state: planState, done: 0, total: 0, points: [] });
+		const hubService = createService({ ...PLAN_ANSWERS, "plan-list": () => ["plan-names", { entries: [planEntry("planning-1.md", "plan"), planEntry("proposal-1.md", "proposal"), { ...planEntry("proposal-0.md", "proposal", "closed"), title: "The old proposal" }, planEntry("lamps.backlog.md", "backlog"), planEntry("hall.sketch.md", "sketch"), planEntry("note-daily-state-and-lock.md", "goal")] }] });
+		await hubStage.open({ ...hubService.openOptions, keptValues: { "portal.mode": "plans" } });
+		await hubStage.showTexts(`${PLAN_TILES} b`, ["The goal", "The plan", "The backlog", "The sketch", "The proposal", "The old proposal"]);
+		assertEqual(hubStage.findAll("index-list index-header > :first-child").map((headNode) => headNode.dataset.t), ["plans-goal", "plans-unknown", "plans-backlog", "plans-sketch", "plans-proposal", "plans-closed"], "the heads");
+		assertEqual(hubStage.findAll(PLAN_TILES).map((tileNode) => tileNode.querySelector("[data-t]").dataset.t), ["plan-goal", "plan-plan", "plan-backlog", "plan-sketch", "plan-proposal", "plan-proposal"], "the kind each says");
+		await pressTile(hubStage, "plans/lamps.backlog.md");
+		await hubStage.pressEntry("document/open:plans/lamps.backlog.md");
+		await hubStage.until(() => hubService.asked("plan-read").length === 1, "the backlog is read");
+	},
+
 	async "plans: a refusal shows its box, one who may not read them has no list, and the search finds one"(hubStage) {
 		await hubStage.open({ ...createService({ "plan-list": () => ["notify-error", { message: "plan-list", detail: "no plans" }] }).openOptions, keptValues: { "portal.mode": "plans" } });
 		await closeRefusal(hubStage, "no plans");
@@ -2983,12 +3092,123 @@ await runCases({
 		assertEqual(closedService.asked("plan-list"), [], "asked for with no right to it");
 	},
 
+	async "schedule: what holds now, the week by the hour, and who is away"(hubStage) {
+		await hubStage.open({ ...createService({ "schedule-read": () => scheduleAnswer(true, [{ member: "Bert", flag: "vacation", left: 7200 }, { member: "Cleo", flag: "overtime", left: 0 }]) }).openOptions, keptValues: { "portal.mode": "schedule" } });
+		await hubStage.showTexts("index-list button.tile b", ["Bert", "Cleo"]);
+		assertEqual(hubStage.findAll("schedule-now .chip > :first-child").map((wordNode) => wordNode.dataset.t), ["flag-worktime", "flag-overtime"], "what holds");
+		assertEqual(hubStage.texts("schedule-now .chip")[0], "", "nothing beside a flag with no end");
+		assertEqual(hubStage.findAll("schedule-now [data-t^=next-]").map((wordNode) => wordNode.dataset.t), ["next-worktime-ends"], "the next change");
+		assertEqual(hubStage.texts("day-hours small"), ["07:00–20:00 20:00–24:00 ", ""], "the hours of each day");
+		assertEqual(hubStage.findAll("day-hours small [data-t]").map((wordNode) => wordNode.dataset.t), ["flag-worktime", "flag-overtime", "s-schedule-free"], "what they are");
+		assertEqual([hubStage.findAll("hour-strip > i.now").length, hubStage.findAll("hour-strip > i").findIndex((hourNode) => hourNode.className === "now")], [1, 10], "the hour of now");
+		assertEqual(hubStage.findAll("index-list button.tile [data-t]").map((wordNode) => wordNode.dataset.t), ["flag-vacation", "away-until", "flag-overtime", "away-open"], "until when each is away");
+	},
+	async "schedule: a vacation is set with its end, and ended, and overtime is set for the team"(hubStage) {
+		let awayRows = [{ member: "Bert", flag: "vacation", left: 0 }];
+		const hubService = createService({ "schedule-read": () => scheduleAnswer(false, awayRows), "schedule-flag": () => { awayRows = []; return ["schedule-set", {}]; } });
+		await hubStage.open({ ...hubService.openOptions, keptValues: { "portal.mode": "schedule" } });
+		await pressTile(hubStage, "schedule/vacation:Bert");
+		await hubStage.pressEntry("away/end-away:vacation:Bert");
+		await hubStage.find("modal-screen [data-t=q-end-vacation]");
+		assertEqual(hubService.asked("schedule-flag"), [], "asked before a yes");
+		await hubStage.confirmBox("end-away");
+		await hubStage.absent("index-list button.tile");
+		assertEqual(hubService.asked("schedule-flag"), [{ flag: "vacation", member: "Bert", act: "end", until: 0 }], "what was ended");
+		await hubStage.press("index-list button.button-set-overtime");
+		await hubStage.confirmBox("set-flag");
+		await hubStage.until(() => hubService.asked("schedule-flag").length === 2, "overtime asked");
+		assertEqual(hubService.asked("schedule-flag")[1], { flag: "overtime", member: "", act: "set", until: 0 }, "overtime of the team");
+	},
+	async "schedule: the owner changes the work time and the weekend, from what is set"(hubStage) {
+		const hubService = createService({ "schedule-read": () => scheduleAnswer(false, []), "schedule-times": () => ["schedule-set", {}] });
+		await hubStage.open({ ...hubService.openOptions, keptValues: { "portal.mode": "schedule" } });
+		await hubStage.press("index-list button.button-set-work-time");
+		await hubStage.find("modal-screen form-row");
+		assertEqual(hubStage.findAll("modal-screen input[type=time]").map((clockInput) => clockInput.value), ["07:00", "20:00"], "the hours as they are");
+		assertEqual(hubStage.findAll("modal-screen input[type=checkbox]").map((dayInput) => dayInput.checked), [true, true, true, true, true, false, false, false, false, false, false, false, true, true], "the days as they are");
+		await hubStage.type("modal-screen input[type=time]", "08:30");
+		await hubStage.confirmBox("set-flag");
+		assertEqual(hubService.asked("schedule-times"), [{ start: "08:30", until: "20:00", days: "workdays", weekend: "sat,sun" }], "days that are all but the weekend stay so");
+		await hubStage.until(() => hubService.asked("schedule-read").length === 2, "read again");
+		await hubStage.press("index-list button.button-set-work-time");
+		await hubStage.press("modal-screen input[type=checkbox]");
+		await hubStage.confirmBox("set-flag");
+		assertEqual(hubService.asked("schedule-times")[1], { start: "07:00", until: "20:00", days: "tue,wed,thu,fri", weekend: "sat,sun" }, "chosen days");
+	},
+	async "schedule: an admin sets overtime, and is offered no work time"(hubStage) {
+		const ownSession = createSession();
+		await hubStage.open({ ...createService({ "schedule-read": () => scheduleAnswer(false, []), "restore-session": () => ["session-data", { ...ownSession, user: { ...ownSession.user, offers: ownSession.user.offers.filter((commandName) => commandName !== "schedule-times") } }] }).openOptions, keptValues: { "portal.mode": "schedule" } });
+		await hubStage.find("index-list button.button-set-overtime");
+		assertEqual(hubStage.findAll("index-list button.button-set-work-time").length, 0, "the owner alone changes it");
+	},
+	async "schedule: one who only reads it is offered no act"(hubStage) {
+		const ownSession = createSession();
+		await hubStage.open({ ...createService({ "schedule-read": () => scheduleAnswer(true, [{ member: "Bert", flag: "vacation", left: 0 }]), "restore-session": () => ["session-data", { ...ownSession, user: { ...ownSession.user, offers: ownSession.user.offers.filter((commandName) => !["schedule-flag", "schedule-times"].includes(commandName)) } }] }).openOptions, keptValues: { "portal.mode": "schedule" } });
+		await hubStage.showTexts("index-list button.tile b", ["Bert"]);
+		assertEqual(hubStage.findAll("index-list title-side button").length, 0, "buttons in the heads");
+	},
+	async "subsystems: the installed stand before the missing, each says what it is, and one is read"(hubStage) {
+		const hubService = createService(SUBSYSTEM_ANSWERS);
+		await hubStage.open({ ...hubService.openOptions, keptValues: { "portal.mode": "subsystems" } });
+		await hubStage.showTexts(`${SUBSYSTEM_TILES} b`, [".local", "deploy", "agents", "remote"]);
+		assertEqual(hubStage.findAll("index-list index-header > :first-child").map((headNode) => headNode.dataset.t), ["subsystems-installed", "subsystems-missing"], "the groups");
+		assertEqual(hubStage.findAll(`${SUBSYSTEM_TILES} [data-t]`).map((wordNode) => wordNode.dataset.t), ["subsystem-local", "subsystem-deploy", "subsystem-agents", "subsystem-remote"], "what each is");
+		await pressTile(hubStage, "subsystems/deploy");
+		await hubStage.pressEntry("subsystem/open:subsystems/deploy");
+		await hubStage.showTexts("screen.document header-body b", ["deploy"]);
+		await hubStage.showTexts("screen.document .address", ["git@rig.example:tools/deploy.git"]);
+		assertEqual([hubService.asked("subsystem-read"), hubStage.texts("screen.document strong")], [[{ name: "deploy" }], ["deploys"]], "what was read, and its text");
+	},
+	async "subsystems: an act asks first, an uninstall asks for the name, and its task opens"(hubStage) {
+		const startedTask = { ...TASK_ROWS[0], id: "task-9", name: "Install remote", line: "deploy", state: "running" };
+		const hubService = createService({ ...SUBSYSTEM_ANSWERS, "tasks-read": readTasks, "task-output": readOutput, "subsystem-run": () => ["deploy-task", { task: "task-9" }] });
+		await hubStage.open({ ...hubService.openOptions, keptValues: { "portal.mode": "subsystems" } });
+		await pressTile(hubStage, "subsystems/.local");
+		assertEqual(hubStage.entryKeys("subsystem"), ["open:subsystems/.local"], "the base has no act");
+		await hubStage.find("[data-menu=subsystem] .menu-s-subsystem-base");
+		await pressTile(hubStage, "subsystems/agents");
+		assertEqual(hubStage.entryKeys("subsystem"), ["open:subsystems/agents", "subsystem-update:agents/update"], "the console of the Hub is only updated");
+		await hubStage.find("[data-menu=subsystem] .menu-s-subsystem-console");
+		await pressTile(hubStage, "subsystems/deploy");
+		assertEqual(hubStage.entryKeys("subsystem"), ["open:subsystems/deploy", "subsystem-update:deploy/update", "subsystem-uninstall:deploy/uninstall"], "what goes stands last");
+		await hubStage.pressEntry("subsystem/subsystem-uninstall:deploy/uninstall");
+		await hubStage.find("modal-screen [data-t=q-subsystem-uninstall]");
+		assertEqual(hubStage.findAll("modal-screen input").length, 1, "the name is typed first");
+		await hubStage.press("modal-screen button.button-cancel");
+		await hubStage.absent("modal-screen");
+		assertEqual(hubService.asked("subsystem-run"), [], "asked before a yes");
+		await pressTile(hubStage, "subsystems/remote");
+		await hubStage.pressEntry("subsystem/subsystem-install:remote/install");
+		await hubStage.press("modal-screen button.button-subsystem-install");
+		await hubStage.until(() => hubService.asked("subsystem-run").length === 1, "asked");
+		hubService.push("notify-tasks", { lines: TASK_LINES, tasks: [startedTask] });
+		await hubStage.showTexts("screen.task header-body b", ["Install remote"]);
+		assertEqual(hubService.asked("subsystem-run"), [{ name: "remote", act: "install" }], "what was asked");
+	},
+	async "subsystems: all are updated from the head of the list, and one who only reads has no act"(hubStage) {
+		const hubService = createService({ ...SUBSYSTEM_ANSWERS, "subsystem-run": () => ["notify-error", { message: "refused", detail: "a build is under way" }] });
+		await hubStage.open({ ...hubService.openOptions, keptValues: { "portal.mode": "subsystems" } });
+		await hubStage.press("index-list button.button-subsystem-update-all");
+		await hubStage.press("modal-screen button.button-subsystem-update");
+		await hubStage.until(() => hubStage.texts("modal-screen form-message, modal-screen view-text").some((shownText) => shownText.includes("a build is under way")), "why not");
+		assertEqual(hubService.asked("subsystem-run"), [{ name: "all", act: "update" }], "what was asked");
+		await hubStage.press("modal-screen button.button-cancel");
+		await hubStage.absent("modal-screen");
+		await hubStage.open({ ...createService({ ...SUBSYSTEM_ANSWERS, "restore-session": () => { const ownSession = createSession(); return ["session-data", { ...ownSession, user: { ...ownSession.user, offers: ownSession.user.offers.filter((commandName) => commandName !== "subsystem-run") } }]; } }).openOptions, keptValues: { "portal.mode": "subsystems" } });
+		await pressTile(hubStage, "subsystems/deploy");
+		assertEqual([hubStage.entryKeys("subsystem"), hubStage.findAll("index-list button.button-subsystem-update-all").length], [["open:subsystems/deploy"], 0], "an admin who is not the owner");
+	},
+	async "subsystems: a rig with nothing that runs tasks says so"(hubStage) {
+		await hubStage.open({ ...createService({ "subsystem-list": () => ["subsystem-names", { isMissing: true, entries: SUBSYSTEM_ROWS.map((rowData) => ({ ...rowData, acts: [] })) }] }).openOptions, keptValues: { "portal.mode": "subsystems" } });
+		await hubStage.find("index-list p[data-t=s-subsystems-no-tasks]");
+		await hubStage.absent("index-list button.button-subsystem-update-all");
+	},
 	async "places: workspaces stand before folders, each says what it is, and one is read with what stands in it"(hubStage) {
 		const hubService = createService(PLACE_ANSWERS);
 		await hubStage.open({ ...hubService.openOptions, keptValues: { "portal.mode": "places" } });
 		await hubStage.showTexts(`${PLACE_TILES} b`, ["Ws Lamps", "Old Hall"]);
 		assertEqual(hubStage.findAll("index-list index-header > :first-child").map((headNode) => headNode.dataset.t), ["places-workspace", "places-directory"], "the groups");
-		assertEqual(hubStage.findAll(PLACE_TILES).map((tileNode) => [tileNode.querySelector("span").textContent, tileNode.textContent.includes("2"), [...tileNode.querySelectorAll("[data-t]")].map((wordNode) => wordNode.dataset.t)]), [["/work/ws-lamps", true, ["place-here", "place-sessions"]], ["/work/old-hall", false, ["place-absent"]]], "what each says");
+		assertEqual(hubStage.findAll(PLACE_TILES).map((tileNode) => [tileNode.textContent.match(/\/\S+/u)?.[0] ?? "", tileNode.textContent.includes("2"), [...tileNode.querySelectorAll("[data-t]")].map((wordNode) => wordNode.dataset.t)]), [["", true, ["place-here", "place-sessions"]], ["", false, ["place-absent"]]], "what each says, and no path");
 		await pressTile(hubStage, "places/ws-lamps");
 		await hubStage.pressEntry("document/open:places/ws-lamps");
 		await hubStage.showTexts("screen.document header-body b", ["Ws Lamps"]);
@@ -4501,6 +4721,17 @@ await runCases({
 		await hubStage.press("[data-menu=group] button[data-arg='product:lamps/dispatch/pending']");
 		await hubStage.find("index-list button.tile[data-arg='board/i1']");
 		assertEqual([hubService.asked("act-as"), sessionStorage.getItem("portal.only")], [[], "product:lamps"], "no role is asked for, and the list holds the product");
+	},
+
+	async "the people of a product stand on its card with what each one is there"(hubStage) {
+		await hubStage.open(createService().openOptions);
+		const personRoles = () => hubStage.findAll("[data-menu=group] button[data-arg^='people/']").map((edgeNode) => [edgeNode.dataset.arg, edgeNode.querySelector("menu-value [data-t]")?.dataset.t]);
+		await openGroupMenu(hubStage, "product:lamps");
+		await hubStage.find("[data-menu=group] button[data-arg='people/ada']");
+		assertEqual(personRoles(), [["people/ada", "tier-client"]], "the tier held for that product, not the one of the team");
+		await openGroupMenu(hubStage, "work:home");
+		await hubStage.find("[data-menu=group] button[data-arg='people/bert']");
+		assertEqual(personRoles(), [["people/bert", "kind-member"]], "a member of the team");
 	},
 
 	async "a product with no count shows its facts alone, and a read that is refused is said in its menu"(hubStage) {

@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## MagicHubDeployRead.include -- the command `deploy-read` of the Hub, sourced by MagicHubTool.sh inside its function: {"name"} answers the frame `deploy-facts` (MagicHubDeploys.awk), what a deploy of one project stands on. No host is asked, and a setting comes by its name alone.
+local deployName deployRows deployCheckout=""
+deployName="$( MagicHubField arguments.name )"
+## the tooling reads names that may be unset
+set +u
+deployRows="$( . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalTools.ManagerDeploy.include" --manager-deploy-project-read "$deployName" )" || {
+	## the reader ends with 1 for a name it does not know and for an index it cannot read: only the first is a refusal
+	deployRows="$( . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalTools.ManagerDeploy.include" --manager-deploy-target-list )" || return 2
+	case $'\n'"$deployRows" in *$'\n'"deploy-target"$'\t'"$deployName"$'\t'*) return 2 ;; esac
+	echo "no such project" >&2
+	return 1
+}
+## a sync takes a project that is a checkout of its own
+[ ! -d "$MMDAPP/source/$deployName/.git" ] || deployCheckout=1
+DEPLOY_NAME="$deployName" DEPLOY_CHECKOUT="$deployCheckout" LC_ALL=C awk -f "$toolFolder/MagicHubJsonEmit.awk" -f "$toolFolder/MagicHubDeploys.awk" <<< "$deployRows"

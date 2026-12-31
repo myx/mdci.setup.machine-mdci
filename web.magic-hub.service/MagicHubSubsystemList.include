@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## MagicHubSubsystemList.include -- the command `subsystem-list` of the Hub, sourced by MagicHubTool.sh inside its function: the frame `subsystem-names` (MagicHubSubsystems.awk), the subsystems of the tooling and what may be done with each.
+local subsystemRows managerConsoleSubsystem=agents runnerMissing=""
+[ -f "$MDLT_ORIGIN/myx/myx.distro-source/sh-lib/runner/SourceRunner.py" ] || runnerMissing=yes
+## the tooling reads names that may be unset
+set +u
+subsystemRows="$( . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalTools.ManagerSubsystem.include" --manager-subsystem-list )" || return 2
+RUNNER_MISSING="$runnerMissing" LC_ALL=C awk -f "$toolFolder/MagicHubSubsystems.awk" <<< "$subsystemRows"

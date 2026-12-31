@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## MagicHubDeployStart.include -- the command `deploy-start` of the Hub, sourced by MagicHubTool.sh inside its function: {"name", "way", "plan"} starts one deploy of one project under the name of the person, where the plan that `deploy-read` gave still stands. Answers the frame `deploy-task` {"task"}.
+local deployName deployWay deployPlan deployAnswer startTrigger=hub startPerson
+deployWay="$( MagicHubField arguments.way )"
+case "$deployWay" in files|steps|full) ;; *) echo "no such way to deploy" >&2 ; return 1 ;; esac
+deployName="$( MagicHubField arguments.name )"
+deployPlan="$( MagicHubField arguments.plan )"
+startPerson="$( MagicHubField person.account )"
+[ -n "$startPerson" ] || { echo "⛔ ERROR: $MDSC_CMD: the start names no person" >&2 ; return 2 ; }
+## the tooling reads names that may be unset
+set +u
+deployAnswer="$( . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalTools.ManagerDeployStart.include" --manager-deploy-start "$deployName" "$deployWay" "$deployPlan" 2>&1 )" || {
+	case "$deployAnswer" in
+		*" -- nothing is started") deployAnswer="${deployAnswer##*--manager-deploy-start: }" ; echo "${deployAnswer% -- nothing is started}" >&2 ; return 1 ;;
+		*"no source project of that name"*) echo "no such project" >&2 ; return 1 ;;
+	esac
+	echo "$deployAnswer" >&2
+	return 2
+}
+printf '{"command":"deploy-task","arguments":{"task":"%s"}}\n' "${deployAnswer##*deploy-task$'\t'}"

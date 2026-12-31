@@ -31,6 +31,7 @@ Provides: \
 	image-install:context-variable:MDCI_SPAWN_CLI_SERVICE:create:scaleway \
 	image-install:context-variable:MDCI_MUWS_ETC:create:/usr/local/etc \
 	image-install:context-variable:MDCI_MUWS_PAGE_ROOT:create:/usr/local/www/muws \
+	image-install:context-variable:MDCI_MUWS_SERVICE_ROOT:create:/usr/local/libexec/muws \
 	\
 	image-install:context-variable:MDCI_SOURCE_REPOS:insert:myx/mdci.setup.feature-lancedb,https://github.com/myx/mdci.setup.feature-lancedb.git \
 	image-install:context-variable:MDCI_SOURCE_REPOS:insert:myx/mdci.setup.feature-local-ai,https://github.com/myx/mdci.setup.feature-local-ai.git \
@@ -46,6 +47,8 @@ Provides: \
 	image-prepare:sync-source-files:.:web.magic-hub:web.magic-hub:.none \
 	image-prepare:source-patch-script:.:web.magic-hub:.:host/scripts/mdci-muws-page.txt \
 	image-install:deploy-sync-files:web.magic-hub:/usr/local/mdci-files/mdci-muws-page \
+	image-prepare:sync-source-files:.:web.magic-hub.service:web.magic-hub.service:.none \
+	image-install:deploy-sync-files:web.magic-hub.service:/usr/local/mdci-files/mdci-muws-service \
 	\
 	image-install:exec-update-before:host/install/common-mdci.0.prepare.txt \
 	image-install:exec-update-before:host/install/common-mdci.1.deploy-keys.txt \

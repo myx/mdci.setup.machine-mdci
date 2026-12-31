@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## MagicHubBuildStart.include -- the command `build-start` of the Hub, sourced by MagicHubTool.sh inside its function: {"way"} starts the ingest, the index or the whole build under the name of the person. Answers the frame `build-task` {"task"}.
+local buildWay buildAnswer startTrigger=hub startPerson
+buildWay="$( MagicHubField arguments.way )"
+case "$buildWay" in ingest|index|distro) ;; *) echo "no such way to build" >&2 ; return 1 ;; esac
+startPerson="$( MagicHubField person.account )"
+[ -n "$startPerson" ] || { echo "⛔ ERROR: $MDSC_CMD: the start names no person" >&2 ; return 2 ; }
+buildAnswer="$( . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalTools.ManagerBuildStart.include" --manager-build-start "$buildWay" 2>&1 )" || {
+	case "$buildAnswer" in
+		*" -- nothing is started") buildAnswer="${buildAnswer##*--manager-build-start: }" ; echo "${buildAnswer% -- nothing is started}" >&2 ; return 1 ;;
+	esac
+	echo "$buildAnswer" >&2
+	return 2
+}
+printf '{"command":"build-task","arguments":{"task":"%s"}}\n' "${buildAnswer##*build-task$'\t'}"

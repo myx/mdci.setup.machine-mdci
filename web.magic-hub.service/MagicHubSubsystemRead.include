@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## MagicHubSubsystemRead.include -- the command `subsystem-read` of the Hub, sourced by MagicHubTool.sh inside its function: {"name"} answers the frame `subsystem-text` {name, repository, text}: the address one subsystem is taken from, and its manual.
+local subsystemName subsystemText
+subsystemName="$( MagicHubField arguments.name )"
+case "$subsystemName" in .local|system|deploy|source|remote|agents) ;; *) echo "no such subsystem" >&2 ; return 1 ;; esac
+## the tooling reads names that may be unset
+set +u
+subsystemText="$( . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalTools.ManagerSubsystem.include" --manager-subsystem-read "$subsystemName" )" || return 2
+SUBSYSTEM_NAME="$subsystemName" LC_ALL=C awk -f "$toolFolder/MagicHubJsonEmit.awk" -f "$toolFolder/MagicHubSubsystemRead.awk" <<< "$subsystemText"

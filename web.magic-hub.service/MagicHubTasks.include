@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## MagicHubTasks.include -- the commands of tasks of the Hub, sourced by MagicHubTool.sh inside its function. The runner of tasks of the source tooling answers each, as JSON of its own.
+##   tasks-read {before, tasks}        the frame `task-items`: {"lines", "tasks", "next"}: the newest and what is open, or a page older than `before`, and those named in `tasks`, separated by spaces
+##   task-output {task, position}      the frame `task-text`: {"task", "position", "text", "next", "isMore"}; the position is in bytes
+##   task-stop {task}                  the frame `task-item`: the record of the task, whose reason names the person
+local taskWanted taskNamed taskPosition taskLines taskAnswer taskRc=0
+local -a taskRunner=( python3 -B "$MDLT_ORIGIN/myx/myx.distro-source/sh-lib/runner/SourceRunner.py" )
+if [ "$1" = --tasks-read ] ; then
+	taskWanted="$( MagicHubField arguments.before )"
+	taskNamed="$( MagicHubField arguments.tasks )"
+	case "$taskWanted$taskNamed" in *[!A-Za-z0-9\ -]*) echo "no such task" >&2 ; return 1 ;; esac
+	taskLines="$( "${taskRunner[@]}" --line-list )" || return 2
+	## unquoted: names separated by spaces, with nothing a shell expands
+	taskAnswer="$( "${taskRunner[@]}" --task-page 100 "$taskWanted" $taskNamed )" || return 2
+	printf '{"command":"task-items","arguments":{"lines":%s,%s}\n' "$taskLines" "${taskAnswer#?}"
+	return 0
+fi
+taskWanted="$( MagicHubField arguments.task )"
+case "$taskWanted" in ''|-*|*[!A-Za-z0-9-]*) echo "no such task" >&2 ; return 1 ;; esac
+if [ "$1" = --task-output ] ; then
+	taskPosition="$( MagicHubField arguments.position )"
+	case "$taskPosition" in ''|0?*|*[!0-9]*) echo "no such position" >&2 ; return 1 ;; esac
+	taskAnswer="$( "${taskRunner[@]}" --task-output "$taskWanted" "$taskPosition" 2>&1 )" || taskRc=$?
+else
+	taskAnswer="$( "${taskRunner[@]}" --task-stop "$taskWanted" "stopped by $( MagicHubField person.account )" 2>&1 )" || taskRc=$?
+fi
+case "$taskRc" in
+	0) ;;
+	10) echo "${taskAnswer##*DistroSourceRunner: }" >&2 ; return 1 ;;
+	*) echo "$taskAnswer" >&2 ; return 2 ;;
+esac
+if [ "$1" = --task-output ] ; then
+	printf '{"command":"task-text","arguments":{"task":"%s","position":%s,%s}\n' "$taskWanted" "$taskPosition" "${taskAnswer#?}"
+else
+	printf '{"command":"task-item","arguments":%s}\n' "$taskAnswer"
+fi

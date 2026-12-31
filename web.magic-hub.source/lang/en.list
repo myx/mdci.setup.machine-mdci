@@ -5,6 +5,9 @@ settings|Settings
 language|Language
 debug|Debug
 index-mode|Index
+interface-language-browser|Browser language
+interface-language-system|System language
+interface-looks|Look & Feel
 session|Session
 group|Workspace
 person|Person
@@ -29,6 +32,14 @@ plans-preparing|Being prepared
 plans-unknown|With no state
 plans-done|Done, not closed yet
 plans-closed|Archive
+plans-goal|Current goals
+plans-backlog|Backlogs
+plans-sketch|Sketches
+plans-proposal|Proposals
+plan-goal|Goals
+plan-backlog|Backlog
+plan-sketch|Sketch
+plan-proposal|Proposal
 plan-epic|Epic
 plan-plan|Plan
 routines|Routines
@@ -46,8 +57,87 @@ place-how-named|Named by the routine
 place-how-present|Those who are there
 place-how-none|Nobody on this rig
 start-routine|Start this routine
+member-files|Its files
+member-grants|What it may touch
+grant-covers|Covers
+grant-access|Access
+grant-from|From
+grant-ends|Until
+member-away|It starts nothing here for now.
+start-with|Start a session with this member
 q-routine|It follows its own steps. Add what to work on where it needs that. Put no secret in it.
 plan-open|Still open
+schedule|Work time
+schedule-now|Now
+schedule-away|Vacation and overtime
+away|Away or on overtime
+set-away|Vacation or overtime
+end-away|End it now
+set-work-time|Change work time
+work-start|From
+work-until|Until
+work-days|Work days
+work-weekend|Weekend
+q-set-work-time|In these hours the whole team is at work, on the clock of the team. Outside them only overtime or an emergency brings it to work.
+set-overtime|Set overtime
+set-flag|Set
+end-overtime|End overtime
+away-member|Team member
+away-flag|What it is
+away-until|Until
+away-open|Until somebody ends it
+flag-worktime|Work time
+flag-weekend|Weekend
+flag-holidays|Holidays
+flag-holding|New starts wait
+flag-emergency|Emergency
+flag-overtime|Overtime
+flag-learning|Learning
+flag-supervised|Supervised
+flag-idle-tasks|Tasks for idle time
+flag-vacation|Vacation
+next-worktime-starts|Work starts
+next-worktime-ends|Work ends
+next-holidays-ends|Holidays end
+next-emergency-ends|The emergency ends
+next-overtime-ends|Overtime ends
+day-mon|Monday
+day-tue|Tuesday
+day-wed|Wednesday
+day-thu|Thursday
+day-fri|Friday
+day-sat|Saturday
+day-sun|Sunday
+s-schedule-free|No work
+q-set-away|A member on vacation gets no new work. One on overtime works outside the work time too. With no end it holds until somebody ends it.
+q-end-vacation|The member takes new work again at once.
+q-end-overtime|From now on the work time holds again.
+q-set-overtime|The whole team works outside the work time too. It ends at the moment you choose, and at the latest when the next work time starts.
+alarms|Not well
+s-all-well|All is well
+subsystems|Subsystems
+subsystem|Subsystem
+subsystems-installed|Installed
+subsystems-missing|Not installed
+subsystems-all|All of them
+subsystem-local|Installs and updates the others
+subsystem-system|Shared by source and deploys
+subsystem-deploy|Deploys to hosts
+subsystem-source|Takes in the source and builds it
+subsystem-remote|Works on other hosts
+subsystem-agents|The team of agents, and the Hub
+subsystem-install|Install
+subsystem-update|Update
+subsystem-update-all|Update all
+subsystem-uninstall|Uninstall
+s-subsystem-base|It is updated together with all the others.
+s-subsystem-shared|It comes with source and deploys, and is updated with all the others.
+s-subsystem-console|The Hub is part of it, so it is not uninstalled here.
+s-subsystem-runner|It runs the tasks of the Hub, so it is not uninstalled here.
+s-subsystems-no-tasks|Nothing here runs tasks. Install source from the console first, then the others can be installed here.
+q-subsystem-install|Its newest version is fetched and set up on the rig. This goes on when the Hub is closed.
+q-subsystem-update|The newest version is fetched and takes the place of the one that is installed. The pages of the Hub change only with a deploy. This goes on when the Hub is closed.
+q-subsystem-uninstall|It is removed from the rig, and what it does stops working here. The data of the workspace stays.
 deploys|Deploys
 consoles|Consoles
 config|Configuration
@@ -378,6 +468,17 @@ chart-tokens|Tokens
 panel-team|The team
 panel-team-data|Data of the team
 panel-loop|Main loop
+panel-services|Services
+figure-services-schedule-thread|The schedule
+figure-services-comms-reader|Reading of messages
+figure-services-comms-outbox|Messages to send
+figure-services-planned-maintenance|Planned maintenance, time left
+figure-services-starts-held|Starts are held
+value-runs|Runs
+value-stopped|Stopped
+value-not-started|Not started
+value-unknown|Unknown
+value-no-end|With no end
 panel-machine|The machine
 panel-disk|Disk space
 panel-testing|Checks to run again
@@ -408,7 +509,6 @@ figure-tokens-not-whole|Sessions counted in part
 figure-team-members|Members known
 figure-team-startable|Members that can start
 figure-team-running|Members at work now
-figure-team-data-root|Folder of the data
 figure-team-data-mode|Mode of the workspace
 figure-team-data-present|The data is there
 figure-team-data-size|Size of the data

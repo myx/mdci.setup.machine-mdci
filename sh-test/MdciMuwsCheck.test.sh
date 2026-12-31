@@ -40,11 +40,12 @@ rigNew(){ ## run name -- a host of its own, with the toolchain and the settings 
 	: > "$rigRoot/log"
 	mkdir -p "$rigRoot/files/mdci-muws-page/i" "$rigRoot/page"
 	echo new > "$rigRoot/files/mdci-muws-page/index.html" ; echo mark > "$rigRoot/files/mdci-muws-page/i/mark.svg" ; chmod -R o-rwx "$rigRoot/files/mdci-muws-page"
+	mkdir -p "$rigRoot/files/mdci-muws-service" "$rigRoot/service" ; echo new > "$rigRoot/files/mdci-muws-service/MagicHubStart.sh" ; chmod 600 "$rigRoot/files/mdci-muws-service/MagicHubStart.sh" ; echo old > "$rigRoot/service/MagicHubStart.sh" ; echo gone > "$rigRoot/service/gone.py"
 	echo old > "$rigRoot/page/index.html" ; echo gone > "$rigRoot/page/gone.js"
 }
 rigRun(){ ## shell, NAME=value... -- the step on the host of the last rigNew: status in rigRc
 	local rigShell="$1" ; shift ; rigRc=0
-	env -i PATH="$rigTmp/stubs:/usr/bin:/bin" RIG_LOG="$rigRoot/log" MDCI_HOME="$rigRoot/home" MDCI_ACCOUNT=acct MDCI_FILES_PATH="$rigRoot/files" MDCI_MUWS_ETC="$rigEtc" MDCI_MUWS_PAGE_ROOT="$rigRoot/page" "$@" \
+	env -i PATH="$rigTmp/stubs:/usr/bin:/bin" RIG_LOG="$rigRoot/log" MDCI_HOME="$rigRoot/home" MDCI_ACCOUNT=acct MDCI_FILES_PATH="$rigRoot/files" MDCI_MUWS_ETC="$rigEtc" MDCI_MUWS_PAGE_ROOT="$rigRoot/page" MDCI_MUWS_SERVICE_ROOT="$rigRoot/service" "$@" \
 		"$rigShell" "$rigStep" > "$rigRoot/out" 2>&1 < /dev/null || rigRc=$?
 }
 rigHas(){ ## file, fixed text -- how many lines hold it
@@ -76,12 +77,16 @@ i
 index.html"
 	rigAssert "[$rigWord] the return address of a provider leads to the service, its reply kept" "$( rigHas "$rigConf" 'location = /sign-in-return { return 302 https://rig.example/rig/portal/sign-in-return$is_args$args; }' )" 1
 	rigAssert "[$rigWord] the service is enabled and started before nginx" "$( grep -E '^(service|sysrc (muwsd|nginx)_enable)' "$rigRoot/log" | tr '\n' '|' )" "sysrc muwsd_enable=YES|service muwsd restart|sysrc nginx_enable=YES|service nginx restart|"
+	rigAssert "[$rigWord] the service of this deploy is in place, whole, and its account can run it and not change it" "$( cat "$rigRoot/service/MagicHubStart.sh" ) $( ls -l "$rigRoot/service/MagicHubStart.sh" | cut -c1-10 ) $( ls "$rigRoot/service" )" "new -rwxr-xr-x MagicHubStart.sh"
+	rigAssert "[$rigWord] the start of the host is told where the service stands" "$( rigHas "$rigRoot/log" "muwsd_service=$rigRoot/service" )" 1
 	rigNew "$rigWord-stopped" ; rigRun "$rigShell" MDCI_MUWS_DOMAIN=rig.example MDCI_MUWS_MODE=front RIG_FAIL=pkg
-	rigAssert "[$rigWord] a deploy that stops before the service leaves the page of that service" "$rigRc $( cat "$rigRoot/page/index.html" )" "1 old"
+	rigAssert "[$rigWord] a deploy that stops before the service leaves that service and its page" "$rigRc $( cat "$rigRoot/page/index.html" "$rigRoot/service/MagicHubStart.sh" | tr '\n' ' ' )" "1 old old "
 	rigNew "$rigWord-nopage" ; rm -r "$rigRoot/files/mdci-muws-page" ; rigRun "$rigShell" MDCI_MUWS_DOMAIN=rig.example MDCI_MUWS_MODE=front
 	rigAssert "[$rigWord] a deploy that brings no page says so and keeps the one there is" "$rigRc $( cat "$rigRoot/page/index.html" ) $( rigHas "$rigRoot/out" 'WARNING: mdci:muws: this deploy brought no page' )" "0 old 1"
+	rigNew "$rigWord-noservice" ; rm -r "$rigRoot/files/mdci-muws-service" ; rigRun "$rigShell" MDCI_MUWS_DOMAIN=rig.example MDCI_MUWS_MODE=front
+	rigAssert "[$rigWord] a deploy that brings no service stops, and the service and the page of before stay together" "$rigRc $( cat "$rigRoot/page/index.html" "$rigRoot/service/MagicHubStart.sh" | tr '\n' ' ' )$( rigHas "$rigRoot/out" '⛔ ERROR: mdci:muws: this deploy brought no service of the Hub' ) $( rigHas "$rigRoot/log" 'service muwsd' )" "1 old old 1 0"
 	rigRoot="$rigTmp/$rigWord-front" ; rigEtc="$rigRoot/etc"
-	rigAssert "[$rigWord] the rc.d script parses, is executable, and starts the Hub" "$( "$rigShell" -n "$rigEtc/rc.d/muwsd" 2>&1 && [ -x "$rigEtc/rc.d/muwsd" ] && rigHas "$rigEtc/rc.d/muwsd" '--intern-rig-portal' )" 1
+	rigAssert "[$rigWord] the rc.d script parses, is executable, and starts the Hub" "$( "$rigShell" -n "$rigEtc/rc.d/muwsd" 2>&1 && [ -x "$rigEtc/rc.d/muwsd" ] && rigHas "$rigEtc/rc.d/muwsd" 'muwsd_command="$muwsd_service/MagicHubStart.sh"' ) $( rigHas "$rigEtc/rc.d/muwsd" DistroAgentsTools )" "1 0"
 	rigAssert "[$rigWord] monit watches it" "$( rigHas "$rigEtc/monitrc-muwsd.conf" 'check process muwsd' ) $( rigHas "$rigRoot/log" 'monit reload' )" "1 1"
 	rigGoogle="$rigRoot/home/workspace.mdci/.local/agents/rig-portal/providers/google.conf"
 	rigAssert "[$rigWord] Google signs in with the client the host names, and comes back to this host" "$( tr '\n' '|' < "$rigGoogle" 2> /dev/null )" "issuer: https://accounts.google.com|client-id: client-one|client-secret: secret-one|return-url: https://rig.example/sign-in-return|"
@@ -139,7 +144,7 @@ index.html"
 	rigNew "$rigWord-foreign" ; printf 'events { worker_connections 7; }\n' > "$rigEtc/nginx/nginx.conf"
 	rigRun "$rigShell" MDCI_MUWS_DOMAIN=rig.example MDCI_MUWS_MODE=front
 	rigAssert "[$rigWord] an nginx.conf of somebody else stops the step and stays as it is" "$rigRc $( rigHas "$rigRoot/out" '⛔ ERROR: mdci:muws: ' ) $( cat "$rigEtc/nginx/nginx.conf" )" "1 1 events { worker_connections 7; }"
-	for rigWrong in "MDCI_MUWS_MODE=" "MDCI_MUWS_MODE=other" "MDCI_MUWS_MODE=standalone" "MDCI_MUWS_MODE=front MDCI_MUWS_DOMAIN=a;b" "MDCI_MUWS_MODE=front MDCI_MUWS_HTTP_PORT=8x" "MDCI_MUWS_MODE=front MDCI_MUWS_TRUSTED_PROXIES=1.2.3.4;x" "MDCI_MUWS_MODE=front MDCI_MUWS_PAGE_ROOT=/a;b" \
+	for rigWrong in "MDCI_MUWS_MODE=" "MDCI_MUWS_MODE=other" "MDCI_MUWS_MODE=standalone" "MDCI_MUWS_MODE=front MDCI_MUWS_DOMAIN=a;b" "MDCI_MUWS_MODE=front MDCI_MUWS_HTTP_PORT=8x" "MDCI_MUWS_MODE=front MDCI_MUWS_TRUSTED_PROXIES=1.2.3.4;x" "MDCI_MUWS_MODE=front MDCI_MUWS_PAGE_ROOT=/a;b" "MDCI_MUWS_MODE=front MDCI_MUWS_SERVICE_ROOT=/a;b" \
 		"MDCI_MUWS_MODE=front MDCI_MUWS_KEYCLOAK_ISSUER=https://id.example/realms/one" "MDCI_MUWS_MODE=front MDCI_MUWS_KEYCLOAK_CLIENT_ID=a MDCI_MUWS_KEYCLOAK_CLIENT_SECRET=b" \
 		"MDCI_MUWS_MODE=front MDCI_MUWS_KEYCLOAK_ISSUER=http://id.example/realms/one MDCI_MUWS_KEYCLOAK_CLIENT_ID=a MDCI_MUWS_KEYCLOAK_CLIENT_SECRET=b" ; do
 		rigNew "$rigWord-wrong" ; rm -rf -- "$rigTmp/$rigWord-wrong" ; rigNew "$rigWord-wrong"

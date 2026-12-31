@@ -5,6 +5,9 @@ settings|Настройки
 language|Язык
 debug|Отладка
 index-mode|Список
+interface-language-browser|Язык браузера
+interface-language-system|Язык системы
+interface-looks|Внешний вид
 session|Сеанс
 group|Рабочее место
 person|Участник
@@ -29,6 +32,14 @@ plans-preparing|Готовятся
 plans-unknown|Без состояния
 plans-done|Сделаны, ещё не закрыты
 plans-closed|Архив
+plans-goal|Текущие цели
+plans-backlog|Бэклоги
+plans-sketch|Наброски
+plans-proposal|Предложения
+plan-goal|Цели
+plan-backlog|Бэклог
+plan-sketch|Набросок
+plan-proposal|Предложение
 plan-epic|Эпик
 plan-plan|План
 routines|Процедуры
@@ -46,8 +57,87 @@ place-how-named|Назван процедурой
 place-how-present|Кто есть на месте
 place-how-none|Никого на этой машине
 start-routine|Запустить эту процедуру
+member-files|Файлы участника
+member-grants|К чему есть доступ
+grant-covers|Что охватывает
+grant-access|Доступ
+grant-from|Откуда
+grant-ends|До
+member-away|Пока участник здесь ничего не запускает.
+start-with|Начать сеанс с этим участником
 q-routine|Она идёт по своим шагам. Допишите, над чем работать, если ей это нужно. Не пишите секретов.
 plan-open|Ещё открыто
+schedule|Рабочее время
+schedule-now|Сейчас
+schedule-away|Отпуск и сверхурочная работа
+away|В отпуске или на сверхурочной работе
+set-away|Отпуск или сверхурочная работа
+end-away|Завершить сейчас
+set-work-time|Изменить рабочее время
+work-start|С
+work-until|До
+work-days|Рабочие дни
+work-weekend|Выходные
+q-set-work-time|В эти часы работает вся команда, по часам команды. Вне этих часов она работает только сверхурочно или при чрезвычайной ситуации.
+set-overtime|Включить сверхурочную работу
+set-flag|Включить
+end-overtime|Завершить сверхурочную работу
+away-member|Участник команды
+away-flag|Что это
+away-until|До
+away-open|Пока кто-нибудь не завершит
+flag-worktime|Рабочее время
+flag-weekend|Выходные
+flag-holidays|Праздники
+flag-holding|Новые запуски ждут
+flag-emergency|Авария
+flag-overtime|Сверхурочная работа
+flag-learning|Обучение
+flag-supervised|Под надзором
+flag-idle-tasks|Задачи на свободное время
+flag-vacation|Отпуск
+next-worktime-starts|Работа начнётся
+next-worktime-ends|Работа закончится
+next-holidays-ends|Праздники закончатся
+next-emergency-ends|Авария закончится
+next-overtime-ends|Сверхурочная работа закончится
+day-mon|Понедельник
+day-tue|Вторник
+day-wed|Среда
+day-thu|Четверг
+day-fri|Пятница
+day-sat|Суббота
+day-sun|Воскресенье
+s-schedule-free|Нет работы
+q-set-away|Участник в отпуске не получает новой работы. Участник на сверхурочной работе работает и вне рабочего времени. Без срока это действует, пока кто-нибудь не завершит.
+q-end-vacation|Участник сразу снова берёт новую работу.
+q-end-overtime|С этого момента снова действует рабочее время.
+q-set-overtime|Вся команда работает и вне рабочего времени. Это закончится в выбранный момент, самое позднее с началом следующего рабочего времени.
+alarms|Не в порядке
+s-all-well|Всё в порядке
+subsystems|Подсистемы
+subsystem|Подсистема
+subsystems-installed|Установлены
+subsystems-missing|Не установлены
+subsystems-all|Все
+subsystem-local|Устанавливает и обновляет остальные
+subsystem-system|Общая для исходников и развёртываний
+subsystem-deploy|Развёртывает на хосты
+subsystem-source|Принимает исходники и собирает их
+subsystem-remote|Работает на других хостах
+subsystem-agents|Команда агентов и сам Hub
+subsystem-install|Установить
+subsystem-update|Обновить
+subsystem-update-all|Обновить все
+subsystem-uninstall|Удалить
+s-subsystem-base|Обновляется вместе со всеми остальными.
+s-subsystem-shared|Приходит с исходниками и развёртываниями и обновляется вместе со всеми.
+s-subsystem-console|Hub — её часть, поэтому здесь её не удалить.
+s-subsystem-runner|Она выполняет задачи Hub, поэтому здесь её не удалить.
+s-subsystems-no-tasks|Здесь ничто не выполняет задачи. Сначала установите source из консоли, потом остальные можно будет установить здесь.
+q-subsystem-install|Самая новая версия будет загружена и установлена на риг. Это продолжается, даже если закрыть Hub.
+q-subsystem-update|Самая новая версия будет загружена и заменит установленную. Страницы Hub меняются только с развёртыванием. Это продолжается, даже если закрыть Hub.
+q-subsystem-uninstall|Она будет удалена с рига, и то, что она делает, здесь перестанет работать. Данные рабочего пространства останутся.
 deploys|Развёртывания
 consoles|Консоли
 config|Конфигурация
@@ -378,6 +468,17 @@ chart-tokens|Токены
 panel-team|Команда
 panel-team-data|Данные команды
 panel-loop|Главный цикл
+panel-services|Службы
+figure-services-schedule-thread|Расписание
+figure-services-comms-reader|Чтение сообщений
+figure-services-comms-outbox|Сообщения к отправке
+figure-services-planned-maintenance|Плановые работы, осталось
+figure-services-starts-held|Запуски приостановлены
+value-runs|Работает
+value-stopped|Остановлена
+value-not-started|Не запущена
+value-unknown|Неизвестно
+value-no-end|Без срока
 panel-machine|Машина
 panel-disk|Место на диске
 panel-testing|Проверки на повтор
@@ -408,7 +509,6 @@ figure-tokens-not-whole|Сеансов посчитано частично
 figure-team-members|Известно участников
 figure-team-startable|Участников можно запустить
 figure-team-running|Участников работает сейчас
-figure-team-data-root|Папка данных
 figure-team-data-mode|Режим рабочего места
 figure-team-data-present|Данные на месте
 figure-team-data-size|Размер данных

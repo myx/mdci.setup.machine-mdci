@@ -4,8 +4,8 @@ const SAMPLE_NOW = Date.now() / 1000;
 export const SAMPLE_ROWS = {
 	groups: [{ id: "g1", name: "Farm", kind: "product", mine: false }, { id: "g2", name: "Web services", kind: "product", mine: false }, { id: "g3", name: "My watch list", mine: true }],
 	people: [
-		{ id: "p1", name: "Rig owner", note: "owner@example.org", role: "owner", groups: ["g1", "g2", "g3"] },
-		{ id: "p2", name: "Guest reviewer", note: "guest@example.org", role: "contact", groups: ["g2"] },
+		{ id: "p1", name: "Rig owner", note: "tier-owner", tiers: { g1: "tier-owner", g2: "tier-owner" }, role: "owner", groups: ["g1", "g2", "g3"] },
+		{ id: "p2", name: "Guest reviewer", note: "tier-client", tiers: { g2: "tier-client" }, role: "contact", groups: ["g2"] },
 		{ id: "p3", name: "magic-coordinator", note: "member", tiers: {}, role: "member", groups: ["g1", "g2"] },
 		{ id: "p4", name: "magic-devops", note: "member", tiers: {}, role: "member", groups: ["g1"] },
 		{ id: "p5", name: "magic-frontender", note: "member", tiers: {}, role: "member", groups: ["g2"] }],
@@ -32,13 +32,22 @@ export const SAMPLE_ROWS = {
 	data: [{ id: "d1", name: "Backlog", note: "31 items" }, { id: "d2", name: "Vault", note: "12 epics" }],
 	plans: [
 		{ id: "e1", name: "New hosts for the mail", note: "epic-new-hosts", planKind: "epic", planState: "running", doneCount: 5, totalCount: 9, openParts: ["S1 - The move of the mailboxes (3 open)", "S2 - The old hosts (1 open)"], text: "# New hosts for the mail\n\nEvery mailbox moves with **no** message lost.\n\n## S1 - The move of the mailboxes\n\n1. The largest ones at night.\n2. A check of each after its move.\n3. The list of who was told.\n\n## S2 - The old hosts\n\n1. They stand for a month, then go.\n\n## Done\n\n- The new hosts answer." },
-		{ id: "e2", name: "The week of the move", note: "planning-week-of-the-move", planKind: "plan", planState: "preparing", doneCount: 1, totalCount: 2, openParts: ["Q2. Who is there on Sunday?"], text: "# The week of the move\n\n## Questions\n\n- Q2. Who is there on Sunday?" }
+		{ id: "e2", name: "The week of the move", note: "planning-week-of-the-move", planKind: "plan", planState: "preparing", doneCount: 1, totalCount: 2, openParts: ["Q2. Who is there on Sunday?"], text: "# The week of the move\n\n## Questions\n\n- Q2. Who is there on Sunday?" },
+		{ id: "e3", name: "The goals of this week", note: "note-daily-state-and-lock", planKind: "goal", planState: "unknown", doneCount: 0, totalCount: 0, openParts: [], text: "# The goals of this week\n\n- Move every mailbox.\n- Close the old hosts." },
+		{ id: "e4", name: "Wishes for the mail", note: "mail.backlog", planKind: "backlog", planState: "unknown", doneCount: 0, totalCount: 0, openParts: [], text: "# Wishes for the mail\n\n- A search in old messages." },
+		{ id: "e5", name: "A second line to the hosts", note: "proposal-second-line", planKind: "proposal", planState: "unknown", doneCount: 0, totalCount: 0, openParts: [], text: "# A second line to the hosts\n\nThe first line failed twice this month." }
 	],
 	routines: [
 		{ id: "magic-coordinator.morning.routine.md", name: "The morning round", note: "magic-coordinator.morning.routine.md", member: "magic-coordinator", startState: "ready", runsAt: "09:00", places: [{ side: "executors", entry: "magic-coordinator", how: "named", members: ["magic-coordinator"] }], text: "# The morning round\n\n1. Read what changed since yesterday.\n2. Say what waits for a person." },
 		{ id: "magic-architect.review.routine.md", name: "Review of a design", note: "magic-architect.review.routine.md", member: "magic-devops", startState: "members", isTogether: true, places: [{ side: "executors", entry: "magic-?", how: "choose", members: ["magic-coordinator", "magic-devops", "magic-frontender"] }, { side: "participants", entry: "magic-devops", how: "named", members: ["magic-devops"] }], text: "# Review of a design\n\n1. Read the design **whole**.\n2. Name what breaks first.\n3. Say yes, or what must change." }
 	],
 	places: [{ id: "l1", name: "This rig", note: "/work/rig", placeKind: "workspace", isHere: true, sessionCount: 2 }, { id: "l2", name: "web-1", note: "/work/web-1", placeKind: "workspace" }],
+	schedule: [{
+		id: "now", day: ["sun", "mon", "tue", "wed", "thu", "fri", "sat"][new Date().getDay()], time: new Date().toTimeString().slice(0, 5), zone: "", next: null, plan: { start: "06:00", until: "23:00", days: ["mon", "tue", "wed", "thu", "fri"], weekend: ["sat", "sun"] },
+		flags: [["worktime", new Date().getDay() % 6 === 0 || new Date().getHours() > 5], ["weekend", false], ["holidays", false], ["holding", false], ["emergency", false], ["overtime", false], ["learning", true], ["supervised", false], ["idle-tasks", false]].map(([flagName, holds]) => ({ name: flagName, holds, until: 0 })),
+		week: ["mon", "tue", "wed", "thu", "fri", "sat", "sun"].map((dayName, dayIndex) => ({ day: dayName, hours: Array.from({ length: 24 }, (_, hourNumber) => dayIndex > 4 ? "weekend" : hourNumber > 5 && hourNumber < 23 ? "worktime" : "") }))
+	}, { id: "vacation:magic-tester", name: "magic-tester", flag: "vacation", until: Date.now() / 1000 + 259200 }],
+	subsystems: [[".local", "installed", "base"], ["system", "installed", "shared"], ["deploy", "installed", "", "update", "uninstall"], ["source", "installed", "runner", "update"], ["agents", "installed", "console", "update"], ["remote", "missing", "", "install"]].map(([subsystemName, installState, roleName, ...actNames]) => ({ id: subsystemName, name: subsystemName, installState, role: roleName, acts: actNames })),
 	deploys: [{ id: "tools:site", name: "tools/site", targetCount: 2, state: "failed", lastAt: Date.now() / 1000 - 7100 }, { id: "tools:mail", name: "tools/mail", targetCount: 1 }],
 	hosts: [{ id: "web-1.example.org:22", name: "web-1.example.org:22", projects: ["tools/site", "tools/mail"], checkState: "reached", at: Date.now() / 1000 - 5400, reached: Date.now() / 1000 - 5400 }, { id: "web-2.example.org:22", name: "web-2.example.org:22", projects: ["tools/site"], checkState: "unknown", at: Date.now() / 1000 - 5400, reached: Date.now() / 1000 - 190000 }],
 	consoles: [{ id: "c1", name: "Source console", note: "sync, prepare, ingest" }, { id: "c2", name: "Deploy console", note: "deploy side" }],
@@ -158,11 +167,18 @@ export const SAMPLE_PARTS = [{
 	}
 }];
 const panelFigure = (figureName, figureValue, unitName, levelName = "", shareCount = null, gaugeMarks = {}) => ({ name: figureName, label: figureName, value: String(figureValue), unit: unitName, level: levelName, share: shareCount, ...gaugeMarks });
+/** What each team member of the sample is for, its files, and what it may touch. */
+export const SAMPLE_MEMBERS = Object.fromEntries([["magic-coordinator", "Gives the work out and sees that it ends."], ["magic-devops", "Looks after the hosts and what goes to them."], ["magic-frontender", "Builds the pages people work with."]].map(([memberName, aboutText]) => [memberName, {
+	facts: [{ name: "", text: aboutText }, { name: "Reports to", text: memberName === "magic-coordinator" ? "the owner" : "`magic-coordinator`" }, { name: "Asks first", text: "before anything that cannot be undone" }],
+	files: [{ name: "SKILL.md", bytes: 1410, isText: true }, { name: `${memberName}.armed.md`, bytes: 18200, isText: true }, { name: "resources/mark.png", bytes: 9120, isText: false }],
+	grants: [{ kind: "floor", covers: "its own files", access: "read", from: "the team", ends: "" }, { kind: "session", covers: "farm/hosts", access: "write", from: "the owner", ends: "the end of the session" }]
+}]));
 /** The figures of the rig as the service sends them. Every name here has a word of the Hub, so of the labels only the name of a session is shown. */
 export const SAMPLE_PANELS = [
 	{ name: "sessions", figures: [panelFigure("sessions-running", 1, "count"), panelFigure("sessions-waiting", 1, "count"), panelFigure("agents-working", 2, "count", "", 67), panelFigure("sessions-unclosed", 1, "count", "warn")] },
 	{ name: "pending", figures: [panelFigure("open", 2, "count"), panelFigure("human-owner", 2, "count", "", 100), panelFigure("oldest-age", 5400, "seconds")] },
 	{ name: "team", figures: [panelFigure("members", 3, "count"), panelFigure("running", 2, "count", "", 67)] },
+	{ name: "services", figures: [panelFigure("schedule-thread", "runs", "", "ok"), panelFigure("comms-reader", "stopped", "", "bad"), panelFigure("comms-outbox", 40, "count", "ok", 4, { limit: 1000, warnFrom: 500, badFrom: 1000 }), panelFigure("starts-held", "no-end")] },
 	{ name: "machine", figures: [panelFigure("load-1", 9.6, "", "warn", 120, { limit: 8, warnFrom: 8, badFrom: 16 }), panelFigure("load-15", 1.9, "", "ok", 24, { limit: 8, warnFrom: 8, badFrom: 16 }), panelFigure("processors", 8, "count"), panelFigure("memory-used", 29500000000, "bytes", "warn", 92, { limit: 32000000000, warnFrom: 28800000000, badFrom: 31040000000 }), panelFigure("memory-free", 2500000000, "bytes"), panelFigure("uptime", 1900000, "seconds")] },
 	{ name: "disk", figures: [panelFigure("workspace-size", 1000000000000, "bytes"), panelFigure("workspace-used", 610000000000, "bytes", "ok", 61, { limit: 1000000000000, warnFrom: 850000000000, badFrom: 950000000000 }), panelFigure("workspace-free", 390000000000, "bytes")] },
 	{ name: "top-sessions", figures: [["Lamps of the hall", 48200000], ["Night watch+", 31700000], ["Words of the manual", 12900000], ["Attic wiring", 6400000], ["Porch sensor", 5100000]].map(([sessionName, tokenCount], placeIndex) => ({ ...panelFigure(`top-${placeIndex + 1}`, tokenCount, "count"), label: sessionName })).concat(panelFigure("rest", 9300000, "count"), panelFigure("rest-sessions", 11, "count")) },

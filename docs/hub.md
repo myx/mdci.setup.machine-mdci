@@ -26,23 +26,25 @@ An address the rig does not know gets no access. The sign-in page then offers to
 | List | What it holds | Lowest tier |
 |---|---|---|
 | Dashboard | What needs you first, from admin up the projects whose last deploy failed and the figures of the rig, and the figures of your tools | contact |
-| Workspaces | Each workspace, with who and what belongs to it, and how its work stands | contact |
+| Workspaces | Each workspace, with its work and its people, and what each person is there | contact |
 | Sessions | The sessions of the team: who takes part, what is said, what is on the list of each | contact |
-| People | The people you share a workspace with, and what each may do | contact |
+| People | The people and team members you share a workspace with, and what each may do | contact |
 | Inbox | Questions put to you, requests that wait for your yes, and what you asked | contact |
 | What is stuck | What does not move, since when, and what waits for it | contact |
 | Runs | What ran, how it ended, and what failed | contact |
 | Dispatch | The planned work, by its state | contact |
 | Actions | The tools of your projects and the operations you may run | contact |
 | Tasks and lines | What runs and what waits in line, with its output | admin |
-| Plans | The epics and plans of the team, by their state, with how much of each is done | admin |
+| Plans | The current goals, the epics and plans by their state with how much of each is done, the backlogs, the sketches and the proposals of the team | admin |
 | Routines | The routines of the team, by whether each can be started | admin |
+| Work time | When the team works, what holds now, and who is on vacation or overtime. The owner changes the hours and the weekend | admin |
 | Manuals | The manuals of the projects, for their users and for their maintainers | admin |
 | Places | The workspaces and folders the rig knows by name, and what stands in each | admin |
 | Deploys | The projects that go to a host, what a deploy of each stands on, its last deploys, and its start. A button at the top takes in or builds the source | admin |
 | Hosts | Each host that a project deploys to, with its last check from here, its last answer and what stands on it | admin |
+| Subsystems | The parts of the tooling, which are installed on the rig, and the manual of each. The owner installs, updates and uninstalls them | admin |
 
-Plans, Routines, Manuals, Places, Deploys and Hosts stand under More lists in the menu. Two more views stand there: a map of how people, workspaces and sessions belong together, and all operations as a tree.
+Plans, Routines, Work time, Manuals, Places, Deploys, Hosts and Subsystems stand under More lists in the menu. Two more views stand there: a map of how people, workspaces and sessions belong together, and all operations as a tree.
 
 Below admin, a list holds only what belongs to your own workspaces.
 
@@ -63,19 +65,25 @@ How to make one: `docs/project-tools.md` of the package `myx.distro-.local`.
 ## Common tasks
 
 - **Find something.** Type into the search field. It looks in the open lists, in the documents you may read, and from admin up in Jira, in Confluence, in the plans and manuals by their titles, in the places, in the names of the projects that are deployed and in the help of the tooling. An owner also searches what was said in sessions. A plain question works too.
-- **Watch the rig.** An admin sees figures on the Dashboard: sessions, open questions, the team, the main loop, the machine, the disks and the checks that wait. An owner also sees the tokens and the data of the team. A load, the memory and a disk are drawn as bars against their limit, with marks where each level begins. The percent of a load is what it asks of the processors: above 100, work waits for them. The figures are read again every half a minute while the Dashboard is on screen. The words `Worth a look` and `Needs action` mark a figure past its limit. A press on the title of some panels opens the list behind it.
+- **Watch the rig.** An admin sees figures on the Dashboard: sessions, open questions, the team, the main loop, the services, the machine, the disks and the checks that wait. An owner also sees the tokens and the data of the team. A load, the memory and a disk are drawn as bars against their limit, with marks where each level begins. The percent of a load is what it asks of the processors: above 100, work waits for them. The figures are read again every half a minute while the Dashboard is on screen. The words `Worth a look` and `Needs action` mark a figure past its limit. A press on the title of some panels opens the list behind it.
+- **See what is not well.** The figures that the rig judges as bad or worth a look stand on the Dashboard under Not well, the worst first. The menu shows their number beside Dashboard, on every list. A press on one leads to its panel. With nothing wrong, the head of the figures says `All is well` and when that was read.
 - **See which sessions take the most tokens.** An owner sees the five greatest on the Dashboard, each with a bar. The other sessions stand below as one sum, with their number. Counted are the sessions that are not over, and those that ended today. A name that ends in `+` used more than its figure says.
 - **See the tokens over time.** An owner sees a chart of the last thirty days on the Dashboard. A bar is a day, and its parts are the members with the most tokens. The other members are one grey part. All kinds of tokens count, those read from the cache too. The bar of today is pale, because the day is not over.
 - **Look at a chart in its own view.** Press the chart on the Dashboard. There you choose tokens or runs, the time, and days, weeks or months. You can keep some members, routines or presets, and join the figures by any of them. Bars, areas, lines and a pie show the same figures, and a table stands below. The address of the page holds what you chose, so a link or a bookmark opens the same chart. Whoever opens it needs the right to that chart.
 - **Arrange the figures.** Press `Arrange` in the head of the figures. Each panel can then be moved or hidden. The browser keeps the order.
 - **Look up a command.** An admin types a word of its name or of its help, and opens the find. The help shows how the command is called and what it does. Nothing is run.
-- **See how a plan goes.** An admin opens Plans and picks one. What is still open stands first, then the text. Its headings stand as a list, and each leads to its part. A plan is only read here.
+- **See how a plan goes.** An admin opens Plans and picks one. What is still open stands first, then the text. Its headings stand as a list, and each leads to its part. The current goals stand above the plans, the backlogs, sketches and proposals below them. What is closed stands in the archive at the end. A document is only read here.
 - **Ask the team.** Open Inbox and ask. The answer comes back into the Inbox.
 - **Answer a question.** Open it in the Inbox, choose an answer or write one.
 - **Close a question that is out of date.** Open it in the Inbox and choose `Dismiss without an answer`. Nothing is answered or decided. Whoever asked sees who closed it, with your reason if you give one.
 - **Pass a question on.** Open it in the Inbox and choose `Pass on to another person`. Pick the person, and give a reason if you want to. The question stays open and moves to that person’s Inbox. You can no longer answer it. A permission cannot be passed on.
 - **Speak to a session.** Open it and write below its talk. This starts at client. Pausing, resuming, stopping and starting again start at admin. A stop first shows the runs it reaches.
 - **Start a session.** An admin opens the menu `Index` and chooses `Start a session`. The box asks first how it runs, and then only for what that way needs. A name is optional. Put no secret into the text.
+- **Install or update a part of the tooling.** The owner opens Subsystems and picks one. Its menu offers what can be done with it, and says why where something cannot. `Update all` stands at the top of the list. Each runs as a task that follows the deploys one after another, and goes on when the Hub is closed. The page of the task shows what it says. The pages of the Hub themselves change only with a deploy of the rig.
+- **See what a team member does.** An admin picks it in People and opens it. Its page says what it is for, which sessions it works in, which files it reads, and what it may touch. Press a file to read it. Close leads back to its page. `Start a session with this member` in its menu opens the form of a start with that member already chosen. No setting of a member is shown.
+- **See when the team works, and who is away.** An admin opens Work time. It shows what holds now, the next change, and the hours of each day on the clock of the team. Below stand the members on vacation or on overtime, each with its end.
+- **Change the work time.** The owner presses `Change work time` there. The form opens with the hours, the work days and the weekend as they are. It holds for the whole team, on the clock of the team. Where the work days are all days but the weekend, they follow a later change of the weekend.
+- **Set a vacation or overtime.** Press `Vacation or overtime` there, or in the menu of a member in People. Choose the member and, if you know it, the end. With no end it holds until somebody ends it. `Set overtime` is for the whole team, and ends at the latest when the next work time starts.
 - **Start a routine.** A routine is a written way of work that the team follows. An admin opens Routines and picks one. Its page says who runs it and who takes part, above its text. `Start this routine` asks for one member at each place that is picked at the start. The rig fills the other places. Say what to work on where the routine needs it. A routine that cannot be started says why.
   - `Members working together`: pick one member or more, and say what for.
   - `One member, alone`: the same, for one member.
@@ -122,14 +130,14 @@ The Hub never leaves its own page.
 
 ## Install it as an app
 
-Choose Install in the menu Interface. Where a browser cannot do it by itself, the box says which of its own menu entries does. Without a connection the installed Hub opens with the lists it had last, and says how old they are. A sign-out removes them from the device. While a rig is updated, the page may say that it and the rig are of different versions. It then goes on by itself.
+Choose Install in the menu [Interface](#interface). Where a browser cannot do it by itself, the box says which of its own menu entries does. Without a connection the installed Hub opens with the lists it had last, and says how old they are. A sign-out removes them from the device. While a rig is updated, the page may say that it and the rig are of different versions. It then goes on by itself.
 
 ## Interface
 
-The menu Interface holds what belongs to your browser, so it is there before you sign in too:
+The menu Interface is the last one in the menu. Its title is the same signs in every language, `ABC ᭆ ✍︎` after the picture 文A, so you find it in a language you do not read. It holds what belongs to your browser, and is there before you sign in too:
 
 - The language of the Hub.
-- Its look: `baseline`, `soft`, `simple`, `desktop` or `boring`. A small picture beside each name shows it. An organisation may leave some out.
+- Its look and feel: `baseline`, `soft`, `simple`, `desktop` or `boring`. A small picture beside each name shows it. An organisation may leave some out.
 - The side the menu stands on.
 - The size of the text, from 80 to 150 percent.
 - Install, the tools for finding a fault, and a reset that forgets what the browser kept.

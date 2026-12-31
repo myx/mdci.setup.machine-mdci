@@ -160,6 +160,8 @@ export function createLiveRig(hubModel, apiAddress, readRole) {
 		readPlan: async (planName) => (await frameTransport.ask("plan-read", { name: planName })).arguments.text,
 		/** The routines of the team, as rows of the portal. */
 		routines: async () => (await frameTransport.ask("routine-list")).arguments.entries.map(({ name: routineName, title: routineTitle, member: memberName, state: startState, together: isTogether, runsAt, reason: closedReason }) => ({ id: routineName, name: routineTitle || routineName, note: routineName, member: memberName, startState, isTogether, runsAt, reason: closedReason })),
+		readMember: async (memberId) => (await frameTransport.ask("member-read", { name: memberId.replace("member:", "") })).arguments,
+		readMemberFile: async (memberId, fileName) => (await frameTransport.ask("member-file-read", { name: memberId.replace("member:", ""), file: fileName })).arguments.text,
 		readRoutine: async (routineName) => (await frameTransport.ask("routine-read", { name: routineName })).arguments,
 		panels: async () => (await frameTransport.ask("dashboard-read")).arguments.panels,
 		/** One chart after `{ chart, askedFor }`, as a panel that has it. */
@@ -172,6 +174,18 @@ export function createLiveRig(hubModel, apiAddress, readRole) {
 			const { entries: deployEntries, hosts: hostEntries = [], isMissing } = (await frameTransport.ask("deploy-list")).arguments;
 			return { isMissing, rows: deployEntries.map(({ name: projectName, targets: targetCount, last: lastRun }) => ({ id: projectName.replaceAll("/", ":"), name: projectName, targetCount, ...lastRun && { state: shownState(lastRun.state), lastAt: lastRun.at } })), hosts: hostEntries.map(({ state: checkState, ...hostEntry }) => ({ ...hostEntry, id: hostEntry.name, checkState })) };
 		},
+		/** When the team works, as the row `now`, and a row for each member whose vacation or overtime holds. */
+		async schedule() {
+			const { away: awayRows, flags: flagRows, next: nextChange, ...scheduleFacts } = (await frameTransport.ask("schedule-read")).arguments, readAt = Date.now() / 1000;
+			return [{ ...scheduleFacts, id: "now", flags: flagRows.map(({ left: secondsLeft, ...flagRow }) => ({ ...flagRow, until: secondsLeft && readAt + secondsLeft })), next: nextChange && { what: nextChange.what, at: readAt + nextChange.seconds } },
+				...awayRows.map(({ member: memberName, flag: flagName, left: secondsLeft }) => ({ id: `${flagName}:${memberName}`, name: memberName, flag: flagName, until: secondsLeft && readAt + secondsLeft }))];
+		},
+		/** The subsystems of the tooling, as rows of the portal, and whether nothing there runs tasks, so that no act is offered. */
+		async subsystems() {
+			const { isMissing, entries: subsystemEntries } = (await frameTransport.ask("subsystem-list")).arguments;
+			return { isMissing, rows: subsystemEntries.map(({ state: installState, ...subsystemEntry }) => ({ ...subsystemEntry, id: subsystemEntry.name, installState })) };
+		},
+		readSubsystem: async (subsystemName) => (await frameTransport.ask("subsystem-read", { name: subsystemName })).arguments,
 		async readDeploy(projectName) {
 			const { arguments: deployFacts } = await frameTransport.ask("deploy-read", { name: projectName });
 			return { ...deployFacts, runs: deployFacts.runs.map((runRow) => ({ ...runRow, state: shownState(runRow.state) })) };

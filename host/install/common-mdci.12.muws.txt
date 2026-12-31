@@ -12,6 +12,7 @@ MdciStop() { echo "⛔ ERROR: mdci:muws: $1" >&2 ; exit 1 ; }
 [ -n "${MDCI_MUWS_DOMAIN:-}" ] || { echo "mdci:muws: MDCI_MUWS_DOMAIN is not set, this host gets no Hub" >&2 ; exit 0 ; }
 [ -n "${MDCI_MUWS_ETC:-}" ] || MdciStop "MDCI_MUWS_ETC is not set"
 case "${MDCI_MUWS_PAGE_ROOT:-}" in "" | *[!A-Za-z0-9._/-]*) MdciStop "MDCI_MUWS_PAGE_ROOT is not the path of a folder" ;; esac
+case "${MDCI_MUWS_SERVICE_ROOT:-}" in "" | *[!A-Za-z0-9._/-]*) MdciStop "MDCI_MUWS_SERVICE_ROOT is not the path of a folder" ;; esac
 case "$MDCI_MUWS_DOMAIN" in *[!A-Za-z0-9.-]*) MdciStop "MDCI_MUWS_DOMAIN is not a host name" ;; esac
 muwsPort="${MDCI_MUWS_HTTP_PORT:-24080}"
 case "$muwsPort" in *[!0-9]*) MdciStop "MDCI_MUWS_HTTP_PORT is not a port number" ;; esac
@@ -28,6 +29,8 @@ esac
 
 mdciWorkspace="$MDCI_HOME/workspace.mdci"
 [ -x "$mdciWorkspace/.local/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" ] || MdciStop "the agents toolchain is not installed in $mdciWorkspace"
+
+[ -n "${MDCI_FILES_PATH:-}" ] && [ -f "$MDCI_FILES_PATH/mdci-muws-service/MagicHubStart.sh" ] || MdciStop "this deploy brought no service of the Hub, so the one there is stays as it is"
 
 pkg install -y nginx || MdciStop "pkg install nginx failed"
 muwsConf="$MDCI_MUWS_ETC/nginx/nginx.conf"
@@ -80,7 +83,7 @@ muwsd_user="${muwsd_user:-"mdci"}"
 muwsd_group="${muwsd_group:-"mdci"}"
 muwsd_home="${muwsd_home:-"/usr/local/mdci"}"
 muwsd_chdir="$muwsd_home/workspace.mdci"
-muwsd_command="$muwsd_chdir/.local/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
+muwsd_command="$muwsd_service/MagicHubStart.sh"
 
 export HOME="$muwsd_home"
 export PATH=/bin:/sbin:/usr/bin:/usr/sbin:/usr/local/bin:/usr/local/sbin
@@ -88,7 +91,7 @@ export MMDAPP="$muwsd_chdir"
 
 pidfile="$muwsd_home/.muwsd.pid"
 command="/usr/sbin/daemon"
-command_args="-P ${pidfile} -r -f -S -T muwsd ${muwsd_command} --intern-rig-portal --listen 127.0.0.1:24081 --rig-name ${muwsd_domain} --allow-origin https://${muwsd_domain}"
+command_args="-P ${pidfile} -r -f -S -T muwsd ${muwsd_command} --listen 127.0.0.1:24081 --rig-name ${muwsd_domain} --allow-origin https://${muwsd_domain}"
 
 required_files="${muwsd_command}"
 start_precmd="touch $pidfile ; chown ${muwsd_user} $pidfile ; chmod 644 $pidfile"
@@ -97,9 +100,11 @@ run_rc_command "$1"
 EOF_MUWS_SERVICE
 chmod 755 "$MDCI_MUWS_ETC/rc.d/muwsd"
 
-sysrc muwsd_user="$MDCI_ACCOUNT" muwsd_group="$MDCI_ACCOUNT" muwsd_home="$MDCI_HOME" muwsd_domain="$MDCI_MUWS_DOMAIN" || MdciStop "sysrc of the muwsd settings failed"
-# The page goes in place beside the service it is made for: a new page cannot open with the service of an earlier deploy.
-if [ -n "${MDCI_FILES_PATH:-}" ] && [ -f "$MDCI_FILES_PATH/mdci-muws-page/index.html" ] ; then
+sysrc muwsd_user="$MDCI_ACCOUNT" muwsd_group="$MDCI_ACCOUNT" muwsd_home="$MDCI_HOME" muwsd_service="$MDCI_MUWS_SERVICE_ROOT" muwsd_domain="$MDCI_MUWS_DOMAIN" || MdciStop "sysrc of the muwsd settings failed"
+# The service and its page go in place together, right before the restart: a page opens with the service of its own deploy alone.
+chmod -R u=rwX,go=rX "$MDCI_FILES_PATH/mdci-muws-service" && chmod 755 "$MDCI_FILES_PATH/mdci-muws-service/MagicHubStart.sh" && mkdir -p "$MDCI_MUWS_SERVICE_ROOT" \
+	&& rsync -rptc --delete "$MDCI_FILES_PATH/mdci-muws-service/" "$MDCI_MUWS_SERVICE_ROOT/" || MdciStop "placing the service of the Hub in $MDCI_MUWS_SERVICE_ROOT failed"
+if [ -f "$MDCI_FILES_PATH/mdci-muws-page/index.html" ] ; then
 	chmod -R u=rwX,go=rX "$MDCI_FILES_PATH/mdci-muws-page" && mkdir -p "$MDCI_MUWS_PAGE_ROOT" && rsync -rptc --delete "$MDCI_FILES_PATH/mdci-muws-page/" "$MDCI_MUWS_PAGE_ROOT/" || MdciStop "placing the page of the Hub in $MDCI_MUWS_PAGE_ROOT failed"
 else
 	echo "🙋 WARNING: mdci:muws: this deploy brought no page, so $MDCI_MUWS_PAGE_ROOT stays as it is" >&2

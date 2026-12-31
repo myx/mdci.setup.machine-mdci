@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## MagicHubHelpRead.include -- the command `help-read` of the Hub, sourced by MagicHubTool.sh inside its function: {"name"} answers the frame `help-text`, {name, text}: the syntax lines and the help of one tooling command, which is read and never run.
+local helpName helpText helpCommands
+helpName="$( MagicHubField arguments.name )"
+## the source tooling reads names that may be unset
+set +u
+helpText="$( . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalTools.ManagerManual.include" --manager-help-read "$helpName" )" || {
+	## the reader ends with 1 for a name it does not know and for a file it cannot read: only the first is a refusal
+	helpCommands="$( . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalTools.ManagerManual.include" --manager-command-list )" || return 2
+	case $'\n'"$helpCommands" in *$'\n'"$helpName"$'\t'*) return 2 ;; esac
+	echo "no such command" >&2
+	return 1
+}
+HELP_NAME="$helpName" LC_ALL=C awk -f "$toolFolder/MagicHubJsonEmit.awk" -f "$toolFolder/MagicHubHelpRead.awk" <<< "$helpText"

@@ -1,0 +1,28 @@
+## The commands that the Hub answers with no agents installed: those of the service itself, and those that MagicHubTool.sh answers from the base of the tooling.
+## A row has the fields of rig-portal-commands.list, a TAB between them. Every package gives a list of its own (`--commands`), and a command in two lists has one row.
+setup-read	api	-	rig	look	-
+restore-session	api	-	rig	look	-
+sign-in-challenge	api	-	rig	look	-
+sign-in-verify	api	-	rig	look	-
+invalidate-session	api	tier-moot	rig	look	-
+act-as	api	tier-moot	rig	look	-
+access-request	api	-	rig	own	-
+help-search	tool	tier-admin	rig	look	hub-actions
+help-read	tool	tier-admin	rig	look	hub-actions
+manual-list	tool	tier-admin	rig	look	hub-actions
+manual-read	tool	tier-admin	rig	look	hub-actions
+place-list	tool	tier-admin	rig	look	hub-places
+place-read	tool	tier-admin	rig	look	hub-places
+deploy-list	tool	tier-admin	rig	look	hub-deploy
+deploy-read	tool	tier-admin	rig	look	hub-deploy
+deploy-start	tool	tier-admin	rig	own	hub-deploy
+deploy-host-check	tool	tier-admin	rig	own	hub-deploy
+deploy-sync	tool	tier-admin	rig	own	hub-deploy
+build-start	tool	tier-admin	rig	own	hub-deploy
+subsystem-list	tool	tier-admin	rig	look	hub-subsystems
+subsystem-read	tool	tier-admin	rig	look	hub-subsystems
+subsystem-run	tool	tier-owner	rig	own	hub-subsystems
+tasks-read	tool	tier-admin	rig	look	hub-tasks
+task-output	tool	tier-admin	rig	look	hub-tasks
+task-stop	tool	tier-admin	rig	own	hub-tasks
+look-end	api	tier-moot	rig	look	-

@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## MagicHubManualRead.include -- the command `manual-read` of the Hub, sourced by MagicHubTool.sh inside its function: {"kind", "name"} answers the frame `manual-text`, {kind, name, text}: the manual of that kind of one project, as it is.
+local manualKind manualName manualText manualRows
+manualKind="$( MagicHubField arguments.kind )"
+case "$manualKind" in user|maintainer) ;; *) echo "no such kind of manual" >&2 ; return 1 ;; esac
+manualName="$( MagicHubField arguments.name )"
+## the source tooling reads names that may be unset
+set +u
+manualText="$( . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalTools.ManagerManual.include" --manager-manual-read "$manualKind" "$manualName" )" || {
+	## the reader ends with 1 for a project it does not know and for a file it cannot read: only the first is a refusal
+	manualRows="$( . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalTools.ManagerManual.include" --manager-manual-read "$manualKind" )" || return 2
+	case $'\n'"$manualRows" in *$'\n'"$manualName"$'\t'*) return 2 ;; esac
+	echo "no such manual" >&2
+	return 1
+}
+MANUAL_KIND="$manualKind" MANUAL_NAME="$manualName" LC_ALL=C awk -f "$toolFolder/MagicHubJsonEmit.awk" -f "$toolFolder/MagicHubManualRead.awk" <<< "$manualText"

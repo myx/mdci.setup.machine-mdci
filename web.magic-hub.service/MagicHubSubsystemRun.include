@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## MagicHubSubsystemRun.include -- the command `subsystem-run` of the Hub, sourced by MagicHubTool.sh inside its function: {"name", "act"} installs, uninstalls or updates one subsystem of the tooling under the name of the person, or updates `all`. Answers the frame `deploy-task` {"task"}.
+local subsystemName actName actAnswer managerConsoleSubsystem=agents managerSubsystemPerson
+actName="$( MagicHubField arguments.act )"
+case "$actName" in install|uninstall|update) ;; *) echo "no such act" >&2 ; return 1 ;; esac
+subsystemName="$( MagicHubField arguments.name )"
+case "$actName:$subsystemName" in
+	uninstall:source) echo "source runs the tasks of the Hub, and is not uninstalled from it" >&2 ; return 1 ;;
+	update:all|*:.local|*:system|*:deploy|*:source|*:remote|*:agents) ;;
+	*) echo "no such subsystem" >&2 ; return 1 ;;
+esac
+managerSubsystemPerson="$( MagicHubField person.account )"
+[ -n "$managerSubsystemPerson" ] || { echo "⛔ ERROR: $MDSC_CMD: the act names no person" >&2 ; return 2 ; }
+## the tooling reads names that may be unset
+set +u
+actAnswer="$( . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalTools.ManagerSubsystem.include" --manager-subsystem-run "$actName" "$subsystemName" 2>&1 )" || {
+	case "$actAnswer" in
+		*" -- nothing was run") actAnswer="${actAnswer##*--manager-subsystem-run: }" ; echo "${actAnswer% -- nothing was run}" >&2 ; return 1 ;;
+	esac
+	echo "$actAnswer" >&2
+	return 2
+}
+printf '{"command":"deploy-task","arguments":{"task":"%s"}}\n' "${actAnswer##*deploy-task$'\t'}"

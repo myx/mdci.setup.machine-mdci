@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## MagicHubHelpSearch.include -- the command `help-search` of the Hub, sourced by MagicHubTool.sh inside its function: {"query"} answers the frame `help-found` (MagicHubHelpSearch.awk), the tooling commands whose name or help holds every word of it.
+local helpText helpCommands
+helpText="$( MagicHubField arguments.query )"
+case "$helpText" in *$'\n'*) echo "the search is one line" >&2 ; return 1 ;; esac
+if [ -z "${helpText//[[:space:]]/}" ] || [ "${#helpText}" -lt 2 ] || [ "${#helpText}" -gt 200 ] ; then echo "the search takes 2 to 200 characters" >&2 ; return 1 ; fi
+## the source tooling reads names that may be unset
+set +u
+helpCommands="$( . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalTools.ManagerManual.include" --manager-command-list )" || return 2
+HELP_QUERY="$helpText" LC_ALL=C awk -f "$toolFolder/MagicHubJsonEmit.awk" -f "$toolFolder/MagicHubHelpSearch.awk" <<< "$helpCommands"

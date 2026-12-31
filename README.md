@@ -62,6 +62,7 @@ Defaults declared here (override with `define:`):
 | `MDCI_EMAIL_SMTP_PORT` | `587` |
 | `MDCI_MUWS_ETC` | `/usr/local/etc` |
 | `MDCI_MUWS_PAGE_ROOT` | `/usr/local/www/muws` |
+| `MDCI_MUWS_SERVICE_ROOT` | `/usr/local/libexec/muws` |
 
 Required, with no default:
 

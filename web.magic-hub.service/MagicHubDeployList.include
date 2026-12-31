@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## MagicHubDeployList.include -- the command `deploy-list` of the Hub, sourced by MagicHubTool.sh inside its function: the frame `deploy-projects` (MagicHubDeploys.awk), the projects of the workspace that name a host to deploy to. Where the deploy tooling is not installed it names none, and says so by `isMissing`.
+[ -f "$MDLT_ORIGIN/myx/myx.distro-deploy/sh-scripts/ListSshTargets.fn.sh" ] || { echo '{"command":"deploy-projects","arguments":{"entries":[],"isMissing":true}}' ; return 0 ; }
+local deployRows
+## the tooling reads names that may be unset
+set +u
+deployRows="$( . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalTools.ManagerDeploy.include" --manager-deploy-target-list )" || return 2
+DEPLOY_NAME="" LC_ALL=C awk -f "$toolFolder/MagicHubJsonEmit.awk" -f "$toolFolder/MagicHubDeploys.awk" <<< "$deployRows"
