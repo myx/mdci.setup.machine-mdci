@@ -31,6 +31,22 @@ plans-done|Fatti, non ancora chiusi
 plans-closed|Archivio
 plan-epic|Epic
 plan-plan|Piano
+routines|Routine
+routine|Routine
+routines-ready|Pronte a partire
+routines-members|Scegli chi la esegue
+routines-closed|Non si può avviare ora
+routine-together|Insieme in una sessione
+routine-runs-at|Parte da sola alle
+routine-executors|Chi la esegue
+routine-participants|Chi partecipa
+place-how-choose|Uno di loro si sceglie all’avvio
+place-how-all|Tutti loro
+place-how-named|Indicato dalla routine
+place-how-present|Chi è presente
+place-how-none|Nessuno su questa macchina
+start-routine|Avvia questa routine
+q-routine|Segue i propri passi. Aggiungi su cosa lavorare dove serve. Non scrivere segreti.
 plan-open|Ancora aperto
 deploys|Deploy
 consoles|Console
@@ -108,6 +124,7 @@ look-desktop|Desktop
 show-connecting|Mostra: connessione
 show-offline|Mostra: non in linea
 show-error|Mostra: errore
+show-update|Mostra: altra versione
 show-unknown|Mostra: indirizzo sconosciuto
 show-obsolete|Mostra: browser vecchio
 show-wait|Mostra: chiave non registrata
@@ -125,6 +142,7 @@ send|Invia
 s-connecting|Connessione in corso…
 s-offline|Nessuna connessione con la macchina.
 s-error|La macchina non è riuscita a rispondere.
+s-update|Questa pagina e la macchina hanno versioni diverse. Probabilmente la macchina si sta aggiornando: poi la pagina riprende da sola.
 s-unknown|A questo indirizzo non c’è nulla.
 s-obsolete|Aggiorna il browser.
 s-wait|La chiave di questo browser non è ancora registrata. Chiedi al proprietario della macchina di approvarla.
@@ -178,7 +196,7 @@ q-message|Messaggio
 q-answer|La tua risposta
 q-deploy|Questo va a ogni host indicato qui. I deploy partono uno dopo l’altro, e continuano anche se chiudi l’Hub.
 q-deploy-sync|Questo scarica i sorgenti del progetto dal suo repository. Le modifiche senza commit che sono d’intralcio finiscono in uno stash di git. I commit non inviati finiscono allora in un branch a parte.
-q-launch|Chi e per che cosa
+q-launch|Come si svolge, chi la fa e per che cosa. Non scriverci nulla di segreto.
 q-run|Imposta i parametri
 q-open-address|Questo indirizzo lo apre in qualsiasi finestra:
 email|Indirizzo e-mail
@@ -705,3 +723,19 @@ state:stopped|fermata
 state:suspended|accesso sospeso
 state:idle|inattiva
 hint:search|Cerca
+start-kind|Come si svolge
+start-coworking|Membri che lavorano insieme
+start-standalone|Un membro, da solo
+start-work-duty|Il turno di un membro
+start-free|Un’istruzione senza routine
+members|Chi partecipa
+duty-of|Il turno di chi
+duty-scope|Che cosa guardare, se non tutto
+prompt-to|A chi (nessuno: un agente semplice)
+session-name|Nome della sessione, se lo vuoi
+s-agent-started|Un agente semplice è stato avviato. Lavora con gli strumenti del rig e non ha una sessione, perciò il suo lavoro non compare qui.
+watch-again|Sorveglia di nuovo le esecuzioni
+s-watch-gone|Nulla sorveglia le esecuzioni di questa sessione, perciò la fine di una può passare inosservata.
+s-watch-started|Le esecuzioni sono di nuovo sorvegliate.
+s-watch-alive|Le esecuzioni sono già sorvegliate.
+s-watch-not-needed|È finita, non c’è nulla da sorvegliare.

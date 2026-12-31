@@ -25,6 +25,8 @@ export function createLiveRig(hubModel, apiAddress, readRole) {
 	const openedSessions = new Map();
 	/** The person and the role that the sessions were opened for. */
 	let openedFor = "";
+	/** The page could not start with what the service sent, so a retry asks for it anew. */
+	let isRefusedStart = false;
 	const openSession = async (sessionId) => {
 		const isListed = wireLists.all("links").some((linkRow) => linkRow.device === sessionId), sessionAnswer = isListed ? frameTransport.ask("try-manage", { device: sessionId }) : frameTransport.ask("session-open", { id: sessionId });
 		// a refused one has nothing to show, and is not being read any more
@@ -97,7 +99,9 @@ export function createLiveRig(hubModel, apiAddress, readRole) {
 				onOldLists("");
 				for (const sessionId of openedSessions.keys()) { listedIds.has(sessionId) && openSession(sessionId).catch(() => {}); }
 				openedTask?.isShown && signedUser.offers.includes("task-output") && followTask().catch(() => {});
-				onSession(signedUser);
+				isRefusedStart = false;
+				// a deploy may bring the page before its service: the connection drops as that one starts, and the page goes on
+				try { onSession(signedUser); } catch (startError) { isRefusedStart = true; console.error(startError); plane.openState("update"); }
 			});
 			const messageRouter = new MessageRouter({ transport: frameTransport, serviceLists: wireLists, openScreen });
 			messageRouter.onMessage("notify-user", ({ user: signedUser }) => onSession(signedUser));
@@ -154,6 +158,9 @@ export function createLiveRig(hubModel, apiAddress, readRole) {
 		/** The epics and plans of the team, as rows of the portal. */
 		plans: async () => (await frameTransport.ask("plan-list")).arguments.entries.map(({ name: planName, title: planTitle, kind: planKind, state: planState, done: doneCount, total: totalCount, points: openParts }) => ({ id: planName, name: planTitle || planName, note: planName, planKind, planState, doneCount, totalCount, openParts })),
 		readPlan: async (planName) => (await frameTransport.ask("plan-read", { name: planName })).arguments.text,
+		/** The routines of the team, as rows of the portal. */
+		routines: async () => (await frameTransport.ask("routine-list")).arguments.entries.map(({ name: routineName, title: routineTitle, member: memberName, state: startState, together: isTogether, runsAt, reason: closedReason }) => ({ id: routineName, name: routineTitle || routineName, note: routineName, member: memberName, startState, isTogether, runsAt, reason: closedReason })),
+		readRoutine: async (routineName) => (await frameTransport.ask("routine-read", { name: routineName })).arguments,
 		panels: async () => (await frameTransport.ask("dashboard-read")).arguments.panels,
 		/** One chart after `{ chart, askedFor }`, as a panel that has it. */
 		readChart: async (askedChart) => (await frameTransport.ask("chart-read", askedChart)).arguments.panels[0],
@@ -243,7 +250,7 @@ export function createLiveRig(hubModel, apiAddress, readRole) {
 		},
 		openSession,
 		closeSession(sessionId) { openedSessions.delete(sessionId); fillModel(); },
-		retry: () => frameTransport.open(),
+		retry() { isRefusedStart && frameTransport.close(); frameTransport.open(); },
 		browserKeyLine: async () => (await BrowserKey.load()).publicLine,
 		/** The steps of the sign-in. A way with no key of this browser is an address of the service, which sends the browser on. */
 		signInSteps: signInSteps({

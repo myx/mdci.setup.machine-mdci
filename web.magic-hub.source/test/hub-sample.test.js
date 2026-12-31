@@ -53,7 +53,7 @@ await runCases({
 			assertEqual(localStorage.getItem("portal.mode"), modeName, "the mode kept");
 		}
 		await hubStage.pressEntry("index-mode/more-lists");
-		for (const [modeName, tileNames] of Object.entries({ plans: ["New hosts for the mail", "The week of the move"], data: ["Backlog", "Vault"], places: ["This rig", "web-1"], deploys: ["tools/site", "tools/mail"], consoles: ["Source console", "Deploy console"], config: ["Working hours", "Models"], manuals: ["How a session works"] })) {
+		for (const [modeName, tileNames] of Object.entries({ plans: ["New hosts for the mail", "The week of the move"], routines: ["The morning round", "Review of a design"], data: ["Backlog", "Vault"], places: ["This rig", "web-1"], deploys: ["tools/site", "tools/mail"], consoles: ["Source console", "Deploy console"], config: ["Working hours", "Models"], manuals: ["How a session works"] })) {
 			await hubStage.pressEntry(`index-mode/more-lists/${modeName}:${modeName}`);
 			await hubStage.showTexts(TILE_NAMES, tileNames);
 			await hubStage.find(`index-menu button[data-arg="${modeName}"][aria-pressed=true]`);
@@ -1078,9 +1078,10 @@ await runCases({
 	async "a session is launched, and opens"(hubStage) {
 		await hubStage.open();
 		await hubStage.pressEntry("index-mode/launch");
-		assertEqual((await hubStage.find("modal-screen select")).options.length, 4, "the members, and none chosen");
-		await hubStage.type("modal-screen select", "magic-devops");
-		await hubStage.type("modal-screen textarea", "Count the lamps");
+		await hubStage.find("modal-screen textarea");
+		assertEqual(hubStage.findAll("modal-screen input[type=checkbox]").length, 3, "the members, and none chosen");
+		await hubStage.press("modal-screen input[type=checkbox][value=magic-devops]");
+		await hubStage.type("modal-screen form-row:has(> .label-goal) textarea", "Count the lamps");
 		await hubStage.confirmBox("launch");
 		await hubStage.showTexts("screen.session header-body b", ["Count the lamps"]);
 		await hubStage.showTexts("screen.session .said", ["Rig ownerCount the lamps"]);
@@ -1129,6 +1130,56 @@ await runCases({
 			hubStage.frameWindow.location.hash = wrongHash;
 			await hubStage.find("screen.unknown");
 		}
+	},
+
+	async "the pane over the page is a plain card that holds the page, and one beside the page leaves it free"(hubStage) {
+		await hubStage.open();
+		const frameNode = hubStage.frameWindow.frameElement;
+		try {
+			frameNode.style.width = "600px";
+			const menuNode = await hubStage.find("screen.index header-side button.button-menu");
+			menuNode.focus();
+			await hubStage.press("screen.index header-side button.button-menu");
+			const paneNode = await hubStage.find("context-screen.-lt-open"), pageNode = await hubStage.find("screen.index");
+			await hubStage.until(() => pageNode.inert, "the page is held while the pane lies over it");
+			assertEqual(hubStage.frameWindow.getComputedStyle(paneNode).backgroundImage, "none", "no stripes on the pane over the page");
+			assertEqual(paneNode.contains(hubStage.frameWindow.document.activeElement), true, "the keyboard is in the pane");
+			paneNode.dispatchEvent(new hubStage.frameWindow.KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+			await hubStage.absent("context-screen.-lt-open");
+			assertEqual([pageNode.inert, hubStage.frameWindow.document.activeElement === menuNode], [false, true], "Escape gives the page and the keyboard back");
+			frameNode.style.width = "1100px";
+			await hubStage.until(() => hubStage.frameWindow.getComputedStyle(paneNode).visibility === "visible", "the pane stands beside the page");
+			const paneBox = paneNode.getBoundingClientRect(), bodyBox = (await hubStage.find("screen.index screen-body index-list, screen.index screen-body .tile")).getBoundingClientRect();
+			assertEqual([pageNode.inert, bodyBox.right <= paneBox.left], [false, true], "both can be used, and neither covers the other");
+		} finally {
+			frameNode.style.width = "";
+		}
+	},
+
+	async "the Interface menu: groups stand apart, the chosen row is seen at a glance, and each look shows itself"(hubStage) {
+		await hubStage.open();
+		await hubStage.press("screen.index header-side button.button-menu");
+		await hubStage.press("[data-menu-key=interface]");
+		const styleOf = (shownNode, partName) => hubStage.frameWindow.getComputedStyle(shownNode, partName);
+		const lookRows = () => hubStage.findAll('[data-menu-key^="interface/interface-look"]');
+		await hubStage.until(() => lookRows().length > 1, "the looks are offered");
+		const [firstBlock, secondBlock] = hubStage.findAll("menu-section[data-menu=interface] > menu-block"), rowSize = parseFloat(styleOf(await hubStage.find('[data-menu-key^="interface/reset"]')).fontSize);
+		assertEqual(secondBlock.getBoundingClientRect().top - firstBlock.getBoundingClientRect().bottom >= rowSize, true, "the room between two groups");
+		for (const choiceRow of lookRows()) {
+			assertEqual([parseFloat(styleOf(choiceRow).fontSize) === rowSize, choiceRow.getBoundingClientRect().height >= rowSize * 2, parseFloat(styleOf(choiceRow, "::before").width) >= rowSize * .9], [true, true, true], "letters, height and ring of a choice");
+		}
+		assertEqual(styleOf(await hubStage.find("menu-section[data-menu=interface] menu-heading")).opacity, "1", "a heading is no paler than its rows");
+		for (const lookName of ["soft", "simple", "boring", "desktop", "baseline"]) {
+			await hubStage.press(`[data-menu-key="interface/interface-look:${lookName}"]`);
+			await hubStage.until(() => hubStage.frameWindow.document.documentElement.dataset.look === lookName, `the look ${lookName}`);
+			// a style moves its colours, so they are read once they stand still
+			await hubStage.until(() => hubStage.frameWindow.document.getAnimations().length === 0, "the colours stand");
+			const rowGrounds = (chosenText) => lookRows().filter((choiceRow) => choiceRow.getAttribute("aria-checked") === chosenText).map((choiceRow) => [styleOf(choiceRow).backgroundColor, styleOf(choiceRow).backgroundImage]);
+			const [[chosenColour, chosenImage]] = rowGrounds("true"), [[otherColour, otherImage]] = rowGrounds("false");
+			assertEqual([chosenColour === otherColour, chosenImage === otherImage], [true, false], `${lookName}: the chosen row has the ground of the others and a mark over it`);
+		}
+		assertEqual(hubStage.findAll("[data-menu-key^='interface/interface-look:'] look-sample").map((sampleNode) => sampleNode.dataset.look), ["baseline", "soft", "simple", "boring", "desktop"], "every look shows a sample of itself");
+		assertEqual(styleOf(await hubStage.find("menu-section[data-menu=interface] > menu-head")).backgroundColor === styleOf(await hubStage.find("menu-section[data-menu=this-rig] > menu-head")).backgroundColor, false, "two neighbours have heads of their own");
 	},
 
 	async "the pane opens and closes"(hubStage) {

@@ -36,12 +36,13 @@ An address the rig does not know gets no access. The sign-in page then offers to
 | Actions | The tools of your projects and the operations you may run | contact |
 | Tasks and lines | What runs and what waits in line, with its output | admin |
 | Plans | The epics and plans of the team, by their state, with how much of each is done | admin |
+| Routines | The routines of the team, by whether each can be started | admin |
 | Manuals | The manuals of the projects, for their users and for their maintainers | admin |
 | Places | The workspaces and folders the rig knows by name, and what stands in each | admin |
 | Deploys | The projects that go to a host, what a deploy of each stands on, its last deploys, and its start. A button at the top takes in or builds the source | admin |
 | Hosts | Each host that a project deploys to, with its last check from here, its last answer and what stands on it | admin |
 
-Plans, Manuals, Places, Deploys and Hosts stand under More lists in the menu. Two more views stand there: a map of how people, workspaces and sessions belong together, and all operations as a tree.
+Plans, Routines, Manuals, Places, Deploys and Hosts stand under More lists in the menu. Two more views stand there: a map of how people, workspaces and sessions belong together, and all operations as a tree.
 
 Below admin, a list holds only what belongs to your own workspaces.
 
@@ -74,6 +75,13 @@ How to make one: `docs/project-tools.md` of the package `myx.distro-.local`.
 - **Close a question that is out of date.** Open it in the Inbox and choose `Dismiss without an answer`. Nothing is answered or decided. Whoever asked sees who closed it, with your reason if you give one.
 - **Pass a question on.** Open it in the Inbox and choose `Pass on to another person`. Pick the person, and give a reason if you want to. The question stays open and moves to that person’s Inbox. You can no longer answer it. A permission cannot be passed on.
 - **Speak to a session.** Open it and write below its talk. This starts at client. Pausing, resuming, stopping and starting again start at admin. A stop first shows the runs it reaches.
+- **Start a session.** An admin opens the menu `Index` and chooses `Start a session`. The box asks first how it runs, and then only for what that way needs. A name is optional. Put no secret into the text.
+- **Start a routine.** A routine is a written way of work that the team follows. An admin opens Routines and picks one. Its page says who runs it and who takes part, above its text. `Start this routine` asks for one member at each place that is picked at the start. The rig fills the other places. Say what to work on where the routine needs it. A routine that cannot be started says why.
+  - `Members working together`: pick one member or more, and say what for.
+  - `One member, alone`: the same, for one member.
+  - `The duty of a member`: the member takes up its own duty. Say what to look at only where it is not everything. A member has one duty at a time.
+  - `A prompt with no routine`: the text goes to one member as it is. With nobody chosen it goes to a plain agent, which has no session. Its work then stands in no list.
+- **Watch the runs of a session again.** Where nothing watches the runs of a session, its page says so. The end of a run may then go unseen. An admin chooses `Watch its runs again` in its menu.
 - **Unblock a session.** An admin brings the coordinator into it from its menu. The coordinator assesses it, unblocks it with the people in its thread, and reports.
 - **End a session at once.** Only the owner of the rig can do this, for a session that no stop reaches. Its agents are cut off, and none hands back its work. The box first names those agents, the questions that are dismissed, and what stays. It asks for a typed word.
 - **Find a session.** A session opens from every list that names it, a closed one too.
@@ -114,14 +122,14 @@ The Hub never leaves its own page.
 
 ## Install it as an app
 
-Choose Install in the menu Interface. Where a browser cannot do it by itself, the box says which of its own menu entries does. Without a connection the installed Hub opens with the lists it had last, and says how old they are. A sign-out removes them from the device.
+Choose Install in the menu Interface. Where a browser cannot do it by itself, the box says which of its own menu entries does. Without a connection the installed Hub opens with the lists it had last, and says how old they are. A sign-out removes them from the device. While a rig is updated, the page may say that it and the rig are of different versions. It then goes on by itself.
 
 ## Interface
 
 The menu Interface holds what belongs to your browser, so it is there before you sign in too:
 
 - The language of the Hub.
-- Its look: `baseline`, `soft`, `simple`, `desktop` or `boring`. An organisation may leave some out.
+- Its look: `baseline`, `soft`, `simple`, `desktop` or `boring`. A small picture beside each name shows it. An organisation may leave some out.
 - The side the menu stands on.
 - The size of the text, from 80 to 150 percent.
 - Install, the tools for finding a fault, and a reset that forgets what the browser kept.

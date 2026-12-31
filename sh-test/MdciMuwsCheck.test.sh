@@ -38,10 +38,13 @@ rigNew(){ ## run name -- a host of its own, with the toolchain and the settings 
 	chmod +x "$rigRoot/home/workspace.mdci/.local/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 	printf 'events {}\n' > "$rigEtc/nginx/nginx.conf" ; cp "$rigEtc/nginx/nginx.conf" "$rigEtc/nginx/nginx.conf-dist"
 	: > "$rigRoot/log"
+	mkdir -p "$rigRoot/files/mdci-muws-page/i" "$rigRoot/page"
+	echo new > "$rigRoot/files/mdci-muws-page/index.html" ; echo mark > "$rigRoot/files/mdci-muws-page/i/mark.svg" ; chmod -R o-rwx "$rigRoot/files/mdci-muws-page"
+	echo old > "$rigRoot/page/index.html" ; echo gone > "$rigRoot/page/gone.js"
 }
 rigRun(){ ## shell, NAME=value... -- the step on the host of the last rigNew: status in rigRc
 	local rigShell="$1" ; shift ; rigRc=0
-	env -i PATH="$rigTmp/stubs:/usr/bin:/bin" RIG_LOG="$rigRoot/log" MDCI_HOME="$rigRoot/home" MDCI_ACCOUNT=acct MDCI_MUWS_ETC="$rigEtc" MDCI_MUWS_PAGE_ROOT="$rigRoot/page" "$@" \
+	env -i PATH="$rigTmp/stubs:/usr/bin:/bin" RIG_LOG="$rigRoot/log" MDCI_HOME="$rigRoot/home" MDCI_ACCOUNT=acct MDCI_FILES_PATH="$rigRoot/files" MDCI_MUWS_ETC="$rigEtc" MDCI_MUWS_PAGE_ROOT="$rigRoot/page" "$@" \
 		"$rigShell" "$rigStep" > "$rigRoot/out" 2>&1 < /dev/null || rigRc=$?
 }
 rigHas(){ ## file, fixed text -- how many lines hold it
@@ -56,6 +59,7 @@ for rigShell in /bin/sh /bin/dash ; do
 	echo "-- under $rigShell --"
 	rigNew "$rigWord-off" ; rigRun "$rigShell"
 	rigAssert "[$rigWord] no MDCI_MUWS_DOMAIN: exit 0, no call and no file" "$rigRc $( wc -l < "$rigRoot/log" | tr -d ' ' ) $( rigFiles )" "0 0 ./nginx/nginx.conf ./nginx/nginx.conf-dist "
+	rigAssert "[$rigWord] no MDCI_MUWS_DOMAIN: the folder of the page is left as it is" "$( cat "$rigRoot/page/index.html" "$rigRoot/page/gone.js" | tr '\n' ' ' )" "old gone "
 
 	rigNew "$rigWord-front"
 	rigRun "$rigShell" MDCI_MUWS_DOMAIN=rig.example MDCI_MUWS_MODE=front MDCI_MUWS_HTTP_PORT=24080 MDCI_MUWS_TRUSTED_PROXIES=192.0.2.1,192.0.2.0/28 MDCI_MUWS_GOOGLE_CLIENT_ID=client-one MDCI_MUWS_GOOGLE_CLIENT_SECRET=secret-one
@@ -66,8 +70,17 @@ for rigShell in /bin/sh /bin/dash ; do
 	rigAssert "[$rigWord] front: the service gets the address nginx established, never the header as it came" "$( rigHas "$rigConf" 'X-Forwarded-For $remote_addr;' ) $( rigHas "$rigConf" 'proxy_add_x_forwarded_for' )" "1 0"
 	rigAssert "[$rigWord] the WebSocket passes: version, upgrade, connection" "$( rigHas "$rigConf" 'proxy_http_version 1.1;' ) $( rigHas "$rigConf" 'Upgrade $http_upgrade;' ) $( rigHas "$rigConf" 'Connection $muws_connection;' )" "1 1 1"
 	rigAssert "[$rigWord] front: nginx has the files of the page, and passes on the address of the service alone" "$( rigHas "$rigConf" "root $rigRoot/page;" ) $( grep -E '^[[:space:]]*(location|proxy_pass) ' "$rigConf" | grep -B1 proxy_pass | tr -s ' \t' ' ' | tr -d '\n' )" "1  location /rig/portal { proxy_pass http://127.0.0.1:24081;"
+	rigAssert "[$rigWord] front: the page of this deploy is in place, whole, and nginx may read it" "$( cd "$rigRoot/page" && cat index.html i/mark.svg | tr '\n' ' ' ; ls -l index.html | cut -c1-10 ; ls -ld i | cut -c1-10 ; ls )" "new mark -rw-r--r--
+drwxr-xr-x
+i
+index.html"
 	rigAssert "[$rigWord] the return address of a provider leads to the service, its reply kept" "$( rigHas "$rigConf" 'location = /sign-in-return { return 302 https://rig.example/rig/portal/sign-in-return$is_args$args; }' )" 1
 	rigAssert "[$rigWord] the service is enabled and started before nginx" "$( grep -E '^(service|sysrc (muwsd|nginx)_enable)' "$rigRoot/log" | tr '\n' '|' )" "sysrc muwsd_enable=YES|service muwsd restart|sysrc nginx_enable=YES|service nginx restart|"
+	rigNew "$rigWord-stopped" ; rigRun "$rigShell" MDCI_MUWS_DOMAIN=rig.example MDCI_MUWS_MODE=front RIG_FAIL=pkg
+	rigAssert "[$rigWord] a deploy that stops before the service leaves the page of that service" "$rigRc $( cat "$rigRoot/page/index.html" )" "1 old"
+	rigNew "$rigWord-nopage" ; rm -r "$rigRoot/files/mdci-muws-page" ; rigRun "$rigShell" MDCI_MUWS_DOMAIN=rig.example MDCI_MUWS_MODE=front
+	rigAssert "[$rigWord] a deploy that brings no page says so and keeps the one there is" "$rigRc $( cat "$rigRoot/page/index.html" ) $( rigHas "$rigRoot/out" 'WARNING: mdci:muws: this deploy brought no page' )" "0 old 1"
+	rigRoot="$rigTmp/$rigWord-front" ; rigEtc="$rigRoot/etc"
 	rigAssert "[$rigWord] the rc.d script parses, is executable, and starts the Hub" "$( "$rigShell" -n "$rigEtc/rc.d/muwsd" 2>&1 && [ -x "$rigEtc/rc.d/muwsd" ] && rigHas "$rigEtc/rc.d/muwsd" '--intern-rig-portal' )" 1
 	rigAssert "[$rigWord] monit watches it" "$( rigHas "$rigEtc/monitrc-muwsd.conf" 'check process muwsd' ) $( rigHas "$rigRoot/log" 'monit reload' )" "1 1"
 	rigGoogle="$rigRoot/home/workspace.mdci/.local/agents/rig-portal/providers/google.conf"

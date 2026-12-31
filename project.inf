@@ -45,7 +45,7 @@ Provides: \
 	\
 	image-prepare:sync-source-files:.:web.magic-hub:web.magic-hub:.none \
 	image-prepare:source-patch-script:.:web.magic-hub:.:host/scripts/mdci-muws-page.txt \
-	image-install:deploy-sync-files:web.magic-hub:/usr/local/www/muws \
+	image-install:deploy-sync-files:web.magic-hub:/usr/local/mdci-files/mdci-muws-page \
 	\
 	image-install:exec-update-before:host/install/common-mdci.0.prepare.txt \
 	image-install:exec-update-before:host/install/common-mdci.1.deploy-keys.txt \

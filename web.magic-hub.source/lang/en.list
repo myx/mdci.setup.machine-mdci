@@ -31,6 +31,22 @@ plans-done|Done, not closed yet
 plans-closed|Archive
 plan-epic|Epic
 plan-plan|Plan
+routines|Routines
+routine|Routine
+routines-ready|Ready to start
+routines-members|You pick who runs it
+routines-closed|Cannot be started now
+routine-together|In one session together
+routine-runs-at|Runs by itself at
+routine-executors|Who runs it
+routine-participants|Who takes part
+place-how-choose|One of them is picked at the start
+place-how-all|All of them
+place-how-named|Named by the routine
+place-how-present|Those who are there
+place-how-none|Nobody on this rig
+start-routine|Start this routine
+q-routine|It follows its own steps. Add what to work on where it needs that. Put no secret in it.
 plan-open|Still open
 deploys|Deploys
 consoles|Consoles
@@ -108,6 +124,7 @@ look-desktop|Desktop
 show-connecting|Show: connecting
 show-offline|Show: offline
 show-error|Show: error
+show-update|Show: another version
 show-unknown|Show: unknown address
 show-obsolete|Show: old browser
 show-wait|Show: key not registered
@@ -125,6 +142,7 @@ send|Send
 s-connecting|Connecting…
 s-offline|No connection to the rig.
 s-error|The rig could not answer.
+s-update|This page and the rig are of different versions. The rig is probably being updated, and the page goes on by itself when that is done.
 s-unknown|There is nothing at this address.
 s-obsolete|Please update your browser.
 s-wait|This browser's key is not registered yet. Ask the owner of the rig to approve it.
@@ -178,7 +196,7 @@ q-message|Message
 q-answer|Your answer
 q-deploy|This goes to every host named here. One deploy follows another, and it goes on when the Hub is closed.
 q-deploy-sync|This pulls the source of the project from its repository. Uncommitted work that is in the way goes into a git stash. Commits that were not pushed then go to a branch of their own.
-q-launch|Who, and what for
+q-launch|How it runs, who does it, and what for. Put no secret in it.
 q-run|Set the parameters
 q-open-address|This address opens it in any window:
 email|E-mail address
@@ -705,3 +723,19 @@ state:stopped|stopped
 state:suspended|suspended
 state:idle|idle
 hint:search|Search
+start-kind|How it runs
+start-coworking|Members working together
+start-standalone|One member, alone
+start-work-duty|The duty of a member
+start-free|A prompt with no routine
+members|Who takes part
+duty-of|Whose duty
+duty-scope|What to look at, if not everything
+prompt-to|To whom (nobody: a plain agent)
+session-name|Name of the session, if you want one
+s-agent-started|A plain agent was started. It works with the tools of the rig and has no session, so its work is not listed here.
+watch-again|Watch its runs again
+s-watch-gone|Nothing watches the runs of this session, so the end of one may go unseen.
+s-watch-started|Its runs are watched again.
+s-watch-alive|Its runs are watched already.
+s-watch-not-needed|It is over, so there is nothing to watch.

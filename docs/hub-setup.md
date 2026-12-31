@@ -42,7 +42,7 @@ The key of the browser and a passkey need no setting. These are the other ways:
 
 ## The page and its look
 
-- The page is the folder `web.magic-hub` of this package. A host takes it with a variable of the prepare stage, which names the project and its folder: `image-prepare:context-variable:MDCI_MUWS_PAGE:define:myx/mdci-packages-myx/setup.machine-mdci/web.magic-hub`. Without that variable no file of the page leaves the workspace, and the host gets an empty `/usr/local/www/muws`. The value may name a folder of another project.
+- The page is the folder `web.magic-hub` of this package. A host takes it with a variable of the prepare stage, which names the project and its folder: `image-prepare:context-variable:MDCI_MUWS_PAGE:define:myx/mdci-packages-myx/setup.machine-mdci/web.magic-hub`. Without that variable no file of the page leaves the workspace, and the host keeps the page it has in `/usr/local/www/muws`. The value may name a folder of another project.
 - The pages and the manifest are templates. Prepare writes the values of the host over the example names in them, and prints an error where one is left:
   - `image-prepare:context-variable:MDCI_MUWS_DOMAIN:define:<host name>` goes over `magic.example.org`. It is needed, and is the same name as the one of the install stage.
   - `image-prepare:context-variable:MDCI_MUWS_CDN:define:https://<cdn>/<folder>/` goes over `https://static.example.org/magic-hub/`. It is optional. With it a browser takes only the pages and the manifest from the host, and every script, style and icon from that folder. The host keeps a copy of all files. The CDN must hold the same files, and answer with `Access-Control-Allow-Origin`. Without it the files of the host are used.

@@ -31,6 +31,22 @@ plans-done|Erledigt, noch nicht geschlossen
 plans-closed|Archiv
 plan-epic|Epic
 plan-plan|Plan
+routines|Routinen
+routine|Routine
+routines-ready|Startbereit
+routines-members|Sie wählen, wer sie ausführt
+routines-closed|Jetzt nicht zu starten
+routine-together|Gemeinsam in einer Sitzung
+routine-runs-at|Läuft von selbst um
+routine-executors|Wer sie ausführt
+routine-participants|Wer teilnimmt
+place-how-choose|Beim Start wird jemand davon gewählt
+place-how-all|Alle davon
+place-how-named|Von der Routine benannt
+place-how-present|Wer da ist
+place-how-none|Niemand auf dieser Maschine
+start-routine|Diese Routine starten
+q-routine|Sie folgt ihren eigenen Schritten. Sagen Sie, woran gearbeitet werden soll, wo sie das braucht. Schreiben Sie kein Geheimnis hinein.
 plan-open|Noch offen
 deploys|Deployments
 consoles|Konsolen
@@ -108,6 +124,7 @@ look-desktop|Desktop
 show-connecting|Zeigen: Verbindungsaufbau
 show-offline|Zeigen: offline
 show-error|Zeigen: Fehler
+show-update|Zeigen: andere Version
 show-unknown|Zeigen: unbekannte Adresse
 show-obsolete|Zeigen: alter Browser
 show-wait|Zeigen: Schlüssel nicht registriert
@@ -125,6 +142,7 @@ send|Senden
 s-connecting|Verbindung wird aufgebaut…
 s-offline|Keine Verbindung zur Maschine.
 s-error|Die Maschine konnte nicht antworten.
+s-update|Diese Seite und die Maschine haben verschiedene Versionen. Die Maschine wird wahrscheinlich gerade aktualisiert. Danach geht es hier von selbst weiter.
 s-unknown|Unter dieser Adresse gibt es nichts.
 s-obsolete|Bitte aktualisieren Sie Ihren Browser.
 s-wait|Der Schlüssel dieses Browsers ist noch nicht registriert. Bitten Sie den Eigentümer der Maschine, ihn zu bestätigen.
@@ -178,7 +196,7 @@ q-message|Nachricht
 q-answer|Ihre Antwort
 q-deploy|Dies geht an jeden hier genannten Host. Ein Deployment folgt auf das andere, und es läuft weiter, wenn der Hub geschlossen wird.
 q-deploy-sync|Dies holt den Quelltext des Projekts aus seinem Repository. Nicht committete Arbeit, die im Weg ist, kommt in einen Git-Stash. Nicht gepushte Commits kommen dann auf einen eigenen Branch.
-q-launch|Wer und wofür
+q-launch|Wie sie läuft, wer sie macht und wofür. Schreiben Sie nichts Geheimes hinein.
 q-run|Parameter festlegen
 q-open-address|Diese Adresse öffnet es in jedem Fenster:
 email|E-Mail-Adresse
@@ -705,3 +723,19 @@ state:stopped|gestoppt
 state:suspended|gesperrt
 state:idle|untätig
 hint:search|Suche
+start-kind|Wie sie läuft
+start-coworking|Mitglieder arbeiten zusammen
+start-standalone|Ein Mitglied, allein
+start-work-duty|Der Dienst eines Mitglieds
+start-free|Eine Anweisung ohne Routine
+members|Wer mitmacht
+duty-of|Wessen Dienst
+duty-scope|Worauf zu achten ist, falls nicht auf alles
+prompt-to|An wen (niemand: ein einfacher Agent)
+session-name|Name der Sitzung, falls gewünscht
+s-agent-started|Ein einfacher Agent wurde gestartet. Er arbeitet mit den Werkzeugen des Rigs und hat keine Sitzung, deshalb steht seine Arbeit hier nicht.
+watch-again|Ihre Läufe wieder überwachen
+s-watch-gone|Niemand überwacht die Läufe dieser Sitzung, daher kann das Ende eines Laufs unbemerkt bleiben.
+s-watch-started|Ihre Läufe werden wieder überwacht.
+s-watch-alive|Ihre Läufe werden schon überwacht.
+s-watch-not-needed|Sie ist beendet, es gibt nichts zu überwachen.

@@ -9,8 +9,8 @@ const TIER_NAMES = ["tier-moot", "tier-contact", "tier-client", "tier-admin", "t
 /** What the service lets a role have, a row each: the lowest tier, whose tier counts, whether a look has it, the feature, then the names. */
 const LIST_ROWS = [["tier-contact", "role", "look", "", "home"], ["tier-contact", "role", "look", "hub-groups", "groups"], ["tier-contact", "role", "look", "hub-sessions", "sessions"], ["tier-contact", "role", "look", "hub-people", "people"], ["tier-contact", "role", "look", "hub-runs", "runs"], ["tier-contact", "role", "look", "", "questions"], ["tier-contact", "role", "look", "", "stuck"], ["tier-contact", "role", "look", "hub-dispatch", "dispatch"], ["tier-contact", "role", "look", "hub-actions", "actions"], ["tier-admin", "rig", "look", "hub-tasks", "tasks"], ["tier-contact", "role", "look", "", "nodes"], ["tier-contact", "role", "look", "hub-actions", "actions-tree"], ...["data", "places", "consoles", "config", "manuals"].map((listName) => ["tier-contact", "role", "look", `hub-${listName}`, listName])];
 const COMMAND_ROWS = [
-	["tier-contact", "role", "look", "hub-sessions", "try-manage"], ["tier-client", "role", "own", "hub-sessions", "execute-action:message"], ["tier-admin", "role", "own", "hub-sessions", "execute-action:pause", "execute-action:resume", "execute-action:stop", "execute-action:restart", "execute-action:join"], ["tier-owner", "role", "own", "hub-sessions", "execute-action:kill"], ["tier-owner", "role", "look", "hub-sessions", "kill-plan"], ["tier-admin", "rig", "own", "hub-sessions", "execute-action:launch"],
-	["tier-contact", "role", "look", "hub-knowledge", "knowledge-search"], ["tier-client", "role", "look", "hub-knowledge", "question-words"], ["tier-owner", "role", "look", "hub-talk", "talk-search"], ["tier-admin", "rig", "look", "hub-outside", "outside-search"], ["tier-admin", "rig", "look", "hub-outside", "outside-read"], ["tier-admin", "rig", "look", "hub-outside", "outside-picture"], ["tier-admin", "rig", "look", "hub-outside", "outside-sites"], ["tier-admin", "rig", "look", "hub-actions", "help-search", "help-read", "manual-list", "manual-read"], ["tier-admin", "rig", "look", "hub-dashboard", "dashboard-read"], ["tier-admin", "rig", "look", "hub-dashboard", "chart-read"], ["tier-admin", "rig", "look", "hub-plans", "plan-list", "plan-read"], ["tier-admin", "rig", "look", "hub-places", "place-list", "place-read"], ["tier-admin", "rig", "look", "hub-deploy", "deploy-list", "deploy-read"], ["tier-admin", "rig", "own", "hub-deploy", "deploy-start", "deploy-sync", "deploy-host-check", "build-start"],
+	["tier-contact", "role", "look", "hub-sessions", "try-manage"], ["tier-client", "role", "own", "hub-sessions", "execute-action:message"], ["tier-admin", "role", "own", "hub-sessions", "execute-action:pause", "execute-action:resume", "execute-action:stop", "execute-action:restart", "execute-action:join", "execute-action:control"], ["tier-owner", "role", "own", "hub-sessions", "execute-action:kill"], ["tier-owner", "role", "look", "hub-sessions", "kill-plan"], ["tier-admin", "rig", "own", "hub-sessions", "execute-action:launch"],
+	["tier-contact", "role", "look", "hub-knowledge", "knowledge-search"], ["tier-client", "role", "look", "hub-knowledge", "question-words"], ["tier-owner", "role", "look", "hub-talk", "talk-search"], ["tier-admin", "rig", "look", "hub-outside", "outside-search"], ["tier-admin", "rig", "look", "hub-outside", "outside-read"], ["tier-admin", "rig", "look", "hub-outside", "outside-picture"], ["tier-admin", "rig", "look", "hub-outside", "outside-sites"], ["tier-admin", "rig", "look", "hub-actions", "help-search", "help-read", "manual-list", "manual-read"], ["tier-admin", "rig", "look", "hub-dashboard", "dashboard-read"], ["tier-admin", "rig", "look", "hub-dashboard", "chart-read"], ["tier-admin", "rig", "look", "hub-plans", "plan-list", "plan-read"], ["tier-admin", "rig", "look", "hub-routines", "routine-list", "routine-read"], ["tier-admin", "rig", "look", "hub-places", "place-list", "place-read"], ["tier-admin", "rig", "look", "hub-deploy", "deploy-list", "deploy-read"], ["tier-admin", "rig", "own", "hub-deploy", "deploy-start", "deploy-sync", "deploy-host-check", "build-start"],
 	["tier-contact", "role", "look", "", "stuck-read"], ["tier-contact", "role", "look", "hub-runs", "runs-read", "closed-read", "session-open"], ["tier-admin", "role", "look", "hub-sessions", "stop-plan"],
 	["tier-contact", "role", "look", "hub-groups", "product-read"], ["tier-contact", "role", "look", "hub-dispatch", "dispatch-read"], ["tier-admin", "role", "look", "hub-dispatch", "dispatch-open"], ["tier-admin", "role", "own", "hub-dispatch", "dispatch-ask"], ["tier-admin", "rig", "look", "hub-tasks", "tasks-read", "task-output"], ["tier-admin", "rig", "own", "hub-tasks", "task-stop"],
 	["tier-moot", "rig", "look", "", "act-as", "look-end", "parts-read", "part-call", "question-read", "person-access"], ["tier-moot", "rig", "own", "", "question-answer", "question-dismiss", "question-pass", "feature-request"], ["tier-contact", "rig", "own", "", "question-ask", "ask-seen"], ["tier-contact", "rig", "look", "", "asks-read"], ["tier-contact", "rig", "own", "", "account-keys", "account-save", "account-key-add", "account-key-drop", "drop-account"],
@@ -147,6 +147,18 @@ const PLAN_ANSWERS = {
 	] }],
 	"plan-read": ({ name }) => ["plan-text", { name, text: "# The lamps: the epic\n\n## S1 - The hall\n\n1. A lamp at **every** door.\n\n## S2 - The yard\n\n1. One lamp.\n" }]
 };
+/** The routines of a team: one that names who runs it, one with places to fill, and one that cannot be started. */
+const ROUTINE_ANSWERS = {
+	"routine-list": () => ["routine-names", { entries: [
+		{ name: "bert.sweep.routine.md", title: "The sweep", member: "Bert", state: "ready", together: false, runsAt: "", reason: "" },
+		{ name: "bert.review.routine.md", title: "The review", member: "Bert", state: "members", together: true, runsAt: "09:00", reason: "" },
+		{ name: "bert.ghost.routine.md", title: "", member: "Bert", state: "closed", together: false, runsAt: "", reason: "nobody is set up as keeper-gone" }
+	] }],
+	"routine-read": ({ name }) => ["routine-text", { name, text: "# The review\n\n## Steps\n\n1. Read **all** of it.\n", places: name === "bert.review.routine.md" ? [
+		{ side: "executors", entry: "keeper-?", how: "choose", members: ["Bert", "Cleo"] }, { side: "participants", entry: "expert-?", how: "choose", members: ["Dora", "Emil"] },
+		{ side: "participants", entry: "magic-*", how: "all", members: ["Finn"] }, { side: "participants", entry: "oncall-?", how: "none", members: [] }] : [{ side: "executors", entry: "Bert", how: "named", members: ["Bert"] }] }]
+};
+const ROUTINE_TILES = "index-list button.tile[data-arg^='routines/']";
 const PLAN_TILES = "index-list button.tile[data-arg^='plans/']";
 /** The places a rig knows by name: its own workspace, and a folder that is gone. */
 const HOME_PLACE = { name: "ws-lamps", label: "Ws Lamps", kind: "workspace", ceiling: "read-write", path: "/work/ws-lamps", state: "present", isHere: true, sessions: 2 };
@@ -187,6 +199,10 @@ const panelNames = (hubStage) => hubStage.findAll(PANEL_NAMES).map((panelNode) =
 /** The words of a node: the key of each word of the interface, and every other text as it stands. */
 const wordsOf = (wordNode) => [...wordNode.childNodes].map((partNode) => partNode.nodeType === 3 ? partNode.data : partNode.dataset.t ?? wordsOf(partNode)).join("");
 const DEPLOY_TILES = "index-list button.tile[data-arg^='deploys/']";
+/** The row of a field in the open box, by the name of the field. */
+const fieldRow = (fieldName) => `modal-screen form-row:has(> .label-${fieldName})`;
+/** Presses the option of a field that shows all its options. */
+const pickOption = (hubStage, fieldName, optionValue) => hubStage.press(`${fieldRow(fieldName)} input[value="${optionValue}"]`);
 const PLACE_TILES = "index-list button.tile[data-arg^='places/']";
 const MANUAL_TILES = "index-list button.tile[data-arg^='manuals/']";
 
@@ -219,6 +235,7 @@ const ANSWERS = {
 	"manual-list": ({ kind }) => ["manual-names", { kind, entries: [] }],
 	"dashboard-read": () => panelsAnswer([]),
 	"plan-list": () => ["plan-names", { entries: [] }],
+	"routine-list": () => ["routine-names", { entries: [] }],
 	"place-list": () => ["place-names", { entries: [] }],
 	"deploy-list": () => ["deploy-projects", { entries: [] }],
 	"outside-search": ({ source, query }) => ["outside-found", { source, query, isServed: false, entries: [] }],
@@ -397,6 +414,33 @@ const signedOut = () => ["account-expected", { message: "sign in", providers: ["
 const keptSetup = () => JSON.parse(localStorage.getItem("portal.setup"));
 
 await runCases({
+	async "a service of another version: the page says so and goes on by itself once the service is the new one"(hubStage) {
+		let isOldService = true;
+		const hubService = createService({ "restore-session": () => {
+			const ownSession = createSession();
+			return ["session-data", isOldService ? { ...ownSession, user: { ...ownSession.user, roles: ownSession.user.roles.map(({ groups: leftOut, ...roleRow }) => roleRow) } } : ownSession];
+		} });
+		await hubStage.open(hubService.openOptions);
+		await hubStage.find("screen.update [data-t=s-update]");
+		isOldService = false;
+		hubService.openedSocket.onclose();
+		await hubStage.find(".tile");
+	},
+
+	async "a service of another version: Try again asks it anew at once"(hubStage) {
+		let isOldService = true;
+		const hubService = createService({ "restore-session": () => {
+			const ownSession = createSession();
+			return ["session-data", isOldService ? { ...ownSession, user: { ...ownSession.user, roles: undefined } } : ownSession];
+		} });
+		await hubStage.open(hubService.openOptions);
+		await hubStage.find("screen.update");
+		isOldService = false;
+		await hubStage.press("screen.update button.button-retry");
+		await hubStage.find(".tile");
+		assertEqual(hubService.asked("restore-session").length, 2, "how often the service was asked");
+	},
+
 	async "the setup of the rig is there before anybody signs in, and is kept with its stamp"(hubStage) {
 		const hubService = createService({ "restore-session": signedOut, "setup-read": () => ["setup-data", { stamp: "one", setup: { footLine: "House of Lamps", side: "left", privacyLink: "https://lamps.example.org/privacy" } }] });
 		await hubStage.open(hubService.openOptions);
@@ -890,19 +934,93 @@ await runCases({
 		await hubStage.open(hubService.openOptions);
 		await hubStage.find("index-list");
 		await hubStage.pressEntry("index-mode/launch");
-		await hubStage.type("modal-screen select", "Bert");
-		await hubStage.type("modal-screen textarea", "Light the hall");
+		await pickOption(hubStage, "members", "Bert");
+		await hubStage.type(`${fieldRow("goal")} textarea`, "Light the hall");
 		await hubStage.confirmBox("launch");
 		await hubStage.showTexts("screen.session .steps li", ["Look at s9"]);
-		assertEqual(hubService.asked("execute-action"), [{ action: "launch", member: "Bert", goal: "Light the hall" }], "the start");
+		assertEqual(hubService.asked("execute-action"), [{ action: "launch", kind: "coworking", member: "Bert", also: "", goal: "Light the hall", name: "" }], "the start");
+	},
+
+	async "several members are started together, and the session gets its name"(hubStage) {
+		const signedSession = createSession(), hubService = createService({ "restore-session": () => ["session-data", { ...signedSession, members: [...signedSession.members, { group: "work:home", account: "member:Cleo", name: "Cleo", kind: "member", tier: "" }] }], "execute-action": () => ["notify-error", { message: "refused", detail: "Cleo is on vacation" }] });
+		await hubStage.open(hubService.openOptions);
+		await hubStage.find("index-list");
+		await hubStage.pressEntry("index-mode/launch");
+		await hubStage.type(`${fieldRow("goal")} textarea`, "Light the hall");
+		await hubStage.press("modal-screen button.button-launch");
+		assertEqual(hubService.asked("execute-action"), [], "nobody is picked, so nothing is asked");
+		await pickOption(hubStage, "members", "Bert");
+		await pickOption(hubStage, "members", "Cleo");
+		await hubStage.type("modal-screen input[type=text]", "The hall");
+		await hubStage.press("modal-screen button.button-launch");
+		await hubStage.until(() => hubStage.texts("modal-screen form-message")[0] === "Cleo is on vacation", "the reason, with the form still filled");
+		assertEqual(hubStage.findAll("modal-screen input[type=checkbox]:checked").map((boxNode) => boxNode.value), ["Bert", "Cleo"], "who was picked");
+		await hubStage.press("modal-screen button.button-cancel");
+		await hubStage.absent("modal-screen");
+		assertEqual(hubService.asked("execute-action"), [{ action: "launch", kind: "coworking", member: "Bert", also: "Cleo", goal: "Light the hall", name: "The hall" }], "the start");
+	},
+
+	async "each kind of a start asks for what it needs"(hubStage) {
+		const hubService = createService({ "execute-action": () => ["action-done", { action: "launch", device: "s1" }] });
+		await hubStage.open(hubService.openOptions);
+		await hubStage.find("index-list");
+		const shownFields = () => hubStage.findAll("modal-screen form-row").filter((rowNode) => rowNode.getClientRects().length).map((rowNode) => rowNode.querySelector("label").className.replace("label-", ""));
+		for (const [kindName, fieldNames, fillFields, goalText] of [
+			["standalone", ["start-kind", "member", "goal", "session-name"], async () => { await hubStage.type(`${fieldRow("member")} select`, "Bert"); await hubStage.type(`${fieldRow("goal")} textarea`, "Light the hall"); }, "Light the hall"],
+			["work-duty", ["start-kind", "duty-of", "duty-scope", "session-name"], () => hubStage.type(`${fieldRow("duty-of")} select`, "Bert"), ""],
+			["free", ["start-kind", "prompt-to", "goal", "session-name"], async () => { await hubStage.type(`${fieldRow("prompt-to")} select`, "Bert"); await hubStage.type(`${fieldRow("goal")} textarea`, "Say hello"); }, "Say hello"]
+		]) {
+			await hubStage.pressEntry("index-mode/launch");
+			assertEqual(shownFields(), ["start-kind", "members", "goal", "session-name"], "the first kind");
+			await pickOption(hubStage, "start-kind", kindName);
+			assertEqual(shownFields(), fieldNames, kindName);
+			await fillFields();
+			await hubStage.confirmBox("launch");
+			await hubStage.find("screen.session");
+			assertEqual(hubService.asked("execute-action").at(-1), { action: "launch", kind: kindName, member: "Bert", also: "", goal: goalText, name: "" }, `the start of ${kindName}`);
+		}
+	},
+
+	async "a prompt to nobody starts a plain agent, and the page says what became of it"(hubStage) {
+		const hubService = createService({ "execute-action": () => ["action-done", { action: "launch", device: "" }] });
+		await hubStage.open(hubService.openOptions);
+		await hubStage.find("index-list");
+		await hubStage.pressEntry("index-mode/launch");
+		await pickOption(hubStage, "start-kind", "free");
+		await hubStage.type(`${fieldRow("goal")} textarea`, "Count the lamps");
+		await hubStage.press("modal-screen button.button-launch");
+		await hubStage.find("modal-screen view-text[data-t=s-agent-started]");
+		assertEqual(hubService.asked("execute-action"), [{ action: "launch", kind: "free", member: "", also: "", goal: "Count the lamps", name: "" }], "the start");
+		assertEqual(hubStage.findAll("screen.session").length, 0, "no session opens");
+		await hubStage.press("modal-screen view-commands button");
+		await hubStage.absent("modal-screen");
+	},
+
+	async "a session whose watcher is gone says so, and gets it back"(hubStage) {
+		const hubService = createService({ "execute-action": () => {
+			hubService.push("notify-status", { device: "s1", state: "running", control: "" });
+			return ["action-done", { action: "control", device: "s1", outcome: "started" }];
+		} });
+		await hubStage.open(hubService.openOptions);
+		await pressMode(hubStage, "sessions");
+		await pressTile(hubStage, "sessions/s1");
+		await hubStage.find("[data-menu=session]");
+		assertEqual(hubStage.entryKeys("session").includes("watch-again:s1"), false, "a session that is watched");
+		hubService.push("notify-status", { device: "s1", state: "running", control: "gone" });
+		await hubStage.until(() => hubStage.entryKeys("session").includes("watch-again:s1"), "the entry");
+		assertEqual(hubStage.findAll("[data-t=s-watch-gone]").length, 1, "the fact");
+		await hubStage.pressEntry("session/watch-again:s1");
+		await hubStage.find("[data-t=s-watch-started]");
+		assertEqual(hubService.asked("execute-action"), [{ action: "control", device: "s1" }], "the call");
+		await hubStage.until(() => !hubStage.entryKeys("session").includes("watch-again:s1"), "no entry any more");
 	},
 
 	async "a session started, and not in the list yet, leaves the list open"(hubStage) {
 		await hubStage.open(createService({ "execute-action": () => ["action-done", { action: "launch", device: "s9" }] }).openOptions);
 		await pressMode(hubStage, "sessions");
 		await hubStage.pressEntry("index-mode/launch");
-		await hubStage.type("modal-screen select", "Bert");
-		await hubStage.type("modal-screen textarea", "Light the hall");
+		await pickOption(hubStage, "members", "Bert");
+		await hubStage.type(`${fieldRow("goal")} textarea`, "Light the hall");
 		await hubStage.press("modal-screen button.button-launch");
 		await new Promise((endWait) => setTimeout(endWait, 5000));
 		await hubStage.absent("modal-screen");
@@ -2793,6 +2911,63 @@ await runCases({
 		await hubStage.pressEntry("document/open:plans/epic-0.md");
 		await hubStage.showTexts("screen.document header-body b", ["The first epic"]);
 		await hubStage.absent("screen.document h2[data-t=plan-open]");
+	},
+
+	async "routines: each stands by whether it can be started, and one is read with its places first"(hubStage) {
+		const hubService = createService(ROUTINE_ANSWERS);
+		await hubStage.open({ ...hubService.openOptions, keptValues: { "portal.mode": "routines" } });
+		await hubStage.showTexts(`${ROUTINE_TILES} b`, ["The sweep", "The review", "bert.ghost.routine.md"]);
+		assertEqual(hubStage.findAll("index-list index-header > :first-child").map((headNode) => headNode.dataset.t), ["routines-ready", "routines-members", "routines-closed"], "the groups");
+		assertEqual(hubStage.texts(ROUTINE_TILES)[2].includes("nobody is set up as keeper-gone"), true, "why it cannot be started");
+		await pressTile(hubStage, "routines/bert.review.routine.md");
+		assertEqual(hubStage.entryKeys("routine"), ["open:routines/bert.review.routine.md", "start-routine:bert.review.routine.md"], "the menu of a routine");
+		await hubStage.pressEntry("routine/open:routines/bert.review.routine.md");
+		await hubStage.showTexts("screen.document header-body b", ["The review"]);
+		assertEqual(hubService.asked("routine-read"), [{ name: "bert.review.routine.md" }], "what was read");
+		assertEqual(hubStage.findAll("screen.document h2[data-t^=routine-]").map((headNode) => headNode.dataset.t), ["routine-executors", "routine-participants"], "who runs it, and who takes part");
+		assertEqual(hubStage.findAll("screen.document [data-t^=place-how-]").map((wordNode) => wordNode.dataset.t), ["place-how-choose", "place-how-choose", "place-how-all", "place-how-none"], "how each place is filled");
+	},
+
+	async "routines: a start asks for each place that is picked, and the session opens"(hubStage) {
+		const hubService = createService({ ...ROUTINE_ANSWERS, "execute-action": () => ["action-done", { action: "launch", device: "s1" }] });
+		await hubStage.open({ ...hubService.openOptions, keptValues: { "portal.mode": "routines" } });
+		await pressTile(hubStage, "routines/bert.review.routine.md");
+		await hubStage.pressEntry("routine/start-routine:bert.review.routine.md");
+		await hubStage.find("modal-screen form-row");
+		assertEqual(hubStage.findAll("modal-screen form-row select").length, 2, "one choice for each place to pick");
+		await hubStage.press("modal-screen button.button-launch");
+		assertEqual(hubService.asked("execute-action"), [], "nobody is picked, so nothing is asked");
+		await hubStage.type("modal-screen form-row:nth-of-type(1) select", "Cleo");
+		await hubStage.type("modal-screen form-row:nth-of-type(2) select", "Dora");
+		await hubStage.type(`${fieldRow("goal")} textarea`, "Light the hall");
+		await hubStage.confirmBox("launch");
+		await hubStage.find("screen.session");
+		assertEqual(hubService.asked("execute-action"), [{ action: "launch", kind: "routine", routine: "bert.review.routine.md", member: "Cleo", also: "Dora,magic-*", goal: "Light the hall", name: "" }], "the start");
+	},
+
+	async "routines: one with nothing to pick starts with an empty box, one that is closed says why, and a refusal keeps the form"(hubStage) {
+		const hubService = createService({ ...ROUTINE_ANSWERS, "execute-action": () => ["notify-error", { message: "refused", detail: "Bert is on vacation" }] });
+		await hubStage.open({ ...hubService.openOptions, keptValues: { "portal.mode": "routines" } });
+		await pressTile(hubStage, "routines/bert.sweep.routine.md");
+		await hubStage.pressEntry("routine/start-routine:bert.sweep.routine.md");
+		await hubStage.press("modal-screen button.button-launch");
+		await hubStage.until(() => hubStage.texts("modal-screen form-message")[0] === "Bert is on vacation", "the reason");
+		await hubStage.press("modal-screen button.button-cancel");
+		await hubStage.absent("modal-screen");
+		assertEqual(hubService.asked("execute-action"), [{ action: "launch", kind: "routine", routine: "bert.sweep.routine.md", member: "", also: "", goal: "", name: "" }], "the start");
+		await pressTile(hubStage, "routines/bert.ghost.routine.md");
+		const closedEntry = await hubStage.findEntry("routine/start-routine:bert.ghost.routine.md");
+		assertEqual((closedEntry.closest("button") ?? closedEntry).getAttribute("aria-disabled") ?? String((closedEntry.closest("button") ?? closedEntry).disabled), "true", "no start");
+	},
+
+	async "routines: one who may not read them has no list, and the search finds one"(hubStage) {
+		const closedService = withoutCommands("routine-list", "routine-read");
+		await hubStage.open({ ...closedService.openOptions, keptValues: { "portal.mode": "routines" } });
+		await hubStage.find("index-menu button[data-arg=home][aria-pressed=true]");
+		await hubStage.open(createService(ROUTINE_ANSWERS).openOptions);
+		await hubStage.type("input[name=find]", "the sweep");
+		await hubStage.showTexts(`${ROUTINE_TILES} b`, ["The sweep"]);
+		assertEqual(closedService.asked("routine-list"), [], "asked for with no right to it");
 	},
 
 	async "plans: a refusal shows its box, one who may not read them has no list, and the search finds one"(hubStage) {

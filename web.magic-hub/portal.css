@@ -3,26 +3,11 @@
    The portal's own layout. Colours, weights, corners, shadows and the side of the menu pane belong to a skin. */
 @layer mlt.reset, mlt.metrics, mlt.layout, mlt.state, mlt.motion, mlt.app, mlt.look.element, mlt.look.layout, mlt.look.decor, mlt.look.colour, mlt.custom, mlt.lang;
 @layer mlt.app {
-	:root { --pane-size: 86vw; --pane-pinned: 0; }
-	@media (min-width: 860px) { :root { --pane-size: clamp(250px, 24vw, 340px); --pane-pinned: 1; } }
-
-	/* The library places the pane by --lt-pane-start, a number of the skin. The room for a pinned pane and the slide follow it. */
-	plane, plane:has(> context-screen.-lt-open) { --lt-right-context-sz: 0px; }
-	screen {
-		align-items: stretch; justify-content: flex-start;
-		padding-inline-start: calc(var(--pane-size) * var(--pane-pinned) * var(--lt-pane-start));
-		padding-inline-end: calc(var(--pane-size) * var(--pane-pinned) * (1 - var(--lt-pane-start)));
-	}
-	context-screen {
-		inline-size: var(--pane-size); z-index: 700; visibility: hidden;
-		transform: translateX(calc(100% * (1 - 2 * var(--lt-pane-start))));
-	}
-	context-screen.-lt-open { visibility: visible; transform: none; }
-	pane-shade { position: absolute; inset: 0; z-index: 650; background: rgb(0 0 0 / .4); display: none; }
-	context-screen.-lt-open ~ pane-shade { display: block; }
-	@media (min-width: 860px) {
-		context-screen { visibility: visible; transform: none; }
-		context-screen.-lt-open ~ pane-shade { display: none; }
+	/* The pane of the menus: over the page where the plane is narrow, beside it where there is room for both. */
+	:is(screen, net-line, context-screen) { --lt-pane-size: min(21rem, 86cqi); }
+	screen { align-items: stretch; justify-content: flex-start; }
+	@container plane (inline-size >= 800px) {
+		:is(screen, net-line, context-screen) { --lt-pane-size: clamp(250px, 24cqi, 340px); }
 		.when-narrow { display: none !important; }
 	}
 
@@ -56,8 +41,9 @@
 	:is(menu-section[data-menu=session], :is(index-header, h2)[data-i=session]) { --menu-tone: var(--tone-head-device); }
 	:is(menu-section[data-menu=question], :is(index-header, h2):is([data-i=question], [data-i=warn])) { --menu-tone: var(--tone-head-note); }
 	:is(menu-section:is([data-menu=task], [data-menu=action]), :is(index-header, h2):is([data-i=task], [data-i=action])) { --menu-tone: var(--tone-head-direct); }
-	:is(menu-section:is([data-menu=item], [data-menu=document]), :is(index-header, h2):is([data-i=line], [data-i=record])) { --menu-tone: var(--tone-head-record); }
-	menu-section:is([data-menu=this-rig], [data-menu=interface]) { --menu-tone: var(--tone-head-setup); }
+	:is(menu-section:is([data-menu=item], [data-menu=document], [data-menu=routine]), :is(index-header, h2):is([data-i=line], [data-i=record])) { --menu-tone: var(--tone-head-record); }
+	menu-section[data-menu=interface] { --menu-tone: var(--tone-head-setup); }
+	menu-section[data-menu=this-rig] { --menu-tone: var(--tone-head-group); }
 
 	net-line { position: absolute; inset: 0 0 auto; z-index: 900; padding: .3em .8em; text-align: center; display: none; }
 	plane:is([data-net=offline], [data-net=connecting]) > net-line.offline { display: flex; justify-content: center; align-items: center; gap: .8em; }
@@ -214,4 +200,37 @@
 	form-choice > label[data-t] { padding: .2em .6em; }
 	.deploy { display: grid; grid-template-columns: 1fr 1fr; gap: .8em; align-items: start; }
 	input[type=checkbox] { appearance: auto; inline-size: 1.4em !important; block-size: 1.4em; }
+}
+
+/* The Interface menu: what a person chooses reads at a glance in every style. */
+@layer mlt.custom {
+	menu-section[data-menu=interface] {
+		> menu-block:has(> [role=radio], > .menu-gauge) { margin-block: 1.1em; padding: .3em; }
+		:root[data-look=baseline] & > menu-block:has(> [mlt-click=interface-language]) {
+			color: light-dark(var(--tone-speech-ink), #f1f2f7);
+			background-color: light-dark(color-mix(in srgb, var(--tone-speech) 35%, #fff), color-mix(in srgb, var(--tone-speech) 18%, #1c1f29));
+		}
+		menu-heading { opacity: 1; font-weight: 600; }
+		[role=radio] { min-block-size: 2.2em; gap: .7em; font-size: 1em; border-radius: .25em; }
+		[role=radio]::before { box-sizing: border-box; inline-size: 1.1em; block-size: 1.1em; border-width: .13em; }
+		[role=radio][aria-checked=true] { font-weight: 600; background-image: linear-gradient(color-mix(in srgb, currentColor 14%, transparent) 0 100%); }
+		[role=radio][aria-checked=true]::before { background: radial-gradient(currentColor 0 42%, transparent 48%); }
+		/* what the browser or the system decides, then what a person names */
+		[data-menu-key="interface/interface-language-system:system"] { margin-block-end: .7em; }
+		menu-label:has(> look-name) { flex: 1; }
+	}
+	@media (pointer: coarse) { menu-section[data-menu=interface] [role=radio] { min-block-size: 44px; } }
+
+	look-name { display: flex; align-items: center; justify-content: space-between; gap: .7em; }
+	/* a small page of that look: its head, its ground and one card */
+	look-sample {
+		--sample-head: #02a; --sample-card: #ffc; --sample-round: .3em;
+		position: relative; flex: none; overflow: hidden; inline-size: 3.2em; block-size: 1.6em;
+		background: linear-gradient(var(--sample-head) 0 32%, #fff 32%); border: 1px solid #999; border-radius: .25em;
+		&::after { content: ""; position: absolute; inset: 48% 14% 14%; background: var(--sample-card); border: 1px solid #a9adb8; border-radius: var(--sample-round); box-shadow: var(--sample-shade, none); }
+	}
+	look-sample[data-look=baseline] { --sample-shade: .1em .1em .15em rgb(0 0 0 / .6); }
+	look-sample[data-look=soft] { --sample-card: #fff; --sample-shade: .05em .1em .3em rgb(0 0 0 / .45); }
+	look-sample[data-look=boring] { --sample-head: #eee; --sample-card: #e4e4e4; --sample-round: 0; }
+	look-sample[data-look=desktop] { --sample-card: #e9ebf0; --sample-round: .1em; }
 }

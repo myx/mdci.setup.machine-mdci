@@ -9,8 +9,7 @@ import { createLiveRig } from "./rig-live.js";
 
 const hubTemplates = new TemplateSet();
 hubTemplates.adopt(document);
-const hubPlane = new Plane(document.getElementById("app"), { templates: hubTemplates, contextTemplate: "context-pane" });
-hubPlane.element.append(el("pane-shade", { "mlt-click": "close" }));
+const hubPlane = new Plane(document.getElementById("app"), { templates: hubTemplates, contextTemplate: "context-pane", contextOver: "narrow" });
 const hubModel = new Model();
 /** `?api=/api` runs the portal on a service. With none it runs on made-up rows. */
 // a served page names its service itself, so that no link can send a person to the service of another
@@ -39,17 +38,19 @@ const BOARD_STATES = ["running", "pending", "review", "blocked", "backlog", "par
 const MANUAL_KINDS = ["user", "maintainer"];
 /** The states of a plan, in the order their groups stand in. */
 const PLAN_STATES = ["running", "preparing", "unknown", "done", "closed"];
-const MORE_MODES = ["plans", "nodes", "actions-tree", "data", "places", "deploys", "hosts", "consoles", "config", "manuals"];
+/** Whether a routine can be started, in the order the groups stand in. */
+const ROUTINE_STATES = ["ready", "members", "closed"];
+const MORE_MODES = ["plans", "routines", "nodes", "actions-tree", "data", "places", "deploys", "hosts", "consoles", "config", "manuals"];
 // every button, entry and list of the Hub, once each, by its picture. The words of each stand in lang/*.list under the same name
 addButtons({
 	action: ["actions"], add: ["add-key", "add-person", "add-to-group", "give-keyword", "invite", "launch"], ban: ["drop-approval", "hide-feature", "suspend-person"],
 	check: ["admit-person", "agree", "allow", "answer-seen", "approve", "give-feature", "save", "save-person"], close: ["clear-find", "deny", "group-unfocus", "kill", "refuse"], debug: ["command-line", "debug", "rig-consoles"],
 	group: ["create-group", "groups"], home: ["home"], info: ["about", "privacy"], key: ["foreign-projects", "have-code", "key", "keys", "own-access", "person-access", "role-access", "tokens", "who-has-what"],
-	language: ["language"], line: ["dispatch", "give-work", "work-order"], link: ["check-hosts", "hosts", "link"], logout: ["facebook", "google", "keycloak", "leave-group", "login", "logout"], look: ["look-as", "look-project"],
+	language: ["language"], line: ["dispatch", "give-work", "work-order"], link: ["check-hosts", "hosts", "link"], logout: ["facebook", "google", "keycloak", "leave-group", "login", "logout"], look: ["look-as", "look-project", "watch-again"],
 	message: ["answer", "ask-access", "ask-team", "asks", "contact", "message", "send-code"], minimise: ["minimise"], more: ["continue"], open: ["demo", "show-screen"], pause: ["pause"],
-	person: ["acting", "administration", "join", "passkey", "own-name", "pass-question", "people", "take-role"], question: ["questions"], record: ["actions-tree", "config", "configuration", "consoles", "data", "deploy-page", "deploys", "manuals", "more-lists", "nodes", "places", "plans"],
+	person: ["acting", "administration", "join", "passkey", "own-name", "pass-question", "people", "take-role"], question: ["questions"], record: ["actions-tree", "config", "configuration", "consoles", "data", "deploy-page", "deploys", "manuals", "more-lists", "nodes", "places", "plans", "routines"],
 	remove: ["dismiss", "dismiss-question", "drop-member", "forget-request", "remove-person", "revoke-key", "take-away", "unlink", "withdraw-request", "work-withdraw"], retry: ["deploy-again", "deploy-sync", "reload", "resend", "run-again"],
-	run: ["ask-build", "build", "deploy", "deploy-kind-exec", "deploy-kind-full", "deploy-kind-sync", "operations", "resume", "run", "start-again"], runs: ["runs"], search: ["another-keyword", "find", "group-focus", "who-has"], session: ["sessions"], settings: ["arrange", "change-person", "hub-setup", "settings"],
+	run: ["ask-build", "build", "deploy", "deploy-kind-exec", "deploy-kind-full", "deploy-kind-sync", "operations", "resume", "run", "start-again", "start-routine"], runs: ["runs"], search: ["another-keyword", "find", "group-focus", "who-has"], session: ["sessions"], settings: ["arrange", "change-person", "hub-setup", "settings"],
 	task: ["open-output", "tasks"], trash: ["clear-caches", "clear-cookies", "drop-account"], back: ["look-end"], warn: ["stuck"]
 });
 /** What parts bring stands in these places, and each list of the index asks for the places it shows. */
@@ -68,7 +69,7 @@ const keptValues = new KeptValues("portal."), windowValues = new KeptValues("por
 const keptRole = () => signedPerson.lookedId ? hubState.roleId : windowValues.get("role", "");
 const hubState = { ownSites: {}, openFrames: new Map(), listPlaces: new Map(), unsentLines: new Map(), outsideWords: new Map(), cutFinds: new Set(), isFinding: false, indexMode: [...INDEX_MODES, ...MORE_MODES].find((modeName) => modeName === keptValues.get("mode")) ?? "home", onlyGroup: windowValues.get("only", ""), findText: "", findKind: "", pickedPath: null, openGroup: "", openFolders: new Set(), boardState: "running", boardPage: { counts: {}, more: false }, stuckPage: null, runState: "failed", runsPage: null, closedPage: null, asksPage: null, panelsPage: null, askFolds: new Map(), partList: [], openPart: null, partBrought: new Map(), heldItems: new Map(), productCards: new Map(), loadFaults: new Map(), wholeLists: new Map(), manualKind: "user", roleList: [], roleId: "", openWindows: [], roleFind: "" };
 // what a person asked, the manuals, the places and the deploys are no lists of the service: the command that reads each opens it
-const personOffers = new PersonOffers({ listNames: [...INDEX_MODES, ...MORE_MODES], listCommands: { asks: "asks-read", manuals: "manual-list", places: "place-list", plans: "plan-list", deploys: "deploy-list", hosts: "deploy-list" } });
+const personOffers = new PersonOffers({ listNames: [...INDEX_MODES, ...MORE_MODES], listCommands: { asks: "asks-read", manuals: "manual-list", places: "place-list", plans: "plan-list", routines: "routine-list", deploys: "deploy-list", hosts: "deploy-list" } });
 const { mayCall, isHidden } = personOffers;
 /** What the Hub asks the service for. A newer request for a list takes the place of the older, and a change of the person or the role drops them all. */
 const hubTasks = new TaskRunner();
@@ -102,6 +103,7 @@ const tintWindow = () => {
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", tintWindow);
 const applyLook = (lookName) => {
 	shownLook = lookName;
+	document.documentElement.dataset.look = lookName;
 	const isDefault = lookName === (hubSetup.look ?? "baseline");
 	return lookChannel.apply(isDefault ? lookName + ownLookTail : lookName).finally(() => {
 		// the colours of the organisation belong to the default style; its name, logo, font and line at the foot stand on every one
@@ -126,7 +128,7 @@ const readInterface = interfaceMenu(hubPlane, {
 		currentScreen.askedChart && renewChart(currentScreen.askedChart);
 	},
 	language: { channels: [langChannel], labels: LANG_LABELS },
-	look: { channels: [{ apply: applyLook }], labels: () => Object.fromEntries(offeredLooks().map((lookName) => [lookName, el("span", { "data-t": `look-${lookName}` })])), everyone: () => hubSetup.look ?? "baseline" },
+	look: { channels: [{ apply: applyLook }], labels: () => Object.fromEntries(offeredLooks().map((lookName) => [lookName, el("look-name", null, el("span", { "data-t": `look-${lookName}` }), el("look-sample", { "data-look": lookName, "aria-hidden": "true" }))])), everyone: () => hubSetup.look ?? "baseline" },
 	side: { everyone: () => SIDE_NAMES[hubSetup.side] }
 });
 /** The name the page gives the Hub: a host writes its own there. */
@@ -289,6 +291,7 @@ const stateScreens = {
 	connecting: () => statusScreen("connecting", "connect", buttonNode("reset", "ask-reset")),
 	offline: () => statusScreen("offline", "offline", buttonNode("retry", "retry"), buttonNode("reset", "ask-reset")),
 	error: () => statusScreen("error", "warn", buttonNode("retry", "retry"), buttonNode("reset", "ask-reset")),
+	update: () => statusScreen("update", "retry", buttonNode("retry", "retry"), buttonNode("reset", "ask-reset")),
 	unknown: () => statusScreen("unknown", "question", buttonNode("home", "mode", { argument: "home" })),
 	obsolete: () => statusScreen("obsolete", "warn", buttonNode("retry", "retry")),
 	account: () => statusScreen("account", "person", el("b", null, signedPerson.name || signedPerson.note), buttonNode("language", "menu-language"), buttonNode("logout", "ask-logout")),
@@ -492,6 +495,7 @@ const WHOLE_LISTS = {
 	manuals: () => hubRig.manuals(MANUAL_KINDS),
 	places: () => hubRig.places(),
 	plans: () => hubRig.plans(),
+	routines: () => hubRig.routines(),
 	async deploys() {
 		const { rows: deployRows, hosts: hostRows, isMissing } = await hubRig.deploys();
 		hubState.isDeployMissing = isMissing;
@@ -671,7 +675,7 @@ function indexItems() {
 	const ownItems = modeItems();
 	if (findText.length < 3) { return sayEmptied(ownItems); }
 	const seenKeys = new Set(ownItems.filter((indexItem) => indexItem.row).map((indexItem) => indexItem.key.split("/").slice(-2).join("/")));
-	const otherItems = ["answers", "sessions", "people", "groups", "nodes", "questions", "board", "actions", "tasks", "talk", "documents", "plans", "manuals", "places", "deploys", "hosts", "helps", ...OUTSIDE_SETS].flatMap((setName) => { const foundItems = rowsOf(setName).filter((indexItem) => !seenKeys.has(indexItem.key)).map((indexItem) => ({ ...indexItem, key: `also/${indexItem.key}` })); const stateWord = hubState.outsideWords.get(setName); return stateWord ? [kindHead(setName, []), { key: `state/${setName}`, stamp: stateWord, stateWord }] : foundItems.length ? [kindHead(setName, foundItems), ...foundItems] : []; });
+	const otherItems = ["answers", "sessions", "people", "groups", "nodes", "questions", "board", "actions", "tasks", "talk", "documents", "plans", "routines", "manuals", "places", "deploys", "hosts", "helps", ...OUTSIDE_SETS].flatMap((setName) => { const foundItems = rowsOf(setName).filter((indexItem) => !seenKeys.has(indexItem.key)).map((indexItem) => ({ ...indexItem, key: `also/${indexItem.key}` })); const stateWord = hubState.outsideWords.get(setName); return stateWord ? [kindHead(setName, []), { key: `state/${setName}`, stamp: stateWord, stateWord }] : foundItems.length ? [kindHead(setName, foundItems), ...foundItems] : []; });
 	const keptItems = otherItems.length ? ownItems.filter((indexItem, itemIndex) => indexItem.row || (indexItem.head !== undefined && ownItems[itemIndex + 1]?.row)) : ownItems;
 	return sayEmptied([...keptItems.map((indexItem) => indexItem.head === hubState.indexMode && indexItem.count ? { ...indexItem, kindSet: indexItem.head, stamp: `${indexItem.stamp}/kind` } : indexItem), ...otherItems.map((indexItem) => indexItem.head === undefined ? indexItem : { ...indexItem, key: `also/${indexItem.key}` })]);
 }
@@ -782,6 +786,10 @@ function modeItems() {
 		const stateGroups = PLAN_STATES.flatMap((stateName) => itemGroup(`plans-${stateName}`, rowsOf(openMode, (planRow) => planRow.planState === stateName).map((indexItem) => ({ ...indexItem, stamp: `${indexItem.stamp}/${indexItem.row.doneCount}/${indexItem.row.totalCount}` }))));
 		return stateGroups.length ? stateGroups : itemGroup(openMode, [], true);
 	}
+	if (openMode === "routines") {
+		const stateGroups = ROUTINE_STATES.flatMap((stateName) => itemGroup(`routines-${stateName}`, rowsOf(openMode, (routineRow) => routineRow.startState === stateName)));
+		return stateGroups.length ? stateGroups : itemGroup(openMode, [], true);
+	}
 	if (openMode === "deploys") {
 		const deployItems = hubState.isDeployMissing ? [{ key: "state/deploys", stamp: "s-deploy-missing", stateWord: "s-deploy-missing" }] : rowsOf(openMode).map((indexItem) => ({ ...indexItem, stamp: `${indexItem.stamp}/${indexItem.row.targetCount}/${indexItem.row.lastAt}` }));
 		const [headRow, ...listRows] = itemGroup(openMode, deployItems, true), headCommand = mayCall("build-start") ? "ask-build" : null;
@@ -877,6 +885,7 @@ function buildItem(indexItem) {
 		return tileNode({ icon: modelRow.placeKind === "workspace" ? "group" : "record", lines: [modelRow.note, modelRow.isHere && el("span", { "data-t": "place-here" }), modelRow.isAbsent && el("span", { "data-t": "place-absent" }), modelRow.sessionCount && [el("span", { "data-t": "place-sessions" }), ` ${modelRow.sessionCount}`]] });
 	}
 	if (indexItem.set === "plans") { return tileNode({ icon: "record", lines: [el("span", { "data-t": `plan-${modelRow.planKind}` })], progress: planProgress(modelRow) }); }
+	if (indexItem.set === "routines") { return tileNode({ icon: "record", lines: [modelRow.member, modelRow.isTogether && el("span", { "data-t": "routine-together" }), modelRow.runsAt && [el("span", { "data-t": "routine-runs-at" }), ` ${modelRow.runsAt}`], modelRow.reason] }); }
 	if (indexItem.set === "deploys") { return tileNode({ icon: "record", lines: [[el("span", { "data-t": "deploy-targets" }), ` ${modelRow.targetCount}`], modelRow.lastAt && [el("span", { "data-t": "deploy-last" }), " ", momentNode(modelRow.lastAt)]] }); }
 	if (indexItem.set === "hosts") { return tileNode({ icon: modelRow.checkState === "unknown" ? "warn" : "link", lines: checkLines(modelRow) }); }
 	if (indexItem.set === "runs") { return tileNode({ icon: "runs", lines: [modelRow.note, momentNode(modelRow.started)], count: runPeriod(modelRow) }); }
@@ -929,6 +938,21 @@ function showDocument(rowPath, documentText = rowOf(rowPath).text ?? rowOf(rowPa
 }
 /** A card with its head, where there is something to put in it. */
 const rowsCard = (headKey, headIcon, rowNodes) => rowNodes.length > 0 && el("div", { class: "card" }, el("h2", { "data-t": headKey, "data-i": headIcon }), ...rowNodes);
+/** One routine: who runs it and who takes part, above its text. */
+function showRoutine(rowPath, { places: placeRows, text: routineText }) {
+	const routineRow = rowOf(rowPath);
+	enterScreen("document", (screenParts) => {
+		screenParts.shownSet = "routines";
+		screenParts.headBar.append(el("b", null, routineRow.name));
+		screenParts.sideBar.append(findButton(), buttonNode("close", "back-to-index"), menuButton());
+		screenParts.mainBody.append(el("div", { class: "fill -ui-scrollable" }, el("div", { class: "view" },
+			...["executors", "participants"].map((sideName) => rowsCard(`routine-${sideName}`, "person", placeRows.filter((placeRow) => placeRow.side === sideName).map(({ entry: entryText, how: fillWay, members: placeMembers }) => itemNode({ icon: "person", name: entryText, lines: [el("span", { "data-t": `place-how-${fillWay}` }), fillWay !== "named" && placeMembers.join(", ")] })))),
+			el("div", { class: "card" }, el("p", { class: "address" }, noteNodes(routineRow.note)), blockNode({ kind: "markdown", text: routineText, hasContents: true }, 0, {})))));
+	});
+	hubState.showAgain = showIndex;
+	hubState.pickedPath = rowPath;
+	resetPane();
+}
 /** One place the rig knows by name, with what stands in it. Its commands are named, and none is run. */
 function showPlace(rowPath, { label: placeLabel, path: placePath, ceiling: placeCeiling, state: placeState, isHere, facts: placeFacts, stands: standRows, members: memberRows, commands: commandRows }) {
 	const wordChip = (wordKey) => el("span", { class: "chip" }, el("span", { "data-t": wordKey }));
@@ -1415,8 +1439,8 @@ function productCard(groupId) {
 
 /* ---- the menu pane: menus as data, drawn by the library ---- */
 const paneMenus = new MenuStack(hubPlane.contextBody, { openKeys: keptValues.getData("open", []), keepOpen: (openKeys) => keptValues.setData("open", openKeys) });
-const closePane = () => hubPlane.context.classList.remove("-lt-open");
-const openPane = () => hubPlane.context.classList.add("-lt-open");
+const closePane = () => hubPlane.closeContext();
+const openPane = () => hubPlane.openContext();
 /** Back to the stack, with no card over it. */
 const resetPane = () => paneMenus.show(menusShown);
 /** `lookedId` names the person or the role whose Hub an admin looks at in this window, and is empty in the own one. */
@@ -1493,9 +1517,9 @@ const MENU_MAKERS = {
 	},
 	session: (rowPath) => {
 		const sessionRow = rowOf(rowPath), isListed = Boolean(hubModel.get("sessions", rowPath.split("/")[1])), isLiveSession = isListed && sessionRow.state !== "closed";
-		return { about: aboutBlock("session", sessionRow), facts: [factOf("run-started", sessionRow && !isListed && sessionRow.started && momentNode(sessionRow.started))], blocks: [
+		return { about: aboutBlock("session", sessionRow), facts: [factOf("run-started", sessionRow && !isListed && sessionRow.started && momentNode(sessionRow.started)), factOf("", isLiveSession && sessionRow.control && el("span", { "data-t": "s-watch-gone" }), true)], blocks: [
 			[...(isOpenNow(rowPath) ? [menuEntry("minimise", "minimise"), menuEntry("close", "close-window", { argument: rowPath.split("/")[1] })] : []), ...openBlock(rowPath)],
-			isLiveSession ? [mayCall("execute-action:message") && menuEntry("message", "ask-message", { argument: sessionRow.id }), mayCall("execute-action:pause") && menuEntry("pause", "set-state", { argument: `${sessionRow.id}/pause`, refusal: sessionRow.pause && el("span", { "data-t": `s-pause-${sessionRow.pause}` }) }), sessionRow.pause && mayCall("execute-action:resume") && menuEntry("resume", "set-state", { argument: `${sessionRow.id}/resume` }), mayCall("execute-action:join") && menuEntry("join", "ask-join", { argument: sessionRow.id }), mayCall("execute-action:stop") && menuEntry("stop", "ask-stop", { argument: rowPath, isDanger: true }), mayCall("execute-action:kill") && menuEntry("kill", "ask-kill", { argument: sessionRow.id, isDanger: true })] : [],
+			isLiveSession ? [mayCall("execute-action:message") && menuEntry("message", "ask-message", { argument: sessionRow.id }), mayCall("execute-action:pause") && menuEntry("pause", "set-state", { argument: `${sessionRow.id}/pause`, refusal: sessionRow.pause && el("span", { "data-t": `s-pause-${sessionRow.pause}` }) }), sessionRow.pause && mayCall("execute-action:resume") && menuEntry("resume", "set-state", { argument: `${sessionRow.id}/resume` }), sessionRow.control && mayCall("execute-action:control") && menuEntry("watch-again", "watch-again", { argument: sessionRow.id }), mayCall("execute-action:join") && menuEntry("join", "ask-join", { argument: sessionRow.id }), mayCall("execute-action:stop") && menuEntry("stop", "ask-stop", { argument: rowPath, isDanger: true }), mayCall("execute-action:kill") && menuEntry("kill", "ask-kill", { argument: sessionRow.id, isDanger: true })] : [],
 			groupEdges(sessionRow), partEdges(rowPath),
 			[isListed && mayCall("link-device") && menuEntry("add-to-group", "ask-choose-group", { argument: sessionRow?.id }), isListed && mayCall("unlink-device") && menuEntry("unlink", "ask-unlink", { argument: sessionRow?.id })]] };
 	},
@@ -1556,6 +1580,10 @@ const MENU_MAKERS = {
 			seenEdges.flatMap((partEdge, edgeIndex) => { const [setName] = partEdge.path.split("/"); return [partEdge.name !== seenEdges[edgeIndex - 1]?.name && { id: "edge", isHeading: true, label: partEdge.name }, nodeEdge(setName, rowOf(partEdge.path), SET_ICON[setName] ?? "record")]; }), partEdges(rowPath)] };
 	},
 	document: (rowPath) => ({ about: aboutBlock("record", rowOf(rowPath)), blocks: [openBlock(rowPath)] }),
+	routine: (rowPath) => {
+		const routineRow = rowOf(rowPath);
+		return { about: aboutBlock("record", routineRow), blocks: [[...openBlock(rowPath), routineRow && mayCall("routine-read") && mayCall("execute-action:launch") && menuEntry("start-routine", "ask-routine", { argument: routineRow.id, refusal: routineRow.startState === "closed" && routineRow.reason })]] };
+	},
 	host: (rowPath) => {
 		const hostRow = rowOf(rowPath);
 		return { about: aboutBlock("link", hostRow), blocks: [[...openBlock(rowPath), mayCall("deploy-host-check") && menuEntry("check-hosts", "check-hosts", { argument: rowPath })],
@@ -1645,8 +1673,8 @@ const askKeyword = (keywordText, actWord) => {
 			return keywordAnswer;
 		}, done: personAsked });
 };
-const SET_MENU = { nodes: "node", sessions: "session", people: "person", questions: "question", actions: "action", tasks: "task", groups: "group", answers: "document", documents: "document", manuals: "document", plans: "document", helps: "document", places: "document", deploys: "document", hosts: "host", talk: "said", jira: "outside", confluence: "outside", board: "item", stuck: "stuck", runs: "runs", closed: "runs-closed", asks: "ask" };
-const MENU_ICON = { "index-mode": "menu", "this-rig": "settings", account: "person", item: "record", document: "record", host: "link", node: "record", said: "message", outside: "open", stuck: "warn", runs: "runs", "runs-closed": "runs", ask: "message", chart: "line" };
+const SET_MENU = { nodes: "node", sessions: "session", people: "person", questions: "question", actions: "action", tasks: "task", groups: "group", answers: "document", documents: "document", manuals: "document", plans: "document", routines: "routine", helps: "document", places: "document", deploys: "document", hosts: "host", talk: "said", jira: "outside", confluence: "outside", board: "item", stuck: "stuck", runs: "runs", closed: "runs-closed", asks: "ask" };
+const MENU_ICON = { "index-mode": "menu", "this-rig": "settings", account: "person", item: "record", document: "record", routine: "record", host: "link", node: "record", said: "message", outside: "open", stuck: "warn", runs: "runs", "runs-closed": "runs", ask: "message", chart: "line" };
 const menuOf = (menuName, menuArgument, menuOptions = {}) => ({ id: menuName, icon: MENU_ICON[menuName] ?? menuName, ...MENU_MAKERS[menuName](menuArgument), ...menuOptions });
 /** What the pane shows at once, from the nearest to the widest: the role, the open window, the item picked, its workspace, the index, the rig, the browser, the account. */
 function menusShown() {
@@ -1739,6 +1767,12 @@ function openWay(rowPath) {
 		return mayCall("place-read") ? async () => {
 			const readPlace = await hubTasks.read("document", () => hubRig.readPlace(rowId), { isPressed: true });
 			return readPlace && showPlace(wantedPath, readPlace);
+		} : null;
+	}
+	if (setName === "routines") {
+		return mayCall("routine-read") ? async () => {
+			const readRoutine = await hubTasks.read("document", () => hubRig.readRoutine(rowId), { isPressed: true });
+			return readRoutine && showRoutine(wantedPath, readRoutine);
 		} : null;
 	}
 	if (setName === "hosts") { return () => showHost(wantedPath); }
@@ -2070,10 +2104,38 @@ const commandActions = {
 			closePane();
 		} });
 	},
-	"ask-give-work": () => openBox({ title: "give-work", icon: "line", text: "q-give-work", ok: "send", fields: [{ name: "member", kind: "choice", options: ["", ...hubModel.all("people").filter((personRow) => personRow.role === "member").map((personRow) => personRow.name)] }, { name: "text", kind: "long", required: true }], then: (formValues) => askWork({ ask: "give", ...formValues }), done: WORK_ASKED }),
+	"ask-give-work": () => openBox({ title: "give-work", icon: "line", text: "q-give-work", ok: "send", fields: [{ name: "member", kind: "choice", options: ["", ...memberNames()] }, { name: "text", kind: "long", required: true }], then: (formValues) => askWork({ ask: "give", ...formValues }), done: WORK_ASKED }),
 	"ask-work-order": (itemId) => askAboutItem("order", itemId),
 	"ask-work-withdraw": (itemId) => askAboutItem("withdraw", itemId),
-	"ask-launch": () => openBox({ title: "launch", icon: "add", text: "q-launch", ok: "launch", fields: [{ name: "member", kind: "choice", options: hubModel.all("people").filter((personRow) => personRow.role === "member").map((personRow) => personRow.name), required: true }, { name: "goal", kind: "long", required: true }], showsResult: true, then: async (formValues) => { const { device: sessionId } = await hubRig.send("execute-action", { action: "launch", ...formValues }); await rowAppears("sessions", sessionId); hubModel.get("sessions", sessionId) && showSession(sessionId); } }),
+	"ask-launch": () => openBox({ title: "launch", icon: "add", text: "q-launch", ok: "launch", showsResult: true, fields: [
+		{ name: "start-kind", kind: "choice", shows: "radio", required: true, value: "coworking", options: [
+			startKind("coworking", { name: "members", kind: "several", options: memberNames(), required: true }),
+			startKind("standalone", { name: "member", kind: "choice", options: memberNames(), required: true }),
+			startKind("work-duty", { name: "duty-of", kind: "choice", options: memberNames(), required: true }, { name: "duty-scope", kind: "long" }),
+			startKind("free", { name: "prompt-to", kind: "choice", options: memberNames() })] },
+		{ name: "goal", kind: "long", required: true, when: { field: "start-kind", is: ["coworking", "standalone", "free"] } },
+		{ name: "session-name", kind: "text" }
+	], then: async (formValues) => {
+		const [firstMember, ...otherMembers] = formValues.members ?? [formValues.member ?? formValues["duty-of"] ?? formValues["prompt-to"] ?? ""];
+		const { device: sessionId } = await hubRig.send("execute-action", { action: "launch", kind: formValues["start-kind"], member: firstMember, also: otherMembers.join(","), goal: formValues.goal ?? formValues["duty-scope"] ?? "", name: formValues["session-name"] ?? "" });
+		sessionId && await showStarted(sessionId);
+		return sessionId;
+	}, done: (sessionId) => sessionId ? null : { title: "launch", icon: "check", text: "s-agent-started" } }),
+	/** Each place that is picked at the start asks for its member. The others are filled by the rig. */
+	"ask-routine": async (routineId) => {
+		const readRoutine = await hubTasks.read("document", () => hubRig.readRoutine(routineId), { isPressed: true });
+		if (!readRoutine) { return; }
+		const { places: placeRows } = readRoutine, isPicked = ({ how: fillWay }) => fillWay === "choose";
+		openBox({ title: "start-routine", icon: "run", text: "q-routine", ok: "launch", showsResult: true, extra: aboutBlock("record", hubModel.get("routines", routineId)), fields: [
+			...placeRows.filter(isPicked).map(({ side: sideName, entry: entryText, members: placeMembers }, placeIndex) => ({ name: `place-${placeIndex}`, kind: "choice", required: true, label: el("span", null, el("span", { "data-t": `routine-${sideName}` }), ` (${entryText})`), options: placeMembers })),
+			{ name: "goal", kind: "long" }, { name: "session-name", kind: "text" }
+		], then: async (formValues) => {
+			const pickedRows = placeRows.filter(isPicked), namesOf = (sideName) => placeRows.filter((placeRow) => placeRow.side === sideName && placeRow.how !== "none").map((placeRow) => isPicked(placeRow) ? formValues[`place-${pickedRows.indexOf(placeRow)}`] : sideName === "participants" && placeRow.entry).filter(Boolean).join(",");
+			const { device: sessionId } = await hubRig.send("execute-action", { action: "launch", kind: "routine", routine: routineId, member: namesOf("executors"), also: namesOf("participants"), goal: formValues.goal ?? "", name: formValues["session-name"] ?? "" });
+			await showStarted(sessionId);
+		} });
+	},
+	"watch-again": async (sessionId) => { const { outcome: watchOutcome } = await sendAction("control", sessionId); hubPlane.say(el("b", { "data-t": "watch-again" }), el("span", { "data-t": `s-watch-${watchOutcome}` })); },
 	"ask-run": (actionId, _, formValues = {}) => { const actionRow = hubModel.get("actions", actionId); openBox({ id: `run-${actionId}`, title: "run", icon: "run", text: actionRow.fields.length ? "q-run" : null, ok: "run", extra: aboutBlock("action", actionRow), fields: actionRow.fields, values: formValues, blocks: blocksOfPart(actionRow.part), showsResult: true, then: async (sentValues) => {
 		if (!actionRow.part) { return showTask(startTask(actionId, "Rig owner")); }
 		const answeredBlocks = await callBlocks(actionRow.part, actionRow.call, sentValues);
@@ -2101,6 +2163,11 @@ const askPerson = (personId, personData) => {
 		{ name: "tier", kind: "choice", options: ["tier-moot", "tier-contact", "tier-client", "tier-admin", ...(mayCall("person-save:tier-owner") ? ["tier-owner"] : [])], required: true }, { name: "scopes", kind: "text" }],
 		then: (formValues) => hubRig.send("person-save", { id: personId, ...formValues, email: formValues.email ?? "" }), done: personAsked });
 };
+const memberNames = () => hubModel.all("people").filter((personRow) => personRow.role === "member").map((personRow) => personRow.name);
+/** Opens a session that was just started, once the rig lists it. */
+const showStarted = async (sessionId) => { await rowAppears("sessions", sessionId); hubModel.get("sessions", sessionId) && showSession(sessionId); };
+/** One way to start a session, with the fields it alone asks for. */
+const startKind = (kindName, ...kindFields) => ({ id: kindName, name: el("span", { "data-t": `start-${kindName}` }), fields: kindFields });
 /** Planned work is written by the coordinator, so what a person asks of it is left there and the person is told so. */
 const WORK_ASKED = { title: "give-work", icon: "check", text: "s-work-asked" };
 const askWork = async (askValues) => {
@@ -2336,15 +2403,13 @@ hubRig.open({
 	}
 });
 // a screen over the list, the pane where it covers the screen, and a box: each is a step for Back
-const paneShade = hubPlane.element.querySelector("pane-shade");
-const isPaneOver = () => getComputedStyle(paneShade).display !== "none";
 const backSteps = new BackSteps({
-	readDepth: () => (currentScreen?.name !== "index" && WORK_SCREENS.includes(currentScreen?.name)) + screenTrail.depth + isPaneOver() + (hubPlane.view !== currentScreen),
+	readDepth: () => (currentScreen?.name !== "index" && WORK_SCREENS.includes(currentScreen?.name)) + screenTrail.depth + hubPlane.isContextOver + (hubPlane.view !== currentScreen),
 	stepBack: () => {
 		if (hubPlane.view !== currentScreen) {
 			if (hubPlane.view.isTouched) { return false; }
 			hubPlane.closeModal();
-		} else if (isPaneOver()) { closePane(); } else if (screenTrail.depth > 0) {
+		} else if (hubPlane.isContextOver) { closePane(); } else if (screenTrail.depth > 0) {
 			const { screen: trailScreen, state: { pickedPath, showAgain }, trailSteps } = screenTrail.lastStep();
 			// before the screen is taken: where it is closed to the person by now, the list says what holds instead
 			Object.assign(hubState, { pickedPath, showAgain });

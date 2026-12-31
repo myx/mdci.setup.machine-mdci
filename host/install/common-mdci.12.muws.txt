@@ -98,6 +98,12 @@ EOF_MUWS_SERVICE
 chmod 755 "$MDCI_MUWS_ETC/rc.d/muwsd"
 
 sysrc muwsd_user="$MDCI_ACCOUNT" muwsd_group="$MDCI_ACCOUNT" muwsd_home="$MDCI_HOME" muwsd_domain="$MDCI_MUWS_DOMAIN" || MdciStop "sysrc of the muwsd settings failed"
+# The page goes in place beside the service it is made for: a new page cannot open with the service of an earlier deploy.
+if [ -n "${MDCI_FILES_PATH:-}" ] && [ -f "$MDCI_FILES_PATH/mdci-muws-page/index.html" ] ; then
+	chmod -R u=rwX,go=rX "$MDCI_FILES_PATH/mdci-muws-page" && mkdir -p "$MDCI_MUWS_PAGE_ROOT" && rsync -rptc --delete "$MDCI_FILES_PATH/mdci-muws-page/" "$MDCI_MUWS_PAGE_ROOT/" || MdciStop "placing the page of the Hub in $MDCI_MUWS_PAGE_ROOT failed"
+else
+	echo "🙋 WARNING: mdci:muws: this deploy brought no page, so $MDCI_MUWS_PAGE_ROOT stays as it is" >&2
+fi
 # A stored state is the choice of the owner of the host, and only a host with none is enabled here.
 muwsEnable="$( sysrc -n muwsd_enable 2>/dev/null )" || { sysrc muwsd_enable="YES" || MdciStop "sysrc muwsd_enable failed" ; muwsEnable="YES" ; }
 case "$muwsEnable" in

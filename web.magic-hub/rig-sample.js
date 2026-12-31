@@ -9,11 +9,11 @@ const TIER_LISTS = { "tier-contact": ["home", "groups", "sessions", "people", "q
 const TIER_OFFERS = {
 	"tier-contact": ["knowledge-search", "product-read", "stuck-read", "runs-read", "closed-read", "question-ask", "ask-seen", "asks-read", "dispatch-read", "account-keys", "account-save", "drop-account", "leave-group"],
 	"tier-client": ["question-words", "execute-action:message", "create-group", "link-device", "unlink-device"],
-	"tier-admin": ["execute-action:pause", "execute-action:resume", "execute-action:stop", "execute-action:restart", "execute-action:join", "execute-action:launch", "stop-plan", "outside-read", "outside-picture", "outside-sites", "dispatch-open", "dispatch-ask", "tasks-read", "task-stop", "manual-list", "manual-read", "help-search", "help-read", "dashboard-read", "chart-read", "plan-list", "plan-read", "place-list", "place-read", "deploy-list", "deploy-read", "deploy-start", "deploy-sync", "deploy-host-check", "build-start", "person-read", "group-invite-member", "drop-membership", "try-link"],
+	"tier-admin": ["execute-action:pause", "execute-action:resume", "execute-action:stop", "execute-action:restart", "execute-action:join", "execute-action:control", "execute-action:launch", "stop-plan", "outside-read", "outside-picture", "outside-sites", "dispatch-open", "dispatch-ask", "tasks-read", "task-stop", "manual-list", "manual-read", "help-search", "help-read", "dashboard-read", "chart-read", "plan-list", "plan-read", "routine-list", "routine-read", "place-list", "place-read", "deploy-list", "deploy-read", "deploy-start", "deploy-sync", "deploy-host-check", "build-start", "person-read", "group-invite-member", "drop-membership", "try-link"],
 	"tier-owner": ["execute-action:kill", "kill-plan", "talk-search", "question-answer", "question-dismiss", "question-pass", "project-read", "project-approve", "project-drop"]
 };
 /** The rows of these are for a tier and the ones above it. */
-const SET_TIERS = { tasks: "tier-admin", manuals: "tier-admin", helps: "tier-admin", places: "tier-admin", plans: "tier-admin", deploys: "tier-admin", hosts: "tier-admin", jira: "tier-admin", confluence: "tier-admin", talk: "tier-owner" };
+const SET_TIERS = { tasks: "tier-admin", manuals: "tier-admin", helps: "tier-admin", places: "tier-admin", plans: "tier-admin", routines: "tier-admin", deploys: "tier-admin", hosts: "tier-admin", jira: "tier-admin", confluence: "tier-admin", talk: "tier-owner" };
 
 /** `isVisitor`: a guest of a real rig looks round, so nobody is the owner and the setup of that rig stays. `readRole` gives the role to start in. */
 export function createSampleRig(hubModel, isVisitor = false, readRole) {
@@ -26,9 +26,12 @@ export function createSampleRig(hubModel, isVisitor = false, readRole) {
 		join: ({ device: sessionId }) => patchSession(sessionId, (sessionRow) => ({ said: [...sessionRow.said, ["magic-coordinator", "I am here to assess this session and to unblock it."]] })),
 		kill: ({ device: sessionId }) => { for (const questionRow of hubModel.all("questions").filter((openRow) => openRow.device === sessionId)) { hubModel.drop("questions", questionRow.id); } return SESSION_ACTIONS.stop({ device: sessionId }); },
 		restart: ({ run: runId }) => { hubModel.put("runs", { ...hubModel.get("runs", runId), id: `${Date.now()}`, runState: "starting", state: "starting", started: Date.now() / 1000, ended: "" }); },
-		launch: ({ member: memberName, goal: goalText }) => {
+		control: ({ device: sessionId }) => { patchSession(sessionId, () => ({ control: "" })); return { outcome: "started" }; },
+		launch: ({ member: pickedName, also: alsoNames, goal: goalText, name: sessionName, routine: routineId }) => {
+			const memberName = pickedName || hubModel.get("routines", routineId)?.member;
+			if (!memberName) { return { device: "" }; }
 			const sessionId = `s${Date.now()}`;
-			hubModel.put("sessions", { id: sessionId, name: goalText, member: memberName, note: "just started", state: "running", groups: ["g3"], steps: [["now", "Read the goal"]], said: [["Rig owner", goalText]] });
+			hubModel.put("sessions", { id: sessionId, name: sessionName || goalText || memberName, member: memberName, members: [memberName, ...alsoNames.split(",").filter(Boolean)].join(", "), note: "just started", state: "running", groups: ["g3"], steps: [["now", "Read the goal"]], said: [["Rig owner", goalText]] });
 			return { device: sessionId };
 		}
 	};
@@ -125,6 +128,8 @@ export function createSampleRig(hubModel, isVisitor = false, readRole) {
 		readManual: async ({ text: manualText }) => manualText,
 		plans: async () => hubModel.all("plans"),
 		readPlan: async (planName) => hubModel.get("plans", planName).text,
+		routines: async () => hubModel.all("routines"),
+		readRoutine: async (routineName) => hubModel.get("routines", routineName),
 		panels: async () => SAMPLE_PANELS,
 		readChart: async ({ chart: chartName, askedFor }) => sampleChart(chartName, askedFor),
 		places: async () => hubModel.all("places"),
