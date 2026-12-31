@@ -124,8 +124,20 @@ class HubStage {
 	}
 
 	/** An entry of the menu pane by its key, as `account/language`. */
-	pressEntry(entryKey) {
+	async pressEntry(entryKey) {
+		await this.findEntry(entryKey);
 		return this.press(`context-body [data-menu-key="${entryKey}"]`);
+	}
+
+	/** An entry of the pane. Where its menu is folded, for want of room, it is unfolded first, as a person does. */
+	async findEntry(entryKey) {
+		const entrySelector = `context-body [data-menu-key="${entryKey}"]`, foldedSelector = `context-body [data-menu-toggle="${entryKey.split("/", 1)[0]}"][aria-expanded=false]`;
+		const foundNode = await this.find(`${entrySelector}, ${foldedSelector}`);
+		if (foundNode.dataset.menuKey === entryKey) {
+			return foundNode;
+		}
+		await this.press(foldedSelector);
+		return this.find(entrySelector);
 	}
 
 	/** Takes another role, as a person does: by the entry of the pane, then in the card of the roles. */

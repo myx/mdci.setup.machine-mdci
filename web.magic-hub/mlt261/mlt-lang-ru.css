@@ -32,6 +32,7 @@
 	problem-level.level-warn::after { content: "Предупреждение"; }
 	problem-level.level-info::after { content: "Заметка"; }
 	problem-level.level-done::after { content: "Готово"; }
+	problem-level.level-danger::after { content: "Опасно"; }
 	button.button-stop::after { content: "Остановить"; }
 	:is(bars-none, line-none)::before { content: "Пока ничего"; }
 	span.series-other::before { content: "Другое"; }
@@ -40,11 +41,14 @@
 	span.series-none::before { content: "Нет"; }
 	span.series-sum::before { content: "Всего"; }
 	span.series-together::before { content: "Все вместе"; }
+	span.series-average::before { content: "Среднее"; }
+	span.series-different::before { content: "Разных"; }
 	.greatest-part::before { content: "Больше всего: "; }
 	.highest-bucket::before { content: "Самое высокое: "; }
 	.lowest-bucket::before { content: "Самое низкое: "; }
 	chart-sentence > span::after { content: ". "; }
 	.part-fact.total::before { content: "Всего"; }
+	.part-fact.different::before { content: "Разных"; }
 	.part-fact.latest::before { content: "Последнее"; }
 	.part-fact.least::before { content: "Минимум"; }
 	.part-fact.average::before { content: "Среднее"; }
@@ -52,10 +56,20 @@
 	.part-fact.share::before { content: "Доля"; }
 	.show-alone::after { content: "Только"; }
 	.show-alone.all::after { content: "Все"; }
+	.open-source::after { content: "Открыть"; }
 	.pin-source::after { content: "Закрепить"; }
 	.pin-source[aria-pressed=true]::after { content: "Открепить"; }
 	.find-member::before { content: "Найти"; }
 	.whole-time::after { content: "Всё время"; }
+	.whole-time.all-groups::after { content: "Все"; }
+	.other-groups::after { content: "Остальные"; }
+	.join-dimension::before { content: "Объединить"; }
+	label.span-dates > option-name::before { content: "Даты"; }
+	chart-ask label.label-measure::before { content: "Показатель"; }
+	chart-ask label.label-timeSpan::before { content: "Время"; }
+	chart-ask label.label-eachLasts::before { content: "Один столбец"; }
+	chart-ask label.label-groupBy::before { content: "Распределить по"; }
+	chart-ask label.label-timeZone::before { content: "Часовой пояс"; }
 	[data-way=bars]::after { content: "Полосы"; }
 	[data-way=columns]::after { content: "Столбцы"; }
 	[data-way=areas]::after { content: "Области"; }
@@ -73,6 +87,15 @@
 	panel-state.panel-old::before { content: "Устарело"; }
 	panel-state.panel-failed::before { content: "Не прочитано"; }
 	panel-state.panel-empty::before { content: "Здесь пусто"; }
+	panel-state.panel-cut::before { content: "Неполные данные"; }
+	panel-state.panel-refused::before { content: "Нет доступа"; }
+	.counted-at::before { content: "Подсчитано"; }
+	.limited-by-role::before { content: "Ваша роль видит не всё"; }
+	chart-base::before { content: "Шаги "; }
+	.all-changes > summary::after { content: "Все изменения"; }
+	.strip-earlier > summary::after { content: "Раньше"; }
+	.strip-later > summary::after { content: "Позже"; }
+	.overdue > b::after { content: " (опаздывает)"; }
 	button.button-move-earlier::after { content: "Переместить раньше"; }
 	button.button-go::after { content: "Дальше"; }
 	button.button-move-later::after { content: "Переместить позже"; }
@@ -82,10 +105,34 @@
 	step-state.step-failed::after { content: "Не удалось"; }
 	step-state.step-to-do::after { content: "Предстоит"; }
 	step-state.step-skipped::after { content: "Пропущено"; }
+	/* with no weight, so the words of an application win */
+	:where(.state[data-state="running"])::after { content: "Выполняется"; }
+	:where(.state[data-state="done"])::after { content: "Готово"; }
+	:where(.state[data-state="waiting"])::after { content: "Ожидает"; }
+	:where(.state[data-state="queued"])::after { content: "В очереди"; }
+	:where(.state[data-state="failed"])::after { content: "Не удалось"; }
+	:where(.state[data-state="suspended"])::after { content: "Приостановлено"; }
 	.state[data-state="check-well"]::after { content: "В порядке"; }
 	.state[data-state="check-warning"]::after { content: "Предупреждение"; }
 	.state[data-state="check-failed"]::after { content: "Сбой"; }
 	.state[data-state="check-unknown"]::after { content: "Неизвестно"; }
+	.figure-change[data-change="better"] > i::after { content: "лучше"; }
+	.figure-change[data-change="worse"] > i::after { content: "хуже"; }
+	.figure-change[data-change="more"] > i::after { content: "больше"; }
+	.figure-change[data-change="less"] > i::after { content: "меньше"; }
+	.figure-change[data-change="same"] > i::after { content: "без изменений"; }
+	.figure-points::after { content: "п. п."; }
+	.part-name.free::before { content: "Свободно"; }
+	.gauge-limit::before { content: "из "; }
+	.gauge-limit.named::before { content: "Предел: "; }
+	.gauge-from[data-state="check-warning"]::before { content: "Много от "; }
+	.gauge-from[data-state="check-failed"]::before { content: "Слишком много от "; }
+	.gauge-level[data-state="check-warning"]::after { content: "Много"; }
+	.gauge-level[data-state="check-failed"]::after { content: "Слишком много"; }
+	.gauge-level.low[data-state="check-warning"]::after { content: "Мало"; }
+	.gauge-level.low[data-state="check-failed"]::after { content: "Слишком мало"; }
+	.gauge-level.not-read[data-state="check-failed"]::after { content: "Не прочитано"; }
+	.gauge-counted::before { content: "Подсчитано "; }
 	check-age::before { content: "Проверено "; }
 	check-age::after { content: " назад"; }
 	:is(.tile, pane-block) > b:empty::after { content: "Без имени"; }

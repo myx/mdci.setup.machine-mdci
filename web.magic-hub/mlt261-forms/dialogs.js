@@ -2,6 +2,7 @@
 
 import { buttonNode } from "../mlt261/buttons.js";
 import { copyNode } from "../mlt261/copy.js";
+import { LEVEL_ICONS, levelNode } from "../mlt261/levels.js";
 import { el } from "../mlt261/markup.js";
 import { ScreenModal } from "../mlt261/screens.js";
 import { Form, formOf } from "./form.js";
@@ -28,7 +29,8 @@ const BASIC_DIALOGS = {
 	"refused": { kind: "error" },
 	"obsolete": { kind: "alert", commands: ["refresh"] }
 };
-const KIND_ICON = { alert: "warn", error: "warn", danger: "warn", info: "info", success: "check" };
+/** The level that each kind of a box tells. */
+const KIND_LEVEL = { alert: "warn", error: "error", danger: "danger", info: "info", success: "done" };
 
 class ScreenDialog extends ScreenModal {
 	/** What the person did: `{ command, values, result }`, or nothing where the box was closed. */
@@ -49,7 +51,7 @@ class ScreenDialog extends ScreenModal {
 		// a form that was added under its ID brings its picture, its fields and its commands
 		const knownForm = formOf(dialogData.formId ?? dialogId);
 		const {
-			kind: dialogKind = dialogData.icon ? undefined : dialogRow.kind, icon: iconName = dialogData.kind ? KIND_ICON[dialogKind] : knownForm?.icon ?? dialogRow.icon ?? KIND_ICON[dialogKind],
+			kind: dialogKind = dialogData.icon ? undefined : dialogRow.kind, icon: iconName = dialogData.kind ? LEVEL_ICONS[KIND_LEVEL[dialogKind]] : knownForm?.icon ?? dialogRow.icon ?? LEVEL_ICONS[KIND_LEVEL[dialogKind]],
 			title: titleText, text: bodyText, about: aboutNodes = [], detail: detailText, link: linkAddress,
 			formId = dialogId, fields: addedFields = [], values: startValues, commands: commandNames = knownForm?.commands ?? dialogRow.commands ?? [],
 			word: neededWord, plan: planName, askPlan, blocks: readBlocks, send: sendValues
@@ -100,7 +102,7 @@ class ScreenDialog extends ScreenModal {
 		bodyNode.querySelector("view-image")?.setAttribute("data-i", iconName);
 		// the places are found before the first is filled, because what comes from the application may hold such names too
 		const bodyParts = [
-			["view-text", [bodyText instanceof Node ? bodyText : el("view-text", { class: bodyText || shownNodes.length > 0 ? null : dialogId }, bodyText), ...shownNodes, ...linkNode ? [linkNode] : []]],
+			["view-text", [...dialogKind ? [levelNode(KIND_LEVEL[dialogKind])] : [], bodyText instanceof Node ? bodyText : el("view-text", { class: bodyText || shownNodes.length > 0 ? null : dialogId }, bodyText), ...shownNodes, ...linkNode ? [linkNode] : []]],
 			["view-detail", detailText ? [el("view-detail", null, el("details", null, el("summary", { class: "more-detail" }), el("p", null, detailText)))] : []],
 			["view-commands", [commandsNode]]
 		].map(([placeName, partNodes]) => [bodyNode.querySelector(placeName), partNodes]);

@@ -32,6 +32,7 @@
 	problem-level.level-warn::after { content: "Warning"; }
 	problem-level.level-info::after { content: "Note"; }
 	problem-level.level-done::after { content: "Done"; }
+	problem-level.level-danger::after { content: "Danger"; }
 	button.button-stop::after { content: "Stop"; }
 	:is(bars-none, line-none)::before { content: "Nothing yet"; }
 	span.series-other::before { content: "Other"; }
@@ -40,11 +41,14 @@
 	span.series-none::before { content: "None"; }
 	span.series-sum::before { content: "Total"; }
 	span.series-together::before { content: "All together"; }
+	span.series-average::before { content: "Average"; }
+	span.series-different::before { content: "Different"; }
 	.greatest-part::before { content: "Greatest: "; }
 	.highest-bucket::before { content: "Highest: "; }
 	.lowest-bucket::before { content: "Lowest: "; }
 	chart-sentence > span::after { content: ". "; }
 	.part-fact.total::before { content: "Total"; }
+	.part-fact.different::before { content: "Different"; }
 	.part-fact.latest::before { content: "Latest"; }
 	.part-fact.least::before { content: "Least"; }
 	.part-fact.average::before { content: "Average"; }
@@ -52,10 +56,20 @@
 	.part-fact.share::before { content: "Share"; }
 	.show-alone::after { content: "Only"; }
 	.show-alone.all::after { content: "All"; }
+	.open-source::after { content: "Open"; }
 	.pin-source::after { content: "Pin"; }
 	.pin-source[aria-pressed=true]::after { content: "Unpin"; }
 	.find-member::before { content: "Find"; }
 	.whole-time::after { content: "Whole time"; }
+	.whole-time.all-groups::after { content: "All"; }
+	.other-groups::after { content: "The others"; }
+	.join-dimension::before { content: "Join"; }
+	label.span-dates > option-name::before { content: "Dates"; }
+	chart-ask label.label-measure::before { content: "Measure"; }
+	chart-ask label.label-timeSpan::before { content: "Time"; }
+	chart-ask label.label-eachLasts::before { content: "Each bar"; }
+	chart-ask label.label-groupBy::before { content: "Distributed by"; }
+	chart-ask label.label-timeZone::before { content: "Time zone"; }
 	[data-way=bars]::after { content: "Bars"; }
 	[data-way=columns]::after { content: "Columns"; }
 	[data-way=areas]::after { content: "Areas"; }
@@ -73,6 +87,15 @@
 	panel-state.panel-old::before { content: "Not up to date"; }
 	panel-state.panel-failed::before { content: "Not read"; }
 	panel-state.panel-empty::before { content: "Nothing here"; }
+	panel-state.panel-cut::before { content: "Incomplete"; }
+	panel-state.panel-refused::before { content: "Not allowed"; }
+	.counted-at::before { content: "Counted"; }
+	.limited-by-role::before { content: "Your role sees less than the whole"; }
+	chart-base::before { content: "Steps "; }
+	.all-changes > summary::after { content: "All changes"; }
+	.strip-earlier > summary::after { content: "Earlier"; }
+	.strip-later > summary::after { content: "Later"; }
+	.overdue > b::after { content: " (late)"; }
 	button.button-move-earlier::after { content: "Move earlier"; }
 	button.button-go::after { content: "Go on"; }
 	button.button-move-later::after { content: "Move later"; }
@@ -82,10 +105,34 @@
 	step-state.step-failed::after { content: "Failed"; }
 	step-state.step-to-do::after { content: "To do"; }
 	step-state.step-skipped::after { content: "Left out"; }
+	/* with no weight, so the words of an application win */
+	:where(.state[data-state="running"])::after { content: "Running"; }
+	:where(.state[data-state="done"])::after { content: "Done"; }
+	:where(.state[data-state="waiting"])::after { content: "Waiting"; }
+	:where(.state[data-state="queued"])::after { content: "Queued"; }
+	:where(.state[data-state="failed"])::after { content: "Failed"; }
+	:where(.state[data-state="suspended"])::after { content: "Suspended"; }
 	.state[data-state="check-well"]::after { content: "Well"; }
 	.state[data-state="check-warning"]::after { content: "Warning"; }
 	.state[data-state="check-failed"]::after { content: "Failed"; }
 	.state[data-state="check-unknown"]::after { content: "Unknown"; }
+	.figure-change[data-change="better"] > i::after { content: "better"; }
+	.figure-change[data-change="worse"] > i::after { content: "worse"; }
+	.figure-change[data-change="more"] > i::after { content: "more"; }
+	.figure-change[data-change="less"] > i::after { content: "less"; }
+	.figure-change[data-change="same"] > i::after { content: "unchanged"; }
+	.figure-points::after { content: "points"; }
+	.part-name.free::before { content: "Free"; }
+	.gauge-limit::before { content: "of "; }
+	.gauge-limit.named::before { content: "Limit: "; }
+	.gauge-from[data-state="check-warning"]::before { content: "High from "; }
+	.gauge-from[data-state="check-failed"]::before { content: "Too high from "; }
+	.gauge-level[data-state="check-warning"]::after { content: "High"; }
+	.gauge-level[data-state="check-failed"]::after { content: "Too high"; }
+	.gauge-level.low[data-state="check-warning"]::after { content: "Low"; }
+	.gauge-level.low[data-state="check-failed"]::after { content: "Too low"; }
+	.gauge-level.not-read[data-state="check-failed"]::after { content: "Not read"; }
+	.gauge-counted::before { content: "Counted "; }
 	check-age::before { content: "Checked "; }
 	check-age::after { content: " ago"; }
 	:is(.tile, pane-block) > b:empty::after { content: "No name"; }

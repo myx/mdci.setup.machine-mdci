@@ -411,7 +411,7 @@
 	:is([data-t="stands-member-home"], button.button-stands-member-home, label.label-stands-member-home, .menu-stands-member-home)::after { content: "Casa di un membro del team"; }
 	:is([data-t="stands-team-data-root"], button.button-stands-team-data-root, label.label-stands-team-data-root, .menu-stands-team-data-root)::after { content: "Dati del team"; }
 	:is([data-t="deploy-targets"], button.button-deploy-targets, label.label-deploy-targets, .menu-deploy-targets)::after { content: "Host:"; }
-	:is([data-t="deploy-note"], button.button-deploy-note, label.label-deploy-note, .menu-deploy-note)::after { content: "Che cosa fa un deploy di questo progetto, come lo dicono i progetti. Nessun host è stato interrogato."; }
+	:is([data-t="deploy-note"], button.button-deploy-note, label.label-deploy-note, .menu-deploy-note)::after { content: "Che cosa fa un deploy di questo progetto, come lo dicono i progetti e non come sono gli host adesso."; }
 	:is([data-t="deploy"], button.button-deploy, label.label-deploy, .menu-deploy)::after { content: "Avvia il deploy"; }
 	:is([data-t="deploy-hosts"], button.button-deploy-hosts, label.label-deploy-hosts, .menu-deploy-hosts)::after { content: "Host"; }
 	:is([data-t="deploy-last"], button.button-deploy-last, label.label-deploy-last, .menu-deploy-last)::after { content: "Ultimo deploy:"; }
@@ -434,6 +434,9 @@
 	:is([data-t="deploy-change-removed"], button.button-deploy-change-removed, label.label-deploy-change-removed, .menu-deploy-change-removed)::after { content: "rimosso"; }
 	:is([data-t="deploy-uningested"], button.button-deploy-uningested, label.label-deploy-uningested, .menu-deploy-uningested)::after { content: "Non ancora acquisito"; }
 	:is([data-t="deploy-uningested-note"], button.button-deploy-uningested-note, label.label-deploy-uningested-note, .menu-deploy-uningested-note)::after { content: "Questi file sono diversi dai sorgenti acquisiti l’ultima volta. Acquisiscili prima di un deploy."; }
+	:is([data-t="check-hosts"], button.button-check-hosts, label.label-check-hosts, .menu-check-hosts)::after { content: "Controlla ora"; }
+	:is([data-t="deploy-host-reached"], button.button-deploy-host-reached, label.label-deploy-host-reached, .menu-deploy-host-reached)::after { content: "Risponde via ssh."; }
+	:is([data-t="deploy-host-unknown"], button.button-deploy-host-unknown, label.label-deploy-host-unknown, .menu-deploy-host-unknown)::after { content: "Non ha risposto via ssh, quindi non se ne sa nulla."; }
 	:is([data-t="deploy-key-found"], button.button-deploy-key-found, label.label-deploy-key-found, .menu-deploy-key-found)::after { content: "C’è una chiave ssh."; }
 	:is([data-t="deploy-key-missing"], button.button-deploy-key-missing, label.label-deploy-key-missing, .menu-deploy-key-missing)::after { content: "Nessuna chiave ssh in"; }
 	:is([data-t="deploy-no-key"], button.button-deploy-no-key, label.label-deploy-no-key, .menu-deploy-no-key)::after { content: "Un deploy richiede una chiave ssh per ogni host. Finché ne manca una, non si può avviare nulla."; }
@@ -451,6 +454,7 @@
 	:is([data-t="roles"], button.button-roles, label.label-roles, .menu-roles)::after { content: "Scegli un ruolo"; }
 	:is([data-t="roles-products"], button.button-roles-products, label.label-roles-products, .menu-roles-products)::after { content: "Sui prodotti"; }
 	:is([data-t="roles-keywords"], button.button-roles-keywords, label.label-roles-keywords, .menu-roles-keywords)::after { content: "Ruoli di lavoro"; }
+	:is([data-t="role-all"], button.button-role-all, label.label-role-all, .menu-role-all)::after { content: "Tutti"; }
 	:is([data-t="take-role"], button.button-take-role, label.label-take-role, .menu-take-role)::after { content: "Passa al ruolo"; }
 	:is([data-t="scope"], button.button-scope, label.label-scope, .menu-scope)::after { content: "Ambito"; }
 	:is([data-t="everything"], button.button-everything, label.label-everything, .menu-everything)::after { content: "Tutto"; }

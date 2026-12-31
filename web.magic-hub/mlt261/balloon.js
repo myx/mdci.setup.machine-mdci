@@ -1,11 +1,9 @@
 // News that needs no answer, over any screen and any open box. See docs/controls.md, "A balloon".
 
 import { buttonNode } from "./buttons.js";
+import { LEVEL_ICONS, setLevel } from "./levels.js";
 import { el } from "./markup.js";
 import { moveNode } from "./motion.js";
-
-/** The picture of each level. */
-const BALLOON_ICONS = { info: "info", warn: "warn", error: "stop", done: "check" };
 
 /** How long a balloon stands at least, and for each of its letters, in milliseconds. */
 const STAND_TIME = 5000, LETTER_TIME = 60;
@@ -63,7 +61,7 @@ export class BalloonStack {
 
 	/** Tells a text or a node, with one button at most. Gives what takes it away. */
 	show({ text: toldText, level: givenLevel }, actNode = null) {
-		const toldLevel = Object.hasOwn(BALLOON_ICONS, givenLevel) ? givenLevel : "info", textNode = el("balloon-text", null, toldText);
+		const toldLevel = Object.hasOwn(LEVEL_ICONS, givenLevel) ? givenLevel : "info", textNode = el("balloon-text", null, toldText);
 		// two functions may do different things under the same words
 		const balloonKey = typeof actNode?.mltClick === "function" ? actNode : [toldLevel, textNode.innerHTML, actNode?.outerHTML].join("\n"), sameBalloon = this.#openBalloons.get(balloonKey);
 		if (sameBalloon) {
@@ -76,7 +74,7 @@ export class BalloonStack {
 			return sameBalloon.closeBalloon;
 		}
 		const countNode = el("i", { class: "count", hidden: true });
-		const balloonNode = el("balloon-note", { "data-level": toldLevel, "data-i": BALLOON_ICONS[toldLevel], hidden: true }, el("problem-level", { class: `level-${toldLevel}` }), textNode, countNode, actNode, buttonNode("close"));
+		const balloonNode = setLevel(el("balloon-note", { hidden: true }, textNode, countNode, actNode, buttonNode("close")), toldLevel);
 		const closeBalloon = () => {
 			const goneBalloon = this.#openBalloons.get(balloonKey);
 			if (goneBalloon?.balloonNode !== balloonNode) {

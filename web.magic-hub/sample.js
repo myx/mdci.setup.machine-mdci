@@ -148,14 +148,14 @@ export const SAMPLE_PARTS = [{
 		rename: ({ lampIndex, name: lampName }) => { SAMPLE_LAMPS[lampIndex][0] = lampName; return SAMPLE_PARTS[0].answers.home(); }
 	}
 }];
-const panelFigure = (figureName, figureValue, unitName, levelName = "", shareCount = null) => ({ name: figureName, label: figureName, value: String(figureValue), unit: unitName, level: levelName, share: shareCount });
+const panelFigure = (figureName, figureValue, unitName, levelName = "", shareCount = null, gaugeMarks = {}) => ({ name: figureName, label: figureName, value: String(figureValue), unit: unitName, level: levelName, share: shareCount, ...gaugeMarks });
 /** The figures of the rig as the service sends them. Every name here has a word of the Hub, so no label is ever shown. */
 export const SAMPLE_PANELS = [
 	{ name: "sessions", figures: [panelFigure("sessions-running", 1, "count"), panelFigure("sessions-waiting", 1, "count"), panelFigure("agents-working", 2, "count", "", 67), panelFigure("sessions-unclosed", 1, "count", "warn")] },
 	{ name: "pending", figures: [panelFigure("open", 2, "count"), panelFigure("human-owner", 2, "count", "", 100), panelFigure("oldest-age", 5400, "seconds")] },
 	{ name: "team", figures: [panelFigure("members", 3, "count"), panelFigure("running", 2, "count", "", 67)] },
-	{ name: "machine", figures: [panelFigure("load-1", 2.4, "", "", 30), panelFigure("load-15", 1.9, "", "", 24), panelFigure("processors", 8, "count"), panelFigure("memory-used", 29500000000, "bytes", "warn", 92), panelFigure("memory-free", 2500000000, "bytes"), panelFigure("uptime", 1900000, "seconds")] },
-	{ name: "disk", figures: [panelFigure("workspace-size", 1000000000000, "bytes"), panelFigure("workspace-used", 610000000000, "bytes", "ok", 61), panelFigure("workspace-free", 390000000000, "bytes")] },
+	{ name: "machine", figures: [panelFigure("load-1", 9.6, "", "warn", 120, { limit: 8, warnFrom: 8, badFrom: 16 }), panelFigure("load-15", 1.9, "", "ok", 24, { limit: 8, warnFrom: 8, badFrom: 16 }), panelFigure("processors", 8, "count"), panelFigure("memory-used", 29500000000, "bytes", "warn", 92, { limit: 32000000000, warnFrom: 28800000000, badFrom: 31040000000 }), panelFigure("memory-free", 2500000000, "bytes"), panelFigure("uptime", 1900000, "seconds")] },
+	{ name: "disk", figures: [panelFigure("workspace-size", 1000000000000, "bytes"), panelFigure("workspace-used", 610000000000, "bytes", "ok", 61, { limit: 1000000000000, warnFrom: 850000000000, badFrom: 950000000000 }), panelFigure("workspace-free", 390000000000, "bytes")] },
 	{ name: "token-trend", label: "Tokens By Day And Member", figures: [], chart: {
 		measure: { kind: "number", addsUp: "always" }, eachLasts: "day", isLastUnfinished: true,
 		moments: Array.from({ length: 14 }, (emptySlot, dayIndex) => new Date((SAMPLE_NOW - (13 - dayIndex) * 86400) * 1000).toISOString().slice(0, 10)),

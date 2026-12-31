@@ -407,7 +407,7 @@ stands-console|Console
 stands-member-home|Casa di un membro del team
 stands-team-data-root|Dati del team
 deploy-targets|Host:
-deploy-note|Che cosa fa un deploy di questo progetto, come lo dicono i progetti. Nessun host è stato interrogato.
+deploy-note|Che cosa fa un deploy di questo progetto, come lo dicono i progetti e non come sono gli host adesso.
 deploy|Avvia il deploy
 deploy-hosts|Host
 deploy-last|Ultimo deploy:
@@ -430,6 +430,9 @@ deploy-change-changed|modificato
 deploy-change-removed|rimosso
 deploy-uningested|Non ancora acquisito
 deploy-uningested-note|Questi file sono diversi dai sorgenti acquisiti l’ultima volta. Acquisiscili prima di un deploy.
+check-hosts|Controlla ora
+deploy-host-reached|Risponde via ssh.
+deploy-host-unknown|Non ha risposto via ssh, quindi non se ne sa nulla.
 deploy-key-found|C’è una chiave ssh.
 deploy-key-missing|Nessuna chiave ssh in
 deploy-no-key|Un deploy richiede una chiave ssh per ogni host. Finché ne manca una, non si può avviare nulla.
@@ -447,6 +450,7 @@ acting|Agisci da
 roles|Scegli un ruolo
 roles-products|Sui prodotti
 roles-keywords|Ruoli di lavoro
+role-all|Tutti
 take-role|Passa al ruolo
 scope|Ambito
 everything|Tutto

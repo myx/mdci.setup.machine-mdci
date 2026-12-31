@@ -32,6 +32,7 @@
 	problem-level.level-warn::after { content: "Avviso"; }
 	problem-level.level-info::after { content: "Nota"; }
 	problem-level.level-done::after { content: "Fatto"; }
+	problem-level.level-danger::after { content: "Pericolo"; }
 	button.button-stop::after { content: "Ferma"; }
 	:is(bars-none, line-none)::before { content: "Ancora nulla"; }
 	span.series-other::before { content: "Altro"; }
@@ -40,11 +41,14 @@
 	span.series-none::before { content: "Nessuno"; }
 	span.series-sum::before { content: "Totale"; }
 	span.series-together::before { content: "Tutto insieme"; }
+	span.series-average::before { content: "Media"; }
+	span.series-different::before { content: "Diversi"; }
 	.greatest-part::before { content: "Maggiore: "; }
 	.highest-bucket::before { content: "Valore più alto: "; }
 	.lowest-bucket::before { content: "Valore più basso: "; }
 	chart-sentence > span::after { content: ". "; }
 	.part-fact.total::before { content: "Totale"; }
+	.part-fact.different::before { content: "Diversi"; }
 	.part-fact.latest::before { content: "Ultimo"; }
 	.part-fact.least::before { content: "Minimo"; }
 	.part-fact.average::before { content: "Media"; }
@@ -52,10 +56,20 @@
 	.part-fact.share::before { content: "Quota"; }
 	.show-alone::after { content: "Solo"; }
 	.show-alone.all::after { content: "Tutti"; }
+	.open-source::after { content: "Apri"; }
 	.pin-source::after { content: "Fissa"; }
 	.pin-source[aria-pressed=true]::after { content: "Sblocca"; }
 	.find-member::before { content: "Cerca"; }
 	.whole-time::after { content: "Tutto il periodo"; }
+	.whole-time.all-groups::after { content: "Tutti"; }
+	.other-groups::after { content: "Gli altri"; }
+	.join-dimension::before { content: "Unisci"; }
+	label.span-dates > option-name::before { content: "Date"; }
+	chart-ask label.label-measure::before { content: "Misura"; }
+	chart-ask label.label-timeSpan::before { content: "Periodo"; }
+	chart-ask label.label-eachLasts::before { content: "Ogni barra"; }
+	chart-ask label.label-groupBy::before { content: "Distribuito per"; }
+	chart-ask label.label-timeZone::before { content: "Fuso orario"; }
 	[data-way=bars]::after { content: "Barre"; }
 	[data-way=columns]::after { content: "Colonne"; }
 	[data-way=areas]::after { content: "Aree"; }
@@ -73,6 +87,15 @@
 	panel-state.panel-old::before { content: "Non aggiornato"; }
 	panel-state.panel-failed::before { content: "Non letto"; }
 	panel-state.panel-empty::before { content: "Qui non c'è nulla"; }
+	panel-state.panel-cut::before { content: "Incompleto"; }
+	panel-state.panel-refused::before { content: "Non consentito"; }
+	.counted-at::before { content: "Contato"; }
+	.limited-by-role::before { content: "Questo ruolo non vede tutto"; }
+	chart-base::before { content: "Passi "; }
+	.all-changes > summary::after { content: "Tutti i cambi"; }
+	.strip-earlier > summary::after { content: "Prima"; }
+	.strip-later > summary::after { content: "Più tardi"; }
+	.overdue > b::after { content: " (in ritardo)"; }
 	button.button-move-earlier::after { content: "Sposta prima"; }
 	button.button-go::after { content: "Avanti"; }
 	button.button-move-later::after { content: "Sposta dopo"; }
@@ -82,10 +105,34 @@
 	step-state.step-failed::after { content: "Non riuscito"; }
 	step-state.step-to-do::after { content: "Da fare"; }
 	step-state.step-skipped::after { content: "Saltato"; }
+	/* with no weight, so the words of an application win */
+	:where(.state[data-state="running"])::after { content: "In corso"; }
+	:where(.state[data-state="done"])::after { content: "Fatto"; }
+	:where(.state[data-state="waiting"])::after { content: "In attesa"; }
+	:where(.state[data-state="queued"])::after { content: "In coda"; }
+	:where(.state[data-state="failed"])::after { content: "Non riuscito"; }
+	:where(.state[data-state="suspended"])::after { content: "Sospeso"; }
 	.state[data-state="check-well"]::after { content: "In ordine"; }
 	.state[data-state="check-warning"]::after { content: "Avviso"; }
 	.state[data-state="check-failed"]::after { content: "Fallito"; }
 	.state[data-state="check-unknown"]::after { content: "Sconosciuto"; }
+	.figure-change[data-change="better"] > i::after { content: "meglio"; }
+	.figure-change[data-change="worse"] > i::after { content: "peggio"; }
+	.figure-change[data-change="more"] > i::after { content: "in più"; }
+	.figure-change[data-change="less"] > i::after { content: "in meno"; }
+	.figure-change[data-change="same"] > i::after { content: "invariato"; }
+	.figure-points::after { content: "punti"; }
+	.part-name.free::before { content: "Libero"; }
+	.gauge-limit::before { content: "di "; }
+	.gauge-limit.named::before { content: "Limite: "; }
+	.gauge-from[data-state="check-warning"]::before { content: "Alto da "; }
+	.gauge-from[data-state="check-failed"]::before { content: "Troppo alto da "; }
+	.gauge-level[data-state="check-warning"]::after { content: "Alto"; }
+	.gauge-level[data-state="check-failed"]::after { content: "Troppo alto"; }
+	.gauge-level.low[data-state="check-warning"]::after { content: "Basso"; }
+	.gauge-level.low[data-state="check-failed"]::after { content: "Troppo basso"; }
+	.gauge-level.not-read[data-state="check-failed"]::after { content: "Non letto"; }
+	.gauge-counted::before { content: "Contato "; }
 	check-age::before { content: "Controllato "; }
 	check-age::after { content: " fa"; }
 	:is(.tile, pane-block) > b:empty::after { content: "Senza nome"; }

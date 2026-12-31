@@ -8,7 +8,7 @@ const MOST_POINTS = 1500, PLOT_COLUMNS = 500;
 
 export const roundPlace = (placeNumber) => Number(placeNumber.toFixed(4));
 
-function svgNode(tagName, nodeAttributes, ...innerNodes) {
+export function svgNode(tagName, nodeAttributes, ...innerNodes) {
 	const madeNode = document.createElementNS(SVG_SPACE, tagName);
 	for (const [attributeName, attributeValue] of Object.entries(nodeAttributes)) {
 		attributeValue && madeNode.setAttribute(attributeName, attributeValue);

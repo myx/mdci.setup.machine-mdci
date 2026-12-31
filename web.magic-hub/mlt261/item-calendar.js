@@ -79,9 +79,8 @@ export class ItemCalendar {
 		this.#takeWidth(this.#calendarNode.clientWidth);
 		// a screen that comes back has a size again, and its line of now goes on
 		new ResizeObserver(([{ contentRect: shownBox }]) => {
-			if (shownBox.width > 0 && this.#dayList.length > 0) {
-				this.#takeWidth(shownBox.width) ? this.open() : this.#minuteTimer || this.#draw();
-			}
+			// what is drawn while sizes are told is an error of the page
+			shownBox.width > 0 && this.#dayList.length > 0 && setTimeout(() => this.#takeWidth(shownBox.width) ? this.open() : this.#minuteTimer || this.#draw());
 		}).observe(this.#calendarNode);
 	}
 

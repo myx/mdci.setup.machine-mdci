@@ -411,7 +411,7 @@
 	:is([data-t="stands-member-home"], button.button-stands-member-home, label.label-stands-member-home, .menu-stands-member-home)::after { content: "Дом участника команды"; }
 	:is([data-t="stands-team-data-root"], button.button-stands-team-data-root, label.label-stands-team-data-root, .menu-stands-team-data-root)::after { content: "Данные команды"; }
 	:is([data-t="deploy-targets"], button.button-deploy-targets, label.label-deploy-targets, .menu-deploy-targets)::after { content: "Хостов:"; }
-	:is([data-t="deploy-note"], button.button-deploy-note, label.label-deploy-note, .menu-deploy-note)::after { content: "Что делает развёртывание этого проекта, как это указано в проектах. Ни один хост не опрашивался."; }
+	:is([data-t="deploy-note"], button.button-deploy-note, label.label-deploy-note, .menu-deploy-note)::after { content: "Что делает развёртывание этого проекта: так указано в проектах, а состояние хостов сейчас может быть другим."; }
 	:is([data-t="deploy"], button.button-deploy, label.label-deploy, .menu-deploy)::after { content: "Развернуть"; }
 	:is([data-t="deploy-hosts"], button.button-deploy-hosts, label.label-deploy-hosts, .menu-deploy-hosts)::after { content: "Хосты"; }
 	:is([data-t="deploy-last"], button.button-deploy-last, label.label-deploy-last, .menu-deploy-last)::after { content: "Последнее развёртывание:"; }
@@ -434,6 +434,9 @@
 	:is([data-t="deploy-change-removed"], button.button-deploy-change-removed, label.label-deploy-change-removed, .menu-deploy-change-removed)::after { content: "удалено"; }
 	:is([data-t="deploy-uningested"], button.button-deploy-uningested, label.label-deploy-uningested, .menu-deploy-uningested)::after { content: "Ещё не принято"; }
 	:is([data-t="deploy-uningested-note"], button.button-deploy-uningested-note, label.label-deploy-uningested-note, .menu-deploy-uningested-note)::after { content: "Эти файлы отличаются от исходников, принятых в последний раз. Примите их до развёртывания."; }
+	:is([data-t="check-hosts"], button.button-check-hosts, label.label-check-hosts, .menu-check-hosts)::after { content: "Проверить сейчас"; }
+	:is([data-t="deploy-host-reached"], button.button-deploy-host-reached, label.label-deploy-host-reached, .menu-deploy-host-reached)::after { content: "Отвечает по ssh."; }
+	:is([data-t="deploy-host-unknown"], button.button-deploy-host-unknown, label.label-deploy-host-unknown, .menu-deploy-host-unknown)::after { content: "Не ответил по ssh, поэтому о нём ничего не известно."; }
 	:is([data-t="deploy-key-found"], button.button-deploy-key-found, label.label-deploy-key-found, .menu-deploy-key-found)::after { content: "Ключ ssh есть."; }
 	:is([data-t="deploy-key-missing"], button.button-deploy-key-missing, label.label-deploy-key-missing, .menu-deploy-key-missing)::after { content: "Нет ключа ssh в"; }
 	:is([data-t="deploy-no-key"], button.button-deploy-no-key, label.label-deploy-no-key, .menu-deploy-no-key)::after { content: "Для развёртывания нужен ключ ssh для каждого хоста. Пока он есть не у всех, начать нельзя."; }
@@ -451,6 +454,7 @@
 	:is([data-t="roles"], button.button-roles, label.label-roles, .menu-roles)::after { content: "Выбрать роль"; }
 	:is([data-t="roles-products"], button.button-roles-products, label.label-roles-products, .menu-roles-products)::after { content: "По продуктам"; }
 	:is([data-t="roles-keywords"], button.button-roles-keywords, label.label-roles-keywords, .menu-roles-keywords)::after { content: "Рабочие роли"; }
+	:is([data-t="role-all"], button.button-role-all, label.label-role-all, .menu-role-all)::after { content: "Все"; }
 	:is([data-t="take-role"], button.button-take-role, label.label-take-role, .menu-take-role)::after { content: "Перейти к роли"; }
 	:is([data-t="scope"], button.button-scope, label.label-scope, .menu-scope)::after { content: "Место"; }
 	:is([data-t="everything"], button.button-everything, label.label-everything, .menu-everything)::after { content: "Всё"; }

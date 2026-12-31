@@ -9,7 +9,7 @@ const TIER_LISTS = { "tier-contact": ["home", "groups", "sessions", "people", "q
 const TIER_OFFERS = {
 	"tier-contact": ["knowledge-search", "product-read", "stuck-read", "runs-read", "closed-read", "question-ask", "ask-seen", "asks-read", "dispatch-read", "account-keys", "account-save", "drop-account", "leave-group"],
 	"tier-client": ["question-words", "execute-action:message", "create-group", "link-device", "unlink-device"],
-	"tier-admin": ["execute-action:pause", "execute-action:resume", "execute-action:stop", "execute-action:restart", "execute-action:launch", "stop-plan", "outside-read", "outside-picture", "outside-sites", "dispatch-open", "dispatch-ask", "tasks-read", "task-stop", "manual-list", "manual-read", "help-search", "help-read", "dashboard-read", "place-list", "place-read", "deploy-list", "deploy-read", "deploy-start", "build-start", "person-read", "group-invite-member", "drop-membership", "try-link"],
+	"tier-admin": ["execute-action:pause", "execute-action:resume", "execute-action:stop", "execute-action:restart", "execute-action:launch", "stop-plan", "outside-read", "outside-picture", "outside-sites", "dispatch-open", "dispatch-ask", "tasks-read", "task-stop", "manual-list", "manual-read", "help-search", "help-read", "dashboard-read", "place-list", "place-read", "deploy-list", "deploy-read", "deploy-start", "deploy-host-check", "build-start", "person-read", "group-invite-member", "drop-membership", "try-link"],
 	"tier-owner": ["talk-search", "question-answer", "project-read", "project-approve", "project-drop"]
 };
 /** The rows of these are for a tier and the ones above it. */
@@ -52,6 +52,7 @@ export function createSampleRig(hubModel, isVisitor = false, readRole) {
 		"unlink-device": ({ device: sessionId }) => hubModel.drop("sessions", sessionId),
 		"task-stop": ({ task: taskId }) => { hubModel.put("tasks", { id: taskId, state: "stopped" }); },
 		"deploy-start": ({ name: projectName }) => { const taskId = `t${Date.now()}`; hubModel.put("tasks", { id: taskId, name: projectName, line: "deploy", note: "Rig owner", state: "running", log: ["Started."] }); return { task: taskId }; },
+		"deploy-host-check": ({ name: hostName }) => ({ state: hostName.startsWith("web-1") ? "reached" : "unknown", at: Date.now() / 1000 }),
 		"build-start": ({ way: wayName }) => { const taskId = `t${Date.now()}`; hubModel.put("tasks", { id: taskId, name: { ingest: "Ingest the source", index: "Make the source index anew", distro: "Build everything" }[wayName], line: "build", note: "Rig owner", state: "running", log: ["Started."] }); return { task: taskId }; },
 		"account-keys": () => ({ keys: [
 			{ id: "owner-laptop", name: "Laptop", state: "active", fingerprint: "SHA256:7dGq0fV3mXyT1uKc", isUsed: true }, { id: "owner-old-phone", name: "Old phone", state: "revoked", fingerprint: "SHA256:Qb9rL2sWnE8aZp4H", isUsed: false }] }),
@@ -67,7 +68,7 @@ export function createSampleRig(hubModel, isVisitor = false, readRole) {
 	const isReached = (tierName) => TIER_NAMES.indexOf(tierName) <= TIER_NAMES.indexOf(heldRole.tier);
 	const isShown = (setName, modelRow) => {
 		const rowGroups = setName === "groups" ? [modelRow.id] : modelRow.groups ?? sessionGroups.get(modelRow.device);
-		return heldRole !== null && isReached(modelRow.tier ?? SET_TIERS[setName] ?? "tier-contact") && (!heldRole.id || !rowGroups || rowGroups.includes(heldRole.id));
+		return heldRole !== null && isReached(modelRow.tier ?? SET_TIERS[setName] ?? "tier-contact") && (!heldRole.groups.length || !rowGroups || rowGroups.includes(heldRole.groups[0]));
 	};
 	/** The page gets the rows of the role alone. What was changed in the role before stays with the rig. */
 	const enterRole = (roleId, nextPerson = rigPerson) => {
@@ -79,7 +80,7 @@ export function createSampleRig(hubModel, isVisitor = false, readRole) {
 		}));
 		sessionGroups = new Map(rigRows.sessions.map((sessionRow) => [sessionRow.id, sessionRow.groups]));
 		rigPerson = nextPerson;
-		const roleRows = [{ id: "", tier: rigPerson.type, title: "" }, ...rigPerson.type === "tier-owner" ? [{ id: "g1", tier: "tier-client", title: "Farm" }, { id: "g2", tier: "tier-contact", title: "Web services" }] : []];
+		const roleRows = [[rigPerson.type, "*", ""], ...rigPerson.type === "tier-owner" ? [["tier-client", "product-g1", "Farm", "g1"], ["tier-contact", "product-g2", "Web services", "g2"]] : []].map(([tierName, scopeName, roleTitle, ...groupIds]) => ({ id: `${tierName}:${scopeName}`, keyword: tierName, tier: tierName, title: roleTitle, groups: groupIds }));
 		heldRole = roleRows.find((roleRow) => roleRow.id === roleId) ?? roleRows[0];
 		for (const [setName, knownRows] of Object.entries(rigRows)) { hubModel.fill(setName, knownRows.filter((knownRow) => isShown(setName, knownRow))); }
 		const [listNames, offeredWords] = [TIER_LISTS, TIER_OFFERS].map((tierNames) => Object.entries(tierNames).flatMap(([tierName, namedWords]) => isReached(tierName) ? namedWords : []));

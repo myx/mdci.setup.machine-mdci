@@ -252,6 +252,8 @@ Audience: whoever changes the page or its service. What each list does for a per
 - The service sends a person only what their tier, role and features allow. The page hides nothing by a rule of its own.
 - A request is sent now or refused now. The page queues no act for later.
 - A person acts under their own name. No secret reaches the page, a log or an address.
+- A person acts in one role and sees what that role holds, never the sum of all their roles. The page draws the list of roles as the service sends it, and `allNode` marks one held for several products.
+- The top bar holds the mark, the name and the search. The role stands in the pane alone, so that a narrow bar keeps its room for the search.
 - What a person sees belongs to one person, one role and one screen. An answer that arrives after a change of any of them is dropped.
 - The lists kept for work without a connection leave the device at sign-out.
 
@@ -286,7 +288,8 @@ Audience: whoever changes the page or its service. What each list does for a per
 - A panel with the field `chart` is drawn by the block `chart` of the library. The service gives the figures, the days and the names. `panels.js` adds the label, the id and `isFixed`, so a panel has no buttons that change its form.
 - A level is told by words and a picture, never by its colour alone.
 - The order and the hidden panels stay in the browser as `portal.panels`.
-- Planned: gauges for load, memory and disks, charts of other figures over time, and a page of its own for each chart.
+- A figure with the field `limit` is drawn by the block `gauges`, above the other figures of its panel. Its share is counted from the value and the limit, so a load past its limit says more than 100 percent.
+- Planned: charts of other figures over time, and a page of its own for each chart.
 
 **Deploy pages**
 
@@ -294,6 +297,7 @@ Audience: whoever changes the page or its service. What each list does for a per
 - A start carries the digest of the plan that was read. Where the plan changed since, nothing starts.
 - The page names what changed since the last deploy from here, and the files that were not taken in yet. A list folds after its fifth row.
 - Where a host has no ssh key, no start is offered. The service tells the folder of a key only where the key is missing.
+- `Check now` asks each host of the project by ssh and runs nothing there. The service asks once for each press and keeps no answer. A host with no answer is unknown, and is never shown as well.
 - A deploy counts as done only with exit 0 and with no `⛔ ERROR:` line in its output.
 - The start and the end stand on record under the name of the person.
 

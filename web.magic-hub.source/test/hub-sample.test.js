@@ -626,7 +626,7 @@ await runCases({
 		await hubStage.showTexts("screen.document th", ["Host", "Hour"]);
 		await hubStage.press("screen.document header-side button.button-close");
 		await hubStage.pressEntry("top/acting");
-		await hubStage.pressEntry("roles/tier-client:g1");
+		await hubStage.pressEntry("roles/tier-client:tier-client:product-g1");
 		await hubStage.type("screen.index input[name=find]", "backup");
 		await hubStage.showTexts(TILE_NAMES, []);
 	},
@@ -683,19 +683,19 @@ await runCases({
 		await hubStage.open();
 		await pressMode(hubStage, "sessions");
 		await hubStage.pressEntry("top/acting");
-		assertEqual([hubStage.entryKeys("roles"), hubStage.texts("[data-menu=roles] menu-label")], [["tier-owner:", "tier-client:g1", "tier-contact:g2"], ["Farm", "Web services"]], "the roles offered");
-		await hubStage.pressEntry("roles/tier-client:g1");
+		assertEqual([hubStage.entryKeys("roles"), hubStage.texts("[data-menu=roles] menu-label")], [["tier-owner:tier-owner:*", "tier-client:tier-client:product-g1", "tier-contact:tier-contact:product-g2"], ["Farm", "Web services"]], "the roles offered");
+		await hubStage.pressEntry("roles/tier-client:tier-client:product-g1");
 		await hubStage.showTexts(TILE_NAMES, ["Night build of the farm", "Weekly review"]);
 		await hubStage.showTexts("[data-menu-key=\"top/acting\"] menu-value", [" [Farm]"]);
 		await pressMode(hubStage, "actions");
 		await hubStage.showTexts(TILE_NAMES, ["Sync sources", "Build changed projects", "Add a lamp", "Find a lamp"]);
 		await pressTile(hubStage, "actions/a1");
 		await hubStage.find("[data-menu-key=\"action/run:a1\"]");
-		await hubStage.actIn("tier-contact:g2");
+		await hubStage.actIn("tier-contact:tier-contact:product-g2");
 		await hubStage.showTexts(TILE_NAMES, ["Add a lamp", "Find a lamp"]);
-		await hubStage.actIn("tier-owner:");
+		await hubStage.actIn("tier-owner:tier-owner:*");
 		await hubStage.showTexts(TILE_NAMES, ["Sync sources", "Build changed projects", "Deploy to a host", "Publish the library", "Restart a host", "Add a lamp", "Find a lamp"]);
-		await hubStage.actIn("tier-client:g1");
+		await hubStage.actIn("tier-client:tier-client:product-g1");
 		await pressMode(hubStage, "sessions");
 		await hubStage.showTexts(TILE_NAMES, ["Night build of the farm", "Weekly review"]);
 		assertEqual(hubStage.entryKeys("index-mode").filter((entryKey) => entryKey.startsWith("launch")), [], "a client launches nothing");
@@ -705,16 +705,16 @@ await runCases({
 		await hubStage.open();
 		await pickTile(hubStage, "sessions", "sessions/s1");
 		await hubStage.pressEntry("session/pause:s1/pause");
-		await hubStage.actIn("tier-client:g1");
+		await hubStage.actIn("tier-client:tier-client:product-g1");
 		await pickTile(hubStage, "sessions", "sessions/s1");
 		await hubStage.find("[data-menu-key=\"session/open:sessions/s1\"]");
-		await hubStage.actIn("tier-owner:");
+		await hubStage.actIn("tier-owner:tier-owner:*");
 		await pickTile(hubStage, "sessions", "sessions/s1");
 		assertEqual(hubStage.entryKeys("session").includes("resume:s1/resume"), true, "the session is paused still");
 	},
 
 	async "the role is the same after the page is opened again"(hubStage) {
-		await hubStage.open({ keptValues: { "portal.role": "g2", "portal.mode": "sessions" } });
+		await hubStage.open({ keptValues: { "portal.role": "tier-contact:product-g2", "portal.mode": "sessions" } });
 		await hubStage.showTexts(TILE_NAMES, ["Portal screens", "Certificate renewal"]);
 	},
 
@@ -795,7 +795,7 @@ await runCases({
 		await hubStage.press("screen.part header-side button.button-reload");
 		await hubStage.showTexts("screen.part [data-kind=table] td:first-child", ["Big hall", "Office"]);
 		await hubStage.find("[data-menu-key=\"index-mode/open-part:lamps\"][aria-pressed=true]");
-		await hubStage.actIn("tier-client:g1");
+		await hubStage.actIn("tier-client:tier-client:product-g1");
 		await hubStage.showTexts("screen.part [data-kind=table] td:first-child", ["Big hall", "Office"]);
 		await hubStage.press("screen.part header-side button.button-close");
 		await hubStage.find("screen.index");
@@ -853,7 +853,7 @@ await runCases({
 			await hubStage.find(`[data-menu-key="account/language/lang-${languageName}:${languageName}"][aria-checked=true]`);
 			shownLanguage && await hubStage.find(`html[lang=${shownLanguage}]`);
 		}
-		assertEqual(JSON.parse(localStorage.getItem("portal.open")), ["account/look", "account/language"], "the open entries kept");
+		assertEqual(JSON.parse(localStorage.getItem("portal.open")), ["+account", "account/look", "account/language"], "the menu that was unfolded and the open entries kept");
 	},
 
 	async "the head of a menu has its picture, and an entry that asks first says so"(hubStage) {

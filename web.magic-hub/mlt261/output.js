@@ -1,11 +1,15 @@
 // Lines that grow at their end, as a task writes them. See docs/controls.md, "An output".
 
 import { EndList } from "./end-list.js";
+import { setLevel } from "./levels.js";
 import { el, setText } from "./markup.js";
 import { PartFinder } from "./part-finder.js";
 
 /** So many lines stand in the page, the last ones. */
 const SHOWN_LINES = 2000;
+
+/** A line is a text, or `{ text, level }`. */
+const lineNodeOf = (givenLine) => setLevel(el("output-line", null, givenLine.text ?? givenLine), givenLine.level);
 
 export class OutputView {
 	#listNode;
@@ -54,8 +58,14 @@ export class OutputView {
 				this.#listNode.lastElementChild.remove();
 			}
 			// the last line may have been a part of one
-			const changedNodes = lineNodes.length > 0 ? [setText(this.#listNode.lastElementChild, textLines[lineNodes.length - 1])] : [];
-			const addedNodes = textLines.slice(lineNodes.length).map((lineText) => el("output-line", null, lineText));
+			const lastLine = this.#listNode.lastElementChild, grownLine = textLines[lineNodes.length - 1];
+			if (lastLine && !lastLine.dataset.level && !grownLine.level) {
+				setText(lastLine, grownLine.text ?? grownLine);
+			} else if (lastLine && (lastLine.dataset.level !== grownLine.level || lastLine.textContent !== grownLine.text)) {
+				lastLine.replaceWith(lineNodeOf(grownLine));
+			}
+			const changedNodes = lastLine ? [this.#listNode.lastElementChild] : [];
+			const addedNodes = textLines.slice(lineNodes.length).map(lineNodeOf);
 			this.#listNode.append(...addedNodes);
 			[...changedNodes, ...addedNodes].forEach((lineNode) => this.#lineFinder?.markPart(lineNode));
 			this.#listNode.classList.toggle("cut", firstNumber > 0);

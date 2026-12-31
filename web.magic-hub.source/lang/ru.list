@@ -407,7 +407,7 @@ stands-console|Консоль
 stands-member-home|Дом участника команды
 stands-team-data-root|Данные команды
 deploy-targets|Хостов:
-deploy-note|Что делает развёртывание этого проекта, как это указано в проектах. Ни один хост не опрашивался.
+deploy-note|Что делает развёртывание этого проекта: так указано в проектах, а состояние хостов сейчас может быть другим.
 deploy|Развернуть
 deploy-hosts|Хосты
 deploy-last|Последнее развёртывание:
@@ -430,6 +430,9 @@ deploy-change-changed|изменено
 deploy-change-removed|удалено
 deploy-uningested|Ещё не принято
 deploy-uningested-note|Эти файлы отличаются от исходников, принятых в последний раз. Примите их до развёртывания.
+check-hosts|Проверить сейчас
+deploy-host-reached|Отвечает по ssh.
+deploy-host-unknown|Не ответил по ssh, поэтому о нём ничего не известно.
 deploy-key-found|Ключ ssh есть.
 deploy-key-missing|Нет ключа ssh в
 deploy-no-key|Для развёртывания нужен ключ ssh для каждого хоста. Пока он есть не у всех, начать нельзя.
@@ -447,6 +450,7 @@ acting|Роль
 roles|Выбрать роль
 roles-products|По продуктам
 roles-keywords|Рабочие роли
+role-all|Все
 take-role|Перейти к роли
 scope|Место
 everything|Всё

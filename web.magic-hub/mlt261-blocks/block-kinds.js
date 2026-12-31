@@ -6,6 +6,7 @@ import { commonHeads } from "../mlt261/common-heads.js";
 import { copyNode } from "../mlt261/copy.js";
 import { ItemCalendar } from "../mlt261/item-calendar.js";
 import { itemNode, stepNode } from "../mlt261/items.js";
+import { setLevel } from "../mlt261/levels.js";
 import { el, raiseState, safeUrl } from "../mlt261/markup.js";
 import { openPanel } from "../mlt261/panel.js";
 import { PartFinder } from "../mlt261/part-finder.js";
@@ -14,7 +15,15 @@ import { linkNode, valueNode } from "../mlt261/values.js";
 import { chartNodes } from "./chart-view.js";
 import { compareNodes } from "./compare.js";
 import { dayBarsNodes } from "./day-bars.js";
+import { dayStripNode } from "./day-strip.js";
+import { figuresNode } from "./figures.js";
+import { gaugesNode } from "./gauges.js";
+import { heatCalendarNode } from "./heat-calendar.js";
 import { markdownNodes } from "./markdown.js";
+import { partsNode } from "./parts.js";
+import { rankedNode } from "./ranked.js";
+import { stateBandsNode } from "./state-bands.js";
+import { statesNode } from "./states.js";
 import { timeLineNodes } from "./time-line.js";
 
 // a detail in words longer than this folds by itself
@@ -68,13 +77,13 @@ function itemsNode(itemList, listPath, blockTools) {
 }
 
 export const BLOCK_KINDS = {
-	text: (blockData) => el("p", { "data-level": blockData.level }, blockData.text),
+	text: (blockData) => setLevel(el("p", null, blockData.text), blockData.level),
 
 	message(blockData, blockPath, blockTools) {
 		const detailNode = blockData.detail?.kind ? blockNode(blockData.detail, `${blockPath}/detail`, blockTools) : blockData.detail && el("p", null, blockData.detail);
-		return [el("p", { "data-level": blockData.level, role: "status" },
+		return [setLevel(el("p", { role: "status" },
 			(blockData.icon || blockData.reason || blockData.code) && el("message-head", { "data-icon": blockData.icon }, blockData.reason && el("b", null, blockData.reason), blockData.code && el("code", null, blockData.code)),
-			blockData.text),
+			blockData.text), blockData.level, !blockData.icon),
 		detailNode && (blockData.isFolded ?? blockData.detail.length > DETAIL_LENGTH) ? el("details", null, el("summary", { class: "more-detail" }), detailNode) : detailNode];
 	},
 
@@ -272,8 +281,18 @@ export const BLOCK_KINDS = {
 		return innerNodes.length > 0 ? el("block-columns", { style: { "--lt-columns": blockData.columnCount ?? 2 } }, ...innerNodes) : null;
 	},
 
-	figures: (blockData) => el("dl", null, ...blockData.items.map((figureData) => el("div", { "data-state": figureData.state },
-		el("dt", null, figureData.name), el("dd", null, valueNode(figureData.value, figureData)), figureData.note && el("dd", { class: "note" }, figureData.note)))),
+	figures: (blockData, blockPath, blockTools) => figuresNode(blockData, (figureData, figureIndex) => itemsNode(figureData.menu, `${blockPath}/${figureIndex}`, blockTools)),
+
+	gauges: (blockData, blockPath, blockTools) => gaugesNode(blockData, (gaugeData, gaugeIndex) => itemsNode(gaugeData.menu, `${blockPath}/${gaugeIndex}`, blockTools)),
+
+	parts: (blockData, blockPath, blockTools) => partsNode(blockData, (partId, menuItems) => itemsNode(menuItems, `${blockPath}/${partId}`, blockTools)),
+
+	states: (blockData, blockPath, blockTools) => statesNode(blockData, (itemId, menuItems) => itemsNode(menuItems, `${blockPath}/${itemId}`, blockTools)),
+
+	"heat-calendar": heatCalendarNode,
+	"day-strip": (blockData, blockPath, blockTools) => dayStripNode(blockData, (itemId, menuItems) => itemsNode(menuItems, `${blockPath}/${itemId}`, blockTools)),
+	"state-bands": (blockData, blockPath, blockTools) => stateBandsNode(blockData, (itemId, menuItems) => itemsNode(menuItems, `${blockPath}/${itemId}`, blockTools)),
+	ranked: (blockData, blockPath, blockTools) => rankedNode(blockData, (itemId, menuItems) => itemsNode(menuItems, `${blockPath}/${itemId}`, blockTools)),
 
 	/** One thing or person whole: the box of an item as its head, what can be done, the facts of a `record`, and `pages` behind tabs. The head raises no command, whatever an answer says. */
 	card: (blockData, blockPath, blockTools) => [
@@ -316,9 +335,9 @@ export const BLOCK_KINDS = {
 
 	line: timeLineNodes,
 
-	/** With `sources` the figures of `chartNodes`. With `items` one measure over several names, from zero up. The value stands beside each bar, so the chart is its own table. */
+	/** The figures of `chartNodes`, or their state while there are none. With `items` one measure over several names, from zero up. The value stands beside each bar, so the chart is its own table. */
 	chart(blockData, blockPath, blockTools) {
-		if (blockData.sources) {
+		if (!blockData.items) {
 			return chartNodes(blockData, blockPath, blockTools);
 		}
 		const greatestValue = Math.max(...blockData.items.map((barData) => barData.value));
@@ -331,6 +350,11 @@ export const BLOCK_KINDS = {
 
 /** Adds kinds of block for every answer, `{ <kind>: (blockData, blockPath, blockTools) => element }`. A kind that is there takes the new one. */
 export const addBlockKinds = (drawByKind) => { Object.assign(BLOCK_KINDS, drawByKind); };
+
+/** The title of a block. That of a fixed chart is a button, which opens the chart in a view of its own. */
+const titleNode = ({ kind: blockKind, sources: sourceList, isFixed, title: blockTitle }, { openCommand }) => openCommand && isFixed && blockKind === "chart" && sourceList
+	? el("button", { type: "button", class: "open-chart", onClick: ({ currentTarget: titleButton }) => { titleButton.closest("view-block").querySelector(":scope > chart-body").mltOpen(); } }, blockTitle)
+	: blockTitle;
 
 /** One block on screen: the drawing of the application for its `id`, then for its kind, then the one here. A kind nobody knows shows the text it carries, so a newer service stays readable. The bar of its `commands` stands below, and the button of its `help` beside the title. Null where there is neither content nor bar. */
 export function blockNode(blockData, blockPath, blockTools) {
@@ -347,14 +371,20 @@ export function blockNode(blockData, blockPath, blockTools) {
 			helpNode.contains(document.activeElement) || helpNode.focus({ preventScroll: true });
 		});
 	}
-	return (commandBar || drawnContent) && el("view-block", { "data-kind": blockData.kind, "data-id": blockData.id }, blockData.title ? el("h2", null, blockData.title, helpButton) : helpButton, drawnContent, commandBar);
+	return (commandBar || drawnContent) && el("view-block", { "data-kind": blockData.kind, "data-id": blockData.id }, blockData.title ? el("h2", null, titleNode(blockData, blockTools), helpButton) : helpButton, drawnContent, commandBar);
 }
 
-/** Draws a block that stands with newer data. A chart under the same title changes in its place, and any other content is built again. */
+/** The part of a block that takes newer data where it stands, by the kind of the block. */
+const MOVED_PARTS = { chart: "chart-body", "day-strip": "strip-body", figures: "dl", gauges: "gauge-list", "heat-calendar": "heat-body", parts: "parts-list", ranked: "ranked-list", "state-bands": "bands-body", states: "states-list" };
+
+/** Draws a block that stands with newer data. Under the same title the kinds of `MOVED_PARTS` change in their place, a chart under another title too, and any other content is built again. */
 export function updateBlock(drawnBlock, blockData, blockPath, blockTools) {
-	const chartNode = drawnBlock.querySelector(":scope > chart-body");
-	if (chartNode && blockData.kind === "chart" && blockData.sources && (drawnBlock.querySelector(":scope > h2")?.textContent ?? "") === (blockData.title ?? "")) {
-		chartNode.mltUpdate(blockData);
+	const movedNode = [...drawnBlock.children].find(({ localName }) => localName === MOVED_PARTS[blockData.kind]);
+	const headNode = drawnBlock.querySelector(":scope > h2"), isSameTitle = (headNode?.textContent ?? "") === (blockData.title ?? "");
+	if (movedNode?.mltUpdate && (blockData.kind !== "chart" || !blockData.items) && (isSameTitle || (blockData.kind === "chart" && headNode && blockData.title)) && movedNode.mltUpdate(blockData) !== false) {
+		if (!isSameTitle) {
+			(headNode.querySelector(".open-chart") ?? headNode).firstChild.data = blockData.title;
+		}
 		return;
 	}
 	const nextBlock = blockNode(blockData, blockPath, blockTools);

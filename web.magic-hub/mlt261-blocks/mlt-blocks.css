@@ -479,8 +479,9 @@
 		opacity: .6;
 	}
 
+	/* a column that may wrap is as wide as the table, and not as the chart */
 	value-copy:has(> bars-table) {
-		flex-direction: column;
+		flex-flow: column nowrap;
 		align-items: stretch;
 	}
 
@@ -512,6 +513,372 @@
 		clip-path: inset(50%);
 	}
 
+	/* a row for each thing: its name, its band of time and its state. The marks of time stand under the bands */
+	view-block:has(> bands-body) {
+		container: chart / inline-size;
+	}
+
+	bands-body {
+		--lt-name: 9em;
+		--lt-state: 8em;
+		display: block;
+	}
+
+	band-rows, bands-more {
+		display: grid;
+		gap: .3em;
+	}
+
+	band-rows {
+		touch-action: pan-y;
+	}
+
+	band-rows:focus-visible {
+		outline-offset: 4px;
+	}
+
+	band-row {
+		display: grid;
+		grid-template-columns: var(--lt-name) minmax(0, 1fr) var(--lt-state);
+		gap: 0 .6em;
+		align-items: center;
+	}
+
+	band-row > b {
+		grid-area: 1 / 1;
+		font-weight: inherit;
+		overflow-wrap: anywhere;
+	}
+
+	band-row > .state {
+		grid-area: 1 / 3;
+		justify-self: start;
+	}
+
+	band-row > :is(details, block-items, view-commands) {
+		grid-column: 1 / -1;
+	}
+
+	band-row.has-press {
+		cursor: pointer;
+	}
+
+	band-line {
+		position: relative;
+		grid-area: 1 / 2;
+		block-size: 1.8em;
+		border-block-end: 1px solid;
+	}
+
+	/* the worse a state, the higher it stands, so its colour is not all that tells it */
+	band-line > i {
+		position: absolute;
+		inset-block-end: 0;
+		min-inline-size: 2px;
+		block-size: 45%;
+		background-color: currentColor;
+		forced-color-adjust: none;
+		-webkit-print-color-adjust: exact;
+		print-color-adjust: exact;
+	}
+
+	band-line > i:is([data-state="waiting"], [data-state="queued"], [data-state="check-warning"]) {
+		z-index: 1;
+		block-size: 70%;
+	}
+
+	band-line > i:is([data-state="failed"], [data-state="suspended"], [data-state="check-failed"]) {
+		z-index: 2;
+		block-size: 100%;
+	}
+
+	band-rows.pointed band-line::after {
+		position: absolute;
+		z-index: 3;
+		inset-block: 0;
+		inset-inline-start: calc(var(--lt-place) * 1%);
+		inline-size: max(2px, var(--lt-room) * 1%);
+		background-color: currentColor;
+		opacity: .25;
+		content: "";
+	}
+
+	band-line > [data-state="done"] {
+		block-size: 20%;
+	}
+
+	bands-body > chart-marks {
+		display: block;
+		margin-inline: calc((var(--lt-name) + .6em) / .85) calc((var(--lt-state) + .6em) / .85);
+	}
+
+	:is(.more-bands, .all-changes) > summary {
+		padding-block: .4em;
+		cursor: pointer;
+	}
+
+	view-block .all-changes > ul {
+		display: grid;
+		gap: .3em;
+		overflow: auto;
+		max-block-size: 20em;
+		padding: 0;
+		margin: 0;
+		list-style: none;
+	}
+
+	.all-changes li {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0 .8em;
+		align-items: center;
+	}
+
+	@container chart (inline-size < 34em) {
+		bands-body {
+			--lt-name: 0px;
+			--lt-state: 0px;
+		}
+
+		band-row {
+			grid-template-columns: minmax(0, 1fr) auto;
+		}
+
+		band-row > .state {
+			grid-area: 1 / 2;
+		}
+
+		band-line {
+			grid-area: 2 / 1 / 3 / -1;
+			block-size: 1.4em;
+		}
+
+		bands-body > chart-marks {
+			margin-inline: 0;
+		}
+	}
+
+	/* one cell for a day or an hour, as wide as there is room, and never wider than a finger needs */
+	heat-body, heat-grid {
+		display: block;
+	}
+
+	heat-grid {
+		touch-action: pan-y;
+	}
+
+	heat-grid:focus-visible {
+		outline-offset: 4px;
+	}
+
+	view-block heat-grid > table {
+		inline-size: 100%;
+		max-inline-size: calc(var(--lt-columns) * 2.8em + 3em);
+		table-layout: fixed;
+		border-spacing: 2px;
+		border-collapse: separate;
+	}
+
+	heat-grid > table :is(th, td) {
+		padding: 0;
+		border: 0;
+	}
+
+	heat-grid > table th {
+		font-weight: inherit;
+		font-size: .85em;
+		white-space: nowrap;
+	}
+
+	heat-grid > table tr > th:first-child {
+		inline-size: 3em;
+		vertical-align: middle;
+	}
+
+	heat-grid td {
+		block-size: 1.6em;
+		border-radius: 3px;
+	}
+
+	heat-grid td > small {
+		position: absolute;
+		inline-size: 1px;
+		block-size: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+	}
+
+	heat-grid td[data-cell], heat-scale > i {
+		background-color: currentColor;
+		forced-color-adjust: none;
+		-webkit-print-color-adjust: exact;
+		print-color-adjust: exact;
+	}
+
+	/* not known is an empty frame, and nothing is a pale cell */
+	heat-grid > table td.heat-gap {
+		background-color: transparent;
+		border: 1px dashed;
+	}
+
+	/* what is not over yet fills half of its cell */
+	heat-grid > table td.heat-unfinished:not(.heat-gap) {
+		background-color: transparent;
+		background-image: linear-gradient(to top, currentColor 50%, transparent 50%);
+		border: 1px dashed;
+	}
+
+	heat-grid td.pointed {
+		outline: 2px solid CanvasText;
+		outline-offset: 1px;
+	}
+
+	heat-grid.has-press td[data-cell] {
+		cursor: pointer;
+	}
+
+	heat-scale {
+		display: flex;
+		gap: 2px;
+		align-items: center;
+		margin-block-start: .4em;
+		font-size: .85em;
+	}
+
+	heat-scale > i {
+		inline-size: 1.2em;
+		block-size: 1.2em;
+		border-radius: 3px;
+	}
+
+	heat-scale > .heat-zero {
+		margin-inline: .4em;
+	}
+
+	heat-scale > i:last-of-type {
+		margin-inline-end: .4em;
+	}
+
+	view-block:has(> :is(heat-body, strip-body)) {
+		container: chart / inline-size;
+	}
+
+	@container chart (inline-size < 34em) {
+		.heat-between {
+			display: none;
+		}
+	}
+
+	/* one line of time with a mark for each thing, and the next ones under it */
+	strip-body {
+		display: block;
+	}
+
+	strip-line {
+		position: relative;
+		display: block;
+		block-size: 2.4em;
+		border-block-end: 1px solid;
+	}
+
+	.strip-mark {
+		position: absolute;
+		inset-block-end: .3em;
+		display: grid;
+		place-items: center;
+		min-inline-size: 1.2em;
+		block-size: 1.2em;
+		padding: 0;
+		font-size: 1em;
+		line-height: 1;
+		cursor: pointer;
+		border: 0;
+		border-radius: .6em;
+		forced-color-adjust: none;
+		-webkit-print-color-adjust: exact;
+		print-color-adjust: exact;
+	}
+
+	/* a moment stands in the middle of its mark, and over what lasts */
+	.strip-mark:not(.strip-lasting) {
+		z-index: 1;
+		translate: -50%;
+	}
+
+	/* what waits is a ring until it is late */
+	.strip-mark:is([data-state="waiting"], [data-state="queued"]):not(.overdue):empty {
+		border: 3px solid;
+	}
+
+	/* the worse a state, the higher it stands */
+	.strip-mark:is([data-state="failed"], [data-state="suspended"], [data-state="check-failed"], .overdue) {
+		inset-block-end: .9em;
+	}
+
+	/* over the marks, so a thing that runs does not hide it */
+	strip-now {
+		position: absolute;
+		z-index: 2;
+		inset-block: 0;
+		inline-size: 2px;
+		margin-inline-start: -1px;
+		pointer-events: none;
+	}
+
+	strip-body > chart-marks {
+		display: block;
+	}
+
+	/* several things of one mark stand side by side, not at both ends */
+	strip-body > chart-head {
+		justify-content: start;
+	}
+
+	strip-row.overdue > b::after {
+		font-weight: normal;
+	}
+
+	strip-rows, strip-more {
+		display: grid;
+		gap: .3em;
+		margin-block-start: .5em;
+	}
+
+	strip-row {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0 .8em;
+		align-items: center;
+	}
+
+	strip-row > b {
+		overflow-wrap: anywhere;
+	}
+
+	strip-when {
+		min-inline-size: 5em;
+		font-variant-numeric: tabular-nums;
+	}
+
+	strip-row.has-press {
+		cursor: pointer;
+	}
+
+	strip-body > details > summary {
+		padding-block: .4em;
+		cursor: pointer;
+	}
+
+	strip-body summary > small {
+		float: inline-end;
+	}
+
+	@container chart (inline-size < 34em) {
+		.strip-mark {
+			font-size: .6em;
+		}
+	}
+
 	chart-legend {
 		display: block;
 	}
@@ -522,6 +889,84 @@
 	}
 
 	/* the ways to look at a chart, with its share at the far end */
+	chart-ask {
+		display: block;
+		margin-block: .2em .8em;
+	}
+
+	chart-ask:empty {
+		display: none;
+	}
+
+	chart-ask > div {
+		display: flex;
+		flex-wrap: wrap;
+		gap: .8em 1.6em;
+		align-items: start;
+	}
+
+	chart-ask form-row {
+		margin: 0;
+	}
+
+	/* empty lines would push the switch below the values */
+	chart-ask form-hint:empty, chart-ask form-error:is(:not([class]), [class=""]):empty {
+		display: none;
+	}
+
+	chart-ask > div > form-row:has(> :is(select, input)) {
+		flex: 0 1 12em;
+	}
+
+	/* the switch stands with the values that it joins */
+	chart-dimension {
+		display: flex;
+		flex-wrap: wrap;
+		gap: .2em 1.2em;
+		align-items: end;
+	}
+
+	chart-dimension > form-row[data-kind=flag] {
+		min-block-size: 2.4em;
+	}
+
+	h2 > .open-chart, .open-mark {
+		padding: 0;
+		font: inherit;
+		text-align: start;
+	}
+
+	/* a finger sees no other sign that the title can be pressed */
+	h2 > .open-chart::after {
+		content: " ›" / "";
+		opacity: .6;
+	}
+
+	:is(.open-chart, .open-mark):hover {
+		text-decoration: underline;
+	}
+
+	chart-body[mlt-input] :is(chart-plot, chart-disc, chart-rows) {
+		cursor: pointer;
+	}
+
+	chart-ask form-options {
+		display: flex;
+		flex-wrap: wrap;
+		gap: .2em 1em;
+	}
+
+	chart-span {
+		display: flex;
+		flex-wrap: wrap;
+		gap: .4em 1em;
+		align-items: center;
+	}
+
+	chart-span > form-span[hidden] {
+		display: none;
+	}
+
 	chart-ways {
 		display: flex;
 		flex-wrap: wrap;
@@ -567,7 +1012,7 @@
 		flex: 1;
 	}
 
-	.whole-time {
+	.whole-time, .other-groups {
 		flex: none;
 		padding: .15em .4em;
 		margin-inline-start: -.4em;
@@ -580,7 +1025,7 @@
 	}
 
 	@media (pointer: coarse) {
-		.whole-time {
+		.whole-time, .other-groups {
 			padding-block: .7em;
 			margin-block: -.55em;
 		}
@@ -780,15 +1225,61 @@
 		border-inline-start-style: solid;
 	}
 
+	/* what stands where no figure is known has the size of the plot, so nothing moves when the figures come */
+	chart-none {
+		display: grid;
+		gap: .5em;
+		place-content: center;
+		justify-items: center;
+		block-size: 14em;
+		text-align: center;
+	}
+
+	chart-none::before {
+		inline-size: 2em;
+		block-size: 2em;
+		opacity: .6;
+	}
+
+	chart-none:has(> wait-shape) {
+		grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+		place-content: stretch;
+		justify-items: stretch;
+	}
+
+	chart-none > panel-state {
+		justify-content: center;
+	}
+
+	chart-state, chart-note {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0 .8em;
+		align-items: baseline;
+		font-size: .85em;
+	}
+
+	chart-state > panel-state {
+		font-size: inherit;
+	}
+
+	chart-note {
+		opacity: .75;
+	}
+
+	.counted-at::before {
+		margin-inline-end: .3em;
+	}
+
 	/* a page has more room up, a small panel and a cell have less, and the figure stays in all */
 	@container chart (inline-size > 48em) {
-		chart-plot, chart-lines {
+		chart-plot, chart-lines, chart-none {
 			block-size: 20em;
 		}
 	}
 
 	@container chart (inline-size < 26em) {
-		chart-plot, chart-lines {
+		chart-plot, chart-lines, chart-none {
 			block-size: 11em;
 		}
 	}
@@ -811,17 +1302,17 @@
 			column-gap: 0;
 		}
 
-		chart-plot, chart-lines {
+		chart-plot, chart-lines, chart-none {
 			block-size: 6em;
 		}
 	}
 
 	@container chart (inline-size < 10em) {
-		chart-body:has(chart-head > b) chart-legend, chart-lines > i, chart-limit > span, .whole-time {
+		chart-body:has(chart-head > b) chart-legend, chart-lines > i, chart-limit > span, chart-note, .whole-time, .other-groups {
 			display: none;
 		}
 
-		chart-plot, chart-lines {
+		chart-plot, chart-lines, chart-none {
 			block-size: 3em;
 		}
 	}
@@ -889,10 +1380,24 @@
 		white-space: nowrap;
 	}
 
+	/* what the steps of the scale are, under them, where they are powers of ten */
+	chart-base {
+		grid-area: 2 / 1;
+		justify-self: end;
+		inline-size: min-content;
+		overflow-wrap: normal;
+		font-size: .7em;
+		line-height: 1.2;
+		text-align: end;
+	}
+
 	/* in the middle of its bucket, and never past either end of the plot */
 	chart-marks > * {
 		position: absolute;
 		inset-inline-start: calc(var(--lt-place) * 1%);
+		overflow: hidden;
+		max-inline-size: calc(var(--lt-room, 100) * 1cqi - .4em);
+		text-overflow: ellipsis;
 		translate: max(var(--lt-place) * -1cqi, min(-50%, (100 - var(--lt-place)) * 1cqi - 100%));
 	}
 
@@ -998,7 +1503,7 @@
 	}
 
 	/* what shows one part alone waits beside it, in the place that keeps two parts apart */
-	chart-legend .show-alone, .pin-source {
+	chart-legend .show-alone, .pin-source, .open-source {
 		flex: none;
 		margin-inline-start: 0;
 		font-size: .85em;
@@ -1006,13 +1511,13 @@
 		opacity: 0;
 	}
 
-	li:is(:hover, :focus-within) > :is(.show-alone, .pin-source),
+	li:is(:hover, :focus-within) > :is(.show-alone, .pin-source, .open-source),
 	chart-legend .show-alone.all, .pin-source[aria-pressed=true] {
 		opacity: 1;
 	}
 
 	@media (hover: none) {
-		chart-legend .show-alone, .pin-source {
+		chart-legend .show-alone, .pin-source, .open-source {
 			opacity: 1;
 		}
 	}
@@ -1036,11 +1541,11 @@
 		overflow-wrap: anywhere;
 	}
 
-	.rest-members .pin-source {
+	.rest-members :is(.pin-source, .open-source) {
 		cursor: pointer;
 	}
 
-	chart-legend .pin-source {
+	chart-legend :is(.pin-source, .open-source) {
 		margin-inline: 0 .8em;
 	}
 
@@ -1184,9 +1689,10 @@
 	}
 
 	view-block[data-kind="figures"] > dl > div {
-		display: grid;
-		align-content: start;
+		display: flex;
+		flex-direction: column;
 		flex: 1 1 8em;
+		min-inline-size: 0;
 		padding: var(--lt-gap);
 		border: 1px solid;
 		border-radius: var(--lt-radius);
@@ -1198,9 +1704,449 @@
 		line-height: 1.2;
 	}
 
-	view-block[data-kind="figures"] dd.note {
+	view-block[data-kind="figures"] dd[class] {
 		order: 1;
 		font-size: .85em;
+	}
+
+	.figure-change {
+		font-variant-numeric: tabular-nums;
+	}
+
+	.figure-change > i {
+		font-style: normal;
+	}
+
+	.figure-change > * + * {
+		margin-inline-start: .35em;
+	}
+
+	/* the lines of one row stand at one height */
+	.figure-line {
+		margin-block-start: auto;
+	}
+
+	.figure-line > svg {
+		display: block;
+		inline-size: 100%;
+		block-size: 2.6em;
+		margin-block: .4em .2em;
+		overflow: visible;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+
+	.figure-line path {
+		vector-effect: non-scaling-stroke;
+	}
+
+	.figure-line > svg > .figure-now {
+		stroke-width: 6;
+	}
+
+	/* the greatest few, each with a bar behind its words */
+	ranked-list {
+		display: grid;
+		gap: 3px;
+	}
+
+	ranked-row {
+		position: relative;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		gap: 0 .8em;
+		align-items: center;
+	}
+
+	/* behind the first line alone, and not behind what opens under it */
+	ranked-row > i {
+		position: absolute;
+		grid-area: 1 / 1 / 2 / -1;
+		inset-block: 0;
+		inset-inline-start: 0;
+		border-start-end-radius: 4px;
+		border-end-end-radius: 4px;
+		forced-color-adjust: none;
+		-webkit-print-color-adjust: exact;
+		print-color-adjust: exact;
+	}
+
+	/* the words stand over the bar */
+	ranked-row > :not(i) {
+		position: relative;
+	}
+
+	ranked-row > span {
+		grid-area: 1 / 1;
+		padding-block: .3em;
+		padding-inline-start: .5em;
+		overflow-wrap: anywhere;
+	}
+
+	ranked-row b {
+		font-variant-numeric: tabular-nums;
+	}
+
+	ranked-row > b {
+		grid-area: 1 / 2;
+		padding-block: .3em;
+		padding-inline-end: .5em;
+	}
+
+	ranked-row > :is(details, block-items, view-commands) {
+		grid-column: 1 / -1;
+		padding: .2em .5em .3em;
+	}
+
+	ranked-row.has-press {
+		cursor: pointer;
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		ranked-row > i {
+			transition: inline-size .3s ease-out;
+		}
+	}
+
+	/* a small tile for each thing with a state */
+	states-list {
+		display: grid;
+		gap: .8em;
+	}
+
+	states-counts {
+		display: flex;
+		flex-wrap: wrap;
+		gap: .4em 1.2em;
+	}
+
+	states-counts > span, states-grid summary {
+		display: flex;
+		gap: .4em;
+		align-items: center;
+	}
+
+	states-grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5em), 1fr));
+		gap: .5em;
+	}
+
+	state-tile, states-grid > details {
+		min-inline-size: 0;
+		padding: .5em .6em;
+		border: 1px solid;
+		border-radius: var(--lt-radius);
+	}
+
+	state-tile {
+		display: grid;
+		gap: .3em;
+		align-content: start;
+		justify-items: start;
+	}
+
+	state-tile > b {
+		overflow-wrap: anywhere;
+	}
+
+	state-tile.has-press, states-grid summary {
+		cursor: pointer;
+	}
+
+	states-grid summary::after {
+		margin-inline-start: auto;
+		content: "▸" / "";
+	}
+
+	states-grid > details[open] > summary::after {
+		rotate: 90deg;
+	}
+
+	/* opened, it takes the whole row */
+	states-grid > details[open] {
+		grid-column: 1 / -1;
+	}
+
+	states-grid > details > states-grid {
+		margin-block-start: .5em;
+	}
+
+	/* the parts of a whole in one bar */
+	parts-list {
+		display: grid;
+		gap: .6em;
+		container-type: inline-size;
+	}
+
+	parts-head {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0 .4em;
+		align-items: baseline;
+	}
+
+	parts-head > b {
+		font-size: 1.4em;
+	}
+
+	parts-bar {
+		position: relative;
+		display: flex;
+		gap: 2px;
+		block-size: 1.4em;
+	}
+
+	parts-bar > i {
+		flex: 0 1 0px;
+		min-inline-size: 2px;
+		background-color: currentColor;
+	}
+
+	parts-bar > i:first-child {
+		border-start-start-radius: 4px;
+		border-end-start-radius: 4px;
+	}
+
+	parts-bar > i:nth-last-child(1 of :not(.whole-mark)) {
+		border-start-end-radius: 4px;
+		border-end-end-radius: 4px;
+	}
+
+	/* the colour is what a part says, so it stays on paper and under forced colours */
+	:is(parts-bar, part-row) > i {
+		forced-color-adjust: none;
+		-webkit-print-color-adjust: exact;
+		print-color-adjust: exact;
+	}
+
+	:is(parts-bar, part-row) > .not-known {
+		background: repeating-linear-gradient(-45deg, currentColor 0 1px, transparent 1px 6px);
+	}
+
+	parts-bar > .has-press {
+		cursor: pointer;
+	}
+
+	parts-bar > .whole-mark {
+		position: absolute;
+		inset-block: -.3em;
+		inline-size: 2px;
+	}
+
+	parts-legend, rest-parts {
+		display: grid;
+		gap: .3em;
+	}
+
+	part-row {
+		display: grid;
+		grid-template-columns: .8em minmax(0, 1fr) auto 4em;
+		gap: 0 .6em;
+		align-items: center;
+	}
+
+	part-row > i {
+		inline-size: .8em;
+		block-size: .8em;
+		border-radius: 2px;
+	}
+
+	part-row > i:not(.not-known) {
+		background-color: currentColor;
+	}
+
+	part-row .part-name, rest-parts span {
+		overflow-wrap: anywhere;
+	}
+
+	part-row b, .part-share {
+		font-variant-numeric: tabular-nums;
+		text-align: end;
+	}
+
+	part-row > :is(details, block-items, view-commands) {
+		grid-column: 2 / -1;
+	}
+
+	/* the figures stand in the column of the others, before that of the share */
+	rest-parts {
+		max-block-size: 16em;
+		padding-inline-end: 4.6em;
+		overflow-y: auto;
+	}
+
+	ranked-row rest-parts {
+		padding-inline-end: 0;
+	}
+
+	rest-parts > div {
+		display: flex;
+		gap: .8em;
+		justify-content: space-between;
+	}
+
+	@container (min-inline-size: 44em) {
+		parts-legend {
+			grid-template-columns: 1fr 1fr;
+			column-gap: 2.4em;
+		}
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		parts-bar > i {
+			transition: flex-grow .3s ease-out;
+		}
+	}
+
+	/* values of now against their limits */
+	gauge-list {
+		display: grid;
+		gap: var(--lt-gap);
+	}
+
+	gauge-list.bars {
+		row-gap: 1em;
+	}
+
+	gauge-list.arcs {
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 7em), 1fr));
+	}
+
+	.arcs > gauge-item {
+		inline-size: 100%;
+		max-inline-size: 13em;
+		justify-self: center;
+	}
+
+	gauge-item {
+		display: block;
+		min-inline-size: 0;
+	}
+
+	gauge-scale {
+		position: relative;
+		display: block;
+	}
+
+	.bars gauge-scale {
+		block-size: .7em;
+		border-radius: .35em;
+		overflow: hidden;
+	}
+
+	.bars gauge-scale > i {
+		position: absolute;
+		inset-block: 0;
+	}
+
+	.bars .gauge-fill {
+		inset-inline-start: 0;
+	}
+
+	.bars .gauge-mark {
+		box-sizing: content-box;
+		inline-size: 2px;
+		border-style: solid;
+		border-width: 0 1px;
+	}
+
+	gauge-scale > svg {
+		display: block;
+		inline-size: 100%;
+		fill: none;
+		stroke-width: 9;
+	}
+
+	gauge-scale .gauge-mark {
+		stroke-width: 1.5;
+	}
+
+	/* not known is no empty scale, and an old value is no fresh one */
+	.not-known .gauge-track {
+		stroke-dasharray: 2 4;
+	}
+
+	.bars > .not-known > gauge-scale {
+		background-image: repeating-linear-gradient(-45deg, currentColor 0 1px, transparent 1px 6px);
+	}
+
+	.old > gauge-scale .gauge-fill {
+		opacity: .45;
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.gauge-fill {
+			transition: inline-size .3s ease-out, stroke-dasharray .3s ease-out;
+		}
+	}
+
+	gauge-text {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0 .8em;
+		align-items: baseline;
+	}
+
+	.bars gauge-text {
+		margin-block-end: .3em;
+	}
+
+	/* the text stands above its bar, and is read before the scale all the same */
+	.bars > gauge-item {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.bars gauge-text {
+		order: -1;
+	}
+
+	.bars gauge-name {
+		flex: 1 1 8em;
+		overflow-wrap: anywhere;
+	}
+
+	.gauge-limit {
+		margin-inline-start: .3em;
+	}
+
+	gauge-value, gauge-share {
+		font-variant-numeric: tabular-nums;
+	}
+
+	.gauge-from, .gauge-problem, .gauge-counted {
+		font-size: .85em;
+	}
+
+	.gauge-problem, .gauge-counted {
+		flex-basis: 100%;
+	}
+
+	.arcs gauge-text {
+		flex-direction: column;
+		gap: .1em;
+		align-items: center;
+		text-align: center;
+	}
+
+	.arcs gauge-name {
+		order: -1;
+	}
+
+	/* the value stands in the opening of the arc */
+	.arcs gauge-value {
+		display: contents;
+	}
+
+	.arcs gauge-value > b {
+		margin-block-start: -1.9em;
+		order: -2;
+		font-size: 1.5em;
+		line-height: 1.2;
 	}
 
 	/* a table fills the line, and a wider one scrolls in its own place */
@@ -1456,6 +2402,24 @@
 			flex: none;
 			max-inline-size: 45%;
 			opacity: .75;
+		}
+	}
+
+	/* paper has no pointer: the colours stay, all rows of a table stand, and nothing asks to be pressed */
+	@media print {
+		chart-body {
+			break-inside: avoid;
+			-webkit-print-color-adjust: exact;
+			print-color-adjust: exact;
+		}
+
+		chart-ways, chart-ask, .whole-time, .other-groups, .find-member, :is(chart-legend, .rest-members) :is(.show-alone, .pin-source, .open-source), chart-body > value-copy > button {
+			display: none;
+		}
+
+		bars-table {
+			max-block-size: none;
+			overflow: visible;
 		}
 	}
 }

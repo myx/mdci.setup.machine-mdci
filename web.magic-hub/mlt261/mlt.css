@@ -286,10 +286,13 @@
 		mask: url(i/unknown.svg) center / contain no-repeat;
 	}
 
-	/* a kind of a group or a device that has no picture of its own has the one of its family */
+	/* a kind of a group, a device or a person that has no picture of its own has the one of its family */
 	:is([data-i^="device"], [data-icon^="device"])::before { mask-image: url(i/device.svg); }
 	:is([data-i^="group"], [data-icon^="group"])::before { mask-image: url(i/group.svg); }
+	:is([data-i^="person"], [data-icon^="person"])::before { mask-image: url(i/person.svg); }
 	:is([data-i="account"], [data-icon="account"])::before { mask-image: url(i/account.svg); }
+	:is([data-i="danger"], [data-icon="danger"])::before { mask-image: url(i/danger.svg); }
+	:is([data-i="error"], [data-icon="error"])::before { mask-image: url(i/error.svg); }
 	:is([data-i="device-ceiling"], [data-icon="device-ceiling"])::before { mask-image: url(i/device-ceiling.svg); }
 	:is([data-i="device-server"], [data-icon="device-server"])::before { mask-image: url(i/device-server.svg); }
 	:is([data-i="device-wifi2"], [data-icon="device-wifi2"])::before { mask-image: url(i/device-wifi2.svg); }
@@ -298,7 +301,10 @@
 	:is([data-i="group2"], [data-icon="group2"])::before { mask-image: url(i/group2.svg); }
 	:is([data-i="group3"], [data-icon="group3"])::before { mask-image: url(i/group3.svg); }
 	:is([data-i="group4"], [data-icon="group4"])::before { mask-image: url(i/group4.svg); }
-	:is([data-i="person"], [data-icon="person"])::before { mask-image: url(i/person.svg); }
+	:is([data-i="person1"], [data-icon="person1"])::before { mask-image: url(i/person1.svg); }
+	:is([data-i="person2"], [data-icon="person2"])::before { mask-image: url(i/person2.svg); }
+	:is([data-i="person3"], [data-icon="person3"])::before { mask-image: url(i/person3.svg); }
+	:is([data-i="person4"], [data-icon="person4"])::before { mask-image: url(i/person4.svg); }
 	:is([data-i="add"], [data-icon="add"])::before { mask-image: url(i/add.svg); }
 	:is([data-i="back"], [data-icon="back"])::before { mask-image: url(i/back.svg); }
 	:is([data-i="newest"], [data-icon="newest"])::before { mask-image: url(i/newest.svg); }
@@ -313,6 +319,7 @@
 	:is([data-i="close"], [data-icon="close"])::before { mask-image: url(i/close.svg); }
 	:is([data-i="connect"], [data-icon="connect"])::before { mask-image: url(i/connect.svg); }
 	:is([data-i="copy"], [data-icon="copy"])::before { mask-image: url(i/copy.svg); }
+	:is([data-i="edit"], [data-icon="edit"])::before { mask-image: url(i/edit.svg); }
 	:is([data-i="info"], [data-icon="info"])::before { mask-image: url(i/info.svg); }
 	:is([data-i="install"], [data-icon="install"])::before { mask-image: url(i/install.svg); }
 	:is([data-i="key"], [data-icon="key"])::before { mask-image: url(i/key.svg); }
@@ -1603,7 +1610,7 @@
 		border-radius: .4em;
 	}
 
-	wait-part::before, wait-part::after, wait-shape:is([data-shape="text"], [data-shape="table"]) > wait-part {
+	wait-part::before, wait-part::after, wait-shape:is([data-shape="text"], [data-shape="table"], [data-shape="chart"]) > wait-part {
 		background-color: currentColor;
 		opacity: .16;
 	}
@@ -1614,6 +1621,25 @@
 
 	wait-shape[data-shape="text"] > wait-part:nth-last-of-type(1) {
 		inline-size: 60%;
+	}
+
+	wait-shape[data-shape="chart"] {
+		grid-auto-columns: minmax(0, 1.5em);
+		grid-auto-flow: column;
+		align-items: end;
+		justify-content: space-between;
+	}
+
+	wait-shape[data-shape="chart"] > wait-part {
+		block-size: 45%;
+	}
+
+	wait-shape[data-shape="chart"] > wait-part:nth-of-type(3n + 1) {
+		block-size: 65%;
+	}
+
+	wait-shape[data-shape="chart"] > wait-part:nth-of-type(4n) {
+		block-size: 90%;
 	}
 
 	wait-shape[data-shape="items"] {
@@ -1845,6 +1871,18 @@
 		align-items: start;
 	}
 
+	/* on paper the width is another one, so the rows that were counted do not hold */
+	@media not print {
+		panel-board.packed {
+			grid-auto-rows: 1px;
+			row-gap: 0;
+		}
+
+		panel-board.packed > board-panel {
+			grid-row-end: span var(--panel-rows, 1);
+		}
+	}
+
 	board-panel {
 		position: relative;
 		display: grid;
@@ -1898,9 +1936,17 @@
 		font-size: .85em;
 	}
 
+	panel-state::before {
+		font-weight: 600;
+	}
+
 	panel-body {
 		display: grid;
 		min-inline-size: 0;
+	}
+
+	board-panel > panel-body {
+		row-gap: var(--lt-gap);
 	}
 
 	panel-bar {
@@ -2425,12 +2471,50 @@
 		overflow-wrap: anywhere;
 	}
 
-	step-state, problem-level, wait-word, .picture-open::after {
+	step-state, problem-level:not(.level-danger), wait-word, .picture-open::after {
 		position: absolute;
 		inline-size: 1px;
 		block-size: 1px;
 		overflow: hidden;
 		white-space: nowrap;
+	}
+
+	/* the word of the gravest level is seen by everybody */
+	.level-danger {
+		flex: none;
+		justify-self: start;
+		inline-size: fit-content;
+		padding: .1em .5em;
+		border-radius: .3em;
+		font-size: .8em;
+		font-weight: 700;
+	}
+
+	problem-row > .level-danger {
+		grid-column: 2 / -1;
+	}
+
+	modal-body > .level-danger {
+		margin-inline: auto;
+	}
+
+	/* a text or a line of a log with a level has its picture before the first line */
+	:is(p, output-line)[data-level] {
+		position: relative;
+	}
+
+	:is(p, output-line)[data-level][data-i] {
+		padding-inline-start: 1.7em;
+	}
+
+	:is(p, output-line)[data-level][data-i]::before {
+		position: absolute;
+		inset-block-start: .1em;
+		inset-inline-start: 0;
+	}
+
+	:is(p, output-line) > .level-danger {
+		margin-inline-end: .5em;
 	}
 
 	/* A press that waits. A quick answer shows no mark. */

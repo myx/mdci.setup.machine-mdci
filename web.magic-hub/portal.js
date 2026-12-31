@@ -42,7 +42,7 @@ addButtons({
 	action: ["actions"], add: ["add-key", "add-person", "add-to-group", "give-keyword", "invite", "launch"], ban: ["drop-approval", "hide-feature", "suspend-person"],
 	check: ["admit-person", "agree", "allow", "answer-seen", "approve", "give-feature", "save", "save-person"], close: ["clear-find", "deny", "group-unfocus", "refuse"], debug: ["command-line", "debug", "rig-consoles"],
 	group: ["create-group", "groups"], home: ["home"], info: ["about", "privacy"], key: ["foreign-projects", "have-code", "key", "keys", "own-access", "person-access", "role-access", "tokens", "who-has-what"],
-	language: ["language"], line: ["dispatch", "give-work", "work-order"], link: ["link"], logout: ["facebook", "google", "keycloak", "leave-group", "login", "logout"], look: ["look-as", "look-project"],
+	language: ["language"], line: ["dispatch", "give-work", "work-order"], link: ["check-hosts", "link"], logout: ["facebook", "google", "keycloak", "leave-group", "login", "logout"], look: ["look-as", "look-project"],
 	message: ["answer", "ask-access", "ask-team", "asks", "contact", "message", "send-code"], minimise: ["minimise"], more: ["continue"], open: ["demo", "show-screen"], pause: ["pause"],
 	person: ["acting", "administration", "passkey", "people", "profile", "take-role"], question: ["questions"], record: ["actions-tree", "config", "configuration", "consoles", "data", "deploys", "manuals", "more-lists", "nodes", "places"],
 	remove: ["dismiss", "drop-member", "forget-request", "remove-person", "revoke-key", "take-away", "unlink", "withdraw-request", "work-withdraw"], retry: ["reload", "resend", "run-again"],
@@ -515,7 +515,7 @@ function renewPanels() {
 /** The board as it stands in the list, arranged as the person left it. */
 function figuresNode() {
 	const boardNode = el("panel-board"), momentPlace = el("small");
-	const board = new PanelBoard(boardNode, { arrangement: keptValues.getData("panels", {}), onArrange: (panelArrangement) => keptValues.setData("panels", panelArrangement), drawContent: ({ id: panelId, block: figuresBlock }) => figuresBlock && blockNode(figuresBlock, panelId, {}) });
+	const board = new PanelBoard(boardNode, { arrangement: keptValues.getData("panels", {}), onArrange: (panelArrangement) => keptValues.setData("panels", panelArrangement), drawContent: ({ id: panelId, blocks: panelBlocks }) => panelBlocks.map((panelBlock, blockIndex) => blockNode(panelBlock, `${panelId}/${blockIndex}`, {})) });
 	figureBoard = { board, showPage() { replaceChildren(momentPlace, momentNode(hubState.panelsPage.moment)); board.show(hubState.panelsPage.panels); } };
 	figureBoard.showPage();
 	return el("part-place", { class: "card" }, el("index-header", { "data-i": "line" }, el("span", { "data-t": "figures" }), momentPlace, el("title-side", null, buttonNode("reload", "panels-read"), buttonNode("arrange", "panels-arrange", { isPressed: false }))), boardNode);
@@ -871,16 +871,18 @@ function showDeploy(rowPath, { name: projectName, plan: shownPlan, hosts: hostRo
 		return [...factList("ul", changeRows.slice(0, 5), changeParts), ...changeRows.length > 5 ? [el("details", null, el("summary", null, el("span", { "data-t": "show-more" }), ` ${changeRows.length - 5}`), ...factList("ul", changeRows.slice(5), changeParts))] : []];
 	};
 	const hostKeys = new Map(keyRows.map((keyRow) => [keyRow.target, keyRow]));
+	// each stands empty in the row of its host, and `check-hosts` fills it
+	const hostStates = new Map(hostRows.map((hostRow) => [hostRow.target, el("span")]));
 	enterScreen("document", (screenParts) => {
-		screenParts.shownSet = "deploys"; screenParts.startValues = { name: projectName, plan: shownPlan }; screenParts.hostNames = hostRows.map((hostRow) => hostRow.target).join(", ");
+		screenParts.shownSet = "deploys"; screenParts.startValues = { name: projectName, plan: shownPlan }; screenParts.hostStates = hostStates;
 		screenParts.headBar.append(el("b", null, projectName));
 		screenParts.sideBar.append(findButton(), buttonNode("close", "back-to-index"), menuButton());
 		screenParts.mainBody.append(el("div", { class: "fill -ui-scrollable" }, el("div", { class: "view" },
 			el("p", { "data-t": "deploy-note" }),
-			rowsCard("deploy-hosts", "link", factList("ul", hostRows, ({ target: hostName }) => {
+			rowsCard("deploy-hosts", "link", hostRows.length ? [...factList("ul", hostRows, ({ target: hostName }) => {
 				const hostKey = hostKeys.get(hostName);
-				return hostKey ? [hostName, el("span", null, el("span", { "data-t": `deploy-key-${hostKey.state}` }), hostKey.where && ` ${hostKey.where}`)] : [hostName];
-			})),
+				return [hostName, ...hostKey ? [el("span", null, el("span", { "data-t": `deploy-key-${hostKey.state}` }), hostKey.where && ` ${hostKey.where}`)] : [], hostStates.get(hostName)];
+			}), mayCall("deploy-host-check") && el("view-commands", null, buttonNode("check-hosts", "check-hosts"))] : []),
 			rowsCard("deploy-changes", "record", compareState === "changed" ? changeList([...planChanges, ...fileChanges.map(({ change, path }) => ({ change, what: path }))]) : compareState ? [el("p", { "data-t": `deploy-compare-${compareState}` })] : []),
 			rowsCard("deploy-uningested", "info", newFiles.length ? [el("p", { "data-t": "deploy-uningested-note" }), ...changeList(newFiles.map(({ file }) => ({ what: file }))), mayCall("build-start") && el("view-commands", null, buttonNode("ask-build", "ask-build"))] : []),
 			rowsCard("deploy", "run", !shownPlan || !mayCall("deploy-start") ? [] : keyRows.some((keyRow) => keyRow.state !== "found") ? [el("p", { "data-t": "deploy-no-key" })] : [el("view-commands", null, ...Object.entries(DEPLOY_WAYS).map(([wayName, kindName]) => buttonNode(`deploy-kind-${kindName}`, "ask-deploy", { argument: wayName })))]),
@@ -1318,11 +1320,13 @@ const sidesOf = () => choiceBranch("side", ["left", "right"], keptValues.get("si
 const debugBranch = () => menuBranch("debug", () => [
 	menuBranch("show-screen", () => Object.keys(stateScreens).map((screenName) => menuEntry(`show-${screenName}`, "show", { icon: "open", argument: screenName }))),
 	menuEntry("login", "login"), menuEntry("clear-cookies", "ask-logout"), menuEntry("clear-caches", "clear-caches")]);
-/** A role of the whole rig stands alone, and one of a workspace says which: `client [Remote manager]`. */
+/** A role of the team stands alone, and one of a product says which: `client [Remote manager]`. */
 const roleNow = () => hubState.roleList.find((roleRow) => roleRow.id === hubState.roleId);
-const isKeywordRole = (roleRow) => roleRow.id.startsWith("role:");
+const isKeywordRole = (roleRow) => roleRow.keyword.startsWith("role:");
+/** Held for several products, a role says that it is for all of them. The one of the team has nothing to be told from. */
+const allNode = (roleRow) => !roleRow.title && roleRow.groups.length > 1 && el("span", { "data-t": "role-all" });
 const placeOf = (roleRow) => roleRow.title && !isKeywordRole(roleRow) ? ` [${roleRow.title}]` : null;
-/** The card of the roles: those of the whole rig, then those of products and the working roles, by title. */
+/** The card of the roles: the one of the team and those for all products they are held for, then one for each product and the working roles, by title. */
 const rolesMenu = () => {
 	if (!roleNow()) { return null; }
 	const findBox = hubState.roleList.length >= 9 && inputField("role-find", "search", "never", "search");
@@ -1331,7 +1335,7 @@ const rolesMenu = () => {
 	const roleChoice = (entryId, roleRow, entryOptions) => menuEntry(entryId, "role", { argument: roleRow.id, isChosen: roleRow.id === hubState.roleId, ...entryOptions });
 	const titledRows = hubState.roleList.filter((roleRow) => roleRow.title && foldText(roleRow.title).includes(wantedText)).sort((oneRole, otherRole) => oneRole.title.localeCompare(otherRole.title));
 	return { id: "roles", icon: "person", about: findBox || null, blocks: [
-		hubState.roleList.filter((roleRow) => !roleRow.title).map((roleRow) => roleChoice(roleRow.tier, roleRow)),
+		hubState.roleList.filter((roleRow) => !roleRow.title).map((roleRow) => roleChoice(roleRow.tier, roleRow, { value: allNode(roleRow) })),
 		...wantedText && !titledRows.length ? [[{ id: "s-empty", isHeading: true }]] : [
 			edgeList("roles-products", titledRows.filter((roleRow) => !isKeywordRole(roleRow)).map((roleRow) => roleChoice(roleRow.tier, roleRow, { label: roleRow.title, value: el("span", { "data-t": roleRow.tier }) }))),
 			edgeList("roles-keywords", titledRows.filter(isKeywordRole).map((roleRow) => roleChoice("role", roleRow, { label: roleRow.title })))]] };
@@ -1517,9 +1521,9 @@ function menusShown() {
 	const openPath = ["session", "task"].includes(currentScreen.name) ? `${currentScreen.name}s/${currentScreen.recordId}` : null;
 	const [setName, rowId] = (hubState.pickedPath || "/").split("/"), groupId = setName === "groups" ? rowId : hubState.openGroup || hubState.onlyGroup;
 	const isPicked = hubState.openGroup || setName === "groups";
-	// the role asked for stands here until the server answers. `""` is a role, so only `null` is none
+	// the role asked for stands here until the server answers
 	const isRoleAsked = hubRig.askedRole !== null, roleRow = isRoleAsked ? hubState.roleList.find((listedRole) => listedRole.id === hubRig.askedRole) : roleNow();
-	const roleValue = roleRow && el("span", { class: isRoleAsked ? "role-asked" : null }, isKeywordRole(roleRow) ? roleRow.title : el("span", { "data-t": roleRow.tier }), placeOf(roleRow));
+	const roleValue = roleRow && el("span", { class: isRoleAsked ? "role-asked" : null }, isKeywordRole(roleRow) ? roleRow.title : el("span", { "data-t": roleRow.tier }), placeOf(roleRow), allNode(roleRow) && [" ", allNode(roleRow)]);
 	// one role alone is only said: there is nothing to choose
 	return [{ ...topMenu, blocks: [[hubState.roleList.length > 1 ? menuEntry("acting", "open-roles", { value: roleValue }) : { id: "acting", isHeading: true, label: el("span", null, el("span", { "data-t": "acting" }), ": ", roleValue) }]] }, openPath && menuOf(currentScreen.name, openPath),
 		hubState.pickedPath && hubState.pickedPath !== openPath && setName !== "groups" && menuOf(SET_MENU[setName] || "record", hubState.pickedPath, { clearCommand: "unpick" }),
@@ -1652,17 +1656,17 @@ const commandActions = {
 	"menu-language": () => { paneMenus.open("status/language"); openPane(); },
 	"menu-group": (groupId) => { hubState.productCards.delete(groupId); hubState.pickedPath = null; hubState.openGroup = groupId; openPane(); drawAll(); },
 	mode: (modeName) => { hubState.indexMode = modeName; hubState.findKind = ""; keptValues.set("mode", modeName); showIndex(); closePane(); return modeName === "dispatch" ? loadBoard() : undefined; },
-	/** A count of a product opens its list in the role of that product, where the list holds the same rows. */
+	/** A count of a product opens its list in the role on that product, where the list holds the same rows. With no such role the list holds the product alone. */
 	"product-list": (listPath) => {
-		const [groupId, listName, stateName] = listPath.split("/");
+		const [groupId, listName, stateName] = listPath.split("/"), roleId = hubState.roleList.find((roleRow) => roleRow.group === groupId)?.id ?? hubState.roleId;
 		const openList = async () => {
-			groupId === hubState.roleId || await commandActions["take-role"](groupId);
+			roleId === hubState.roleId ? commandActions.scope(groupId) : await commandActions["take-role"](roleId);
 			hubState.boardState = stateName ?? hubState.boardState;
 			resetPane();
 			return commandActions.mode(listName);
 		};
-		if (groupId !== hubState.roleId && hubRig.askedRole !== null) { return undefined; }
-		return groupId !== hubState.roleId && hasUnsentText() ? openBox({ dialog: "leave", title: "roles", text: "q-role", ok: "take-role", showsResult: true, then: openList }) : openList();
+		if (roleId !== hubState.roleId && hubRig.askedRole !== null) { return undefined; }
+		return roleId !== hubState.roleId && hasUnsentText() ? openBox({ dialog: "leave", title: "roles", text: "q-role", ok: "take-role", showsResult: true, then: openList }) : openList();
 	},
 	"board-more": () => loadBoard(hubModel.all("board").at(-1).id),
 	"tasks-more": () => hubRig.readOlderTasks(),
@@ -1846,14 +1850,18 @@ const commandActions = {
 			return reachedRuns.length ? [el("p", { "data-t": "s-stop-plan" }), el("ul", { class: "plan-runs" }, ...reachedRuns.map((reachedRun) => el("li", null, el("b", null, reachedRun.member), el("span", null, reachedRun.routine), momentNode(reachedRun.started), el("i", { class: "state", "data-state": reachedRun.state === "working" ? "running" : "idle" }))))] : el("p", { "data-t": "s-stop-plan-none" });
 		} } }); },
 	"ask-deploy": (wayName) => {
-		const { startValues, hostNames } = currentScreen;
-		openBox({ title: "deploy", icon: "run", text: "q-deploy", ok: "deploy", danger: true, word: startValues.name, extra: itemNode({ icon: "run", name: startValues.name, lines: [el("span", { "data-t": `deploy-kind-${DEPLOY_WAYS[wayName]}` }), hostNames] }), showsResult: true, then: async () => {
+		const { startValues, hostStates } = currentScreen;
+		openBox({ title: "deploy", icon: "run", text: "q-deploy", ok: "deploy", danger: true, word: startValues.name, extra: itemNode({ icon: "run", name: startValues.name, lines: [el("span", { "data-t": `deploy-kind-${DEPLOY_WAYS[wayName]}` }), [...hostStates.keys()].join(", ")] }), showsResult: true, then: async () => {
 			const { task: taskId } = await hubRig.send("deploy-start", { ...startValues, way: wayName });
 			if (isHidden("tasks")) { return sayDone(startValues.name); }
 			await rowAppears("tasks", taskId);
 			showTask(taskId);
 		} });
 	},
+	"check-hosts": () => Promise.all([...currentScreen.hostStates].map(async ([hostName, stateNode]) => {
+		const { state: hostState, at: checkMoment } = await hubRig.send("deploy-host-check", { name: hostName });
+		stateNode.replaceChildren(el("span", { "data-t": `deploy-host-${hostState}` }), " ", momentNode(checkMoment));
+	})),
 	"ask-build": () => openBox({ title: "ask-build", icon: "run", text: "q-build", ok: "build", fields: [{ name: "build-way", kind: "words", options: ["ingest", "index", "distro"], prefix: "build", value: "ingest", required: true }], showsResult: true, then: async ({ "build-way": wayName }) => {
 		const { task: taskId } = await hubRig.send("build-start", { way: wayName });
 		if (isHidden("tasks")) { return sayDone(el("span", { "data-t": `build-${wayName}` })); }
@@ -2090,11 +2098,12 @@ hubRig.open({
 			dropBrought([]);
 			[...FOUND_SETS, ...Object.keys(WHOLE_LISTS), "board", "stuck", "runs", "closed", "asks", "actions"].forEach((setName) => hubModel.fill(setName, []));
 		}
-		const isKept = signedUser.role === keptRole(), isRoleChanged = signedUser.role !== hubState.roleId;
+		// with none chosen before, the first role is the one of last time
+		const isKept = [signedUser.role, ""].includes(keptRole()), isRoleChanged = signedUser.role !== hubState.roleId;
 		signedPerson = { id: "me", account: signedUser.account, name: signedUser.name, note: signedUser.email, tier: signedUser.type, lookedId };
 		personOffers.take(signedUser);
 		hubPlane.element.dataset.look = lookedId && "open"; setText(lookedName, signedUser.name);
-		Object.assign(hubState, { loadFaults: new Map([...hubState.loadFaults].filter(([loadName]) => loadName === "model")), productCards: new Map(), pickedPath: null, openGroup: "", shownAccess: null, roleId: signedUser.role, roleList: signedUser.roles.map((roleRow) => ({ ...roleRow, group: hubModel.get("groups", roleRow.id)?.id ?? "" })) });
+		Object.assign(hubState, { loadFaults: new Map([...hubState.loadFaults].filter(([loadName]) => loadName === "model")), productCards: new Map(), pickedPath: null, openGroup: "", shownAccess: null, roleId: signedUser.role, roleList: signedUser.roles.map((roleRow) => ({ ...roleRow, group: roleRow.groups.length === 1 && hubModel.get("groups", roleRow.groups[0]) ? roleRow.groups[0] : "" })) });
 		hubState.onlyGroup = roleNow()?.group || (isKept && rowOf(`groups/${hubState.onlyGroup}`) ? hubState.onlyGroup : "");
 		// in a look the own choice stays kept for the way back
 		if (!lookedId) { windowValues.set("role", signedUser.role); windowValues.set("only", hubState.onlyGroup); }

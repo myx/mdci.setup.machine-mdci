@@ -30,6 +30,7 @@ export {
 export { addButtons, buttonIcon, buttonNode } from "./buttons.js";
 export { addCommands, commandButtons, commandEntries } from "./commands.js";
 export { clearNode } from "./clear.js";
+export { setLevel } from "./levels.js";
 export { copyNode } from "./copy.js";
 export { pictureNode } from "./picture.js";
 export { shapeNode } from "./shape.js";

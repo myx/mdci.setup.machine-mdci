@@ -407,7 +407,7 @@ stands-console|Console
 stands-member-home|Home of a team member
 stands-team-data-root|Data of the team
 deploy-targets|Hosts:
-deploy-note|What a deploy of this project does, as the projects say it. No host was asked.
+deploy-note|What a deploy of this project does, as the projects say it and not as the hosts are now.
 deploy|Deploy
 deploy-hosts|Hosts
 deploy-last|Last deploy:
@@ -430,6 +430,9 @@ deploy-change-changed|changed
 deploy-change-removed|removed
 deploy-uningested|Not taken in yet
 deploy-uningested-note|These files differ from the source as it was last taken in. Take them in before a deploy.
+check-hosts|Check now
+deploy-host-reached|It answers by ssh.
+deploy-host-unknown|It gave no answer by ssh, so nothing is known of it.
 deploy-key-found|An ssh key is there.
 deploy-key-missing|No ssh key in
 deploy-no-key|A deploy needs an ssh key for each of its hosts. Nothing can be started until each has one.
@@ -447,6 +450,7 @@ acting|Acting as
 roles|Choose a role
 roles-products|On products
 roles-keywords|Working roles
+role-all|All
 take-role|Take the role
 scope|Workspace
 everything|Everything

@@ -3,6 +3,9 @@
 import { buttonIcon } from "./buttons.js";
 import { el } from "./markup.js";
 
+/** So many menus start unfolded. The height of a row, in letters, says whether the screen has room for more or fewer. */
+const OPEN_PLACES = 3, ROW_LETTERS = 2.75;
+
 /** The words of an entry: a text of the application's data, or a class the stylesheet of the language gives words to. */
 const labelProps = (entryData) => ({ class: entryData.label ? null : `menu-word menu-${entryData.id}` });
 
@@ -52,15 +55,17 @@ function mergeNodes(hostNode, wantedNodes) {
 export class MenuStack {
 	#hostNode;
 	#openKeys;
+	#foldedIds = new Set();
 	#keepOpen;
 	#readMenus = () => [];
 	#cardReaders = [];
 	#shownSubjects = [];
 	#drawnText = null;
+	#onResize = () => { this.#hostNode.isConnected ? this.draw() : removeEventListener("resize", this.#onResize); };
 
 	/**
 	 * `hostNode` is the element that holds the menus, as the `contextBody` of a Plane.
-	 * `openKeys` are the entries changed from how they start, as `keepOpen(openKeys)` was given them. The application keeps them where it wants.
+	 * `openKeys` are the entries and menus changed from how they start, as `keepOpen(openKeys)` was given them. The application keeps them where it wants.
 	 */
 	constructor(hostNode, { openKeys = [], keepOpen = () => {} } = {}) {
 		this.#hostNode = hostNode;
@@ -86,6 +91,7 @@ export class MenuStack {
 	show(readMenus) {
 		this.#readMenus = readMenus;
 		this.#cardReaders = [];
+		addEventListener("resize", this.#onResize);
 		this.draw();
 	}
 
@@ -101,9 +107,11 @@ export class MenuStack {
 		this.draw();
 	}
 
-	/** Open an entry by its key, as `account/language`. */
+	/** Open an entry by its key, as `account/language`, and unfold its menu. */
 	open(entryKey) {
-		this.#openKeys.has(entryKey) || this.#toggleEntry(entryKey);
+		const [menuId] = entryKey.split("/", 1);
+		this.#foldedIds.has(menuId) && this.#toggleEntry(menuId);
+		entryKey === menuId || this.#openKeys.has(entryKey) || this.#toggleEntry(entryKey);
 	}
 
 	/** Bring the pane up to date. Nothing is touched where nothing changed. The focus stays, and the scroll too, until a menu has a subject that was not shown before. */
@@ -120,6 +128,7 @@ export class MenuStack {
 				this.#hostNode.scrollTop = 0;
 			}
 			this.#shownSubjects = newSubjects;
+			this.#foldByPlace(shownMenus);
 		}
 		const menuNodes = shownMenus.map((menuData) => this.#buildMenu(menuData, cardMenu !== null));
 		const drawnText = menuNodes.map((menuNode) => menuNode.outerHTML).join("");
@@ -138,15 +147,33 @@ export class MenuStack {
 		return this.#hostNode.querySelector(`[data-menu-key="${CSS.escape(entryKey)}"]`);
 	}
 
+	/** Which menus are folded. In the kept keys, `id` is one that the person folded, and `+id` one that the person unfolded. */
+	#foldByPlace(shownMenus) {
+		const rowRoom = innerHeight / (parseFloat(getComputedStyle(this.#hostNode).fontSize) * ROW_LETTERS), keptCount = this.#openKeys.size;
+		let menuPlace = 0, rowCount = 0, isFull = false;
+		this.#foldedIds.clear();
+		for (const { id: menuId, hasNoHead, about: aboutNode, facts: menuFacts = [], blocks: menuBlocks = [] } of shownMenus) {
+			const menuRows = (hasNoHead ? 0 : 1) + (aboutNode ? 2 : 0) + menuFacts.filter(Boolean).length + menuBlocks.flat().filter(Boolean).length;
+			if (!hasNoHead) {
+				// one of the first starts on the screen, and a later one fits whole
+				isFull ||= menuPlace > 0 && (menuPlace < OPEN_PLACES ? rowCount >= rowRoom : rowCount + menuRows > rowRoom);
+				menuPlace += 1;
+				this.#openKeys.delete(isFull ? menuId : `+${menuId}`);
+				this.#openKeys.has(isFull ? `+${menuId}` : menuId) === isFull || this.#foldedIds.add(menuId);
+			}
+			rowCount += menuRows;
+		}
+		this.#openKeys.size === keptCount || this.#keepOpen([...this.#openKeys]);
+	}
+
 	#toggleEntry(entryKey) {
-		this.#openKeys.delete(entryKey) || this.#openKeys.add(entryKey);
+		this.#openKeys.delete(entryKey) || this.#openKeys.delete(`+${entryKey}`) || this.#openKeys.add(this.#foldedIds.has(entryKey) ? `+${entryKey}` : entryKey);
 		this.#keepOpen([...this.#openKeys]);
 		this.draw();
 	}
 
-	/** A menu starts unfolded, so its key in the set says that it is folded. */
 	#buildMenu(menuData, isCard) {
-		const isFolded = !isCard && this.#openKeys.has(menuData.id);
+		const isFolded = !isCard && this.#foldedIds.has(menuData.id);
 		const titleNode = isCard
 			? el("menu-title", labelProps(menuData), menuData.label)
 			: el("button", { type: "button", ...labelProps(menuData), "data-icon": menuData.icon, "data-menu-key": menuData.id, "data-menu-toggle": menuData.id, "aria-expanded": String(!isFolded) }, menuData.label, el("menu-arrow"));

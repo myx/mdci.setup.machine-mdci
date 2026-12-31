@@ -1,13 +1,11 @@
 // An item as it is shown and opened, the same everywhere. See docs/controls.md, "An item".
 
+import { LEVEL_ICONS, setLevel } from "./levels.js";
 import { el, safeUrl } from "./markup.js";
 import { momentNode, valueNode } from "./values.js";
 
 /** The picture of each state of a step. A state that is not here is still to do. */
 const STEP_ICONS = { done: "check", now: "run", failed: "warn", skipped: "next" };
-
-/** The picture of each level of a problem. */
-const LEVEL_ICONS = { error: "close", warn: "warn", info: "info" };
 
 /** The one box of an item. With a `command` it is a button of a list, else it stands in a menu or in a box, to be read. With `isRow` one to read stands in a list, beside those that are pressed. */
 export function itemNode({ icon: iconName, picture: pictureAddress, name: shownName, lines: shownLines = [], state: stateName, count: shownCount, progress: shownProgress, checked: checkMoment, tags: shownTags, command: commandName, argument: commandArgument, group: groupName, isPressed, isRow }) {
@@ -24,12 +22,11 @@ export function itemNode({ icon: iconName, picture: pictureAddress, name: shownN
 
 /** One row of a list of problems, with its cause and what to do next. With a `command` a press anywhere on it opens it, but for the buttons of `actNodes`. */
 export function problemNode({ name: shownName, level: givenLevel, cause: causeText, next: nextText, moment: problemMoment, command: commandName, argument: commandArgument }, ...actNodes) {
-	const problemLevel = Object.hasOwn(LEVEL_ICONS, givenLevel) ? givenLevel : "warn", nameNode = el("b", null, shownName);
-	return el("problem-row", { "data-level": problemLevel, "data-i": LEVEL_ICONS[problemLevel] },
-		el("problem-level", { class: `level-${problemLevel}` }),
+	const nameNode = el("b", null, shownName);
+	return setLevel(el("problem-row", null,
 		commandName ? el("button", { type: "button", "mlt-click": commandName, "data-arg": commandArgument }, nameNode) : nameNode,
 		problemMoment && momentNode(problemMoment), causeText && el("problem-cause", null, causeText), nextText && el("problem-next", null, nextText),
-		actNodes.length > 0 && el("problem-acts", null, ...actNodes));
+		actNodes.length > 0 && el("problem-acts", null, ...actNodes)), Object.hasOwn(LEVEL_ICONS, givenLevel) ? givenLevel : "warn");
 }
 
 /** What stands in a place with nothing in it: what comes there, and the buttons of the first step. A list hides it while it has a row. */

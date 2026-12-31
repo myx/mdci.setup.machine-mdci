@@ -6,17 +6,20 @@ import { el } from "./markup.js";
 import { syncList } from "./sync-list.js";
 import { valueNode } from "./values.js";
 
-/** What is known of the content of a panel. With no state it is read and current. */
-const PANEL_STATES = new Set(["loading", "old", "failed", "empty"]);
+/** What is known of a content that was asked for. With no state it is read and current. */
+const ANSWER_STATES = new Set(["loading", "old", "cut", "failed", "refused", "empty"]);
+
+/** The line that says the state of a content and why, or null for a state nobody knows. */
+export const stateLine = (stateName, stateReason) => ANSWER_STATES.has(stateName) ? el("panel-state", { class: `panel-${stateName}` }, stateReason) : null;
 
 /** One panel. With a `command` a press anywhere on it opens what it counts, but for what can be pressed inside it. */
 export function panelNode({ id: panelId, title: panelTitle, moment: readMoment, state: givenState, reason: stateReason, command: commandName, argument: commandArgument }, ...contentNodes) {
-	const panelState = PANEL_STATES.has(givenState) ? givenState : null, titleNode = el("b", null, panelTitle);
+	const lineNode = stateLine(givenState, stateReason), panelState = lineNode && givenState, titleNode = el("b", null, panelTitle);
 	return el("board-panel", { "data-panel": panelId, "data-state": panelState, "aria-busy": panelState === "loading" && "true" },
 		el("panel-head", null,
 			commandName ? el("button", { type: "button", "mlt-click": commandName, "data-arg": commandArgument }, titleNode) : titleNode,
 			readMoment && valueNode(readMoment, { kind: "elapsed" })),
-		panelState && el("panel-state", { class: `panel-${panelState}` }, stateReason),
+		lineNode,
 		contentNodes.length > 0 && el("panel-body", { onClick({ currentTarget: bodyNode, target: clickedNode }) {
 			// a figure that answers the pointer lies above the button of the title, so its press is handed on
 			commandName && !clickedNode.closest("a, button, input, select, textarea, summary") && bodyNode.parentNode.querySelector(":scope > panel-head > button").click();
@@ -31,6 +34,7 @@ export class PanelBoard {
 	#onArrange;
 	#drawContent;
 	#panelList = [];
+	#heightObserver;
 
 	constructor(boardNode, { arrangement: { order: panelOrder = [], hidden: hiddenPanels = [] } = {}, onArrange = () => {}, drawContent }) {
 		this.#boardNode = boardNode;
@@ -38,6 +42,8 @@ export class PanelBoard {
 		this.#hiddenPanels = new Set(hiddenPanels);
 		this.#onArrange = onArrange;
 		this.#drawContent = drawContent;
+		// a size changed while sizes are told is an error of the page, and a page with no window gives no animation frame
+		this.#heightObserver = new ResizeObserver((sizeEntries) => setTimeout(() => this.#packPanels(sizeEntries.map(({ target: boardPanel }) => boardPanel))));
 		boardNode.addEventListener("click", ({ target: clickedNode }) => {
 			const pressedButton = clickedNode.closest("panel-bar > button");
 			if (!pressedButton || pressedButton.hasAttribute("aria-disabled")) {
@@ -97,12 +103,25 @@ export class PanelBoard {
 		this.#draw();
 	}
 
+	/** A panel takes as many thin rows as it is high, so the next one stands right below it. */
+	#packPanels(changedPanels) {
+		// one that is not shown has no height, and keeps the rows it had
+		const panelGap = parseFloat(getComputedStyle(this.#boardNode).columnGap) || 0, panelHeights = changedPanels.map((boardPanel) => [boardPanel, boardPanel.offsetHeight]).filter(([boardPanel, panelHeight]) => panelHeight > 0);
+		for (const [boardPanel, panelHeight] of panelHeights) {
+			boardPanel.style.setProperty("--panel-rows", Math.ceil(panelHeight + panelGap));
+		}
+		panelHeights.length > 0 && this.#boardNode.classList.add("packed");
+	}
+
 	#draw() {
+		const madePanels = [];
 		const panelById = new Map(this.#panelList.map((panelData) => [panelData.id, panelData])), shownPanels = this.#panelOrder.filter((panelId) => panelById.has(panelId));
 		syncList(this.#boardNode, shownPanels.map((panelId) => panelById.get(panelId)), {
 			build: (panelData) => {
 				const madeNode = panelNode(panelData, ...[this.#drawContent(panelData)].flat().filter(Boolean));
 				madeNode.append(el("panel-bar", null, ...["move-earlier", "move-later", "hide"].map((buttonName) => buttonNode(buttonName, null, { look: "command" })), el("drag-handle", { "data-i": "drag", "aria-hidden": "true" })));
+				this.#heightObserver.observe(madeNode);
+				madePanels.push(madeNode);
 				return madeNode;
 			}
 		});
@@ -114,5 +133,6 @@ export class PanelBoard {
 				panelId === endPanel ? moveButton.setAttribute("aria-disabled", "true") : moveButton.removeAttribute("aria-disabled");
 			}
 		}
+		madePanels.length > 0 && this.#packPanels(madePanels);
 	}
 }

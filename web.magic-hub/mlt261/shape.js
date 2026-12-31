@@ -3,7 +3,7 @@
 import { el } from "./markup.js";
 
 /** How many parts each shape has where nothing is said. */
-const PART_COUNTS = { figures: 3, items: 3, table: 3, text: 3 };
+const PART_COUNTS = { chart: 12, figures: 3, items: 3, table: 3, text: 3 };
 
 /** A quick answer comes before this, and shows no shape. */
 const SHAPE_WAIT = 300;

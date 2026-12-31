@@ -33,14 +33,18 @@ function figureName(panelName, { name: figureKey, label: figureLabel }) {
 	return wordKeys.length ? wordKeys.flatMap((wordKey, wordIndex) => [wordIndex > 0 && " ", wordNode(wordKey)]).filter(Boolean) : figureLabel;
 }
 
-/** One panel of the service as a panel of the board. `canOpen(modeName)` says whether the person has that list. */
+/** One panel of the service as a panel of the board, whose blocks are its chart, or its gauges and then its other figures. `canOpen(modeName)` says whether the person has that list. */
 export function panelRecord({ name: panelName, label: panelLabel, words: emptyWords, figures: panelFigures, chart: panelChart }, canOpen) {
+	const hasLimit = ({ limit: limitCount }) => Number.isFinite(limitCount), gaugeRows = panelFigures.filter(hasLimit), plainRows = panelFigures.filter((figureData) => !hasLimit(figureData));
 	return {
 		id: panelName,
 		title: Object.hasOwn(WORDED_FIGURES, panelName) ? wordNode(`panel-${panelName}`) : panelLabel,
 		...!panelFigures.length && !panelChart && { state: "empty", reason: EMPTY_PANELS.includes(panelName) ? wordNode(`s-none-${panelName}`) : emptyWords },
 		...canOpen(PANEL_MODES[panelName]) && { command: "mode", argument: PANEL_MODES[panelName] },
-		block: panelChart ? { ...panelChart, kind: "chart", id: `panel/${panelName}`, label: panelLabel, isFixed: true, sources: panelChart.sources.map((sourceData) => ({ ...sourceData, name: sourceData.name || "–" })) } : panelFigures.length > 0 && { kind: "figures", items: panelFigures.map((figureData) => {
+		blocks: panelChart ? [{ ...panelChart, kind: "chart", id: `panel/${panelName}`, label: panelLabel, isFixed: true, sources: panelChart.sources.map((sourceData) => ({ ...sourceData, name: sourceData.name || "–" })) }] : [gaugeRows.length > 0 && { kind: "gauges", drawAs: "bars", items: gaugeRows.map((figureData) => {
+			const { name: gaugeName, value: valueText, unit: unitName, limit: limitCount, warnFrom, badFrom } = figureData;
+			return { id: gaugeName, name: figureName(panelName, figureData), value: Number(valueText), limit: limitCount, warnFrom, badFrom, measure: { kind: UNIT_KINDS[unitName] ?? "number" } };
+		}) }, plainRows.length > 0 && { kind: "figures", items: plainRows.map((figureData) => {
 			const { value: valueText, unit: unitName, level: levelName, share: shareCount } = figureData;
 			const noteNodes = [levelName === "warn" || levelName === "bad" ? el("span", { "data-i": "warn" }, wordNode(`level-${levelName}`)) : null, shareCount === null ? null : valueNode(shareCount, { kind: "percent" })].filter((noteNode) => noteNode !== null);
 			return {
@@ -50,6 +54,6 @@ export function panelRecord({ name: panelName, label: panelLabel, words: emptyWo
 				state: levelName,
 				note: noteNodes.length === 2 ? [noteNodes[0], " ", noteNodes[1]] : noteNodes[0]
 			};
-		}) }
+		}) }].filter(Boolean)
 	};
 }
