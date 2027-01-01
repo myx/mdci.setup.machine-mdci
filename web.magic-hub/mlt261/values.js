@@ -263,11 +263,15 @@ const VALUE_WRITERS = {
 		if (typeof shownNumber !== "number") {
 			return valueNode(shownNumber);
 		}
-		if (fieldData.isCompact) {
+		if (fieldData.digits === undefined) {
+			const compactText = shownNumber.toLocaleString(pageLanguage(), { notation: "compact", maximumSignificantDigits: 3 }), exactText = shownNumber.toLocaleString(pageLanguage());
+			if (compactText === exactText) {
+				return writtenText(() => [compactText, fieldData.unit].filter(Boolean).join(" "));
+			}
 			const compactNode = el("span");
 			return keepWritten(compactNode, () => {
-				compactNode.textContent = [shownNumber.toLocaleString(pageLanguage(), { notation: "compact", maximumSignificantDigits: 3 }), fieldData.unit].filter(Boolean).join(" ");
-				compactNode.title = [shownNumber.toLocaleString(pageLanguage()), fieldData.unit].filter(Boolean).join(" ");
+				compactNode.textContent = [compactText, fieldData.unit].filter(Boolean).join(" ");
+				compactNode.title = [exactText, fieldData.unit].filter(Boolean).join(" ");
 			});
 		}
 		return writtenText(() => [shownNumber.toLocaleString(pageLanguage(), { minimumFractionDigits: fieldData.digits, maximumFractionDigits: fieldData.digits }), fieldData.unit].filter(Boolean).join(" "));

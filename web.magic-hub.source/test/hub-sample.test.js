@@ -882,9 +882,9 @@ await runCases({
 		await hubStage.pressEntry("interface/interface-language:de");
 		await hubStage.until(() => timesIn("de").length > 0 && hubStage.texts("screen.index panel-board time").join() === timesIn("de").join(), "the times of the Dashboard in German");
 		await hubStage.open({ keptValues: { "portal.lang": "en" }, addressTail: `#chart:${encodeURIComponent(JSON.stringify({ chart: "token-trend" }))}` });
-		await hubStage.until(() => /\d,\d{3},\d{3}/.test(hubStage.texts("screen.document chart-legend").join()), "the numbers of the chart in English");
+		await hubStage.until(() => /495M/.test(hubStage.texts("screen.document chart-legend").join()), "the numbers of the chart in English");
 		await hubStage.pressEntry("interface/interface-language:de");
-		await hubStage.until(() => /\d\.\d{3}\.\d{3}/.test(hubStage.texts("screen.document chart-legend").join()), "the numbers of the chart in German");
+		await hubStage.until(() => /495\s*Mio\./.test(hubStage.texts("screen.document chart-legend").join()), "the numbers of the chart in German");
 	},
 
 	async "the size of the text is chosen in the menu, and holds at the next start"(hubStage) {

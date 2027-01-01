@@ -503,7 +503,7 @@ await runCases({
 		assertEqual(hubStage.findAll("index-list board-panel dt").map(wordsOf), ["figure-sessions-sessions-running", "figure-sessions-sessions-unclosed", "volume-workspace figure-disk-used", "Attic Volume Free", "Burning For", "Keeper"], "the names of the figures");
 		const keeperNode = hubStage.findAll("board-panel[data-panel=lamps] view-block[data-kind=record] dd")[0], sizeOf = (shownNode) => parseFloat(hubStage.frameWindow.getComputedStyle(shownNode).fontSize);
 		assertEqual([keeperNode?.textContent, sizeOf(keeperNode) < sizeOf(hubStage.findAll("board-panel[data-panel=lamps] view-block[data-kind=figures] dd")[0])], ["Bert", true], "a fact in words is no figure, and its letters are smaller");
-		assertEqual(hubStage.texts("index-list board-panel dd:not(.note)"), ["1,200", "3", "960 GB", "0 byte", "2 hr 2 min", "Bert"], "the values");
+		assertEqual(hubStage.texts("index-list board-panel dd:not(.note)"), ["1.2K", "3", "960 GB", "0 byte", "2 hr 2 min", "Bert"], "the values");
 		assertEqual(hubStage.findAll("index-list board-panel dd.note").map(wordsOf), ["level-warn", "level-bad 96%"], "what is said below a value");
 		const inkOf = (nodePath) => hubStage.frameWindow.getComputedStyle(hubStage.findAll(nodePath)[0]).color;
 		assertEqual(hubStage.findAll("dd.note > [data-i=warn] > [data-t]").length, 2, "the levels that have a picture beside their words");
@@ -516,7 +516,7 @@ await runCases({
 		await hubStage.find("index-menu button[data-arg=sessions][aria-pressed=true]");
 	},
 
-	async "figures: token counts are compact, while the session counts beside them stay exact"(hubStage) {
+	async "figures: numbers are compact, with their exact values in the hints"(hubStage) {
 		const tokensPanel = { name: "tokens", label: "Tokens Of The Sessions", words: "", figures: [
 			figureRow("running", "Running Sessions Tokens", "179106192"),
 			figureRow("running-sessions", "Running Sessions Counted", "1200"),
@@ -528,8 +528,8 @@ await runCases({
 		] };
 		await hubStage.open(createService({ "dashboard-read": () => panelsAnswer([tokensPanel]) }).openOptions);
 		await hubStage.find("index-list board-panel[data-panel=tokens]");
-		assertEqual(hubStage.texts("board-panel[data-panel=tokens] dd"), ["179M", "1,200", "179M", "3.38B", "2,100", "161M", "1,500"], "compact token values and exact session counts");
-		assertEqual(hubStage.findAll("board-panel[data-panel=tokens] dd [title]").map((tokenNode) => tokenNode.title), ["179,106,192", "179,106,192", "3,383,843,740", "161,135,416"], "the exact count in each token hint");
+		assertEqual(hubStage.texts("board-panel[data-panel=tokens] dd"), ["179M", "1.2K", "179M", "3.38B", "2.1K", "161M", "1.5K"], "the compact decimal values");
+		assertEqual(hubStage.findAll("board-panel[data-panel=tokens] dd [title]").map((tokenNode) => tokenNode.title), ["179,106,192", "1,200", "179,106,192", "3,383,843,740", "2,100", "161,135,416", "1,500"], "the exact value in each number hint");
 	},
 
 	async "health: what is not well stands above the figures, the worst first, with its value and its way"(hubStage) {
@@ -639,6 +639,24 @@ await runCases({
 		hubService.push("notify-user", { user: createSession({}, { role: "tier-client:product-lamps" }).user });
 		await hubStage.absent("panel-board");
 		assertEqual(hubService.asked("dashboard-read").length, 1, "how often they were asked for");
+	},
+
+	async "chart view: numbers are compact in its head and legend"(hubStage) {
+		const chartData = { moments: ["2026-12-01", "2026-12-02"], sources: [
+			{ id: "magic-devops", name: "magic-devops", values: [200000000, 272101672] },
+			{ id: "magic-coordinator", name: "magic-coordinator", values: [3000000000, 3843811412] },
+			{ id: "magic-architect", name: "magic-architect", values: [700000000, 638485424] }
+		] };
+		const hubService = createService({ "chart-read": (askedChart) => chartAnswer(askedChart, chartData) });
+		const chartHash = (askedRecord) => `#chart:${encodeURIComponent(JSON.stringify({ chart: "token-trend", askedFor: askedRecord }))}`;
+		await hubStage.open({ ...hubService.openOptions, addressTail: `?api=/api${chartHash({ measure: "tokens" })}` });
+		await hubStage.find("screen.document chart-body");
+		assertEqual(hubStage.texts("screen.document chart-head b"), ["8.65B"], "the compact chart total");
+		assertEqual(hubStage.texts("screen.document chart-legend li:not(.legend-heads) b"), ["6.84B", "1.34B", "472M"], "the compact legend totals");
+		assertEqual(hubStage.findAll("screen.document chart-head b [title], screen.document chart-legend b [title]").map((tokenNode) => tokenNode.title), ["8,654,398,508", "6,843,811,412", "1,338,485,424", "472,101,672"], "the exact chart totals in the hints");
+		await hubStage.open({ ...hubService.openOptions, addressTail: `?api=/api${chartHash({ measure: "runs" })}` });
+		await hubStage.find("screen.document chart-body");
+		assertEqual(hubStage.texts("screen.document chart-head b"), ["8.65B"], "the same compact total for the runs measure");
 	},
 
 	async "chart view: that of the Dashboard opens with its controls and its table, and a setting asks the service anew"(hubStage) {
