@@ -63,5 +63,11 @@ case "$rigName" in
 			echo "ssh-ed25519 GENERATED-KEY rig" > "$rigOut.pub"
 		fi
 	;;
+	myx.common)
+		case "$*" in
+			*"which lib/parallel"*) [ -z "${RIG_REAL_PARALLEL:-}" ] || printf '%s\n' "$RIG_REAL_PARALLEL" ;;
+			*"which lib/prefix"*) [ -z "${RIG_REAL_PREFIX:-}" ] || printf '%s\n' "$RIG_REAL_PREFIX" ;;
+		esac
+	;;
 esac
 exit 0

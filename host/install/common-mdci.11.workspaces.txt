@@ -17,12 +17,21 @@ mdciKeyFile="$mdciKeysHome/$MDCI_ACCOUNT"
 mdciGitSsh="ssh -i $mdciKeyFile -o UserKnownHostsFile=$mdciKeysHome/known_hosts -o GlobalKnownHostsFile=/dev/null -o StrictHostKeyChecking=yes"
 
 # Each entry is name,url or name,url,branch or name,url,branch,roots (roots joined by a plus), a comma escaped by the generator with a backslash, which ends a field.
-for mdciEntry in $MDCI_EXTRA_WORKSPACES ; do
+
+type Prefix >/dev/null 2>&1 || \
+	. "$( myx.common which lib/prefix )"
+
+type Parallel >/dev/null 2>&1 || \
+	. "$( myx.common which lib/parallel )"
+
+MdciWorkspaceInstall() {
+	mdciName="$1"
+	mdciEntry="$2"
+
 	case "$mdciEntry" in
 		*,*) ;;
-		*) echo "🙋 WARNING: mdci:workspaces: the entry $mdciEntry names no repository, that entry was left out" >&2 ; continue ;;
+		*) echo "🙋 WARNING: mdci:workspaces: the entry $mdciEntry names no repository, that entry was left out" >&2 ; return 0 ;;
 	esac
-	mdciName="${mdciEntry%%,*}" ; mdciName="${mdciName%\\}"
 	mdciRest="${mdciEntry#*,}"
 	mdciUrl="${mdciRest%%,*}" ; mdciUrl="${mdciUrl%\\}"
 	mdciBranch=main ; mdciRoots=
@@ -34,36 +43,36 @@ for mdciEntry in $MDCI_EXTRA_WORKSPACES ; do
 	esac
 	case "$mdciName" in
 		''|*[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-]*)
-			echo "🙋 WARNING: mdci:workspaces: the name $mdciName is not a workspace name, that entry was left out" >&2 ; continue ;;
+			echo "🙋 WARNING: mdci:workspaces: the name $mdciName is not a workspace name, that entry was left out" >&2 ; return 0 ;;
 		util.repository-?*) mdciNs="${mdciName#util.repository-}" ;;
 		*)
-			echo "🙋 WARNING: mdci:workspaces: the name $mdciName is not util.repository-<namespace>, that entry was left out" >&2 ; continue ;;
+			echo "🙋 WARNING: mdci:workspaces: the name $mdciName is not util.repository-<namespace>, that entry was left out" >&2 ; return 0 ;;
 	esac
-	[ -n "$mdciUrl" ] || { echo "🙋 WARNING: mdci:workspaces: $mdciName names no repository, that entry was left out" >&2 ; continue ; }
+	[ -n "$mdciUrl" ] || { echo "🙋 WARNING: mdci:workspaces: $mdciName names no repository, that entry was left out" >&2 ; return 0 ; }
 	case "${mdciBranch:-main}${mdciRoots}" in
 		*[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._/+-]*)
-			echo "🙋 WARNING: mdci:workspaces: the branch or roots of $mdciName hold a character outside the allowed set, that entry was left out" >&2 ; continue ;;
+			echo "🙋 WARNING: mdci:workspaces: the branch or roots of $mdciName hold a character outside the allowed set, that entry was left out" >&2 ; return 0 ;;
 	esac
 	mdciRoot="$MDCI_HOME/Workspaces/$mdciName"
 	sudo -u "$MDCI_ACCOUNT" -H mkdir -p "$mdciRoot" || {
-		echo "🙋 WARNING: mdci:workspaces: could not create $mdciRoot (exit $?), $mdciName was left out" >&2 ; continue
+		echo "🙋 WARNING: mdci:workspaces: could not create $mdciRoot (exit $?), $mdciName was left out" >&2 ; return 0
 	}
 	mdciSeedInstaller="$mdciRoot/source/$mdciNs/$mdciName/sh-scripts/$mdciName.workspace-install.sh"
 	if [ ! -f "$mdciSeedInstaller" ] ; then
 		sudo -u "$MDCI_ACCOUNT" -H mkdir -p "$mdciRoot/source/$mdciNs" || {
-			echo "🙋 WARNING: mdci:workspaces: could not create source/$mdciNs under $mdciRoot (exit $?), $mdciName was left out" >&2 ; continue
+			echo "🙋 WARNING: mdci:workspaces: could not create source/$mdciNs under $mdciRoot (exit $?), $mdciName was left out" >&2 ; return 0
 		}
 		( cd "$mdciRoot" && sudo -u "$MDCI_ACCOUNT" -H env GIT_TERMINAL_PROMPT=0 GIT_SSH_COMMAND="$mdciGitSsh" \
 			git clone --depth 1 --branch "$mdciBranch" "$mdciUrl" "source/$mdciNs/$mdciName" ) || {
-			echo "🙋 WARNING: mdci:workspaces: could not clone the seed repository for $mdciName (exit $?)" >&2 ; continue
+			echo "🙋 WARNING: mdci:workspaces: could not clone the seed repository for $mdciName (exit $?)" >&2 ; return 0
 		}
 	fi
 	[ -f "$mdciSeedInstaller" ] || {
-		echo "🙋 WARNING: mdci:workspaces: $mdciName carries no installer of its own, only its seed was pulled" >&2 ; continue
+		echo "🙋 WARNING: mdci:workspaces: $mdciName carries no installer of its own, only its seed was pulled" >&2 ; return 0
 	}
 	# An agents exec line of an installer config starts a model session on a rig.
 	if grep -Eq '^[[:space:]]*agents[[:space:]]+exec[[:space:]]' "$mdciSeedInstaller" ; then
-		echo "🙋 WARNING: mdci:workspaces: the installer the seed carries holds an agents exec line, $mdciName was left as seeded" >&2 ; continue
+		echo "🙋 WARNING: mdci:workspaces: the installer the seed carries holds an agents exec line, $mdciName was left as seeded" >&2 ; return 0
 	fi
 	if ( cd "$mdciRoot" && sudo -u "$MDCI_ACCOUNT" -H env TGT_APP_PATH="$mdciRoot" GIT_TERMINAL_PROMPT=0 GIT_SSH_COMMAND="$mdciGitSsh" \
 		sh "$mdciSeedInstaller" ) ; then
@@ -84,4 +93,14 @@ for mdciEntry in $MDCI_EXTRA_WORKSPACES ; do
 	else
 		echo "🙋 WARNING: mdci:workspaces: the installer the seed carries failed for $mdciName (exit $?)" >&2
 	fi
+	return 0
+}
+
+# Each entry is one workspace install. Prefix -2 takes the workspace name from the first function argument.
+mdciBatchInput=
+for mdciEntry in $MDCI_EXTRA_WORKSPACES ; do
+	mdciName="${mdciEntry%%,*}" ; mdciName="${mdciName%\\}"
+	mdciBatchInput="${mdciBatchInput}${mdciBatchInput:+
+}$mdciName $mdciEntry"
 done
+printf '%s\n' "$mdciBatchInput" | Parallel Prefix -o -e -2 MdciWorkspaceInstall

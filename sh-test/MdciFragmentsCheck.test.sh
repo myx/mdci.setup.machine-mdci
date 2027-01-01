@@ -37,6 +37,8 @@ done
 rigTmp="$( mktemp -d "${TMPDIR:-/tmp}/MdciFragmentsCheck.XXXXXX" )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'chmod -R u+rwx "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp"' EXIT
+rigRealParallel="$( myx.common which lib/parallel 2> /dev/null )" || rigRealParallel=
+rigRealPrefix="$( myx.common which lib/prefix 2> /dev/null )" || rigRealPrefix=
 
 rigPassCount=0
 rigFailCount=0
@@ -286,7 +288,7 @@ rigRun(){ ## name, shell, fragment, NAME=value... -- rc in rigRc, output (stdout
 	local runName="$1" runShell="$2" runFragment="$3" runHome="$rigHome" ; shift 3
 	for runArg in "$@" ; do case "$runArg" in MDCI_HOME=*) runHome="${runArg#MDCI_HOME=}" ;; esac ; done
 	rigRc=0
-	env -i PATH="$rigTmp/stubs:/bin:/usr/bin" HOME="$rigTmp" MDCI_HOME="$rigHome" MDCI_ACCOUNT=acct MDCI_ACCOUNT_UID=181 MDCI_PKEY=rig-public-key RIG_LOG="$rigTmp/$runName/log" RIG_TMP="$rigTmp" RIG_NAME="$runName" RIG_HOME="$runHome" "$@" \
+	env -i PATH="$rigTmp/stubs:/bin:/usr/bin" HOME="$rigTmp" MDCI_HOME="$rigHome" MDCI_ACCOUNT=acct MDCI_ACCOUNT_UID=181 MDCI_PKEY=rig-public-key RIG_LOG="$rigTmp/$runName/log" RIG_TMP="$rigTmp" RIG_NAME="$runName" RIG_HOME="$runHome" RIG_REAL_PARALLEL="$rigRealParallel" RIG_REAL_PREFIX="$rigRealPrefix" "$@" \
 		/bin/sh -c '
 			for t in sudo chown mkdir chflags myx.common git ssh-keygen ssh-keyscan ; do case "$( command -v $t )" in "$RIG_TMP"/*) ;; *) exit 99 ;; esac ; done
 			case "$RIG_HOME" in "$RIG_TMP"/*) ;; *) exit 99 ;; esac
