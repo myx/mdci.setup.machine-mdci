@@ -256,6 +256,7 @@ rigAssert "control: a clean sentence trips none of the four"                "$( 
 
 echo "-- 7. project.inf lists the fragments on disk, in order, with no gap and no duplicate --"
 rigAssert "exec-update-before lines equal common-mdci.0 to 12 on disk"   "$( rigInfOrder "$rigFeature/project.inf" "$rigFeature" )" ok
+rigAssert "the Hub service sync has no page-only .none filter"           "$( rigN "$rigFeature/project.inf" 'image-prepare:sync-source-files:.:web.magic-hub.service:web.magic-hub.service' ) $( rigN "$rigFeature/project.inf" 'image-prepare:sync-source-files:.:web.magic-hub.service:web.magic-hub.service:.none' )" "1 0"
 mkdir -p "$rigTmp/samples/inf/host/install"
 rigSn=0
 for rigStep in $rigSteps ; do : > "$rigTmp/samples/inf/host/install/common-mdci.$rigSn.$rigStep.txt" ; rigSn=$(( rigSn + 1 )) ; done
