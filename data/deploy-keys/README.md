@@ -20,8 +20,9 @@ Expected contents, none of them created here:
 
 - `mdci` -- the private half, an unencrypted OpenSSH key. The file is named
   after the account `MDCI_ACCOUNT`.
-- `mdci.pub` -- the public half. It is listed as a deploy key on the team-data
-  repository by whoever owns that remote; the deploy does not do it.
+- `mdci.pub` -- the public half. It is the team rig admin account's SSH key,
+  listed on that account with access to the team-data and source repositories;
+  it is not a repository deploy key. The deploy does not list it.
 - `known_hosts` -- pinned host keys for the git forge. `StrictHostKeyChecking`
   is on at use time and `GlobalKnownHostsFile` is `/dev/null`, so a host absent
   from this file cannot be reached.

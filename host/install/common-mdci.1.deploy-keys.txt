@@ -69,7 +69,7 @@ fi
 # Printed before the sync, so it reaches the reader even when the sync fails: naming the key on the forge is a step of the human-owner.
 if [ -f "$mdciKeysStaged/$MDCI_ACCOUNT.pub" ] ; then
 	echo "mdci:deploy-keys: public key of $mdciKeysStaged/$MDCI_ACCOUNT: $( cat "$mdciKeysStaged/$MDCI_ACCOUNT.pub" )" >&2
-	echo "mdci:deploy-keys: this public key must be listed as a deploy key with write access on the team-data repository and read access on every source repository: the deploy does not list it" >&2
+	echo "mdci:deploy-keys: this public key is the team rig admin account's SSH key: list it on that account, not as a repository deploy key; the deploy does not list it" >&2
 fi
 
 echo "mdci:deploy-keys: syncing $mdciKeysStaged" >&2

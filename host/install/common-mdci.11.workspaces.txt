@@ -16,9 +16,6 @@ mdciKeyFile="$mdciKeysHome/$MDCI_ACCOUNT"
 [ -f "$mdciKeyFile" ] || mdciKeyFile="$MDCI_HOME/.ssh/id_ed25519"
 mdciGitSsh="ssh -i $mdciKeyFile -o UserKnownHostsFile=$mdciKeysHome/known_hosts -o GlobalKnownHostsFile=/dev/null -o StrictHostKeyChecking=yes"
 
-# The installer is captured before it runs, because a failed download piped into a shell reports success.
-mdciInstaller=
-
 # Each entry is name,url or name,url,branch or name,url,branch,roots (roots joined by a plus), a comma escaped by the generator with a backslash, which ends a field.
 for mdciEntry in $MDCI_EXTRA_WORKSPACES ; do
 	case "$mdciEntry" in
@@ -51,26 +48,16 @@ for mdciEntry in $MDCI_EXTRA_WORKSPACES ; do
 	sudo -u "$MDCI_ACCOUNT" -H mkdir -p "$mdciRoot" || {
 		echo "🙋 WARNING: mdci:workspaces: could not create $mdciRoot (exit $?), $mdciName was left out" >&2 ; continue
 	}
-	if [ -z "$mdciInstaller" ] ; then
-		mdciInstaller="$( fetch -q -o - https://raw.githubusercontent.com/myx/myx.distro-.local/refs/heads/main/sh-scripts/workspace-install.sh )" || mdciInstaller=
-	fi
-	[ -n "$mdciInstaller" ] || {
-		echo "🙋 WARNING: mdci:workspaces: the workspace installer could not be downloaded, $mdciName was left out" >&2 ; continue
-	}
-	# The config is the namespace root, the extra roots and the seed. A repository workspace gets no agents tooling: the installer the seed carries does the rest.
-	{
-		printf 'source root %s\n' "$mdciNs"
-		mdciRootsLeft="$mdciRoots"
-		while [ -n "$mdciRootsLeft" ] ; do
-			printf 'source root %s\n' "${mdciRootsLeft%%+*}"
-			case "$mdciRootsLeft" in *+*) mdciRootsLeft="${mdciRootsLeft#*+}" ;; *) mdciRootsLeft= ;; esac
-		done
-		printf 'source pull %s/%s:%s:%s\n' "$mdciNs" "$mdciName" "${mdciBranch:-main}" "$mdciUrl"
-	} | ( cd "$mdciRoot" && sudo -u "$MDCI_ACCOUNT" -H env TGT_APP_PATH="$mdciRoot" GIT_TERMINAL_PROMPT=0 GIT_SSH_COMMAND="$mdciGitSsh" \
-		bash -c "$mdciInstaller" -- --force --git-clone --config-stdin ) || {
-		echo "🙋 WARNING: mdci:workspaces: the workspace installer failed for $mdciName (exit $?)" >&2 ; continue
-	}
 	mdciSeedInstaller="$mdciRoot/source/$mdciNs/$mdciName/sh-scripts/$mdciName.workspace-install.sh"
+	if [ ! -f "$mdciSeedInstaller" ] ; then
+		sudo -u "$MDCI_ACCOUNT" -H mkdir -p "$mdciRoot/source/$mdciNs" || {
+			echo "🙋 WARNING: mdci:workspaces: could not create source/$mdciNs under $mdciRoot (exit $?), $mdciName was left out" >&2 ; continue
+		}
+		( cd "$mdciRoot" && sudo -u "$MDCI_ACCOUNT" -H env GIT_TERMINAL_PROMPT=0 GIT_SSH_COMMAND="$mdciGitSsh" \
+			git clone --depth 1 --branch "$mdciBranch" "$mdciUrl" "source/$mdciNs/$mdciName" ) || {
+			echo "🙋 WARNING: mdci:workspaces: could not clone the seed repository for $mdciName (exit $?)" >&2 ; continue
+		}
+	fi
 	[ -f "$mdciSeedInstaller" ] || {
 		echo "🙋 WARNING: mdci:workspaces: $mdciName carries no installer of its own, only its seed was pulled" >&2 ; continue
 	}
@@ -78,7 +65,23 @@ for mdciEntry in $MDCI_EXTRA_WORKSPACES ; do
 	if grep -Eq '^[[:space:]]*agents[[:space:]]+exec[[:space:]]' "$mdciSeedInstaller" ; then
 		echo "🙋 WARNING: mdci:workspaces: the installer the seed carries holds an agents exec line, $mdciName was left as seeded" >&2 ; continue
 	fi
-	( cd "$mdciRoot" && sudo -u "$MDCI_ACCOUNT" -H env TGT_APP_PATH="$mdciRoot" GIT_TERMINAL_PROMPT=0 GIT_SSH_COMMAND="$mdciGitSsh" \
-		sh "$mdciSeedInstaller" ) || \
+	if ( cd "$mdciRoot" && sudo -u "$MDCI_ACCOUNT" -H env TGT_APP_PATH="$mdciRoot" GIT_TERMINAL_PROMPT=0 GIT_SSH_COMMAND="$mdciGitSsh" \
+		sh "$mdciSeedInstaller" ) ; then
+		if [ -x "$mdciRoot/DistroSourceConsole.sh" ] ; then
+			{
+				printf 'set -e\n'
+				printf 'Source DistroSourceTools --register-repository-roots %s\n' "$mdciNs"
+				mdciRootsLeft="$mdciRoots"
+				while [ -n "$mdciRootsLeft" ] ; do
+					printf 'Source DistroSourceTools --register-repository-roots %s\n' "${mdciRootsLeft%%+*}"
+					case "$mdciRootsLeft" in *+*) mdciRootsLeft="${mdciRootsLeft#*+}" ;; *) mdciRootsLeft= ;; esac
+				done
+			} | sudo -u "$MDCI_ACCOUNT" -H "$mdciRoot/DistroSourceConsole.sh" --non-interactive || \
+				echo "🙋 WARNING: mdci:workspaces: registering the extra source roots failed for $mdciName (exit $?)" >&2
+		else
+			echo "🙋 WARNING: mdci:workspaces: the source console is missing, the source roots of $mdciName were not registered" >&2
+		fi
+	else
 		echo "🙋 WARNING: mdci:workspaces: the installer the seed carries failed for $mdciName (exit $?)" >&2
+	fi
 done

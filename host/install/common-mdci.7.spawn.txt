@@ -11,17 +11,23 @@ mdciTools="$MDCI_HOME/workspace.mdci/.local/myx/myx.distro-agents/sh-scripts/Dis
 	echo "🙋 WARNING: mdci:spawn: the agents tooling $mdciTools is missing, no spawn setting was written" >&2
 	exit 0
 }
+mdciSetScript="$( mktemp "$MDCI_HOME/.mdci-spawn-config.XXXXXX" )" || {
+	echo "🙋 WARNING: mdci:spawn: could not create a temporary settings script (exit $?), no spawn setting was written" >&2
+	exit 0
+}
+trap 'rm -f -- "$mdciSetScript"' EXIT
+{ printf 'set -e\n' ; printf '. "%s"\n' "$mdciTools" ; } > "$mdciSetScript"
 
 # Values go on stdin, never as flags, because ps is world readable. An undeclared value writes nothing. No value is printed.
 MdciUpsertSetting() {
 	[ -n "$3" ] || return 0
-	printf '%s' "$3" | sudo -u "$MDCI_ACCOUNT" -H -s "$mdciTools" \
-		--agents-config-option "$1" --upsert-from-stdin "$2" || \
-		echo "🙋 WARNING: mdci:spawn: setting $2 of $1 was not written (exit $?)" >&2
+	mdciEncoded="$( printf '%s' "$3" | base64 | tr -d '\n' )"
+	printf 'printf "%%s" %s | base64 -d | DistroAgentsTools --agents-config-option "%s" --upsert-from-stdin "%s" || { mdciSettingRc=$?; echo "🙋 WARNING: mdci:spawn: setting %s of %s was not written (exit $mdciSettingRc)" >&2; }\n' \
+		"$mdciEncoded" "$1" "$2" "$2" "$1" >> "$mdciSetScript"
 	return 0
 }
 MdciDeleteSetting() {
-	sudo -u "$MDCI_ACCOUNT" -H -s "$mdciTools" --agents-config-option "$1" --delete "$2" < /dev/null > /dev/null 2>&1 || :
+	printf 'DistroAgentsTools --agents-config-option "%s" --delete "%s" < /dev/null > /dev/null 2>&1 || :\n' "$1" "$2" >> "$mdciSetScript"
 }
 
 # The CLI services a preset may name; any other second field is the preset it extends.
@@ -65,5 +71,6 @@ MdciUpsertSetting magic-team SPAWN_TIER_HIGH "${MDCI_SPAWN_TIER_HIGH:-}"
 [ -n "${MDCI_SPAWN_TIER_NORMAL:-}" ] || echo "🙋 WARNING: mdci:spawn: this instance declares no MDCI_SPAWN_TIER_NORMAL, the team has no default preset" >&2
 
 # Explicit, because the main loop refuses to run without the console this writes. MMDAPP is given, since the tool reads its member set from it.
-sudo -u "$MDCI_ACCOUNT" -H -s env MMDAPP="$MDCI_HOME/workspace.mdci" "$mdciTools" --make-workspace-integrations || \
-	echo "🙋 WARNING: mdci:spawn: --make-workspace-integrations did not complete (exit $?)" >&2
+printf 'DistroAgentsTools --make-workspace-integrations || echo "🙋 WARNING: mdci:spawn: --make-workspace-integrations did not complete (exit $?)" >&2\n' >> "$mdciSetScript"
+sudo -u "$MDCI_ACCOUNT" -H env MMDAPP="$MDCI_HOME/workspace.mdci" bash -s < "$mdciSetScript" || \
+	echo "🙋 WARNING: mdci:spawn: applying the spawn settings did not complete (exit $?)" >&2

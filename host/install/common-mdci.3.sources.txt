@@ -87,24 +87,28 @@ if [ -s "$mdciReadable" ] ; then
 	done < "$mdciReadable"
 fi
 # A cloned seed repository util.repository-<ns> lists the rest of its namespace in its registry, and those rows are pulled the way the seed installer pulls them.
+mdciSourceBatch=
 while IFS="$( printf '\t' )" read -r mdciRepoProject mdciRepoUrl ; do
 	case "${mdciRepoProject##*/}" in (util.repository-?*) ;; (*) continue ;; esac
 	[ -d "$mdciWorkspace/source/$mdciRepoProject/.git" ] || continue
-	printf '%s\n' "mdci-workspace-rows ${mdciRepoProject%%/*} ${mdciRepoProject##*/} | Distro DistroImageSync --execute-from-stdin-repo-list" "Distro DistroSourcePrepare --ingest-distro-index-from-source" \
-		| sudo -u "$MDCI_ACCOUNT" -H "$mdciSourceConsole" --non-interactive || \
-		MdciKeyWarning "the registry of $mdciRepoProject did not unroll completely (exit $?)"
+	mdciSourceBatch="${mdciSourceBatch}mdci-workspace-rows ${mdciRepoProject%%/*} ${mdciRepoProject##*/} | Distro DistroImageSync --execute-from-stdin-repo-list && Distro DistroSourcePrepare --ingest-distro-index-from-source || echo \"🙋 WARNING: mdci:sources: the registry of $mdciRepoProject did not unroll completely (exit \$?)\" >&2
+"
 done < "$mdciReadable"
-rm -f "$mdciRepoList" "$mdciReadable"
-[ -z "$mdciSyncFailed$mdciUncloned" ] || MdciKeyWarning "the repository sync did not complete, not in the workspace:${mdciUncloned:- none}"
 
 # Source prepare and pull needs a repository in the workspace, and the tool rejects an empty one.
 if [ -n "$( find "$mdciWorkspace/source" -maxdepth 3 -name .git -type d 2> /dev/null | head -n 1 )" ] ; then
-	echo "Distro DistroImageSync --all-tasks --execute-source-prepare-pull" \
-		| sudo -u "$MDCI_ACCOUNT" -H "$mdciSourceConsole" --non-interactive || \
-		MdciKeyWarning "source prepare and pull did not complete for every root (exit $?)"
+	mdciSourceBatch="${mdciSourceBatch}Distro DistroImageSync --all-tasks --execute-source-prepare-pull
+"
 elif [ -z "$mdciUnreadable" ] ; then
 	echo "🙋 WARNING: mdci:sources: no repository is in the workspace, source prepare and pull was skipped" >&2
 fi
+mdciPrepareStatus=0
+if [ -n "$mdciSourceBatch" ] ; then
+	printf '%s' "$mdciSourceBatch" | sudo -u "$MDCI_ACCOUNT" -H "$mdciSourceConsole" --non-interactive || mdciPrepareStatus=$?
+fi
+rm -f "$mdciRepoList" "$mdciReadable"
+[ -z "$mdciSyncFailed$mdciUncloned" ] || MdciKeyWarning "the repository sync did not complete, not in the workspace:${mdciUncloned:- none}"
+[ "$mdciPrepareStatus" = 0 ] || MdciKeyWarning "source prepare and pull did not complete for every root (exit $mdciPrepareStatus)"
 
 # The features and the builders are read from the origin by absolute path, and a rig origin is its .local.
 mdciFeatures="$mdciWorkspace/.local/myx/mdci-packages-myx"

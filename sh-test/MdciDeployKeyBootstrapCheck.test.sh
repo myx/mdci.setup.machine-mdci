@@ -5,7 +5,7 @@
 ## The requirement: when an instance project's `data/deploy-keys` lacks `mdci`, `mdci.pub` or `known_hosts`, the installer
 ## creates whichever is missing, and an existing key is never overwritten. The key is `ssh-keygen -t ed25519` with an
 ## empty passphrase, its comment is `magic-team-board-<ns>`, and it lands at `deploy-keys/mdci`. The forge's host keys are
-## pinned into `known_hosts`. The installer prints the public key and says where it must be listed as a deploy key.
+## pinned into `known_hosts`. The installer prints the public key and says it is the team rig admin account's SSH key.
 ##
 ## Three cases, one per state of the instance's folder: all three absent, one present, all three present. Each run is one
 ## `env -i` whose PATH is the stubs and /bin only, with the fragment's own external commands stubbed
@@ -136,9 +136,9 @@ rigAssert "the host keys are pinned: the three hosts known_hosts must reach" \
 	"$( rigPinned "$rigLanding/known_hosts" )" "bitbucket.org github.com ssh.bitbucket.org"
 rigAssert "the account's ssh config gives the key to the three hosts known_hosts pins" \
 	"$( LC_ALL=C awk '/^Host / { $1 = "" ; sub( /^ /, "" ) ; print ; }' "$rigHome/.ssh/config" 2> /dev/null )" "bitbucket.org github.com ssh.bitbucket.org"
-rigAssert "the public half is printed, so it can be listed as a deploy key" \
+rigAssert "the public half is printed, so it can be listed on the team rig admin account" \
 	"$( rigSaid absent 'GENERATED-KEY magic-team-board-' )" 1
-rigAssert "and the output says it must be listed as a deploy key"          "$( rigSaid absent 'deploy key' )" 1
+rigAssert "and the output says it is the team rig admin account's SSH key" "$( rigSaid absent 'team rig admin account' )" 1
 
 echo "-- 2. one present: it stays byte-identical, and the other two are created --"
 rigNewCase one
@@ -167,7 +167,7 @@ rigAssert "the private half is byte-identical"                            "$( ri
 rigAssert "the pinned host keys are byte-identical"                       "$( rigIdentical "$rigLanding/known_hosts" "$rigRef.pinned" )" identical
 rigAssert "the public half is byte-identical"                             "$( rigIdentical "$rigLanding/mdci.pub" "$rigRef.public" )" identical
 rigAssert "no key is generated at all"                                    "$( rigKeygenEmptyPassphrase )" 0
-rigAssert "the existing public half is printed, so it can be listed as a deploy key" \
+rigAssert "the existing public half is printed, so it can be listed on the team rig admin account" \
 	"$( rigSaid all 'ssh-ed25519 EXISTING-PUBLIC magic-team-board-mel' )" 1
 
 echo "-- 4. the readers themselves: each row that reads a file or a print can pass and can fail --"
