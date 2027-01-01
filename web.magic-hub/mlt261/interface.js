@@ -84,22 +84,22 @@ export function interfaceMenu(menuPlane, { language: languageOptions = {}, look:
 		}
 	});
 
-	/** What everyone has comes first, where something is set for everyone. A choice with no label has its word from the stylesheet. */
-	const choiceEntries = (settingName, choiceLabels, startText) => {
+	/** What everyone has comes first, where something is set for everyone. A choice with no label has its word from the stylesheet. With `readIcon` each has a picture of its own, and needs no title above. */
+	const choiceEntries = (settingName, choiceLabels, startText, readIcon = () => undefined) => {
 		const ownName = ownText(settingName), hasEveryone = settingRules[settingName].everyone !== undefined;
 		return [
-			hasEveryone && { id: `${settingName}-everyone`, command: settingName, argument: "", isChosen: ownName === "" },
-			...Object.entries(choiceLabels).map(([choiceName, choiceLabel]) => ({ id: choiceLabel ? settingName : `${settingName}-${choiceName}`, command: settingName, argument: choiceName, label: choiceLabel, isChosen: choiceName === (ownName || (hasEveryone ? "" : startText)) }))
+			hasEveryone && { id: `${settingName}-everyone`, command: settingName, argument: "", icon: readIcon("everyone"), sample: settingName === "interface-look" && settingRules[settingName].everyone(), isChosen: ownName === "" },
+			...Object.entries(choiceLabels).map(([choiceName, choiceLabel]) => ({ id: choiceLabel ? settingName : `${settingName}-${choiceName}`, command: settingName, argument: choiceName, label: choiceLabel, icon: readIcon(choiceName), sample: settingName === "interface-look" && choiceName, isChosen: choiceName === (ownName || (hasEveryone ? "" : startText)) }))
 		];
 	};
 	const readMenu = () => {
 		const shownLooks = lookLabels();
 		return {
-			id: "interface", icon: "interface",
+			id: "interface", icon: "translate",
 			blocks: [
-				languageNames.length > 1 ? [{ id: "interface-languages", isHeading: true, icon: "language" }, ...choiceEntries("interface-language", { browser: null, system: null, ...languageLabels })] : [],
+				...languageNames.length > 1 ? [choiceEntries("interface-language", languageLabels, "", () => "language"), choiceEntries("interface-language", { browser: null, system: null }, "", () => "automatic")] : [],
 				Object.keys(shownLooks).length > 1 || lookOptions.everyone ? [{ id: "interface-looks", isHeading: true, icon: "palette" }, ...choiceEntries("interface-look", shownLooks, Object.keys(shownLooks)[0])] : [],
-				[{ id: "interface-sides", isHeading: true, icon: "menu" }, ...choiceEntries("interface-side", { end: null, start: null }, getComputedStyle(rootNode).getPropertyValue("--lt-pane-start").trim() === "1" ? "start" : "end")],
+				choiceEntries("interface-side", { end: null, start: null }, getComputedStyle(rootNode).getPropertyValue("--lt-pane-start").trim() === "1" ? "start" : "end", (sideName) => ({ everyone: "everyone", end: "side-end", start: "side-start" })[sideName]),
 				[{ id: "interface-size", isGauge: true, icon: "letters", value: Number(ownText("interface-size") || 100), unit: "%", ...SIZE_RANGE }],
 				...ownBlocks
 			]

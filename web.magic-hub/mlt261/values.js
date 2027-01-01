@@ -29,8 +29,9 @@ export function formatText(plainText, { groups: groupSizes, separator: groupSepa
 	return shownGroups.join(groupSeparator);
 }
 
+const dayName = (dayIndex) => new Date(Date.UTC(2024, 0, 1 + dayIndex)).toLocaleDateString(pageLanguage(), { weekday: "long", timeZone: "UTC" });
 /** The names of the days from Monday to Sunday, in the language of the page. */
-export const dayNames = () => Array.from({ length: 7 }, (emptySlot, dayIndex) => new Date(Date.UTC(2024, 0, 1 + dayIndex)).toLocaleDateString(pageLanguage(), { weekday: "long", timeZone: "UTC" }));
+export const dayNames = () => Array.from({ length: 7 }, (emptySlot, dayIndex) => dayName(dayIndex));
 
 export const clockMinutes = (clockText) => Number(clockText.slice(0, 2)) * 60 + Number(clockText.slice(3));
 
@@ -100,19 +101,33 @@ function momentText(momentValue) {
 	return Number.isNaN(shownDate.getTime()) ? String(momentValue) : shownDate.toLocaleString(pageLanguage(), { dateStyle: "medium", timeStyle: "short" });
 }
 
-/** How each time is written, so that it follows the language of the page while it stands there. */
-const timeWriters = new WeakMap();
+/** How each time and each number is written, so that it follows the language of the page while it stands there. */
+const languageWriters = new WeakMap();
 let languageWatch = null;
 
-/** Writes a time now, and again after each change of the language. */
-function keepWritten(timeNode, writeTime) {
-	writeTime();
-	timeWriters.set(timeNode, writeTime);
+/** Whether a node is written again by itself. One that shows another value from then on is replaced, never changed in place. */
+export const isKeptWritten = (shownNode) => languageWriters.has(shownNode);
+
+/** Writes a node now, and again after each change of the language. */
+function keepWritten(writtenNode, writeNode) {
+	writeNode();
+	languageWriters.set(writtenNode, writeNode);
 	if (languageWatch === null) {
-		languageWatch = new MutationObserver(() => document.querySelectorAll("time").forEach((standingNode) => timeWriters.get(standingNode)?.()));
+		languageWatch = new MutationObserver(() => {
+			const nodeWalker = document.createTreeWalker(document.body, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+			while (nodeWalker.nextNode()) {
+				languageWriters.get(nodeWalker.currentNode)?.();
+			}
+		});
 		languageWatch.observe(document.documentElement, { attributeFilter: ["lang"] });
 	}
-	return timeNode;
+	return writtenNode;
+}
+
+/** A text with no element around it, so no layout, no style and no copied text knows of it. */
+function writtenText(readText) {
+	const madeText = document.createTextNode("");
+	return keepWritten(madeText, () => { madeText.data = readText(); });
 }
 
 function writtenTime(timeStamp, readText) {
@@ -134,8 +149,8 @@ export function momentNode(momentValue) {
 /** A text as texts and moments, one for each full timestamp with a zone. */
 export const textNodes = (shownText) => String(shownText).split(STAMP_PATTERN).map((textPart, partIndex) => partIndex % 2 === 1 ? momentNode(textPart) : textPart);
 
-const plainText = (shownValue) => typeof shownValue?.time === "number" ? momentText(shownValue)
-	: typeof shownValue === "number" ? shownValue.toLocaleString(pageLanguage()) : String(shownValue);
+const plainText = (shownValue) => typeof shownValue?.time === "number" ? writtenText(() => momentText(shownValue))
+	: typeof shownValue === "number" ? writtenText(() => shownValue.toLocaleString(pageLanguage())) : String(shownValue);
 
 const fieldOption = (chosenValue, fieldData) => fieldData.options?.find((optionData) => optionId(optionData) === optionId(chosenValue));
 
@@ -162,9 +177,6 @@ function listText(listValues, fieldData) {
 const partyNode = (iconName, partyValue, fieldData) => el("value-name", { "data-icon": iconName }, nameNodes(fieldOption(partyValue, fieldData) ?? partyValue));
 
 function bytesText(byteCount) {
-	if (typeof byteCount !== "number") {
-		return String(byteCount);
-	}
 	let unitCount = byteCount, unitIndex = 0;
 	// what would be rounded up to 1,000 already belongs to the next unit
 	while (Math.abs(unitCount) >= 999.95 && unitIndex < BYTE_UNITS.length - 1) {
@@ -176,9 +188,6 @@ function bytesText(byteCount) {
 
 /** Seconds in the greatest unit that fits, and the one after it. */
 function periodText(secondCount) {
-	if (typeof secondCount !== "number") {
-		return String(secondCount);
-	}
 	const wholeSeconds = Math.round(secondCount);
 	if (wholeSeconds < 60) {
 		return unitText("second", secondCount);
@@ -237,9 +246,9 @@ const VALUE_WRITERS = {
 	/** An end that is not there is left open. */
 	span: ({ from: spanStart, to: spanEnd }, fieldData) => el("value-span", null, valueNode(spanStart, { kind: fieldData.of ?? "day" }), " – ", valueNode(spanEnd, { kind: fieldData.of ?? "day" })),
 	money: (moneyValue) => typeof moneyValue.amount !== "number" || !moneyValue.currency ? plainText(moneyValue.amount ?? moneyValue)
-		: moneyValue.amount.toLocaleString(pageLanguage(), { style: "currency", currency: moneyValue.currency }),
+		: writtenText(() => moneyValue.amount.toLocaleString(pageLanguage(), { style: "currency", currency: moneyValue.currency })),
 	percent: (percentValue) => typeof percentValue !== "number" ? plainText(percentValue)
-		: (percentValue / 100).toLocaleString(pageLanguage(), { style: "percent", maximumFractionDigits: 2 }),
+		: writtenText(() => (percentValue / 100).toLocaleString(pageLanguage(), { style: "percent", maximumFractionDigits: 2 })),
 	text: (shownText, fieldData) => fieldData.format ? formatText(plainOfFormat(String(shownText), fieldData), fieldData.format) : typeof shownText.time === "number" ? momentNode(shownText) : plainText(shownText),
 	clock: (clockValue) => CLOCK_SHAPE.test(clockValue)
 		? writtenTime(clockValue, () => new Date(`1970-01-01T${clockValue}Z`).toLocaleTimeString(pageLanguage(), { timeStyle: "short", timeZone: "UTC" }))
@@ -251,17 +260,17 @@ const VALUE_WRITERS = {
 		return PHONE_SHAPE.test(phoneText) ? linkNode(`tel:${plainNumber}`, isGrouped ? formatText(plainNumber, phoneFormat(plainNumber)) : phoneText) : phoneText;
 	},
 	number: (shownNumber, fieldData) => typeof shownNumber !== "number" ? valueNode(shownNumber)
-		: [shownNumber.toLocaleString(pageLanguage(), { minimumFractionDigits: fieldData.digits, maximumFractionDigits: fieldData.digits }), fieldData.unit].filter(Boolean).join(" "),
+		: writtenText(() => [shownNumber.toLocaleString(pageLanguage(), { minimumFractionDigits: fieldData.digits, maximumFractionDigits: fieldData.digits }), fieldData.unit].filter(Boolean).join(" ")),
 	map: (shownMap) => typeof shownMap !== "object" ? plainText(shownMap)
 		: el("dl", null, Object.entries(shownMap).map(([entryName, entryText]) => [el("dt", null, entryName), el("dd", null, entryText)])),
 	week(hourList) {
-		const dayRows = dayNames().map((shownName) => ({ shownName, dayHours: [] })), dayBars = weekBars(hourList);
+		const dayHours = Array.from({ length: 7 }, () => []);
 		for (const { day: dayNumber, from: startClock, to: endClock } of hourList) {
-			dayRows[dayNumber - 1].dayHours.push(el("span", null, valueNode(startClock, { kind: "clock" }), " – ", valueNode(endClock, { kind: "clock" })));
+			dayHours[dayNumber - 1].push(el("span", null, valueNode(startClock, { kind: "clock" }), " – ", valueNode(endClock, { kind: "clock" })));
 		}
-		return el("value-week", null, ...dayRows.map(({ shownName, dayHours }, dayIndex) => el("week-day", null, el("b", null, shownName),
-			el("week-bar", { "aria-hidden": "true" }, ...barNodes(dayBars[dayIndex])),
-			el("week-hours", null, ...dayHours))));
+		return el("value-week", null, ...weekBars(hourList).map((dayBars, dayIndex) => el("week-day", null, el("b", null, writtenText(() => dayName(dayIndex))),
+			el("week-bar", { "aria-hidden": "true" }, ...barNodes(dayBars)),
+			el("week-hours", null, ...dayHours[dayIndex]))));
 	},
 	/** A small line with its last amount. Its ends in time and in amount are said to a screen reader and in the hint. */
 	line(givenPoints, { of: momentKind = "day", measure: amountField }) {
@@ -306,8 +315,8 @@ const VALUE_WRITERS = {
 		return madeNode;
 	},
 	code: (codeText, fieldData) => el("code", { "data-language": fieldData.language }, codeText),
-	bytes: bytesText,
-	period: periodText,
+	bytes: (byteCount) => typeof byteCount !== "number" ? String(byteCount) : writtenText(() => bytesText(byteCount)),
+	period: (secondCount) => typeof secondCount !== "number" ? String(secondCount) : writtenText(() => periodText(secondCount)),
 	/** How long ago a moment was, or how long until it comes, counted on each second. */
 	elapsed(momentValue) {
 		const countedNode = momentNode(momentValue);
@@ -324,7 +333,7 @@ const VALUE_WRITERS = {
 		});
 	},
 	/** The mark of a state. Its words come from the stylesheet of the language. That of a check has a picture too, so none is told by its colour alone. */
-	state: (stateValue) => el("i", { class: "state", "data-state": stateValue, "data-i": { "check-well": "check", "check-warning": "warn", "check-failed": "close", "check-unknown": "question" }[stateValue] }),
+	state: (stateValue) => el("i", { class: "state", "data-state": stateValue, "data-i": { "check-well": "check", "check-warning": "warn", "check-failed": "close", "check-unknown": "question", added: "add", changed: "edit", removed: "remove" }[stateValue] }),
 	password: () => "••••••"
 };
 
@@ -333,6 +342,7 @@ export function valueNode(shownValue, fieldData = {}) {
 	// a secret is there or not there, whatever a service sends. An open flag with no answer is said in words, never drawn as an empty box.
 	return fieldData.kind === "secret" ? el("span", { class: shownValue ? "secret-there" : "secret-missing" })
 		: shownValue === null || shownValue === undefined ? (fieldData.kind === "flag" && fieldData.isOpen ? el("span", { class: "flag-unanswered" }) : "")
+		: shownValue instanceof Node ? shownValue
 		: Object.hasOwn(VALUE_WRITERS, fieldData.kind) ? VALUE_WRITERS[fieldData.kind](shownValue, fieldData)
 		: typeof shownValue.time === "number" ? momentNode(shownValue) : plainText(shownValue);
 }

@@ -47,10 +47,7 @@ export class ItemList {
 				return moveButton;
 			}) : [], moveItem && el("drag-handle", { "data-i": "drag", "aria-hidden": "true" })));
 		const clearButton = buttonNode("clear", null);
-		clearButton.addEventListener("click", () => {
-			this.unpick();
-			this.#allBox.focus();
-		});
+		clearButton.addEventListener("click", () => this.unpick());
 		this.#pickedBar.append(clearButton);
 		this.#allBox.addEventListener("change", () => {
 			this.#pickedIds = new Set(this.#allBox.checked ? this.#orderedIds : []);
@@ -178,6 +175,7 @@ export class ItemList {
 		const { pickedItems } = this, pickedStamp = JSON.stringify(pickedItems);
 		this.#allBox.checked = pickedItems.length > 0 && pickedItems.length === this.#orderedIds.length;
 		this.#allBox.indeterminate = pickedItems.length > 0 && !this.#allBox.checked;
+		pickedItems.length === 0 && this.#pickedBar.contains(document.activeElement) && this.#allBox.focus();
 		this.#pickedBar.hidden = pickedItems.length === 0;
 		// the buttons keep their focus while nothing that they act on changed
 		if (pickedStamp !== this.#pickedStamp) {

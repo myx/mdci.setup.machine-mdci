@@ -73,18 +73,29 @@ schedule-away|Urlaub und Überstunden
 away|Im Urlaub oder in Überstunden
 set-away|Urlaub oder Überstunden
 end-away|Jetzt beenden
+start-service|Angehaltenen Dienst starten
+q-start-service|Er arbeitet sofort wieder. Was auf ihn gewartet hat, geht weiter.
+bring-panel|Dieses Feld zeigen
+q-bring-panel|Sie haben dieses Feld auf der Übersicht ausgeblendet. Es kommt dort an seinen Platz zurück.
+stopped-service|Dienst
 set-work-time|Arbeitszeit ändern
 work-start|Von
 work-until|Bis
 work-days|Arbeitstage
 work-weekend|Wochenende
 q-set-work-time|In diesen Zeiten arbeitet das ganze Team, nach der Uhr des Teams. Außerhalb davon arbeitet es nur bei Überstunden oder in einem Notfall.
+set-maintenance|Wartung setzen
+end-maintenance|Wartung beenden
+flag-planned-maintenance|Geplante Wartung
+q-set-maintenance|Bis zum gewählten Zeitpunkt führt die Überwachung jeden Alarm als stumm. Im Ereignisprotokoll steht, wer sie gesetzt hat.
+q-end-maintenance|Ab jetzt schlägt die Überwachung wieder Alarm.
 set-overtime|Überstunden setzen
 set-flag|Setzen
 end-overtime|Überstunden beenden
 away-member|Teammitglied
 away-flag|Was es ist
 away-until|Bis
+set-by|Gesetzt von
 away-open|Bis jemand es beendet
 flag-worktime|Arbeitszeit
 flag-weekend|Wochenende
@@ -267,8 +278,7 @@ dismiss-question|Ohne Antwort schließen
 q-dismiss-question|Diese Frage schließen? Nichts wird beantwortet oder entschieden, und niemand wartet mehr darauf. Wer gefragt hat, sieht das und Ihren Grund.
 reason|Grund
 new-version|Neue Version starten
-s-demo|Diese Einträge sind erfunden. Nichts davon stammt von dieser Maschine.
-s-new-version|Eine neue Version ist bereit.
+line:demo|Diese Einträge sind erfunden. Nichts davon stammt von dieser Maschine.
 q-new-version|Was Sie eingegeben haben, ist noch nicht gesendet und geht verloren. Die neue Version starten?
 q-role|Was Sie eingegeben haben, ist noch nicht gesendet und geht verloren. Die andere Rolle übernehmen?
 q-drop-account|Ihre Anmeldung wird entfernt. Die Maschine behält den Kontakteintrag.
@@ -286,6 +296,7 @@ q-message|Nachricht
 q-answer|Ihre Antwort
 q-deploy|Dies geht an jeden hier genannten Host. Ein Deployment folgt auf das andere, und es läuft weiter, wenn der Hub geschlossen wird.
 q-deploy-sync|Dies holt den Quelltext des Projekts aus seinem Repository. Nicht committete Arbeit, die im Weg ist, kommt in einen Git-Stash. Nicht gepushte Commits kommen dann auf einen eigenen Branch.
+q-change-setting|Der Wert kommt in den Quelltext dieses Projekts und erreicht die Hosts mit einem Deployment, sobald der Quelltext übernommen ist. Leerzeichen, Anführungszeichen, Dollarzeichen und Backslash sind nicht möglich. Eine Liste und ein Wert aus einer Datei werden im Quelltext selbst geändert.
 q-launch|Wie sie läuft, wer sie macht und wofür. Schreiben Sie nichts Geheimes hinein.
 q-run|Parameter festlegen
 q-open-address|Diese Adresse öffnet es in jedem Fenster:
@@ -377,6 +388,7 @@ feature-note|Wofür Sie es brauchen
 s-feature-asked|Ihre Anfrage ist gesendet. Die Funktion öffnet sich hier, sobald Sie sie erhalten.
 s-feature-waiting|Sie haben darum gebeten, und ein Admin entscheidet.
 s-feature-dismissed|Ihre Anfrage wurde verworfen.
+s-feature-given|Sie haben sie erhalten.
 s-team-disabled|Die Teamdienste dieser Maschine sind abgeschaltet, daher beginnt hier nichts Neues
 s-model-fault|Die Listen sind veraltet: Der Dienst konnte sie nicht neu lesen
 s-parts-fault|Die Werkzeuge der Projekte konnten nicht gelesen werden
@@ -400,6 +412,8 @@ ask-kind-question|Frage
 ask-kind-give|Arbeit erbeten
 ask-kind-order|Andere Reihenfolge
 ask-kind-withdraw|Arbeit zurücknehmen
+ask-kind-feature|Neue Funktion
+ask-kind-person|Änderung an einer Person oder Rolle
 ask-state|Stand
 ask-asked|Gefragt am
 ask-answered|Beantwortet am
@@ -410,6 +424,7 @@ ask-words|Ihre Worte
 ask-answer|Die Antwort
 ask-team|Das Team fragen
 answer-seen|Als gelesen markieren
+show-ask|Antwort lesen
 q-ask-team|Was möchten Sie fragen?
 s-no-steps|Diese Sitzung hat keine Checkliste.
 s-no-said|Hier wurde noch nichts gesagt oder getan.
@@ -570,13 +585,13 @@ deploy-steps|Installationsschritte in ihrer Reihenfolge
 deploy-settings|Einstellungen
 deploy-from|Aus
 deploy-no-values|Ein Wert wird hier nie gezeigt.
+change-setting|Einstellung ändern
+deploy-setting|Einstellung
+new-value|Neuer Wert
 deploy-requires|Was es voraussetzt
 deploy-changes|Geändert seit dem letzten Deployment von hier
 deploy-compare-same|Seitdem hat sich nichts geändert, was dieses Projekt ausliefert.
 deploy-compare-none|Von hier wurde noch kein Deployment gestartet, daher gibt es nichts zu vergleichen.
-deploy-change-added|hinzugefügt
-deploy-change-changed|geändert
-deploy-change-removed|entfernt
 deploy-uningested|Noch nicht eingelesen
 deploy-uningested-note|Diese Dateien weichen vom zuletzt eingelesenen Quelltext ab. Lesen Sie sie vor einem Deployment ein.
 deploy-uncommitted|Noch nicht committet
@@ -587,6 +602,19 @@ check-hosts|Jetzt prüfen
 deploy-host-reached|Er antwortet per SSH.
 deploy-host-unknown|Er hat per SSH nicht geantwortet, also ist nichts über ihn bekannt.
 hosts|Hosts
+routing|Routing
+routing-apply|Routing anwenden
+q-routing-apply|Dies sendet die ganze Strukturdatei nur an diesen Router. Was nicht in der Datei steht, wird vom Router entfernt. Es läuft weiter, wenn der Hub geschlossen wird.
+routing-last|Zuletzt von hier angewendet:
+routing-never|Von hier wurde noch nichts angewendet, daher gibt es nichts zu vergleichen.
+routing-unapplied|Noch nicht von hier angewendet
+routing-waiting|Anstehende Änderungen:
+routing-changes|Was ein Anwenden ändert
+routing-same|Seit dem letzten Anwenden von hier hat sich in der Datei nichts geändert.
+routing-goes|Dies wird vom Router entfernt:
+routing-goes-note|Was nicht in der Datei steht, wird beim nächsten Anwenden vom Router entfernt.
+routing-holds|Was in der Datei steht
+routing-router|Der Router
 host|Host
 silent-hosts|Hosts ohne Antwort
 host-check|Letzte Prüfung
@@ -703,9 +731,16 @@ who-has-what|Wer was hat
 s-nobody-has|Niemand hat es.
 look-as|Den Hub aus dieser Sicht sehen
 look-end|Zurück zu meiner Sicht
-s-looking|Sie sehen den Hub als
+line:look|Sie sehen den Hub als 
+line:answer|Neue Antwort: 
 q-look|Dieses Fenster zeigt, was diese Person oder Rolle sieht. Von hier kann nichts gesendet werden, und im Protokoll steht, dass Sie nachgesehen haben. Was Sie selbst nicht geben könnten, bleibt geschlossen.
 another-keyword|Anderes Schlüsselwort
+person-grants|Dauerhafte Berechtigungen
+grant-item|Berechtigung
+given-by|Erteilt von
+given-at|Erteilt am
+human-owner|Eigentümer der Anlage
+q-take-grant|Der nächste Aufruf, der diese Berechtigung braucht, wird abgelehnt.
 keyword-text|Schlüsselwort
 feature-open|offen
 feature-shown|sichtbar, nicht offen

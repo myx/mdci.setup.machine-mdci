@@ -150,6 +150,11 @@
 		min-inline-size: 0;
 	}
 
+	/* short options side by side, as many as there is room for */
+	form-options[data-shows="grid"] {
+		grid-template-columns: repeat(auto-fill, minmax(min(8.5em, 100%), 1fr));
+	}
+
 	/* an option: its input, its name, and the hint under the name */
 	:is(form-options, form-choice) > label {
 		display: grid;

@@ -134,10 +134,16 @@
 	}
 
 	/* the picture of an icon is the application's, its place in a line of text is here */
-	view-block :is(a, b, dt, [role="tab"])[data-icon]::before {
+	view-block :is(a, b, dt, [role="tab"])[data-icon]::before, view-block span[data-i]::before {
 		display: inline-block;
 		margin-inline-end: .4em;
 		vertical-align: text-bottom;
+	}
+
+	/* as in `stage-tabs`: the ring of the focus lies inside each button */
+	:is(tab-list, text-parts > nav, block-table) {
+		--lt-ring-gap: -.2em;
+		--lt-ring-glow: none;
 	}
 
 	/* tabs that do not fit scroll in their own line */
@@ -1595,6 +1601,12 @@
 		align-items: center;
 	}
 
+	@media (pointer: coarse) {
+		block-items > button {
+			min-block-size: var(--lt-clickable-sz);
+		}
+	}
+
 	view-block block-items, view-block[data-kind="figures"] > dl {
 		display: flex;
 		flex-wrap: wrap;
@@ -1615,6 +1627,11 @@
 		order: -1;
 		font-size: 1.8em;
 		line-height: 1.2;
+	}
+
+	view-block[data-kind="figures"] dd[data-text] {
+		font-size: 1em;
+		overflow-wrap: anywhere;
 	}
 
 	view-block[data-kind="figures"] dd[class] {
@@ -2228,6 +2245,25 @@
 		padding-inline-start: 1.6em;
 	}
 
+	view-block .changes {
+		padding: 0;
+		gap: var(--lt-gap);
+		list-style: none;
+	}
+
+	view-block .changes > li {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		column-gap: var(--lt-gap);
+		align-items: baseline;
+		overflow-wrap: anywhere;
+	}
+
+	view-block .changes > li > small {
+		grid-column: 1 / -1;
+		opacity: .75;
+	}
+
 	view-block li.open {
 		list-style-type: "\2610  ";
 	}
@@ -2253,6 +2289,13 @@
 	view-block summary {
 		padding-block: calc(var(--lt-gap) / 2);
 		cursor: pointer;
+	}
+
+	@media (pointer: coarse) {
+		view-block summary {
+			min-block-size: 44px;
+			align-content: center;
+		}
 	}
 
 	/* On a narrow plane a row is a small card, each value beside the name of its column, so its menu never leaves the screen. */

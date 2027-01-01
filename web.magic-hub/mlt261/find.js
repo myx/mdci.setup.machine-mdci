@@ -150,7 +150,11 @@ export class FindBox {
 
 	#buildFault(findGroup) {
 		const retryButton = buttonNode("retry", null, { look: "command" });
-		retryButton.mltClick = () => this.#askGroup(findGroup);
+		retryButton.mltClick = () => {
+			// the pressed button goes away
+			this.#inputNode.focus();
+			this.#askGroup(findGroup);
+		};
 		return el("find-fault", { role: "alert" }, el("span", null, findGroup.faultText), retryButton);
 	}
 

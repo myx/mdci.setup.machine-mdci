@@ -16,6 +16,8 @@
 	view-text.unknown::after { content: "Qui non esiste nulla di simile."; }
 	view-text.obsolete::after { content: "Questa pagina è troppo vecchia per il servizio."; }
 	net-line.connection > span::after { content: "Nessuna connessione. I dati mostrati possono essere vecchi."; }
+	net-line.new-version > span::after { content: "È pronta una nuova versione."; }
+	button.button-new-version::after { content: "Carica"; }
 	view-text.error::after { content: "Qualcosa è andato storto."; }
 	view-text.empty::after, index-list[data-none=""]:empty::after { content: "Qui non c'è ancora nulla."; }
 	p.find-none::after { content: "Nessun risultato."; }
@@ -110,6 +112,9 @@
 	:where(.state[data-state="queued"])::after { content: "In coda"; }
 	:where(.state[data-state="failed"])::after { content: "Non riuscito"; }
 	:where(.state[data-state="suspended"])::after { content: "Sospeso"; }
+	:where(.state[data-state="added"])::after { content: "Aggiunto"; }
+	:where(.state[data-state="changed"])::after { content: "Modificato"; }
+	:where(.state[data-state="removed"])::after { content: "Rimosso"; }
 	.state[data-state="check-well"]::after { content: "In ordine"; }
 	.state[data-state="check-warning"]::after { content: "Avviso"; }
 	.state[data-state="check-failed"]::after { content: "Fallito"; }
@@ -141,6 +146,7 @@
 	:is(.tile, pane-block) > b:empty::after { content: "Senza nome"; }
 	or-line > b::after { content: "o"; }
 	summary.more-items::after { content: "Altro"; }
+	summary.more-items[data-count]::after { content: "Ancora " attr(data-count); }
 	summary.more-detail::after { content: "Dettagli"; }
 	summary.all-fields::after { content: "Tutti i campi"; }
 	button.same-lines::after { content: attr(data-count) " righe uguali"; }
@@ -156,7 +162,7 @@
 	button.button-copy::after { content: "Copia"; }
 	button.button-copy-table::after { content: "Copia come CSV"; }
 	button.button-help::after { content: "Aiuto"; }
-	button.button-close::after { content: "Chiudi"; }
+	:is(button.button-close, pane-shade)::after { content: "Chiudi"; }
 	button.picture-open::after { content: "Mostra in grande"; }
 	button.button-cancel::after { content: "Annulla"; }
 	button.button-confirm::after { content: "OK"; }
@@ -164,8 +170,10 @@
 	button.button-back::after { content: "Indietro"; }
 	button.button-newest::after { content: "Più recenti"; }
 	button.button-send::after { content: "Invia"; }
-	label.label-message::after { content: "Messaggio"; }
-	button.button-menu::after { content: "Menu"; }
+	talk-line > .label-message::after { content: "Messaggio"; }
+	button.button-run::after { content: "Esegui"; }
+	talk-line > .label-command::after { content: "Comando"; }
+	:is(button.button-menu, .menu-pane)::after { content: "Menu"; }
 	button.button-refresh::after { content: "Aggiorna"; }
 	button.button-clear::after { content: "Cancella"; }
 	button.button-show-more::after { content: "Altro"; }
@@ -186,16 +194,15 @@
 	.menu-test-dialogs::after { content: "Finestre di dialogo"; }
 	.menu-test-connection::after { content: "Connessione"; }
 	.menu-test-page::after { content: "Torna alla pagina"; }
-	.menu-interface::after { content: "Interfaccia"; }
-	.menu-interface-languages::after { content: "Lingua"; }
-	.menu-interface-language-browser::after { content: "Come nel browser"; }
-	.menu-interface-language-system::after { content: "Come nel sistema"; }
-	:is(.menu-interface-look-everyone, .menu-interface-side-everyone)::after { content: "Come impostato per tutti"; }
+	.menu-interface::after { content: "Interfaccia"; content: "ABC ᭆ ✍︎" / "Interfaccia"; }
+	.menu-interface-language-browser::after { content: "Lingua del browser"; }
+	.menu-interface-language-system::after { content: "Lingua del sistema"; }
+	.menu-interface-look-everyone::after { content: "Come impostato per tutti"; }
+	.menu-interface-side-everyone::after { content: "Menu come impostato per tutti"; }
 	.menu-interface-looks::after { content: "Aspetto"; }
-	.menu-interface-sides::after { content: "Lato del menu"; }
-	.menu-interface-side-end::after { content: "A destra"; }
-	.menu-interface-side-start::after { content: "A sinistra"; }
-	.menu-interface-size::after { content: "Dimensione del testo"; }
+	.menu-interface-side-end::after { content: "Menu a destra"; }
+	.menu-interface-side-start::after { content: "Menu a sinistra"; }
+	.menu-interface-size::after { content: "Testo"; }
 
 	/* a calendar */
 	button.button-calendar-back::after { content: "Prima"; }

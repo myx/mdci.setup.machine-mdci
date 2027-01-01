@@ -1,17 +1,16 @@
 #!/usr/bin/env bash
 ## MagicHubTool.sh <command> -- the programs of the Hub that need the base of the tooling alone, one command a call: {"person", "role", "arguments"} on stdin, one frame on stdout. Exit 1 is a refusal, its reason the last line of stderr, and any other a fault.
-## A command with no arm here goes to the agents, where they are installed, with the same input.
+## A command with no arm here, and the Dashboard, go to the agents, where they are installed, with the same input.
 [ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}" "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 MDSC_CMD="magic-hub-tool"
 toolFolder="$( cd "$( dirname "$0" )" && pwd -P )" || exit 2
 case "${1:-}" in
-	help-search|help-read|manual-list|manual-read|place-list|place-read|subsystem-list|subsystem-read|subsystem-run|build-start|tasks-read|task-output|task-stop|deploy-list|deploy-read|deploy-start|deploy-sync|deploy-host-check) toolInput="$( < /dev/stdin )" ;;
+	help-search|help-read|manual-list|manual-read|place-list|place-read|subsystem-list|subsystem-read|subsystem-run|build-start|tasks-read|task-output|task-stop|deploy-list|deploy-read|deploy-start|deploy-sync|deploy-setting-set|deploy-host-check|routing-read|routing-apply) toolInput="$( < /dev/stdin )" ;;
 	*)
 		[ ! -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalTool.sh" ] || exec bash "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/rig/AgentsRigPortalTool.sh" "$@"
-		echo "nothing that is installed here answers that command" >&2
-		exit 1
+		[ "${1:-}" = dashboard-read ] || { echo "nothing that is installed here answers that command" >&2 ; exit 1 ; }
 	;;
 esac
 MagicHubField(){ ## path -- one text field of the input, empty where it is absent
@@ -52,6 +51,7 @@ ToolWrite(){ ## its include, the command, the argument that says for whom or for
 	return "$writeRc"
 }
 case "$1" in
+	dashboard-read) ToolInclude MagicHubDashboard.include ;;
 	help-search) ToolInclude MagicHubHelpSearch.include ;;
 	help-read) ToolInclude MagicHubHelpRead.include ;;
 	manual-list) ToolInclude MagicHubManualList.include ;;
@@ -68,5 +68,8 @@ case "$1" in
 	deploy-read) ToolInclude MagicHubDeployRead.include ;;
 	deploy-start) ToolWrite MagicHubDeployStart.include "$1" name way ;;
 	deploy-sync) ToolWrite MagicHubDeploySync.include "$1" name ;;
+	deploy-setting-set) ToolWrite MagicHubDeploySettingSet.include "$1" name setting ;;
 	deploy-host-check) ToolWrite MagicHubDeployHostCheck.include "$1" name ;;
+	routing-read) ToolInclude MagicHubRoutingRead.include ;;
+	routing-apply) ToolWrite MagicHubRoutingApply.include "$1" name ;;
 esac

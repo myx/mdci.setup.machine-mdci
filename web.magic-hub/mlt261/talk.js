@@ -2,15 +2,15 @@
 
 import { buttonNode } from "./buttons.js";
 import { EndList } from "./end-list.js";
-import { el, setText } from "./markup.js";
+import { el } from "./markup.js";
 import { syncList } from "./sync-list.js";
+import { addTypedLine } from "./typed-line.js";
 import { momentNode, textNodes } from "./values.js";
 
 /** A message with more letters or more lines than these folds. */
 const FOLD_LENGTH = 1200, FOLD_LINES = 16;
 
 export class TalkView {
-	#talkNode;
 	#listNode;
 	#drawText;
 	#endList;
@@ -18,11 +18,14 @@ export class TalkView {
 	#openIds = new Set();
 
 	constructor(talkNode, { label: talkLabel, onSend: sendText = null, onType: tellText = () => {}, typedText = "", drawText = (messageData) => textNodes(messageData.text) }) {
-		this.#talkNode = talkNode;
 		this.#drawText = drawText;
 		this.#listNode = el("talk-list", { role: "log", "aria-label": talkLabel, tabindex: "0" });
 		this.#endList = new EndList(talkNode, this.#listNode);
-		sendText && this.#addLine(sendText, tellText, typedText);
+		if (sendText) {
+			const fieldNode = el("textarea", { rows: "1", placeholder: " " });
+			fieldNode.value = typedText;
+			addTypedLine(talkNode, fieldNode, { name: "message", button: "send", onSend: sendText, onType: tellText, onSent: () => this.#endList.goToEnd() });
+		}
 	}
 
 	/** Show these messages, the oldest first: `{ id, writer, moment, state, text, isOwn }`. */
@@ -49,53 +52,5 @@ export class TalkView {
 			}
 			return messageNode;
 		} }));
-	}
-
-	#addLine(sendText, tellText, typedText) {
-		const fieldNode = el("textarea", { rows: "1", placeholder: " " }), sendButton = buttonNode("send", null, { look: "command" }), faultNode = el("p", { role: "alert" });
-		const followText = () => {
-			// for a browser with no `field-sizing`
-			fieldNode.rows = Math.min(8, fieldNode.value.split("\n").length);
-			fieldNode.value.trim() ? sendButton.removeAttribute("aria-disabled") : sendButton.setAttribute("aria-disabled", "true");
-		};
-		const sendLine = async () => {
-			const sentText = fieldNode.value;
-			if (!sentText.trim() || sendButton.hasAttribute("aria-busy")) {
-				return;
-			}
-			sendButton.setAttribute("aria-busy", "true");
-			setText(faultNode, "");
-			try {
-				await sendText(sentText);
-				// what was typed meanwhile is not sent yet
-				if (fieldNode.value === sentText) {
-					fieldNode.value = "";
-					followText();
-					tellText("");
-				}
-				this.#endList.goToEnd();
-				if (document.activeElement === document.body || this.#talkNode.contains(document.activeElement)) {
-					fieldNode.focus({ preventScroll: true });
-				}
-			} catch (sendError) {
-				setText(faultNode, sendError.message);
-			}
-			sendButton.removeAttribute("aria-busy");
-		};
-		sendButton.mltClick = sendLine;
-		fieldNode.addEventListener("input", () => {
-			followText();
-			tellText(fieldNode.value);
-		});
-		fieldNode.addEventListener("keydown", (keyEvent) => {
-			// the keyboard of a phone has no other key for a new line
-			if (keyEvent.key === "Enter" && !keyEvent.shiftKey && !keyEvent.isComposing && !matchMedia("(pointer: coarse)").matches) {
-				keyEvent.preventDefault();
-				sendLine();
-			}
-		});
-		fieldNode.value = typedText;
-		followText();
-		this.#talkNode.append(el("talk-line", null, el("label", { class: "label-message" }, fieldNode), sendButton), faultNode);
 	}
 }

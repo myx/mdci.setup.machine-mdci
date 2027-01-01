@@ -311,6 +311,9 @@ export class ScreenModal extends ScreenAbstract {
 
 	insert(ownerPlane) {
 		const lowerScreen = this.parent;
+		// noted before the layer comes: the plane holds the page from then on, and what this box does not hold it cannot let go
+		this.#openerNode = document.activeElement;
+		this.#heldNodes = [...ownerPlane.element.children].filter((besideNode) => !(lowerScreen?.isBlocker && besideNode === lowerScreen.screen) && besideNode.localName !== "balloon-stack" && !besideNode.inert);
 		if (lowerScreen && lowerScreen.isBlocker) {
 			this.blocker = lowerScreen;
 			lowerScreen.checkFocused();
@@ -322,8 +325,6 @@ export class ScreenModal extends ScreenAbstract {
 			ownerPlane.enter(newBlocker);
 		}
 		super.insert(ownerPlane);
-		this.#openerNode = document.activeElement;
-		this.#heldNodes = [...ownerPlane.element.children].filter((besideNode) => besideNode !== this.screen && besideNode !== this.blocker.screen && besideNode.localName !== "balloon-stack" && !besideNode.inert);
 		for (const heldNode of this.#heldNodes) {
 			heldNode.inert = true;
 		}
@@ -383,7 +384,10 @@ export class ScreenFullView extends ScreenAbstract {
 		this.plane.screen = this;
 		if (this.screen) {
 			this.screen.classList.add("-lt-screen-events");
-			this.screen.focus && this.screen.focus();
+			this.screen.tabIndex = -1;
+			// after a box the focus is back where it was, in this screen or in the pane beside it
+			const focusedNode = document.activeElement;
+			(focusedNode === document.body || (focusedNode?.closest("screen") ?? this.screen) !== this.screen) && this.screen.focus({ preventScroll: true });
 		}
 	}
 

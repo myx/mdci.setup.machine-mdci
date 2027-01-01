@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## MagicHubRoutingApply.include -- the command `routing-apply` of the Hub, sourced by MagicHubTool.sh inside its function: {"name", "plan"} applies the structure file to one router under the name of the person, whose page took the typed name, where the plan that `routing-read` gave still stands. Answers the frame `routing-task` {"task"}.
+local routingAnswer routingName startTrigger=hub startPerson
+startPerson="$( MagicHubField person.account )"
+[ -n "$startPerson" ] || { echo "⛔ ERROR: $MDSC_CMD: the apply names no person" >&2 ; return 2 ; }
+## the tooling reads names that may be unset
+set +u
+routingName="$( MagicHubField arguments.name )"
+routingAnswer="$( . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalTools.ManagerDeploy.include" --manager-deploy-route-apply "$routingName" "$routingName" "$( MagicHubField arguments.plan )" 2>&1 )" || {
+	case "$routingAnswer" in
+		*" -- nothing is applied"|*" -- nothing is read") routingAnswer="${routingAnswer#*--manager-deploy-route-*: }" ; echo "${routingAnswer% -- nothing is *}" >&2 ; return 1 ;;
+	esac
+	echo "$routingAnswer" >&2
+	return 2
+}
+printf '{"command":"routing-task","arguments":{"task":"%s"}}\n' "${routingAnswer##*route-task$'\t'}"

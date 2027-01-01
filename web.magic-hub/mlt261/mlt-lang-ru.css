@@ -16,6 +16,8 @@
 	view-text.unknown::after { content: "Здесь такого нет."; }
 	view-text.obsolete::after { content: "Эта страница слишком старая для службы."; }
 	net-line.connection > span::after { content: "Нет связи. Данные на экране могли устареть."; }
+	net-line.new-version > span::after { content: "Готова новая версия."; }
+	button.button-new-version::after { content: "Загрузить"; }
 	view-text.error::after { content: "Что-то пошло не так."; }
 	view-text.empty::after, index-list[data-none=""]:empty::after { content: "Здесь пока ничего нет."; }
 	p.find-none::after { content: "Ничего не найдено."; }
@@ -110,6 +112,9 @@
 	:where(.state[data-state="queued"])::after { content: "В очереди"; }
 	:where(.state[data-state="failed"])::after { content: "Не удалось"; }
 	:where(.state[data-state="suspended"])::after { content: "Приостановлено"; }
+	:where(.state[data-state="added"])::after { content: "Добавлено"; }
+	:where(.state[data-state="changed"])::after { content: "Изменено"; }
+	:where(.state[data-state="removed"])::after { content: "Удалено"; }
 	.state[data-state="check-well"]::after { content: "В порядке"; }
 	.state[data-state="check-warning"]::after { content: "Предупреждение"; }
 	.state[data-state="check-failed"]::after { content: "Сбой"; }
@@ -141,6 +146,7 @@
 	:is(.tile, pane-block) > b:empty::after { content: "Без имени"; }
 	or-line > b::after { content: "или"; }
 	summary.more-items::after { content: "Ещё"; }
+	summary.more-items[data-count]::after { content: "Ещё " attr(data-count); }
 	summary.more-detail::after { content: "Подробности"; }
 	summary.all-fields::after { content: "Все поля"; }
 	button.same-lines::after { content: "Строк без изменений: " attr(data-count); }
@@ -156,7 +162,7 @@
 	button.button-copy::after { content: "Копировать"; }
 	button.button-copy-table::after { content: "Копировать как CSV"; }
 	button.button-help::after { content: "Справка"; }
-	button.button-close::after { content: "Закрыть"; }
+	:is(button.button-close, pane-shade)::after { content: "Закрыть"; }
 	button.picture-open::after { content: "Показать крупно"; }
 	button.button-cancel::after { content: "Отмена"; }
 	button.button-confirm::after { content: "ОК"; }
@@ -164,8 +170,10 @@
 	button.button-back::after { content: "Назад"; }
 	button.button-newest::after { content: "Новейшее"; }
 	button.button-send::after { content: "Отправить"; }
-	label.label-message::after { content: "Сообщение"; }
-	button.button-menu::after { content: "Меню"; }
+	talk-line > .label-message::after { content: "Сообщение"; }
+	button.button-run::after { content: "Выполнить"; }
+	talk-line > .label-command::after { content: "Команда"; }
+	:is(button.button-menu, .menu-pane)::after { content: "Меню"; }
 	button.button-refresh::after { content: "Обновить"; }
 	button.button-clear::after { content: "Очистить"; }
 	button.button-show-more::after { content: "Ещё"; }
@@ -186,15 +194,14 @@
 	.menu-test-dialogs::after { content: "Диалоги"; }
 	.menu-test-connection::after { content: "Связь"; }
 	.menu-test-page::after { content: "Назад к странице"; }
-	.menu-interface::after { content: "Интерфейс"; }
-	.menu-interface-languages::after { content: "Язык"; }
-	.menu-interface-language-browser::after { content: "Как в браузере"; }
-	.menu-interface-language-system::after { content: "Как в системе"; }
-	:is(.menu-interface-look-everyone, .menu-interface-side-everyone)::after { content: "Как задано для всех"; }
-	.menu-interface-looks::after { content: "Оформление"; }
-	.menu-interface-sides::after { content: "Сторона меню"; }
-	.menu-interface-side-end::after { content: "Справа"; }
-	.menu-interface-side-start::after { content: "Слева"; }
+	.menu-interface::after { content: "Интерфейс"; content: "ABC ᭆ ✍︎" / "Интерфейс"; }
+	.menu-interface-language-browser::after { content: "Язык браузера"; }
+	.menu-interface-language-system::after { content: "Язык системы"; }
+	.menu-interface-look-everyone::after { content: "Как задано для всех"; }
+	.menu-interface-side-everyone::after { content: "Меню как задано для всех"; }
+	.menu-interface-looks::after { content: "Внешний вид"; }
+	.menu-interface-side-end::after { content: "Меню справа"; }
+	.menu-interface-side-start::after { content: "Меню слева"; }
 	.menu-interface-size::after { content: "Размер текста"; }
 
 	/* a calendar */

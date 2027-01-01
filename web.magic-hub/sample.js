@@ -5,7 +5,8 @@ export const SAMPLE_ROWS = {
 	groups: [{ id: "g1", name: "Farm", kind: "product", mine: false }, { id: "g2", name: "Web services", kind: "product", mine: false }, { id: "g3", name: "My watch list", mine: true }],
 	people: [
 		{ id: "p1", name: "Rig owner", note: "tier-owner", tiers: { g1: "tier-owner", g2: "tier-owner" }, role: "owner", groups: ["g1", "g2", "g3"] },
-		{ id: "p2", name: "Guest reviewer", note: "tier-client", tiers: { g2: "tier-client" }, role: "contact", groups: ["g2"] },
+		{ id: "p2", name: "Guest reviewer", note: "tier-client", tiers: { g2: "tier-client" }, role: "contact", groups: ["g2"],
+			grants: [{ tool: "Read", target: "/source/lamps/**", by: "human-owner", at: "2026-01-12T09:00:00Z", ends: "" }, { tool: "Edit", target: "/source/lamps/docs/**", by: "p1", at: "2026-02-03T14:30:00Z", ends: "2027-02-03T14:30:00Z" }] },
 		{ id: "p3", name: "magic-coordinator", note: "member", tiers: {}, role: "member", groups: ["g1", "g2"] },
 		{ id: "p4", name: "magic-devops", note: "member", tiers: {}, role: "member", groups: ["g1"] },
 		{ id: "p5", name: "magic-frontender", note: "member", tiers: {}, role: "member", groups: ["g2"] }],
@@ -44,12 +45,13 @@ export const SAMPLE_ROWS = {
 	places: [{ id: "l1", name: "This rig", note: "/work/rig", placeKind: "workspace", isHere: true, sessionCount: 2 }, { id: "l2", name: "web-1", note: "/work/web-1", placeKind: "workspace" }],
 	schedule: [{
 		id: "now", day: ["sun", "mon", "tue", "wed", "thu", "fri", "sat"][new Date().getDay()], time: new Date().toTimeString().slice(0, 5), zone: "", next: null, plan: { start: "06:00", until: "23:00", days: ["mon", "tue", "wed", "thu", "fri"], weekend: ["sat", "sun"] },
-		flags: [["worktime", new Date().getDay() % 6 === 0 || new Date().getHours() > 5], ["weekend", false], ["holidays", false], ["holding", false], ["emergency", false], ["overtime", false], ["learning", true], ["supervised", false], ["idle-tasks", false]].map(([flagName, holds]) => ({ name: flagName, holds, until: 0 })),
+		flags: [["worktime", new Date().getDay() % 6 === 0 || new Date().getHours() > 5], ["weekend", false], ["holidays", false], ["holding", false], ["emergency", false], ["overtime", false], ["learning", true], ["supervised", false], ["idle-tasks", false], ["planned-maintenance", false]].map(([flagName, holds]) => ({ name: flagName, holds, until: 0 })),
 		week: ["mon", "tue", "wed", "thu", "fri", "sat", "sun"].map((dayName, dayIndex) => ({ day: dayName, hours: Array.from({ length: 24 }, (_, hourNumber) => dayIndex > 4 ? "weekend" : hourNumber > 5 && hourNumber < 23 ? "worktime" : "") }))
-	}, { id: "vacation:magic-tester", name: "magic-tester", flag: "vacation", until: Date.now() / 1000 + 259200 }],
+	}, { id: "vacation:magic-tester", name: "magic-tester", flag: "vacation", by: "Rig owner", until: Date.now() / 1000 + 259200 }],
 	subsystems: [[".local", "installed", "base"], ["system", "installed", "shared"], ["deploy", "installed", "", "update", "uninstall"], ["source", "installed", "runner", "update"], ["agents", "installed", "console", "update"], ["remote", "missing", "", "install"]].map(([subsystemName, installState, roleName, ...actNames]) => ({ id: subsystemName, name: subsystemName, installState, role: roleName, acts: actNames })),
 	deploys: [{ id: "tools:site", name: "tools/site", targetCount: 2, state: "failed", lastAt: Date.now() / 1000 - 7100 }, { id: "tools:mail", name: "tools/mail", targetCount: 1 }],
 	hosts: [{ id: "web-1.example.org:22", name: "web-1.example.org:22", projects: ["tools/site", "tools/mail"], checkState: "reached", at: Date.now() / 1000 - 5400, reached: Date.now() / 1000 - 5400 }, { id: "web-2.example.org:22", name: "web-2.example.org:22", projects: ["tools/site"], checkState: "unknown", at: Date.now() / 1000 - 5400, reached: Date.now() / 1000 - 190000 }],
+	routing: [{ id: "tools:gate", name: "tools/gate", host: "gate.example.org:27", appliedAt: Date.now() / 1000 - 90000, waitingCount: 3 }, { id: "tools:fence", name: "tools/fence", host: "fence.example.org:27", waitingCount: 0 }],
 	consoles: [{ id: "c1", name: "Source console", note: "sync, prepare, ingest" }, { id: "c2", name: "Deploy console", note: "deploy side" }],
 	config: [{ id: "o1", name: "Working hours", note: "09:00 to 18:00" }, { id: "o2", name: "Models", note: "one for each tier" }],
 	manuals: [{ id: "m1", name: "How a session works", note: "tools/sessions", manualKind: "user", text: "# How a session works\n\nA session is one piece of work, with its steps and what was said.\n\n- It **waits** when a person must answer.\n- It ends when its work is done." }],
@@ -73,6 +75,7 @@ export const SAMPLE_ROWS = {
 	asks: [
 		{ id: "a4", kind: "question", name: "Is the certificate renewed?", text: "Is the certificate of the web server renewed?", asked: SAMPLE_NOW - 19000, askState: "answered", answered: SAMPLE_NOW - 13900, by: "magic-devops", isSeen: false,
 			answer: "Not yet. It waits for one **change of the DNS**.\n\n## What happens next\n\n1. The DNS change goes out.\n2. The certificate is renewed the same night.\n\n- The web server is restarted once, which takes about two seconds.\n- Nothing is needed from you.\n\n| Host | Certificate ends |\n|---|---|\n| web-1 | in nine days |\n| web-2 | in nine days |\n\n> The old certificate stays in use until the new one is read." },
+		{ id: "feature-request:1", kind: "feature", name: "Files of the rig", text: "I look up the lamp plans there.", asked: SAMPLE_NOW - 50000, askState: "open", outcome: "waiting", answer: "", answered: "", by: "", isSeen: true },
 		{ id: "a3", kind: "give", name: "Add a second lamp to the hall", text: "Add a second lamp to the hall, next to the door.", asked: SAMPLE_NOW - 82800, askState: "open", answer: "", answered: "", by: "" },
 		{ id: "a2", kind: "order", name: "The hall plan before the night build", text: "Please draw the hall plan before the night build is measured.", asked: SAMPLE_NOW - 180000, askState: "taken", answer: "", answered: "", by: "" },
 		{ id: "a1", kind: "withdraw", name: "The weekly summary is not needed", text: "Nobody reads the weekly summary any more.", asked: SAMPLE_NOW - 450000, askState: "open", answer: "", answered: "", by: "" }],

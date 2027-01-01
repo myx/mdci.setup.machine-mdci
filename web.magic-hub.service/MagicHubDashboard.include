@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## MagicHubDashboard.include -- the command `dashboard-read` where no agents are installed, sourced by MagicHubTool.sh inside its function: every panel that the base declares, the machine and the disk, as the frame `dashboard-panels`. The tier of the command decides who sees them.
+local panelRows managerConsoleDashboardList="$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/config/dashboard-panels.list"
+## the tooling reads names that may be unset
+set +u
+panelRows="$( . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalTools.ManagerDashboard.include" --manager-dashboard-read )" || return 2
+LC_ALL=C awk -f "$toolFolder/MagicHubJsonEmit.awk" -f "$toolFolder/MagicHubDashboard.awk" <<< "$panelRows"

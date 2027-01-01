@@ -53,7 +53,7 @@ await runCases({
 			assertEqual(localStorage.getItem("portal.mode"), modeName, "the mode kept");
 		}
 		await hubStage.pressEntry("index-mode/more-lists");
-		for (const [modeName, tileNames] of Object.entries({ plans: ["The goals of this week", "New hosts for the mail", "The week of the move", "Wishes for the mail", "A second line to the hosts"], routines: ["The morning round", "Review of a design"], schedule: ["magic-tester"], data: ["Backlog", "Vault"], places: ["This rig", "web-1"], deploys: ["tools/site", "tools/mail"], subsystems: [".local", "system", "deploy", "source", "agents", "remote"], consoles: ["Source console", "Deploy console"], config: ["Working hours", "Models"], manuals: ["How a session works"] })) {
+		for (const [modeName, tileNames] of Object.entries({ plans: ["The goals of this week", "New hosts for the mail", "The week of the move", "Wishes for the mail", "A second line to the hosts"], routines: ["The morning round", "Review of a design"], schedule: ["magic-tester"], data: ["Backlog", "Vault"], places: ["This rig", "web-1"], deploys: ["tools/site", "tools/mail"], routing: ["tools/gate", "tools/fence"], subsystems: [".local", "system", "deploy", "source", "agents", "remote"], consoles: ["Source console", "Deploy console"], config: ["Working hours", "Models"], manuals: ["How a session works"] })) {
 			await hubStage.pressEntry(`index-mode/more-lists/${modeName}:${modeName}`);
 			await hubStage.showTexts(TILE_NAMES, tileNames);
 			await hubStage.find(`index-menu button[data-arg="${modeName}"][aria-pressed=true]`);
@@ -567,12 +567,12 @@ await runCases({
 		await hubStage.until(() => !hubStage.entryKeys("session").includes("kill:s1"), "a closed session has no end");
 	},
 
-	async "asks: the sample has the four kinds in the three states, with a long answer in Markdown"(hubStage) {
+	async "asks: the sample has the five kinds in the three states, with a long answer in Markdown"(hubStage) {
 		const askTiles = "index-list button.tile[data-arg^='asks/']";
 		await hubStage.open();
 		await pressMode(hubStage, "asks");
-		await hubStage.until(() => hubStage.findAll(askTiles).length === 4, "four asks");
-		assertEqual(hubStage.findAll(`${askTiles} [data-t^=ask-kind-]`).map((kindNode) => kindNode.dataset.t.slice(9)).sort(), ["give", "order", "question", "withdraw"], "the kinds");
+		await hubStage.until(() => hubStage.findAll(askTiles).length === 5, "five asks");
+		assertEqual(hubStage.findAll(`${askTiles} [data-t^=ask-kind-]`).map((kindNode) => kindNode.dataset.t.slice(9)).sort(), ["feature", "give", "order", "question", "withdraw"], "the kinds");
 		assertEqual(hubStage.findAll("index-list button.fold").map((foldNode) => foldNode.getAttribute("aria-expanded")), ["true", "true", "true"], "a row in each state");
 		await hubStage.press(askTiles);
 		await hubStage.find("[data-menu=ask] view-block li");
@@ -588,7 +588,7 @@ await runCases({
 		await hubStage.pressEntry("index-mode/ask-team");
 		await hubStage.type("modal-screen textarea", "When is the office lit?");
 		await hubStage.confirmBox("send");
-		await hubStage.until(() => hubStage.findAll("index-list button.tile[data-arg^='asks/']").length === 5, "a row more");
+		await hubStage.until(() => hubStage.findAll("index-list button.tile[data-arg^='asks/']").length === 6, "a row more");
 		assertEqual(hubStage.texts("index-list button.tile[data-arg^='asks/'] b").includes("When is the office lit?"), true, "its words");
 	},
 
@@ -1166,7 +1166,8 @@ await runCases({
 		const [firstBlock, secondBlock] = hubStage.findAll("menu-section[data-menu=interface] > menu-block"), rowSize = parseFloat(styleOf(await hubStage.find('[data-menu-key^="interface/reset"]')).fontSize);
 		assertEqual(secondBlock.getBoundingClientRect().top - firstBlock.getBoundingClientRect().bottom >= rowSize, true, "the room between two groups");
 		for (const choiceRow of lookRows()) {
-			assertEqual([parseFloat(styleOf(choiceRow).fontSize) === rowSize, choiceRow.getBoundingClientRect().height >= rowSize * 2, parseFloat(styleOf(choiceRow, "::before").width) >= rowSize * .9], [true, true, true], "letters, height and ring of a choice");
+			assertEqual([parseFloat(styleOf(choiceRow).fontSize) === rowSize, parseFloat(styleOf(choiceRow, "::before").width) >= rowSize * .9], [true, true], "letters and ring of a choice");
+			assertEqual(choiceRow.querySelectorAll("[data-look]").length, 1, "one image of a look");
 		}
 		assertEqual(styleOf(await hubStage.find("menu-section[data-menu=interface] menu-heading")).opacity, "1", "a heading is no paler than its rows");
 		for (const lookName of ["soft", "simple", "boring", "desktop", "baseline"]) {
@@ -1174,19 +1175,14 @@ await runCases({
 			await hubStage.until(() => hubStage.frameWindow.document.documentElement.dataset.look === lookName, `the look ${lookName}`);
 			// a style moves its colours, so they are read once they stand still
 			await hubStage.until(() => hubStage.frameWindow.document.getAnimations().length === 0, "the colours stand");
-			const rowGrounds = (chosenText) => lookRows().filter((choiceRow) => choiceRow.getAttribute("aria-checked") === chosenText).map((choiceRow) => [styleOf(choiceRow).backgroundColor, styleOf(choiceRow).backgroundImage]);
-			const [[chosenColour, chosenImage]] = rowGrounds("true"), [[otherColour, otherImage]] = rowGrounds("false");
-			assertEqual([chosenColour === otherColour, chosenImage === otherImage], [true, false], `${lookName}: the chosen row has the ground of the others and a mark over it`);
-			// the middle of the picture or ring of a line, and where its words begin
-			const linePlaces = hubStage.findAll("menu-section[data-menu=interface] :is(menu-heading, [role=radio], .menu-gauge)").map((lineNode) => {
-				const lineStyle = styleOf(lineNode), pictureStyle = styleOf(lineNode, "::before"), pictureStart = lineNode.getBoundingClientRect().left + parseFloat(lineStyle.borderInlineStartWidth) + parseFloat(lineStyle.paddingInlineStart) + parseFloat(pictureStyle.marginInlineStart);
-				return [pictureStart + parseFloat(pictureStyle.width) / 2, pictureStart + parseFloat(pictureStyle.width) + parseFloat(pictureStyle.marginInlineEnd) + parseFloat(lineStyle.columnGap)];
-			});
-			assertEqual([0, 1].map((placeIndex) => Math.max(...linePlaces.map((linePlace) => linePlace[placeIndex])) - Math.min(...linePlaces.map((linePlace) => linePlace[placeIndex])) < .5), [true, true], `${lookName}: rings stand under the pictures of the headings, and words under words`);
+			const rowGrounds = (chosenText) => lookRows().filter((choiceRow) => choiceRow.getAttribute("aria-checked") === chosenText).map((choiceRow) => styleOf(choiceRow).backgroundColor);
+			assertEqual(rowGrounds("true")[0] === rowGrounds("false")[0], false, `${lookName}: the chosen row has a ground of its own`);
+			// where the ring of a language begins: after its word, the gap and the free room
+			const ringPlaces = hubStage.findAll("[data-menu-key^='interface/interface-language']").map((choiceRow) => choiceRow.querySelector("menu-label")?.getBoundingClientRect().right + parseFloat(styleOf(choiceRow, "::before").marginInlineStart)).filter((ringPlace) => !Number.isNaN(ringPlace));
+			assertEqual([ringPlaces.length > 1, Math.max(...ringPlaces) - Math.min(...ringPlaces) < 1], [true, true], `${lookName}: the rings of the languages stand at the right border, under each other`);
 		}
 		assertEqual(["browser", "system"].map((choiceName) => styleOf(hubStage.findAll(`[data-menu-key="interface/interface-language-${choiceName}:${choiceName}"]`)[0], "::after").content), ['"Browser language"', '"System language"'], "what decides the language");
-		assertEqual(hubStage.findAll("menu-section[data-menu=interface] > menu-block > menu-heading").slice(0, 2).map((headingNode) => [headingNode.dataset.icon, styleOf(headingNode, "::after").content]), [["language", '"Language"'], ["palette", '"Look & Feel"']], "the names of the groups");
-		assertEqual(hubStage.findAll("[data-menu-key^='interface/interface-look:'] look-sample").map((sampleNode) => sampleNode.dataset.look), ["baseline", "soft", "simple", "boring", "desktop"], "every look shows a sample of itself");
+		assertEqual(hubStage.findAll("menu-section[data-menu=interface] > menu-block > menu-heading").map((headingNode) => [headingNode.dataset.icon, styleOf(headingNode, "::after").content]), [["palette", '"Look & Feel"']], "the one title");
 		assertEqual(styleOf(await hubStage.find("menu-section[data-menu=interface] > menu-head")).backgroundColor === styleOf(await hubStage.find("menu-section[data-menu=this-rig] > menu-head")).backgroundColor, false, "two neighbours have heads of their own");
 	},
 
@@ -1194,7 +1190,9 @@ await runCases({
 		await hubStage.open();
 		await hubStage.press("screen.index header-side button.button-menu");
 		await hubStage.find(".-lt-context-pane.-lt-open");
-		await hubStage.press("[data-menu=top] menu-head button.button-close");
+		assertEqual(hubStage.findAll("context-screen menu-title").length, 1, "one title of the pane");
+		assertEqual((await hubStage.find("menu-heading.menu-parts")).dataset.icon, "tools", "the picture over the tools of projects");
+		await hubStage.press("context-screen > menu-head > button.button-close");
 		await hubStage.absent(".-lt-context-pane.-lt-open");
 		await hubStage.press("screen.index header-side button.button-menu");
 		await hubStage.press("pane-shade");

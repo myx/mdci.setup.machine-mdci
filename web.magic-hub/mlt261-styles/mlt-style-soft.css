@@ -29,7 +29,7 @@
 	screen.connecting { --ui-head: #007; --ui-head-ink: #fff; } screen.offline { --ui-head: #eb0; --ui-head-ink: #2b2200; } screen.error { --ui-head: #b71414; --ui-head-ink: #fff; } screen.unknown { --ui-head: #755; --ui-head-ink: #fff; } screen.obsolete { --ui-head: #950; --ui-head-ink: #fff; } screen.javascript { --ui-head: #900; --ui-head-ink: #fee; }
 	screen.account { --ui-head: var(--ui-front, #446); --ui-head-ink: var(--ui-front-ink, #fff); } screen.session { --ui-head: var(--ui-front, #115c46); --ui-head-ink: var(--ui-front-ink, #fff); } screen.task { --ui-head: var(--ui-front, #4a3a8c); --ui-head-ink: var(--ui-front-ink, #fff); }
 
-	net-line { color: var(--ui-ask); background-color: var(--ui-ask-back); }
+	net-line { color: var(--ui-ask); background-color: var(--ui-ask-back); } net-line[data-level=info] { color: var(--ui-calm); background-color: var(--ui-calm-back); } net-line[data-level=done] { color: var(--ui-ok); background-color: var(--ui-ok-back); } net-line:is([data-level=error], [data-level=danger]) { color: var(--ui-bad); background-color: var(--ui-bad-back); }
 	drop-panel, hint-note { color: var(--ui-ink); background-color: var(--ui-back); border-color: var(--ui-line); }
 	context-screen { color: var(--ui-pane-ink); background-color: var(--ui-pane); }
 	side-pane { color: var(--ui-ink); background-color: var(--ui-back); border-color: var(--ui-line); } side-edge::before { background-color: var(--ui-line); } side-edge:is(:hover, :focus-visible, .pulled)::before { background-color: var(--ui-accent, var(--ui-calm)); }
@@ -41,6 +41,8 @@
 	modal-screen[data-kind=alert] { color: var(--ui-ask); background-color: var(--ui-ask-back); --ui-head: var(--ui-ask-head); --ui-head-ink: #2b2200; } modal-screen[data-kind=success] { color: var(--ui-ok); background-color: var(--ui-ok-back); --ui-head: var(--ui-ok-head); }
 	modal-screen:is([data-kind=error], [data-kind=danger]) { color: var(--ui-bad); background-color: var(--ui-bad-back); --ui-head: var(--ui-bad-head); } modal-screen[data-kind=danger] { --ui-head: var(--ui-bad-head-harm); }
 	:is(.command, menu-block button), :is(view-commands, form-commands) > :is(button, a) { color: var(--ui-command-ink); background-color: var(--ui-command); }
+	menu-block:not(.choice-cards):has(> :is([role=radio], .menu-gauge)) { color: var(--ui-command-ink); background-color: var(--ui-command); } menu-block:not(.choice-cards) > [role=radio] { border-color: transparent; } menu-block:not(.choice-cards) > [role=radio][aria-checked=false]:not(:hover, :active) { background-color: transparent; }
+	menu-section [role=radio][aria-checked=true] { background-color: color-mix(in srgb, currentColor 16%, var(--ui-command)); }
 	@media (hover: hover) { :is(.command, menu-block button):hover, :is(view-commands, form-commands) > :is(button, a):hover { color: var(--ui-ink); background-color: var(--ui-raised); border-color: var(--ui-line); } }
 	:is(menu-block button, view-commands > button, block-items > button)[aria-disabled=true] { border-color: var(--ui-line); }
 	block-items > button.danger { color: var(--ui-bad); }
@@ -52,7 +54,7 @@
 	.steps > li.done::before { background-color: var(--ui-ok); } .steps > li.failed { color: var(--ui-bad); } .step-parts > li:not(.failed) { color: var(--ui-ink); } .steps > li.failed::before { background-color: var(--ui-bad); } .steps > li.to-do::before { background-color: var(--ui-calm); }
 	:is(find-fault, record-fault) { color: var(--ui-bad); } record-rows tr[aria-current] { background-color: var(--ui-ask-back); } :is(record-rows tr, item-row).picked, picked-bar { background-color: color-mix(in srgb, var(--ui-pick) 25%, transparent); }
 	talk-message { color: var(--ui-ink); background-color: light-dark(var(--ui-sunken), var(--ui-command)); } talk-message.own { background-color: var(--ui-pick); }
-	talk-line textarea { color: var(--ui-ink); background-color: var(--ui-back); border-color: var(--ui-line); } talk-view > [role=alert] { color: var(--ui-bad); }
+	talk-line :is(textarea, input) { color: var(--ui-ink); background-color: var(--ui-back); border-color: var(--ui-line); } :is(talk-view, output-view) > [role=alert] { color: var(--ui-bad); }
 	gauge-scale { color: light-dark(#257de0, #338ced); } [data-state=check-well] > gauge-scale { color: var(--ui-ok); } [data-state=check-warning] > gauge-scale { color: light-dark(#c98600, #e8b13a); } [data-state=check-failed] > gauge-scale { color: var(--ui-bad); }
 	.bars gauge-scale { background-color: color-mix(in srgb, var(--ui-ink) 16%, transparent); } .bars .gauge-fill { background-color: currentColor; } .bars .gauge-mark { background-color: var(--ui-ink); border-color: var(--ui-back); }
 	:is(parts-bar, part-row) > .part-free { color: color-mix(in srgb, var(--ui-ink) 16%, transparent); } :is(parts-bar, part-row) > .not-known { color: color-mix(in srgb, var(--ui-ink) 35%, transparent); } parts-bar > .whole-mark { color: var(--ui-ink); }
@@ -78,10 +80,11 @@
 	board-panel, stage-card { color: var(--ui-ink); background-color: var(--ui-raised); border-color: var(--ui-line); } stage-column { background-color: var(--ui-sunken); } :is(stage-refusal, item-refusal) { color: var(--ui-bad); } stage-tabs > button { border-color: transparent; } stage-tabs > button[aria-pressed=true] { border-color: var(--ui-title); } panel-state:is(.panel-failed, .panel-refused) { color: var(--ui-bad); } panel-state:is(.panel-old, .panel-cut) { color: var(--ui-ask); }
 	output-list { color: var(--ui-ink); background-color: var(--ui-sunken); } :is(output-line, text-body *).found { background-color: light-dark(#ffe58a, #5c4a00); }
 	.log { background-color: var(--ui-sunken); } :is(view-block p, output-line):is([data-level=error], [data-level=danger]) { color: var(--ui-bad); } :is(view-block p, output-line)[data-level=warn] { color: var(--ui-ask); } .typed > b { color: var(--ui-ok); }
-	.state { color: var(--ui-calm); background-color: var(--ui-calm-back); } .state:is([data-state=running], [data-state=done], [data-state=check-well], [data-state=online]) { color: var(--ui-ok); background-color: var(--ui-ok-back); } .state:is([data-state=waiting], [data-state=queued], [data-state=check-warning], [data-state=recently]) { color: var(--ui-ask); background-color: var(--ui-ask-back); } .state:is([data-state=failed], [data-state=suspended], [data-state=check-failed]) { color: var(--ui-bad); background-color: var(--ui-bad-back); } .state[data-state=check-unknown] { background-color: transparent; } .state[data-state=away] { color: light-dark(#2d323e, #b3b9c7); background-color: light-dark(#c3c9d6, #0a0c10); }
+	:is(.tile, pane-block) > .count { color: var(--ui-ask); background-color: var(--ui-ask-back); } .state { color: var(--ui-calm); background-color: var(--ui-calm-back); } .state:is([data-state=running], [data-state=done], [data-state=check-well], [data-state=online], [data-state=added]) { color: var(--ui-ok); background-color: var(--ui-ok-back); } .state:is([data-state=waiting], [data-state=queued], [data-state=check-warning], [data-state=recently], [data-state=changed]) { color: var(--ui-ask); background-color: var(--ui-ask-back); } .state:is([data-state=failed], [data-state=suspended], [data-state=check-failed], [data-state=removed]) { color: var(--ui-bad); background-color: var(--ui-bad-back); } .state[data-state=check-unknown] { background-color: transparent; } .state[data-state=away] { color: light-dark(#2d323e, #b3b9c7); background-color: light-dark(#c3c9d6, #0a0c10); }
 }
 /* shared: the mark of a chosen command, and the flat look of one that cannot be used */
 @layer mlt.look.decor {
+	menu-block:not(.choice-cards) > [role=radio] { box-shadow: none; }
 	:is(.command, menu-block button)[aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--ui-title); }
 	:is(board-panel, item-row):is(.drop-before, .drop-after), .drop-here { outline: 3px solid var(--ui-title); }
 	line-plot > i { outline: 2px solid var(--ui-back); }
@@ -112,6 +115,6 @@
 @layer mlt.look.decor {
 	screen-head, modal-head, menu-head { box-shadow: .1em .3em .75em rgb(0 0 0 / .45); }
 	.tile { border-radius: 1em; box-shadow: .15em .15em .3em rgb(0 0 0 / .45); } .tile:where(:not(div)):hover { box-shadow: .22em .22em .4em rgb(0 0 0 / .55); } .tile:where(:not(div)):active { box-shadow: none; }
-	:is(.command, menu-block button), :is(view-commands, form-commands) > :is(button, a), pane-block, .card { border-radius: .4em; box-shadow: inset .1em .1em .3em rgb(255 255 255 / .3), .1em .1em .2em rgb(0 0 0 / .45); }
+	:is(.command, menu-block button), menu-block:not(.choice-cards):has(> :is([role=radio], .menu-gauge)), :is(view-commands, form-commands) > :is(button, a), pane-block, .card { border-radius: .4em; box-shadow: inset .1em .1em .3em rgb(255 255 255 / .3), .1em .1em .2em rgb(0 0 0 / .45); }
 	modal-screen { border-style: solid; border-width: 2px; border-radius: .8em; box-shadow: .3em .3em 1em rgb(0 0 0 / .5); }
 }

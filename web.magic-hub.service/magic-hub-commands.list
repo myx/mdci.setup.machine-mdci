@@ -7,6 +7,7 @@ sign-in-verify	api	-	rig	look	-
 invalidate-session	api	tier-moot	rig	look	-
 act-as	api	tier-moot	rig	look	-
 access-request	api	-	rig	own	-
+dashboard-read	tool	tier-admin	rig	look	hub-dashboard
 help-search	tool	tier-admin	rig	look	hub-actions
 help-read	tool	tier-admin	rig	look	hub-actions
 manual-list	tool	tier-admin	rig	look	hub-actions
@@ -17,7 +18,10 @@ deploy-list	tool	tier-admin	rig	look	hub-deploy
 deploy-read	tool	tier-admin	rig	look	hub-deploy
 deploy-start	tool	tier-admin	rig	own	hub-deploy
 deploy-host-check	tool	tier-admin	rig	own	hub-deploy
+routing-read	tool	tier-admin	rig	look	hub-deploy
+routing-apply	tool	tier-owner	rig	own	hub-deploy
 deploy-sync	tool	tier-admin	rig	own	hub-deploy
+deploy-setting-set	tool	tier-owner	rig	own	hub-deploy
 build-start	tool	tier-admin	rig	own	hub-deploy
 subsystem-list	tool	tier-admin	rig	look	hub-subsystems
 subsystem-read	tool	tier-admin	rig	look	hub-subsystems

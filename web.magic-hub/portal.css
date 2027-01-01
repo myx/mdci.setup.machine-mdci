@@ -4,10 +4,10 @@
 @layer mlt.reset, mlt.metrics, mlt.layout, mlt.state, mlt.motion, mlt.app, mlt.look.element, mlt.look.layout, mlt.look.decor, mlt.look.colour, mlt.custom, mlt.lang;
 @layer mlt.app {
 	/* The pane of the menus: over the page where the plane is narrow, beside it where there is room for both. */
-	:is(screen, net-line, context-screen) { --lt-pane-size: min(21rem, 86cqi); }
+	:is(screen, net-line, line-stack, context-screen) { --lt-pane-size: min(21rem, 86cqi); }
 	screen { align-items: stretch; justify-content: flex-start; }
 	@container plane (inline-size >= 800px) {
-		:is(screen, net-line, context-screen) { --lt-pane-size: clamp(250px, 24cqi, 340px); }
+		:is(screen, net-line, line-stack, context-screen) { --lt-pane-size: clamp(250px, 24cqi, 340px); }
 		.when-narrow { display: none !important; }
 	}
 
@@ -47,7 +47,6 @@
 
 	menu-section[data-menu=group] button[data-arg^="people/"] > menu-value { flex: none; margin-inline-start: auto; font-size: .85em; opacity: .8; }
 	schedule-now { display: block; grid-column: 1 / -1; max-inline-size: 60em; }
-	form-row:has(> :is(.label-work-days, .label-work-weekend)) > form-options { grid-template-columns: repeat(auto-fill, minmax(8.5em, 1fr)); }
 	week-hours { display: grid; gap: .5em; margin-block-start: .8em; }
 	day-hours { display: grid; grid-template-columns: 7em 1fr; gap: .2em .6em; align-items: center; }
 	day-hours > small { grid-column: 2; display: flex; flex-wrap: wrap; gap: .2em 1em; }
@@ -58,19 +57,13 @@
 	hour-strip > i[data-flag=holidays] { background: var(--tone-head-group); opacity: 1; }
 	hour-strip > i[data-flag=emergency] { background: var(--tone-head-note); opacity: 1; }
 	hour-strip > i.now { outline: 2px solid currentColor; opacity: 1; }
-	net-line { position: absolute; inset: 0 0 auto; z-index: 900; padding: .3em .8em; text-align: center; display: none; }
-	plane:is([data-net=offline], [data-net=connecting]) > net-line.offline { display: flex; justify-content: center; align-items: center; gap: .8em; }
-	/* above the line to write in, which stands at the bottom of a session */
-	net-line:is(.version, .demo, .look) { inset: auto 0 5em; margin-inline: auto; inline-size: fit-content; max-inline-size: 94%; align-items: center; gap: .8em; border-radius: .4em; }
-	plane[data-version=new] > net-line.version, plane[data-demo=open] > net-line.demo, plane[data-look=open] > net-line.look { display: flex; } net-line:is(.demo, .look) { inset-block-end: .6em; } net-line > .command { inline-size: auto; }
-
 	index-menu > button::after { white-space: nowrap; }
 	index-menu > button { flex: none; }
 	button { cursor: pointer; }
 	header-logo { display: flex; align-items: center; gap: .4em; inline-size: auto !important; block-size: auto; font-size: 1.15em; letter-spacing: .02em; }
 	header-logo > span { max-inline-size: min(16em, 35cqi); overflow: hidden; text-overflow: ellipsis; }
-	:is(header-side, title-side, pane-head, td.row-menu) > button { display: inline-flex; align-items: center; justify-content: center; min-inline-size: 2.4em; min-block-size: 2.4em; border-radius: var(--lt-radius); }
-	:is(header-side, title-side, pane-head, td.row-menu, value-copy) > button[data-i]:not(.worded)::after { font-size: 0; }
+	:is(header-side, pane-head, td.row-menu) > button { display: inline-flex; align-items: center; justify-content: center; min-inline-size: 2.4em; min-block-size: 2.4em; border-radius: var(--lt-radius); }
+	:is(header-side, pane-head, td.row-menu, value-copy) > button[data-i]:not(.worded)::after { font-size: 0; }
 	value-copy > .button-copy { justify-content: center; gap: 0; inline-size: auto; min-inline-size: 2em; min-block-size: 2em; padding: 0; }
 	header-logo > img { display: block; max-inline-size: 9em; max-block-size: 1.7em; } header-logo > img.tinted { object-position: -100vw; background: currentColor; mask: center / contain no-repeat; } header-logo > .hub-mark { block-size: 1.7em; }
 	noscript { display: contents; } noscript > screen { z-index: 9999; }
@@ -90,57 +83,19 @@
 	index-menu { display: flex; gap: .3em; padding: .5em .6em 0; overflow: auto hidden; flex: none; scrollbar-width: none; }
 	index-menu > button { display: inline-flex; align-items: center; gap: .4em; padding: .35em .8em; min-block-size: 2.2em; border: 1px solid transparent; border-radius: 2em; white-space: nowrap; font-size: .85em; }
 	index-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(16em, 100%), 1fr)); gap: .55em; padding: .6em; align-content: start; }
-	index-header { grid-column: 1 / -1; display: flex; align-items: center; gap: .5em; position: sticky; top: 0; z-index: 2; min-block-size: 2.4em; }
-	index-header > span { flex: 1; min-inline-size: 0; overflow-wrap: anywhere; font-size: 1.15em; }
-	index-header > .fold { flex: 1; display: flex; align-items: center; gap: .5em; min-block-size: 2.2em; text-align: start; font-size: 1.15em; font-weight: 600; } index-header > .fold > menu-arrow { margin-inline-start: 0; order: -1; }
-	index-header > small { opacity: .7; }
+	index-header > span { min-inline-size: 0; overflow-wrap: anywhere; font-size: 1.15em; } index-header:where(:not(:has(> .worded))) > span { flex: 1; }
+	index-header > .fold { font-size: 1.15em; font-weight: 600; }
 	index-list > :is(part-place, rig-notice) { grid-column: 1 / -1; } rig-notice > [data-i] { display: flex; align-items: center; gap: .5em; } part-place > index-header { position: static; flex-wrap: wrap; } part-place > index-header > span { flex-basis: 10em; }
 	panel-board .note > [data-i] { display: inline-flex; align-items: center; gap: .3em; font-weight: 600; color: var(--ui-ask); } panel-board [data-state=bad] > .note > [data-i] { color: var(--ui-bad); }
 	index-list > p { grid-column: 1 / -1; padding: 1em; text-align: center; opacity: .7; }
-	.tile { display: grid; grid-template-columns: 2em minmax(0, 1fr) auto auto; column-gap: .6em; align-items: center; padding: .55em .7em; text-align: start; border: 1px solid var(--ui-line); min-block-size: 3.6em; }
-	.tile::after { content: ""; grid-column: -2; grid-row: 1 / 4; inline-size: .6em; block-size: .6em; margin-inline-end: .2em; border: solid; border-width: 0 .16em .16em 0; rotate: -45deg; opacity: .5; }
-	.tile::before { grid-row: 1 / 4; inline-size: 1.8em; block-size: 1.8em; }
-	.tile > b, .tile > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; grid-column: 2; }
-	.tile > span:has(time) { white-space: normal; }
-	.tile > span { font-size: .8em; opacity: .8; } .tile > b:not(:has(~ span)) { grid-row: 1 / 4; }
-	@container plane (inline-size < 480px) { .tile > :is(b, span) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; white-space: normal; overflow-wrap: anywhere; } }
-	.tile > i { grid-column: 3; grid-row: 1 / 4; font-style: normal; }
-	.tile > .state:has(+ .count) { grid-row: 1 / 3; } .tile > .state + .count { grid-row: 3; } .tile > i { justify-self: end; }
-	/* where few letters fit in a row, the state stands under the text */
-	@container plane (inline-size < 20em) { .tile > :is(i, .state:has(+ .count), .state + .count) { grid-column: 2; grid-row: auto; justify-self: start; margin-block: .2em; } }
-	.state, .count { font-size: .75em; font-style: normal; padding: .2em .6em; border-radius: 1em; white-space: nowrap; } .count { color: var(--ui-ask); background-color: var(--ui-ask-back); }
 
-	menu-head .bare { flex: none; min-inline-size: 2.4em; justify-content: center; } menu-head .bare::after { font-size: 0; }
-	menu-head > button.button-back, menu-head > button.button-clear { flex: none; min-inline-size: 2.4em; justify-content: center; }
-	menu-head > :is(.button-back, .button-clear)::after { font-size: 0; }
-	menu-heading { overflow-wrap: anywhere; opacity: .8; padding-block-start: .2em; }
-	/* a long text of Markdown in the pane scrolls in its own places, and never widens it */
-	menu-heading:has(> view-block) { opacity: 1; user-select: text; min-inline-size: 0; }
-	:is(menu-heading, .menu-facts dd) > view-block { grid-template-columns: minmax(0, 1fr); min-inline-size: 0; }
-	.card.menu-facts { gap: 0; margin: .6em; padding: 0; }
-	/* a head too narrow for its name and its button in words puts the button on a line of its own */
-	index-header:has(> title-side > button.worded) { flex-wrap: wrap; } index-header > span:has(~ title-side > button.worded) { flex-basis: 8em; }
-	index-header title-side > button.worded + button.worded { margin-inline-start: .5em; }
-	index-header title-side > button.worded { gap: .4em; margin-block: .3em; padding-inline: .7em; border: 1px solid currentColor; }
 	menu-section[data-menu=ask] menu-block button { min-block-size: 2.4em; }
-	menu-heading:is([class*="menu-source-"], :has(> .access-way)) { font-size: .85em; font-weight: 400; opacity: .8; }
-	menu-section[data-menu=top] button { justify-content: flex-start; }
-	menu-block button { border: 1px solid transparent; font-weight: 500; }
-	/* the reason begins where the word does, after the picture */
-	button[data-icon] > menu-refusal { padding-inline-start: calc(1.25em / .85 + var(--lt-gap) * 1.5); }
-	pane-block { display: grid; grid-template-columns: 2em minmax(0, 1fr); column-gap: .6em; margin: .6em; padding: .6em; }
-	pane-block::before { grid-row: 1 / 6; inline-size: 1.8em; block-size: 1.8em; }
-	pane-block > * { grid-column: 2; overflow-wrap: anywhere; } pane-block > span { font-size: .8em; opacity: .8; } pane-block > .state { justify-self: start; margin-block-start: .3em; }
 	.command { display: flex; align-items: center; gap: .6em; inline-size: 100%; min-block-size: 2.5em; padding: .3em .7em; text-align: start; border: 1px solid transparent; border-radius: var(--lt-radius); }
 	.command > em { font-style: normal; flex: 1; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.command.more::after { flex: 1; }
 	view-commands > a { padding: .4em 1em; border-radius: var(--lt-radius); text-decoration: none; }
 	:is(view-commands, form-commands) > :is(button, a) { display: inline-flex; align-items: center; gap: .5em; min-block-size: 2.4em; }
 
-	.view { inline-size: 100%; max-inline-size: 62em; margin: 0 auto; padding: .7em; display: grid; gap: .8em; align-content: start; }
-	.card { padding: .7em .8em; border: 1px solid var(--ui-line); display: grid; gap: .4em; }
-	.card > h2 { font-size: .95em; }
-	.view:empty { display: none; }
 	.feature { display: grid; grid-template-columns: 1fr auto; gap: .25em .8em; align-items: center; padding-block: .5em; border-block-start: 1px solid var(--ui-line); }
 	.feature > b, .feature > p { grid-column: 1; } .feature > p { opacity: .8; } .feature > button { grid-column: 2; grid-row: 1 / span 2; }
 	.chips { display: flex; flex-wrap: wrap; align-items: center; gap: .4em; }
@@ -155,7 +110,6 @@
 	.plan-changes > li > span { grid-area: 2 / 1 / auto / -1; font-size: .85em; opacity: .85; }
 	/* facts of one kind, one below another: the name, below it what belongs to it. An ordered list keeps its numbers. */
 	.fact-rows { margin: 0; padding-inline-start: 2em; display: grid; gap: .6em; } ul.fact-rows { list-style: none; padding: 0; }
-	.fact-rows + details > summary { line-height: 44px; cursor: pointer; }
 	.fact-rows > li { overflow-wrap: anywhere; } .fact-rows > li > :is(span, time) { display: block; font-size: .85em; opacity: .85; }
 	.steps { list-style: none; padding: 0; display: grid; gap: .25em; font-size: .9em; }
 	.steps > li { display: flex; gap: .5em; align-items: start; } .steps > li.done { opacity: .6; }
@@ -165,7 +119,6 @@
 	.log.lines { max-block-size: none; display: grid; gap: .5em; align-content: start; } .log.lines td:last-child { white-space: pre-wrap; overflow-wrap: break-word; }
 	.typed { display: flex; flex-wrap: wrap; gap: .2em .8em; } .typed > small { opacity: .7; } .lines .command { inline-size: auto; }
 	.fill { flex: 1; min-block-size: 0; overflow: auto; }
-	iframe { border: 0; }
 	:is(.sayline, value-copy, form-item, form-rows) > button { inline-size: auto; flex: none; }
 	@container plane (inline-size < 480px) { :is(screen.session, screen.task, screen.document, screen.frame) header-logo:not(:has(> .hub-mark)) { display: none; } }
 	.sayline { flex: none; display: flex; gap: .5em; padding: .5em .7em calc(.5em + var(--lt-safe-bottom)); }
@@ -184,7 +137,7 @@
 	screen.part .command { inline-size: auto; }
 
 	/* A screen that ends with a line to type in, or with an output, has no room for it. */
-	:is(screen.session, screen.task, screen.lines) screen-foot { display: none; }
+	:is(screen.session, screen.task, screen.lines, screen.frame) screen-foot { display: none; }
 	status-body { margin: auto; padding: 1.5em; display: grid; gap: 1.2em; justify-items: center; text-align: center; max-inline-size: 30em; }
 	/* The two pages that work with no script. */
 	status-words { display: grid; gap: 1em; justify-items: center; font-size: 1.1em; }
@@ -214,39 +167,4 @@
 	form-choice > label[data-t] { padding: .2em .6em; }
 	.deploy { display: grid; grid-template-columns: 1fr 1fr; gap: .8em; align-items: start; }
 	input[type=checkbox] { appearance: auto; inline-size: 1.4em !important; block-size: 1.4em; }
-}
-
-/* The Interface menu: what a person chooses reads at a glance in every style. */
-@layer mlt.custom {
-	menu-section[data-menu=interface] {
-		> menu-block:has(> [role=radio], > .menu-gauge) { margin-block: 1.1em; padding: .3em; }
-		:root[data-look=baseline] & > menu-block:has(> [mlt-click=interface-language]) {
-			color: light-dark(var(--tone-speech-ink), #f1f2f7);
-			background-color: light-dark(color-mix(in srgb, var(--tone-speech) 35%, #fff), color-mix(in srgb, var(--tone-speech) 18%, #1c1f29));
-		}
-		menu-heading { opacity: 1; font-weight: 600; }
-		/* a ring takes the place of a picture of 1.25em, so that all lines begin alike; a row has a border of 1px */
-		:is(menu-heading, .menu-gauge) { column-gap: .5em; padding-inline-start: .5em; }
-		[role=radio] { min-block-size: 2.2em; gap: .5em; padding-inline-start: calc(.5em - 1px); font-size: 1em; border-radius: .25em; }
-		[role=radio]::before { box-sizing: border-box; inline-size: 1.1em; block-size: 1.1em; margin-inline: .075em; border-width: .13em; }
-		[role=radio][aria-checked=true] { font-weight: 600; background-image: linear-gradient(color-mix(in srgb, currentColor 14%, transparent) 0 100%); }
-		[role=radio][aria-checked=true]::before { background: radial-gradient(currentColor 0 42%, transparent 48%); }
-		/* what the browser or the system decides, then what a person names */
-		[data-menu-key="interface/interface-language-system:system"] { margin-block-end: .7em; }
-		menu-label:has(> look-name) { flex: 1; }
-	}
-	@media (pointer: coarse) { menu-section[data-menu=interface] [role=radio] { min-block-size: 44px; } }
-
-	look-name { display: flex; align-items: center; justify-content: space-between; gap: .7em; }
-	/* a small page of that look: its head, its ground and one card */
-	look-sample {
-		--sample-head: #02a; --sample-card: #ffc; --sample-round: .3em;
-		position: relative; flex: none; overflow: hidden; inline-size: 3.2em; block-size: 1.6em;
-		background: linear-gradient(var(--sample-head) 0 32%, #fff 32%); border: 1px solid #999; border-radius: .25em;
-		&::after { content: ""; position: absolute; inset: 48% 14% 14%; background: var(--sample-card); border: 1px solid #a9adb8; border-radius: var(--sample-round); box-shadow: var(--sample-shade, none); }
-	}
-	look-sample[data-look=baseline] { --sample-shade: .1em .1em .15em rgb(0 0 0 / .6); }
-	look-sample[data-look=soft] { --sample-card: #fff; --sample-shade: .05em .1em .3em rgb(0 0 0 / .45); }
-	look-sample[data-look=boring] { --sample-head: #eee; --sample-card: #e4e4e4; --sample-round: 0; }
-	look-sample[data-look=desktop] { --sample-card: #e9ebf0; --sample-round: .1em; }
 }

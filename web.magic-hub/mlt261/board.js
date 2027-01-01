@@ -104,6 +104,18 @@ export class PanelBoard {
 		this.#draw();
 	}
 
+	isHidden(panelId) {
+		return this.#hiddenPanels.has(panelId);
+	}
+
+	/** Shows one hidden panel again in its place, as its button does while the board is arranged. */
+	bringBack(panelId) {
+		if (this.#hiddenPanels.delete(panelId)) {
+			this.#draw();
+			this.#onArrange({ order: [...this.#panelOrder], hidden: [...this.#hiddenPanels] });
+		}
+	}
+
 	/** A panel takes as many thin rows as it is high, so the next one stands right below it. */
 	#packPanels(changedPanels) {
 		// one that is not shown has no height, and keeps the rows it had

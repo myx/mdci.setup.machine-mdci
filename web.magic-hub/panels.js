@@ -78,6 +78,7 @@ export function panelRecord(panelRow, canOpen, canOpenCharts) {
 		...!panelFigures.length && !panelChart && { state: "empty", reason: EMPTY_PANELS.includes(panelName) ? wordNode(`s-none-${panelName}`) : emptyWords },
 		...canOpen(PANEL_MODES[panelName]) && { command: "mode", argument: PANEL_MODES[panelName] },
 		...panelChart && canOpenCharts && { command: "open-chart", argument: panelName },
+		stopped: panelName === "services" ? panelFigures.filter(({ name: figureKey, value: figureValue }) => ["schedule-thread", "comms-reader"].includes(figureKey) && ["stopped", "not-started"].includes(figureValue)).map(({ name: figureKey }) => figureKey) : [],
 		// what a person hides in its own view stays on the Dashboard, so the two have an ID each
 		blocks: panelChart ? [{ ...chartRecord(panelRow), id: `panel/${panelName}`, isFixed: true }] : panelName === "top-sessions" && panelFigures.length ? [{
 			kind: "ranked", items: panelFigures.filter(({ name: figureKey }) => figureKey.startsWith("top-")).map(({ name: placeName, label: sessionName, value: tokenCount }) => ({ id: placeName, name: sessionName, value: Number(tokenCount) })),

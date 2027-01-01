@@ -73,18 +73,29 @@ schedule-away|Vacation and overtime
 away|Away or on overtime
 set-away|Vacation or overtime
 end-away|End it now
+start-service|Start a stopped service
+q-start-service|It works again at once. Work that waited for it goes on.
+bring-panel|Show this panel
+q-bring-panel|You hid this panel on the Dashboard. It comes back to its place there.
+stopped-service|Service
 set-work-time|Change work time
 work-start|From
 work-until|Until
 work-days|Work days
 work-weekend|Weekend
 q-set-work-time|In these hours the whole team is at work, on the clock of the team. Outside them only overtime or an emergency brings it to work.
+set-maintenance|Set maintenance
+end-maintenance|End maintenance
+flag-planned-maintenance|Planned maintenance
+q-set-maintenance|Until the moment you choose, the monitoring lists each alarm as muted. The event track says who set it.
+q-end-maintenance|From now on the monitoring raises its alarms again.
 set-overtime|Set overtime
 set-flag|Set
 end-overtime|End overtime
 away-member|Team member
 away-flag|What it is
 away-until|Until
+set-by|Set by
 away-open|Until somebody ends it
 flag-worktime|Work time
 flag-weekend|Weekend
@@ -267,8 +278,7 @@ dismiss-question|Dismiss without an answer
 q-dismiss-question|Dismiss this question? Nothing is answered or decided, and nobody waits for it any more. Whoever asked sees that, with your reason.
 reason|Reason
 new-version|Start the new version
-s-demo|These records are made up. Nothing here is of this rig.
-s-new-version|A new version is ready.
+line:demo|These records are made up. Nothing here is of this rig.
 q-new-version|What you have typed is not sent yet and will be lost. Start the new version?
 q-role|What you have typed is not sent yet and will be lost. Take the other role?
 q-drop-account|Your sign-in is removed. The rig keeps the contact record.
@@ -286,6 +296,7 @@ q-message|Message
 q-answer|Your answer
 q-deploy|This goes to every host named here. One deploy follows another, and it goes on when the Hub is closed.
 q-deploy-sync|This pulls the source of the project from its repository. Uncommitted work that is in the way goes into a git stash. Commits that were not pushed then go to a branch of their own.
+q-change-setting|The value goes into the source of this project and reaches its hosts with a deploy, once the source is taken in. It takes no blank, quote, dollar sign or backslash. A list, and a value kept in a file, are changed in the source itself.
 q-launch|How it runs, who does it, and what for. Put no secret in it.
 q-run|Set the parameters
 q-open-address|This address opens it in any window:
@@ -377,6 +388,7 @@ feature-note|What you need it for
 s-feature-asked|Your request is sent. The feature opens here once it is given to you.
 s-feature-waiting|You asked for it, and an admin decides.
 s-feature-dismissed|Your request was dismissed.
+s-feature-given|It was given to you.
 s-team-disabled|The team services of this rig are disabled, so nothing new starts here
 s-model-fault|The lists are old: the service could not read them again
 s-parts-fault|The tools of the projects could not be read
@@ -400,6 +412,8 @@ ask-kind-question|Question
 ask-kind-give|Work asked for
 ask-kind-order|Another order of work
 ask-kind-withdraw|Work to take back
+ask-kind-feature|New feature
+ask-kind-person|Change of a person or a role
 ask-state|Where it stands
 ask-asked|Asked
 ask-answered|Answered on
@@ -410,6 +424,7 @@ ask-words|Your words
 ask-answer|The answer
 ask-team|Ask the team
 answer-seen|Mark as read
+show-ask|Read the answer
 q-ask-team|What do you want to ask?
 s-no-steps|This session has no checklist.
 s-no-said|Nothing was said or done here yet.
@@ -570,13 +585,13 @@ deploy-steps|Install steps, in the order they run
 deploy-settings|Settings
 deploy-from|From
 deploy-no-values|A value is never shown here.
+change-setting|Change a setting
+deploy-setting|Setting
+new-value|New value
 deploy-requires|What it requires
 deploy-changes|Changed since the last deploy from here
 deploy-compare-same|Nothing it deploys has changed since then.
 deploy-compare-none|No deploy was started from here, so there is nothing to compare with.
-deploy-change-added|added
-deploy-change-changed|changed
-deploy-change-removed|removed
 deploy-uningested|Not taken in yet
 deploy-uningested-note|These files differ from the source as it was last taken in. Take them in before a deploy.
 deploy-uncommitted|Not committed yet
@@ -587,6 +602,19 @@ check-hosts|Check now
 deploy-host-reached|It answers by ssh.
 deploy-host-unknown|It gave no answer by ssh, so nothing is known of it.
 hosts|Hosts
+routing|Routing
+routing-apply|Apply the routing
+q-routing-apply|This sends the whole structure file to this router alone. What the file does not hold goes off the router. It goes on when the Hub is closed.
+routing-last|Last apply from here:
+routing-never|Nothing was applied from here, so there is nothing to compare with.
+routing-unapplied|No apply from here yet
+routing-waiting|Changes to apply:
+routing-changes|What an apply changes
+routing-same|Nothing in the file has changed since the last apply from here.
+routing-goes|This goes off the router:
+routing-goes-note|What the file does not hold goes off the router with the next apply.
+routing-holds|What the file holds
+routing-router|The router
 host|Host
 silent-hosts|Hosts with no answer
 host-check|Its last check
@@ -703,9 +731,16 @@ who-has-what|Who has what
 s-nobody-has|Nobody has it.
 look-as|See the Hub their way
 look-end|Back to my own view
-s-looking|You see the Hub as
+line:look|You see the Hub as 
+line:answer|A new answer: 
 q-look|This window shows what this person or role sees. Nothing can be sent from it, and the log says that you looked. What you could not give yourself stays closed.
 another-keyword|Another keyword
+person-grants|Standing permissions
+grant-item|Permission
+given-by|Given by
+given-at|Given on
+human-owner|Owner of the rig
+q-take-grant|The next call that needs this permission is refused.
 keyword-text|Keyword
 feature-open|open
 feature-shown|shown, not open

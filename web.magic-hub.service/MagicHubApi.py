@@ -18,11 +18,12 @@
 ## `feature-request` {feature, note} asks for a feature that `parts-read` shows the person in the role they act in. It stands in the inbox of tier-admin and above, until the feature is given or one of them dismisses it (`feature-request-drop` {request}).
 ## `parts-read` says `asked`, waiting or dismissed, beside such a feature.
 ## After `ask-seen` {ask} the other windows of the person are told with `notify-ask-seen`.
+## `asks-read` has on its first page also `requests`, what the person asked for that admins decide: the fields of an ask, the `outcome`, and for an act on a person its `action` and `act`. `notify-asks` says that an answer or one of them changed.
 ## `look-at` {person} makes the window of an admin that of another person, or of a role as `role:<id>`, as the tool program answers them in the frame `look-person`. The changed lists come first, then `notify-user` has the one who looks as `looker` {account, name}, and the tool gets that `looker` with
 ## the tier in `person`. Such a window sends no command of an `own` window, until `look-end` or a session that is opened again. `look-check` asks the tool for the person again, and a refusal ends the look.
 ## The tool program keeps the log of every write. For an act that others answer it gets who answers as `actor` {account, role}. What the API writes itself, a request asked for, taken back or dismissed, it is told of by a call of that same command.
 ## A console of this host gives its frames to PortalApi.handleConsole, each with the login `account` beside its command. The console program, `<program> check - console` with {"account"} on stdin, answers the person as a sign-in program does.
-## `requests-read` answers `requests-found`, the waiting requests as they stand in the inbox of that person, and CONSOLE_COMMANDS are run with the rights of that person.
+## `requests-own` answers `requests-found`, the `requests` of `asks-read`, for any person. `requests-read` answers it with the waiting requests as they stand in the inbox of that person, and CONSOLE_COMMANDS are run with the rights of that person.
 ## `role-read` {role} answers `role-shown` {user, shown}: what a window in that role has, with the IDs it shows by their kind. An empty role is the first one, and one that is not held now is refused.
 ## `look-read` {person} answers `look-shown` {user, groups, members, links}: what that person, or a role as `role:<id>`, has in a window of their own. No other command is served there.
 ## Imported by MagicHubService.py; it runs nothing itself. Standard library only.
@@ -121,6 +122,8 @@ class ApiPeer:
         self.personData = None
         ## what the page was told of the person, the role it acts in among it, and the rows it has
         self.sentUser = self.sentModel = None
+        ## the account, the moment of its last answer and its requests, as the page was last told of them
+        self.sentAsks = None
         ## the role to go back to after a look
         self.ownRole = ""
         self.sentTasks = None
@@ -231,6 +234,26 @@ class PortalApi:
         except OSError:
             return 0
 
+    def ownRequests(self, userData):
+        ## a feature that was given or dismissed stays as long as a dismissed one, and an act on a person until its asker drops it
+        accountName, offeredCommands = userData["account"], userData["offers"]
+        with self.apiLock:
+            requestRows = [{"id": requestId, "kind": "feature", "title": requestData["title"], "text": requestData["note"], "asked": requestData["since"], "answer": "", "outcome": "waiting" if "dropped" not in requestData else "given" if "given" in requestData else "dismissed",
+                            "answered": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(requestData["dropped"])) if "dropped" in requestData else ""}
+                           for requestId, requestData in self.featureMap.items() if requestData["person"] == accountName]
+            requestRows += [{"id": requestId, "kind": "person", "title": requestData["arguments"].get("name") or requestData["arguments"].get("id", ""), "text": "", "asked": requestData["since"], "answer": requestData.get("detail", ""), "outcome": requestData["state"],
+                             "answered": "", "action": requestData["command"], "act": requestData["arguments"].get("act", "")}
+                            for requestId, requestData in self.requestMap.items() if requestData["by"] == accountName and "person-request-drop" in offeredCommands]
+        return [dict(rowData, state="open" if rowData["outcome"] in ("waiting", "open", "stuck") else "answered", by="", isSeen=True) for rowData in requestRows]
+
+    def asksState(self, userData):
+        ## who files an answer touches the file of its asker (AgentsTools.RigAskAnswered.decl.include)
+        try:
+            answerStamp = os.stat(os.path.join(os.environ.get("MMDAPP", ""), ".local/agents/rig-portal/asks-answered", userData["account"])).st_mtime_ns
+        except OSError:
+            answerStamp = 0
+        return (userData["account"], answerStamp, self.ownRequests(userData))
+
     def checkPerson(self, sessionHash):
         ## the person of a session as the rig knows them now: a key or a contact that was revoked raises ApiRefusal
         checkStamp = self.contactStamp()
@@ -288,6 +311,7 @@ class PortalApi:
         apiPeer.sentUser = self.userData(apiPeer.personData, roleName)
         apiPeer.sentModel = self.visibleModel(apiPeer.personData, apiPeer.sentUser)
         apiPeer.sentTasks = apiPeer.followedOutput = apiPeer.outputSequence = None
+        apiPeer.sentAsks = self.asksState(apiPeer.sentUser)
         with self.apiLock:
             expireMoment = self.sessionMap.get(apiPeer.sessionHash, {}).get("expires", 0)
         apiPeer.sendFrame("session-data", dict(apiPeer.sentModel, session=apiPeer.sessionToken, expire=int(expireMoment), user=apiPeer.sentUser), sequenceNumber)
@@ -439,6 +463,10 @@ class PortalApi:
             for listName in ("inbox", "notices"):
                 if oldModel[listName] != newModel[listName]:
                     apiPeer.sendFrame("notify-%s" % listName, {listName: newModel[listName]})
+            oldAsks, apiPeer.sentAsks = apiPeer.sentAsks, self.asksState(newUser)
+            ## a window that shows another person now reads the asks of that one anyway
+            if "asks-read" in newUser["offers"] and oldAsks != apiPeer.sentAsks and oldAsks[0] == apiPeer.sentAsks[0]:
+                apiPeer.sendFrame("notify-asks", {})
             ## the page draws by it, so the rows are there first
             if roleName is not None or oldUser != newUser:
                 apiPeer.sendFrame("notify-user", {"user": newUser})
@@ -669,7 +697,7 @@ class PortalApi:
             apiPeer.sendFrame("notify-error", {"message": "", "detail": "a frame of a console names its account and a command"})
             return
         try:
-            if commandName not in ("requests-read", "role-read", "look-read") and commandName not in CONSOLE_COMMANDS:
+            if commandName not in ("requests-read", "requests-own", "role-read", "look-read") and commandName not in CONSOLE_COMMANDS:
                 raise ApiRefusal("the command is not served")
             personData = runProgram([self.consoleProgram, "check", "-", "console"], {"account": accountName}, 20)
             ## with no window open nobody reads the model, and it is what drops the address that a contact holds by now. A look shows what a window opened now would
@@ -680,7 +708,7 @@ class PortalApi:
                 apiPeer.sentModel = self.visibleModel(personData, apiPeer.sentUser)
             if roleName and apiPeer.sentUser["role"] != roleName:
                 raise ApiRefusal("the role is not held now")
-            if commandName != "role-read" and "person-request-answer" not in apiPeer.sentUser["offers"]:
+            if commandName not in ("role-read", "requests-own") and "person-request-answer" not in apiPeer.sentUser["offers"]:
                 raise ApiRefusal("this needs tier-admin")
             if lookedName:
                 ## without the looker, so the commands are those of the person and not of one who only looks
@@ -695,6 +723,8 @@ class PortalApi:
             apiPeer.sendFrame("look-shown", dict({listName: lookedModel[listName] for listName in ("groups", "members", "links")}, user=lookedUser), sequenceNumber)
         elif commandName == "role-read":
             apiPeer.sendFrame("role-shown", {"user": apiPeer.sentUser, "shown": {shownKind: [rowData[fieldName] for rowData in apiPeer.sentModel[listName]] for shownKind, listName, fieldName in (("group", "groups", "id"), ("person", "members", "account"), ("session", "links", "device"), ("ask", "inbox", "id"))}}, sequenceNumber)
+        elif commandName == "requests-own":
+            apiPeer.sendFrame("requests-found", {"requests": self.ownRequests(apiPeer.sentUser)}, sequenceNumber)
         elif commandName == "requests-read":
             apiPeer.sendFrame("requests-found", {"requests": [rowData for rowData in apiPeer.sentModel["inbox"] if rowData.get("kind") in REQUEST_KINDS]}, sequenceNumber)
         else:
@@ -797,9 +827,11 @@ class PortalApi:
             personId = requestData["arguments"].get("id")
             givenRequest = featureRequestId(personId, requestData["arguments"].get("keyword"))
             with self.apiLock:
-                ## what was given is asked for no more, and a person who is gone asks for nothing
-                featureMap = {otherId: featureData for otherId, featureData in self.featureMap.items() if otherId != givenRequest and (requestData["command"] != "person-drop" or featureData["person"] != personId)}
-                if len(featureMap) != len(self.featureMap):
+                ## what was given is told to its asker, and a person who is gone asks for nothing
+                featureMap = {otherId: featureData for otherId, featureData in self.featureMap.items() if requestData["command"] != "person-drop" or featureData["person"] != personId}
+                if givenRequest in featureMap and requestData["arguments"].get("act") == "give":
+                    featureMap[givenRequest] = dict(featureMap[givenRequest], dropped=int(time.time()), given=True)
+                if featureMap != self.featureMap:
                     self.featureMap = featureMap
                     self.writeState(self.featureFile, featureMap)
                 openSessions = {apiPeer.sessionHash for apiPeer in self.peerSet} & {sessionHash for sessionHash, sessionData in self.sessionMap.items() if personId in (sessionData["person"]["account"], *sessionData["person"].get("roles", ()))}
@@ -823,8 +855,12 @@ class PortalApi:
                 requestId = featureRequestId(personData["account"], "feature:" + featureData["id"])
                 if featureData["state"] != "shown":
                     ## it was given, by whatever way
-                    featureMap.pop(requestId, None)
+                    if "given" not in featureMap.get(requestId, {"given": True}):
+                        featureMap[requestId] = dict(featureMap[requestId], dropped=int(time.time()), given=True)
                     continue
+                if "given" in featureMap.get(requestId, {}):
+                    ## it was taken away again
+                    del featureMap[requestId]
                 if commandName == "feature-request" and featureData["id"] == inputData["arguments"].get("feature"):
                     if "dropped" in featureMap.get(requestId, {}):
                         raise ApiRefusal("your request for it was dismissed")
@@ -876,6 +912,13 @@ class PortalApi:
                     answerData["arguments"]["counts"] = {listName: countData for listName, countData in answerData["arguments"]["counts"].items() if listName in apiPeer.sentUser["lists"]}
                     if "people" not in apiPeer.sentUser["lists"]:
                         answerData["arguments"]["people"] = []
+                if commandName == "asks-read" and not inputData["arguments"].get("after"):
+                    answerData["arguments"]["requests"] = self.ownRequests(apiPeer.sentUser)
+                if commandName == "schedule-read" and "schedule-flag" not in apiPeer.sentUser["offers"]:
+                    ## the tool does not know whom the role shows, and who set a flag is for those who may set one
+                    shownAccounts = {memberData.get("account") for memberData in apiPeer.sentModel["members"]}
+                    answerData["arguments"]["away"] = [dict(awayData, by="") for awayData in answerData["arguments"]["away"] if awayData["member"] in shownAccounts]
+                    answerData["arguments"]["flags"] = [dict(flagData, by="") for flagData in answerData["arguments"]["flags"]]
                 if commandName == "part-call":
                     ## these are for the log of the rig alone
                     for logKey in ("log", "subject"):

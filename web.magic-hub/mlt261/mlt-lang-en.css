@@ -16,6 +16,8 @@
 	view-text.unknown::after { content: "There is no such thing here."; }
 	view-text.obsolete::after { content: "This page is too old for the service."; }
 	net-line.connection > span::after { content: "No connection. What you see may be old."; }
+	net-line.new-version > span::after { content: "A new version is ready."; }
+	button.button-new-version::after { content: "Load it"; }
 	view-text.error::after { content: "Something went wrong."; }
 	view-text.empty::after, index-list[data-none=""]:empty::after { content: "Nothing here yet."; }
 	p.find-none::after { content: "Nothing found."; }
@@ -110,6 +112,9 @@
 	:where(.state[data-state="queued"])::after { content: "Queued"; }
 	:where(.state[data-state="failed"])::after { content: "Failed"; }
 	:where(.state[data-state="suspended"])::after { content: "Suspended"; }
+	:where(.state[data-state="added"])::after { content: "Added"; }
+	:where(.state[data-state="changed"])::after { content: "Changed"; }
+	:where(.state[data-state="removed"])::after { content: "Removed"; }
 	.state[data-state="check-well"]::after { content: "Well"; }
 	.state[data-state="check-warning"]::after { content: "Warning"; }
 	.state[data-state="check-failed"]::after { content: "Failed"; }
@@ -141,6 +146,7 @@
 	:is(.tile, pane-block) > b:empty::after { content: "No name"; }
 	or-line > b::after { content: "or"; }
 	summary.more-items::after { content: "More"; }
+	summary.more-items[data-count]::after { content: attr(data-count) " more"; }
 	summary.more-detail::after { content: "Details"; }
 	summary.all-fields::after { content: "All fields"; }
 	button.same-lines::after { content: attr(data-count) " lines are the same"; }
@@ -156,7 +162,7 @@
 	button.button-copy::after { content: "Copy"; }
 	button.button-copy-table::after { content: "Copy as CSV"; }
 	button.button-help::after { content: "Help"; }
-	button.button-close::after { content: "Close"; }
+	:is(button.button-close, pane-shade)::after { content: "Close"; }
 	button.picture-open::after { content: "Show large"; }
 	button.button-cancel::after { content: "Cancel"; }
 	button.button-confirm::after { content: "OK"; }
@@ -164,8 +170,10 @@
 	button.button-back::after { content: "Back"; }
 	button.button-newest::after { content: "Newest"; }
 	button.button-send::after { content: "Send"; }
-	label.label-message::after { content: "Message"; }
-	button.button-menu::after { content: "Menu"; }
+	talk-line > .label-message::after { content: "Message"; }
+	button.button-run::after { content: "Run"; }
+	talk-line > .label-command::after { content: "Command"; }
+	:is(button.button-menu, .menu-pane)::after { content: "Menu"; }
 	button.button-refresh::after { content: "Refresh"; }
 	button.button-clear::after { content: "Clear"; }
 	button.button-show-more::after { content: "More"; }
@@ -186,15 +194,14 @@
 	.menu-test-dialogs::after { content: "Dialogs"; }
 	.menu-test-connection::after { content: "Connection"; }
 	.menu-test-page::after { content: "Back to the page"; }
-	.menu-interface::after { content: "Interface"; }
-	.menu-interface-languages::after { content: "Language"; }
-	.menu-interface-language-browser::after { content: "As the browser says"; }
-	.menu-interface-language-system::after { content: "As the system"; }
-	:is(.menu-interface-look-everyone, .menu-interface-side-everyone)::after { content: "As set for everyone"; }
-	.menu-interface-looks::after { content: "Look"; }
-	.menu-interface-sides::after { content: "Side of the menu"; }
-	.menu-interface-side-end::after { content: "Right"; }
-	.menu-interface-side-start::after { content: "Left"; }
+	.menu-interface::after { content: "Interface"; content: "ABC ᭆ ✍︎" / "Interface"; }
+	.menu-interface-language-browser::after { content: "Browser language"; }
+	.menu-interface-language-system::after { content: "System language"; }
+	.menu-interface-look-everyone::after { content: "As set for everyone"; }
+	.menu-interface-side-everyone::after { content: "Menu as set for everyone"; }
+	.menu-interface-looks::after { content: "Look & Feel"; }
+	.menu-interface-side-end::after { content: "Menu on the right"; }
+	.menu-interface-side-start::after { content: "Menu on the left"; }
 	.menu-interface-size::after { content: "Size of the text"; }
 
 	/* a calendar */

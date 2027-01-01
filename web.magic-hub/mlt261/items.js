@@ -20,6 +20,14 @@ export function itemNode({ icon: iconName, picture: pictureAddress, name: shownN
 		stateName ? valueNode(stateName, { kind: "state" }) : null, shownCount ? el("i", { class: "count" }, shownCount) : null);
 }
 
+/** The head of a group in a list. With a `command` its name is a button, and `isOpen` says whether the group is unfolded. `buttons` stand at its end. */
+export function listHeadNode({ icon: iconName, name: shownName, count: shownCount, command: commandName, argument: commandArgument, isOpen, buttons: shownButtons = [] }) {
+	const nameNode = el("span", null, shownName);
+	return el("index-header", { "data-i": iconName },
+		commandName ? el("button", { type: "button", class: "fold", "data-arg": commandArgument, "mlt-click": commandName, "aria-expanded": String(Boolean(isOpen)) }, el("menu-arrow"), nameNode) : nameNode,
+		shownCount === undefined ? null : el("small", null, shownCount), ...shownButtons);
+}
+
 /** One row of a list of problems, with its cause and what to do next. With a `command` a press anywhere on it opens it, but for the buttons of `actNodes`. */
 export function problemNode({ name: shownName, level: givenLevel, cause: causeText, next: nextText, moment: problemMoment, command: commandName, argument: commandArgument }, ...actNodes) {
 	const nameNode = el("b", null, shownName);

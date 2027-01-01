@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## MagicHubDeploySettingSet.include -- the command `deploy-setting-set` of the Hub, sourced by MagicHubTool.sh inside its function: {"name", "setting", "value", "file"} gives one setting of one project a new value in the source of that project, where its file is the one that `deploy-read` told as `settingFile`. No message and no log holds the value. Answers the frame `deploy-setting-changed`.
+local setName setRows setAnswer
+setName="$( MagicHubField arguments.name )"
+## the tooling reads names that may be unset
+set +u
+setRows="$( . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalTools.ManagerDeploy.include" --manager-deploy-target-list )" || return 2
+case $'\n'"$setRows" in *$'\n'"deploy-target"$'\t'"${setName:--}"$'\t'*) ;; *) echo "no such project" >&2 ; return 1 ;; esac
+setAnswer="$( . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalTools.ManagerDeploy.include" --manager-deploy-setting-set "$setName" "$( MagicHubField arguments.setting )" "$( MagicHubField arguments.file )" 2>&1 <<< "$( MagicHubField arguments.value )" )" || {
+	case "$setAnswer" in
+		*" -- nothing is changed") setAnswer="${setAnswer##*--manager-deploy-setting-set: }" ; echo "${setAnswer% -- nothing is changed}" >&2 ; return 1 ;;
+	esac
+	echo "$setAnswer" >&2
+	return 2
+}
+echo '{"command":"deploy-setting-changed","arguments":{}}'

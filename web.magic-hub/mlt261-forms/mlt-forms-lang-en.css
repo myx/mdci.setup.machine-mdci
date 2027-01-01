@@ -69,7 +69,6 @@
 	button.button-ok::after { content: "OK"; }
 	button.button-leave::after { content: "Leave"; }
 	button.button-sign-in::after { content: "Sign in"; }
-	button.button-new-version::after { content: "Load it"; }
 	button.button-install::after { content: "Install"; }
 	label.label-address::before { content: "E-mail address"; }
 	label.label-code::before { content: "Code"; }

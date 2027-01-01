@@ -688,7 +688,7 @@ export const FIELD_KINDS = {
 		return {
 			node: optionTable
 				? el("form-options", { "data-shows": "table" }, optionTable.tableNode)
-				: el("form-options", null, ...fieldData.options.map((optionData, optionIndex) => createOptionLabel(inputNodes[optionIndex], optionData))),
+				: el("form-options", { "data-shows": fieldData.shows }, ...fieldData.options.map((optionData, optionIndex) => createOptionLabel(inputNodes[optionIndex], optionData))),
 			read: () => inputNodes.filter((inputNode) => inputNode.checked).map((inputNode) => inputNode.value),
 			write(newValue) {
 				const takenIds = new Set((newValue ?? []).map(String));

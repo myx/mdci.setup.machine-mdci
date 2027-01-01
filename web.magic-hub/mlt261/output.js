@@ -4,9 +4,12 @@ import { EndList } from "./end-list.js";
 import { setLevel } from "./levels.js";
 import { el, setText } from "./markup.js";
 import { PartFinder } from "./part-finder.js";
+import { addTypedLine } from "./typed-line.js";
 
 /** So many lines stand in the page, the last ones. */
 const SHOWN_LINES = 2000;
+
+let offerCount = 0;
 
 /** A line is a text, or `{ text, level }`. */
 const lineNodeOf = (givenLine) => setLevel(el("output-line", null, givenLine.text ?? givenLine), givenLine.level);
@@ -18,8 +21,8 @@ export class OutputView {
 	#firstNumber = 0;
 	#lineFinder = null;
 
-	/** `buttons` stand in the bar while the output is running, as the one that stops it. */
-	constructor(outputNode, { label: outputLabel, findLabel = "", buttons: runButtons = [] }) {
+	/** `buttons` stand in the bar while the output is running, as the one that stops it. With `onSend` a line for commands stands below. */
+	constructor(outputNode, { label: outputLabel, findLabel = "", buttons: runButtons = [], onSend: sendText = null, readSent = () => [], readOffers = null }) {
 		this.#listNode = el("output-list", { role: "log", "aria-label": outputLabel, tabindex: "0" });
 		if (findLabel) {
 			this.#lineFinder = new PartFinder(findLabel, {
@@ -31,6 +34,32 @@ export class OutputView {
 			outputNode.append(el("output-bar", null, this.#lineFinder?.node, ...runButtons));
 		}
 		this.#endList = new EndList(outputNode, this.#listNode);
+		if (sendText) {
+			const offerList = readOffers && el("datalist", { id: `output-offers-${offerCount += 1}` });
+			const fieldNode = el("input", { type: "text", placeholder: " ", autocomplete: "off", autocapitalize: "none", spellcheck: "false", list: offerList?.id });
+			let sentPlace = -1, halfTyped = "";
+			offerList && fieldNode.addEventListener("focus", () => offerList.replaceChildren(...readOffers().map((offerText) => el("option", { value: offerText }))));
+			fieldNode.addEventListener("keydown", (keyEvent) => {
+				const placeStep = { ArrowUp: 1, ArrowDown: -1 }[keyEvent.key];
+				// with nothing brought back, the arrow down is of the list of offered words
+				if (!placeStep || keyEvent.isComposing || sentPlace + placeStep < -1) {
+					return;
+				}
+				keyEvent.preventDefault();
+				if (sentPlace < 0) {
+					halfTyped = fieldNode.value;
+				}
+				const sentTexts = readSent();
+				sentPlace = Math.min(sentPlace + placeStep, sentTexts.length - 1);
+				fieldNode.value = sentPlace < 0 ? halfTyped : sentTexts[sentPlace];
+				fieldNode.dispatchEvent(new InputEvent("input", { bubbles: true }));
+			});
+			addTypedLine(outputNode, fieldNode, { name: "command", button: "run", onSend: sendText, onSent: () => {
+				sentPlace = -1;
+				this.#endList.goToEnd();
+			} });
+			offerList && outputNode.append(offerList);
+		}
 	}
 
 	get isRunning() {

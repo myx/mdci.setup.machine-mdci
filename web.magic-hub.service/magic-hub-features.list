@@ -1,0 +1,8 @@
+## The features of the Hub that need the base of the tooling alone, in the form of LocalPartsAccess.awk: `feature <id> <default> <giver> <title> <purpose>`, a TAB between them. Declared in project.inf as `magic-team:access:`.
+## `everyone` has each of them, so a keyword can only hide one, for a person or for a role. The tier of a command still decides who may call it. The commands of a feature name it in magic-hub-commands.list, and its lists in magic-hub-lists.list.
+feature	hub-tasks	everyone	tier-admin	Tasks and lines	What runs and what waits in line, with its output
+feature	hub-actions	everyone	tier-admin	Actions	The lists of all operations that may be run
+feature	hub-dashboard	everyone	tier-admin	Dashboard	The figures of the sessions, the questions, the team and the machine
+feature	hub-places	everyone	tier-admin	Places	The workspaces and folders of the machine, with what stands in each
+feature	hub-deploy	everyone	tier-admin	Deploys	The projects that go to a host, and what a deploy of each stands on
+feature	hub-subsystems	everyone	tier-admin	Subsystems	The parts of the tooling, which are installed on the rig, and their manuals

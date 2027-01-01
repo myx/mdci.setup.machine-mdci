@@ -2,12 +2,16 @@
 
 import { buttonIcon } from "./buttons.js";
 import { el } from "./markup.js";
+import { isKeptWritten } from "./values.js";
 
 /** So many menus start unfolded. The height of a row, in letters, says whether the screen has room for more or fewer. */
 const OPEN_PLACES = 3, ROW_LETTERS = 2.75;
 
 /** The words of an entry: a text of the application's data, or a class the stylesheet of the language gives words to. */
 const labelProps = (entryData) => ({ class: entryData.label ? null : `menu-word menu-${entryData.id}` });
+
+/** The picture before a title. One with no `icon` has that of its `id`, and a name with no picture shows the neutral one, so no title stands bare. */
+const titleIcon = (titleData) => titleData.icon ?? buttonIcon(titleData.id) ?? titleData.id;
 
 /** What an element of the pane stands for. One with no key of its own, as a block, is known by its place. */
 const standsFor = (menuNode) => `${menuNode.nodeName} ${menuNode.dataset?.menu ?? menuNode.dataset?.menuKey ?? menuNode.firstElementChild?.dataset.menuKey ?? ""}`;
@@ -30,6 +34,10 @@ function mergeNodes(hostNode, wantedNodes) {
 		}
 		placeNode = keptNode.nextSibling;
 		if (keptNode.isEqualNode(wantedNode)) {
+			continue;
+		}
+		if (isKeptWritten(keptNode) || isKeptWritten(wantedNode)) {
+			keptNode.replaceWith(wantedNode);
 			continue;
 		}
 		if (keptNode.nodeType === Node.TEXT_NODE) {
@@ -192,6 +200,8 @@ export class MenuStack {
 		if (keyNode?.getAttribute("aria-expanded") !== "true") {
 			return;
 		}
+		// the next change of the menu takes the class away, so what comes later does not move
+		keyNode.closest("menu-head")?.parentNode.classList.add("unfolding");
 		const turnedNode = keyNode.closest("menu-branch, menu-section"), turnedBox = turnedNode.getBoundingClientRect(), hostBox = this.#hostNode.getBoundingClientRect(), hostStyle = getComputedStyle(this.#hostNode);
 		// the head of a menu stays at the top while its rows go by, so a branch begins under it
 		const headHeight = turnedNode.localName === "menu-branch" ? turnedNode.closest("menu-section").querySelector("menu-head")?.offsetHeight ?? 0 : 0;
@@ -201,10 +211,10 @@ export class MenuStack {
 	}
 
 	#buildMenu(menuData, isCard) {
-		const isFolded = !isCard && this.#foldedIds.has(menuData.id);
+		const isFolded = !isCard && this.#foldedIds.has(menuData.id), headProps = { ...labelProps(menuData), "data-icon": titleIcon(menuData) };
 		const titleNode = isCard
-			? el("menu-title", labelProps(menuData), menuData.label)
-			: el("button", { type: "button", ...labelProps(menuData), "data-icon": menuData.icon, "data-menu-key": menuData.id, "data-menu-toggle": menuData.id, "aria-expanded": String(!isFolded) }, menuData.label, el("menu-arrow"));
+			? el("menu-title", headProps, menuData.label)
+			: el("button", { type: "button", ...headProps, "data-menu-key": menuData.id, "data-menu-toggle": menuData.id, "aria-expanded": String(!isFolded) }, menuData.label, el("menu-arrow"));
 		return el("menu-section", { "data-menu": menuData.id },
 			menuData.hasNoHead ? null : el("menu-head", null,
 				isCard ? el("button", { type: "button", class: "button-back", "data-i": buttonIcon("back"), "data-menu-key": "back", "data-menu-back": true }) : null,
@@ -215,13 +225,17 @@ export class MenuStack {
 				menuData.facts?.some(Boolean) ? el("dl", { class: "card menu-facts" }, ...menuData.facts.filter(Boolean).map((factData) => el("div", { class: factData.isLong ? "long" : null },
 					factData.id || factData.label ? el("dt", labelProps(factData), factData.label) : null, el("dd", null, factData.value)))) : null,
 				...(menuData.blocks ?? []).map((blockEntries) => blockEntries.filter(Boolean)).filter((blockEntries) => blockEntries.length > 0)
-					.map((blockEntries) => el("menu-block", null, ...blockEntries.map((entryData) => this.#buildEntry(entryData, menuData.id))))
+					// choices that each have a picture stand alone, and others share one box
+					.map((blockEntries) => el("menu-block", { class: blockEntries.every(({ isChosen, icon: iconName }) => isChosen !== undefined && iconName) ? "choice-cards" : null }, ...blockEntries.map((entryData) => this.#buildEntry(entryData, menuData.id))))
 			]));
 	}
 
 	#buildEntry(entryData, parentKey) {
 		if (entryData.isHeading) {
-			return el("menu-heading", { ...labelProps(entryData), "data-icon": entryData.icon }, entryData.label);
+			return el("menu-heading", { ...labelProps(entryData), "data-icon": titleIcon(entryData) }, entryData.label);
+		}
+		if (entryData.isNote) {
+			return el("menu-note", labelProps(entryData), entryData.label);
 		}
 		const entryKey = `${parentKey}/${entryData.id}${entryData.argument === undefined ? "" : `:${entryData.argument}`}`;
 		if (entryData.isGauge) {
@@ -245,7 +259,7 @@ export class MenuStack {
 			role: entryData.isChosen === undefined ? null : "radio",
 			"aria-checked": entryData.isChosen === undefined ? null : String(entryData.isChosen)
 		// the ring of a choice stands where the picture of another entry is
-		}, entryData.isChosen !== undefined && pictureName ? el("menu-picture", { "data-icon": pictureName }) : null, entryData.isAsking ? el("menu-words", null, entryData.label ? el("menu-label", null, entryData.label) : el("span", labelProps(entryData)), el("menu-asks", null, "…")) : entryData.label ? el("menu-label", null, entryData.label) : null, entryData.value ? el("menu-value", null, entryData.value) : null, entryData.refusal ? el("menu-refusal", null, entryData.refusal) : null, entryData.entries === undefined ? null : el("menu-arrow"));
+		}, entryData.isChosen !== undefined && pictureName ? el("menu-picture", { "data-icon": pictureName }) : null, entryData.isAsking ? el("menu-words", null, entryData.label ? el("menu-label", null, entryData.label) : el("span", labelProps(entryData)), el("menu-asks", null, "…")) : entryData.label ? el("menu-label", null, entryData.label) : null, entryData.value ? el("menu-value", null, entryData.value) : null, entryData.sample ? el("menu-sample", { "data-look": entryData.sample }) : null, entryData.refusal ? el("menu-refusal", null, entryData.refusal) : null, entryData.entries === undefined ? null : el("menu-arrow"));
 		if (entryData.entries === undefined) {
 			return buttonNode;
 		}
@@ -253,18 +267,17 @@ export class MenuStack {
 		return el("menu-branch", null, buttonNode, isOpen ? el("menu-entries", null, ...entryData.entries().filter(Boolean).map((innerData) => this.#buildEntry(innerData, entryKey))) : null);
 	}
 
-	/** Up and down go through what is shown, right opens, left closes or goes to the entry above. */
+	/** Up and down go through what is shown, Home and End to its ends, right opens, left closes or goes to the entry above. */
 	#onKeyDown(keyEvent) {
 		const focusedNode = keyEvent.target.closest("[data-menu-key]");
-		const isPulled = focusedNode?.type === "range" && (keyEvent.key === "ArrowLeft" || keyEvent.key === "ArrowRight");
+		const isPulled = focusedNode?.type === "range" && ["ArrowLeft", "ArrowRight", "Home", "End"].includes(keyEvent.key);
 		if (!focusedNode || isPulled || keyEvent.altKey || keyEvent.ctrlKey || keyEvent.metaKey) {
 			return;
 		}
-		const stepSize = { ArrowDown: 1, ArrowUp: -1 }[keyEvent.key];
 		const isOpen = focusedNode.getAttribute("aria-expanded");
-		if (stepSize) {
-			const keyNodes = [...this.#hostNode.querySelectorAll("[data-menu-key]")];
-			keyNodes[keyNodes.indexOf(focusedNode) + stepSize]?.focus();
+		if (["ArrowDown", "ArrowUp", "Home", "End"].includes(keyEvent.key)) {
+			const keyNodes = [...this.#hostNode.querySelectorAll("[data-menu-key]")], focusedIndex = keyNodes.indexOf(focusedNode);
+			keyNodes[{ ArrowDown: focusedIndex + 1, ArrowUp: focusedIndex - 1, Home: 0, End: keyNodes.length - 1 }[keyEvent.key]]?.focus();
 		} else if ((keyEvent.key === "ArrowRight" && isOpen === "false") || (keyEvent.key === "ArrowLeft" && isOpen === "true")) {
 			this.#turnEntry(focusedNode.dataset.menuToggle);
 		} else if (keyEvent.key === "ArrowLeft") {

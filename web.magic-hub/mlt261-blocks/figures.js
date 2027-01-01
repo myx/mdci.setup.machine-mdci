@@ -6,6 +6,8 @@ import { roundPlace, svgNode } from "./chart-forms.js";
 
 /** A smaller change would be written as 0: a part of the figure before, and points of a share. */
 const LEAST_PART = .0005, LEAST_POINTS = .05;
+/** A text of more letters than this is no figure to the eye. */
+const MOST_LETTERS = 12;
 
 /** The small line, from its least figure below to its greatest on top. What is not known is a gap, and one figure alone between gaps is a dot. */
 function lineNode(lastValues) {
@@ -43,8 +45,11 @@ export function figuresNode(givenData, menuNodeOf) {
 		figureNode.className = shownValue === null ? "not-known" : isOld || problemText ? "old" : "";
 		stateName ? figureNode.dataset.state = stateName : delete figureNode.dataset.state;
 		figureNode.querySelectorAll(":scope > :not(.figure-menu)").forEach((partNode) => partNode.remove());
+		const valuePart = el("dd", null, shownValue === null ? "–" : valueNode(shownValue, figureData));
+		// a word is no figure, whatever its kind
+		valuePart.toggleAttribute("data-text", typeof shownValue === "string" && !figureData.kind && shownValue.length > MOST_LETTERS || /\p{L}/u.test(valuePart.textContent) && !/\p{N}/u.test(valuePart.textContent));
 		figureNode.prepend(...[
-			el("dt", null, figureData.name), el("dd", null, shownValue === null ? "–" : valueNode(shownValue, figureData)), levelNode && el("dd", { class: "figure-state" }, levelNode), problemText && el("dd", { class: "figure-problem" }, problemText), changeNode(figureData),
+			el("dt", null, figureData.name), valuePart, levelNode && el("dd", { class: "figure-state" }, levelNode), problemText && el("dd", { class: "figure-problem" }, problemText), changeNode(figureData),
 			compareWith?.name && Number.isFinite(compareWith.value?.amount ?? compareWith.value) && el("dd", { class: "figure-before" }, compareWith.name, " ", valueNode(compareWith.value, figureData)),
 			lastValues.filter((oneFigure) => oneFigure !== null).length > 1 && el("dd", { class: "figure-line" }, lineNode(lastValues)),
 			countedAt && el("dd", { class: "figure-counted" }, valueNode(countedAt, { kind: "moment" })),

@@ -69,6 +69,7 @@ export class EndList {
 
 	#noteEnd() {
 		this.#seenId = this.#lastId;
+		document.activeElement === this.#newestButton && this.#listNode.focus({ preventScroll: true });
 		this.#newestButton.hidden = true;
 	}
 }

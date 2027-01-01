@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 ## MagicHubStart.sh --listen <loopback host:port> --rig-name <name> --allow-origin <origin> [--path <path>] [--static-root <folder>] -- starts the service of the Hub (MagicHubService.py), behind the web server of the host, which ends TLS.
 ## MMDAPP is the workspace it serves, and MDLT_ORIGIN the tree of the tooling, `.local` of that workspace by default. The path is /rig/portal by default. `--static-root` is the folder of the page.
-## The agents bring the commands, the model, the tools and the ways to sign in. A browser key always signs in, a provider with each file `<provider>.conf` in `.local/agents/rig-portal/providers`, and codes by e-mail where the settings of
+## The agents bring commands, the model, tools and who the people are. A browser key always signs in, a provider with each file `<provider>.conf` in `.local/agents/rig-portal/providers`, and codes by e-mail where the settings of
 ## magic-coordinator hold a mail account. It runs with or without the daemon of the team, and stays in the foreground until it is ended.
 [ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
 MagicHubStop(){ echo "⛔ ERROR: ${0##*/}: $1" >&2 ; exit 1 ; }
@@ -33,7 +33,7 @@ startAgents="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 . "$startAgents/harness/AgentsContext.UseAgentsTools.exec.include" --intern-rig-portal || MagicHubStop "the tooling of the agents did not start"
 startWays=( --sign-in "key=$startAgents/rig/AgentsRigPortalSignInKey.sh" )
 for startFile in "$MMDAPP/.local/agents/rig-portal/providers"/*.conf ; do
-	[ ! -f "$startFile" ] || { startFile="${startFile##*/}" ; startWays+=( --sign-in "${startFile%.conf}=$startAgents/rig/AgentsRigPortalSignInOidc.sh" ) ; }
+	[ ! -f "$startFile" ] || { startFile="${startFile##*/}" ; startWays+=( --sign-in "${startFile%.conf}=$startFolder/MagicHubSignInOidc.sh" ) ; }
 done
 type AgentsToolsConfigOption > /dev/null 2>&1 || . "$startAgents/settings/AgentsTools.ConfigOption.decl.include" || MagicHubStop "the settings of the agents cannot be read"
 [ -z "$( AgentsToolsConfigOption magic-coordinator --select EMAIL_USER 2> /dev/null )" ] || [ -z "$( AgentsToolsConfigOption magic-coordinator --select EMAIL_APP_PASSWORD 2> /dev/null )" ] \

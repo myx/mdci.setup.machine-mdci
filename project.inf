@@ -64,6 +64,9 @@ Provides: \
 	image-install:exec-update-before:host/install/common-mdci.11.workspaces.txt \
 	image-install:exec-update-before:host/install/common-mdci.12.muws.txt \
 
+Declares: \
+	magic-team:access:web.magic-hub.service/magic-hub-features.list \
+
 Keywords: \
 	mdci \
 	mdci-machine \

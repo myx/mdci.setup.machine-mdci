@@ -16,6 +16,8 @@
 	view-text.unknown::after { content: "So etwas gibt es hier nicht."; }
 	view-text.obsolete::after { content: "Diese Seite ist zu alt für den Dienst."; }
 	net-line.connection > span::after { content: "Keine Verbindung. Das Gezeigte kann veraltet sein."; }
+	net-line.new-version > span::after { content: "Eine neue Version ist bereit."; }
+	button.button-new-version::after { content: "Laden"; }
 	view-text.error::after { content: "Etwas ist schiefgegangen."; }
 	view-text.empty::after, index-list[data-none=""]:empty::after { content: "Hier ist noch nichts."; }
 	p.find-none::after { content: "Nichts gefunden."; }
@@ -110,6 +112,9 @@
 	:where(.state[data-state="queued"])::after { content: "Eingereiht"; }
 	:where(.state[data-state="failed"])::after { content: "Fehlgeschlagen"; }
 	:where(.state[data-state="suspended"])::after { content: "Angehalten"; }
+	:where(.state[data-state="added"])::after { content: "Hinzugefügt"; }
+	:where(.state[data-state="changed"])::after { content: "Geändert"; }
+	:where(.state[data-state="removed"])::after { content: "Entfernt"; }
 	.state[data-state="check-well"]::after { content: "In Ordnung"; }
 	.state[data-state="check-warning"]::after { content: "Warnung"; }
 	.state[data-state="check-failed"]::after { content: "Fehlgeschlagen"; }
@@ -141,6 +146,7 @@
 	:is(.tile, pane-block) > b:empty::after { content: "Ohne Namen"; }
 	or-line > b::after { content: "oder"; }
 	summary.more-items::after { content: "Mehr"; }
+	summary.more-items[data-count]::after { content: attr(data-count) " weitere"; }
 	summary.more-detail::after { content: "Einzelheiten"; }
 	summary.all-fields::after { content: "Alle Felder"; }
 	button.same-lines::after { content: attr(data-count) " gleiche Zeilen"; }
@@ -156,7 +162,7 @@
 	button.button-copy::after { content: "Kopieren"; }
 	button.button-copy-table::after { content: "Als CSV kopieren"; }
 	button.button-help::after { content: "Hilfe"; }
-	button.button-close::after { content: "Schließen"; }
+	:is(button.button-close, pane-shade)::after { content: "Schließen"; }
 	button.picture-open::after { content: "Groß zeigen"; }
 	button.button-cancel::after { content: "Abbrechen"; }
 	button.button-confirm::after { content: "OK"; }
@@ -164,8 +170,10 @@
 	button.button-back::after { content: "Zurück"; }
 	button.button-newest::after { content: "Neueste"; }
 	button.button-send::after { content: "Senden"; }
-	label.label-message::after { content: "Nachricht"; }
-	button.button-menu::after { content: "Menü"; }
+	talk-line > .label-message::after { content: "Nachricht"; }
+	button.button-run::after { content: "Ausführen"; }
+	talk-line > .label-command::after { content: "Befehl"; }
+	:is(button.button-menu, .menu-pane)::after { content: "Menü"; }
 	button.button-refresh::after { content: "Aktualisieren"; }
 	button.button-clear::after { content: "Leeren"; }
 	button.button-show-more::after { content: "Mehr"; }
@@ -186,15 +194,14 @@
 	.menu-test-dialogs::after { content: "Dialoge"; }
 	.menu-test-connection::after { content: "Verbindung"; }
 	.menu-test-page::after { content: "Zurück zur Seite"; }
-	.menu-interface::after { content: "Oberfläche"; }
-	.menu-interface-languages::after { content: "Sprache"; }
-	.menu-interface-language-browser::after { content: "Wie im Browser"; }
-	.menu-interface-language-system::after { content: "Wie im System"; }
-	:is(.menu-interface-look-everyone, .menu-interface-side-everyone)::after { content: "Wie für alle eingestellt"; }
+	.menu-interface::after { content: "Oberfläche"; content: "ABC ᭆ ✍︎" / "Oberfläche"; }
+	.menu-interface-language-browser::after { content: "Sprache des Browsers"; }
+	.menu-interface-language-system::after { content: "Sprache des Systems"; }
+	.menu-interface-look-everyone::after { content: "Wie für alle eingestellt"; }
+	.menu-interface-side-everyone::after { content: "Menü wie für alle eingestellt"; }
 	.menu-interface-looks::after { content: "Aussehen"; }
-	.menu-interface-sides::after { content: "Seite des Menüs"; }
-	.menu-interface-side-end::after { content: "Rechts"; }
-	.menu-interface-side-start::after { content: "Links"; }
+	.menu-interface-side-end::after { content: "Menü rechts"; }
+	.menu-interface-side-start::after { content: "Menü links"; }
 	.menu-interface-size::after { content: "Textgröße"; }
 
 	/* a calendar */

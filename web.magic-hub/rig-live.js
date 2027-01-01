@@ -68,6 +68,7 @@ export function createLiveRig(hubModel, apiAddress, readRole) {
 	/** The service pushes the pieces that follow, until another task is asked for. */
 	const followTask = async () => takeOutput((await frameTransport.ask("task-output", { task: openedTask.id, position: openedTask.next })).arguments);
 	/** Each fill compares, so only the records that differ are drawn again. */
+	const nameOf = (accountName) => wireLists.all("members").find((memberRow) => memberRow.account === accountName)?.name ?? accountName;
 	const fillModel = () => {
 		const gatherRows = (wireRows, keyName) => { const rowsByKey = new Map(); for (const wireRow of wireRows) { rowsByKey.has(wireRow[keyName]) ? rowsByKey.get(wireRow[keyName]).push(wireRow) : rowsByKey.set(wireRow[keyName], [wireRow]); } return [...rowsByKey.values()]; };
 		const statusRows = new Map(wireLists.all("status").map((statusRow) => [statusRow.device, statusRow]));
@@ -79,7 +80,6 @@ export function createLiveRig(hubModel, apiAddress, readRole) {
 			return { ...linkRows[0], ...statusRow, id: linkRows[0].device, note: statusRow.chapter || statusRow.started, groups: linkRows.map((wireRow) => wireRow.group).filter(Boolean), isUnread: !openedFrame, steps: openedFrame?.steps, said: openedFrame?.said };
 		}));
 		hubModel.fill("opened", [...openedSessions].filter(([, openedFrame]) => !openedFrame.isListed).map(([sessionId, { name: sessionName, state: stateWord, started: startedText, members: memberNames, steps: stepRows, said: saidRows }]) => ({ id: sessionId, name: sessionName || sessionId, member: memberNames, state: stateWord, started: startedText, steps: stepRows, said: saidRows })));
-		const nameOf = (accountName) => wireLists.all("members").find((memberRow) => memberRow.account === accountName)?.name ?? accountName;
 		const ownQuestions = wireLists.all("inbox").map((questionRow) => ({ ...questionRow, since: momentDate(questionRow.since ?? "").getTime() / 1000 || 0, asked: questionRow.since, text: questionRow.text ?? questionRow.name, state: questionRow.id.startsWith("review:") ? "awaiting-review" : "waiting", ...questionRow.kind === "person-request" && { requestState: questionRow.state, isOwn: questionRow.note === questionRow.account, name: nameOf(questionRow.name), note: nameOf(questionRow.note) }, ...questionRow.kind === "project" && { note: "", noteKey: `s-project-${questionRow.note}`, text: "" } }));
 		hubModel.fill("questions", [...ownQuestions, ...hubModel.all("questions").filter((questionRow) => questionRow.part)].sort((oneQuestion, otherQuestion) => oneQuestion.since - otherQuestion.since));
 	};
@@ -89,7 +89,7 @@ export function createLiveRig(hubModel, apiAddress, readRole) {
 	});
 	return {
 		isLive: true,
-		open({ plane, addressBook, isOccupied, onConnect, onSession, onAccount, onOldLists, openScreen }) {
+		open({ plane, addressBook, isOccupied, onConnect, onSession, onAccount, onAsks, onOldLists, openScreen }) {
 			ownAddresses = addressBook;
 			frameTransport.addEventListener("session", ({ detail: sessionData }) => {
 				const { links: linkRows, user: signedUser } = sessionData, listedIds = new Set(linkRows.map((linkRow) => linkRow.device)), isSameViewer = openedFor === (openedFor = [signedUser.account, signedUser.type, signedUser.role].join());
@@ -107,6 +107,7 @@ export function createLiveRig(hubModel, apiAddress, readRole) {
 			messageRouter.onMessage("notify-user", ({ user: signedUser }) => onSession(signedUser));
 			messageRouter.onMessage("notify-tasks", (changedTasks) => taskReader && takeTasks(changedTasks));
 			messageRouter.onMessage("notify-ask-seen", ({ ask: askId }) => hubModel.get("asks", askId) && hubModel.put("asks", { id: askId, isSeen: true }));
+			messageRouter.onMessage("notify-asks", onAsks);
 			// the service goes on with the last lists it could read
 			messageRouter.onMessage("notify-error", ({ message: faultMatter, detail: faultText }) => faultMatter === "model" && onOldLists(faultText === "read again" ? "" : faultText));
 			frameTransport.addEventListener("account", ({ detail: accountFrame }) => {
@@ -147,10 +148,10 @@ export function createLiveRig(hubModel, apiAddress, readRole) {
 			const { items: closedItems, more: hasMore } = (await frameTransport.ask("closed-read", { page: pageNumber })).arguments;
 			return { more: hasMore, rows: closedItems.map(({ member: memberName, routine: routineName, ...closedData }) => ({ ...closedData, name: memberName, note: routineName })) };
 		},
-		/** What this person asked, newest first, after the ask `afterAsk`. */
+		/** What this person asked, newest first, after the ask `afterAsk`. The first page has also what they asked for that admins decide, each with its `outcome`. */
 		async asks(afterAsk) {
-			const { items: askItems, more: hasMore } = (await frameTransport.ask("asks-read", { after: afterAsk })).arguments;
-			return { more: hasMore, rows: askItems.map(({ title: askTitle, state: askState, ...askData }) => ({ ...askData, name: askTitle, askState })) };
+			const { items: askItems, more: hasMore, requests: ownRequests = [] } = (await frameTransport.ask("asks-read", { after: afterAsk })).arguments;
+			return { more: hasMore, rows: [...askItems, ...ownRequests].map(({ title: askTitle, state: askState, ...askData }) => ({ ...askData, name: askData.kind === "person" ? nameOf(askTitle) : askTitle, askState })) };
 		},
 		/** The manuals of these kinds, as rows of the portal. */
 		manuals: async (kindNames) => (await Promise.all(kindNames.map((kindName) => frameTransport.ask("manual-list", { kind: kindName })))).flatMap(({ arguments: { kind: manualKind, entries: foundEntries } }) => foundEntries.map(({ name: projectName, title: manualTitle }) => ({ id: `${manualKind}:${projectName}`.replaceAll("/", ":"), name: manualTitle || projectName, note: manualTitle && projectName, manualKind, project: projectName }))),
@@ -178,7 +179,7 @@ export function createLiveRig(hubModel, apiAddress, readRole) {
 		async schedule() {
 			const { away: awayRows, flags: flagRows, next: nextChange, ...scheduleFacts } = (await frameTransport.ask("schedule-read")).arguments, readAt = Date.now() / 1000;
 			return [{ ...scheduleFacts, id: "now", flags: flagRows.map(({ left: secondsLeft, ...flagRow }) => ({ ...flagRow, until: secondsLeft && readAt + secondsLeft })), next: nextChange && { what: nextChange.what, at: readAt + nextChange.seconds } },
-				...awayRows.map(({ member: memberName, flag: flagName, left: secondsLeft }) => ({ id: `${flagName}:${memberName}`, name: memberName, flag: flagName, until: secondsLeft && readAt + secondsLeft }))];
+				...awayRows.map(({ member: memberName, flag: flagName, left: secondsLeft, by: setBy }) => ({ id: `${flagName}:${memberName}`, name: memberName, flag: flagName, by: setBy, until: secondsLeft && readAt + secondsLeft }))];
 		},
 		/** The subsystems of the tooling, as rows of the portal, and whether nothing there runs tasks, so that no act is offered. */
 		async subsystems() {
@@ -190,6 +191,9 @@ export function createLiveRig(hubModel, apiAddress, readRole) {
 			const { arguments: deployFacts } = await frameTransport.ask("deploy-read", { name: projectName });
 			return { ...deployFacts, runs: deployFacts.runs.map((runRow) => ({ ...runRow, state: shownState(runRow.state) })) };
 		},
+		/** The routers, as rows of the portal, each with how many changes wait for it. */
+		routing: async () => (await frameTransport.ask("routing-read")).arguments.routers.map(({ name: routerName, host: hostName, at: appliedAt, added: addedCount, changed: changedCount, removed: removedCount }) => ({ id: routerName.replaceAll("/", ":"), name: routerName, host: hostName, appliedAt, waitingCount: addedCount + changedCount + removedCount })),
+		readRouting: async (routerName) => (await frameTransport.ask("routing-read", { name: routerName })).arguments,
 		/** The commands of the tooling whose name or help holds these words, as rows of the portal. */
 		async searchHelp(queryText) {
 			const { entries: foundEntries, more: hasMore } = (await frameTransport.ask("help-search", { query: queryText })).arguments;

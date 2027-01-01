@@ -125,7 +125,10 @@ export class ItemCalendar {
 			if (askNumber !== this.#askNumber) {
 				return;
 			}
-			replaceChildren(this.#faultNode, el("find-fault", { role: "alert" }, el("span", null, readError.detail ?? readError.message), Object.assign(buttonNode("retry", null, { look: "command" }), { onclick: () => this.refresh() })));
+			replaceChildren(this.#faultNode, el("find-fault", { role: "alert" }, el("span", null, readError.detail ?? readError.message), Object.assign(buttonNode("retry", null, { look: "command" }), { onclick: () => {
+				this.#focusView();
+				this.refresh();
+			} })));
 		}
 		this.#calendarNode.removeAttribute("aria-busy");
 	}
@@ -146,6 +149,10 @@ export class ItemCalendar {
 	/** The sheet is built anew, so the focus goes to the name of the view. */
 	#openDay(dayText) {
 		this.open({ view: "day", day: dayText });
+		this.#focusView();
+	}
+
+	#focusView() {
 		this.#viewsNode.querySelector("[aria-pressed=true]").focus();
 	}
 

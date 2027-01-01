@@ -69,7 +69,6 @@
 	button.button-ok::after { content: "ОК"; }
 	button.button-leave::after { content: "Покинуть"; }
 	button.button-sign-in::after { content: "Войти"; }
-	button.button-new-version::after { content: "Загрузить"; }
 	button.button-install::after { content: "Установить"; }
 	label.label-address::before { content: "Адрес электронной почты"; }
 	label.label-code::before { content: "Код"; }

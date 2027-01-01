@@ -4,6 +4,7 @@
 import { BalloonStack } from "./balloon.js";
 import { buttonNode } from "./buttons.js";
 import { hearHints } from "./hint.js";
+import { setLevel } from "./levels.js";
 import { el } from "./markup.js";
 import { moveNode } from "./motion.js";
 import { ScreenInitial, ScreenNamed } from "./screens.js";
@@ -62,6 +63,7 @@ export class Plane {
 	#dialogMakers = new Map();
 	#stateMakers = new Map(Object.entries(BASIC_STATES).map(([stateName, stateParts]) => [stateName, () => this.enter(new ScreenNamed(this.templates, stateName, stateParts))]));
 	#lineNode = el("net-line", { class: "connection", role: "status" }, el("span"), buttonNode("retry", "retry"));
+	#lineStack = el("line-stack", { role: "status", "aria-atomic": "false" });
 
 	/** `contextOver` lets the pane of the menus lie over the page: "always", or "narrow" for a pane that stands beside the page where there is room for both. */
 	constructor(rootElement, { templates: templateSet, contextTemplate = null, contextOver = null } = {}) {
@@ -98,8 +100,10 @@ export class Plane {
 			if (contextOver) {
 				rootElement.dataset.contextOver = contextOver;
 				this.context.tabIndex = -1;
-				this.#shadeNode = rootElement.appendChild(el("pane-shade"));
-				this.#shadeNode.mltClick = () => this.closeContext();
+				this.#shadeNode = rootElement.appendChild(el("pane-shade", { role: "button" }));
+				const closeButton = buttonNode("close");
+				this.#shadeNode.mltClick = closeButton.mltClick = () => this.closeContext();
+				this.context.querySelector(":scope > menu-head")?.append(el("menu-title", { class: "menu-pane", "data-icon": "menu" }), closeButton);
 				// a window that turns puts the pane beside the page, and never lets one that stood there fall over it
 				// put off, because a size changed while sizes are told is an error of the page
 				const sizeObserver = new ResizeObserver(() => setTimeout(() => this.isContextOver && !this.#wasOver ? this.closeContext() : this.checkContext()));
@@ -108,12 +112,12 @@ export class Plane {
 			}
 		}
 
-		// both stand there from the start, because a screen reader hears only a change of what it knows
+		// all stand there from the start, because a screen reader hears only a change of what it knows
 		this.#noteNode = document.createElement("plane-note");
 		this.#noteNode.setAttribute("role", "status");
 		const planeSignal = this.#abortController.signal;
 		this.#balloonStack = new BalloonStack(planeSignal);
-		rootElement.append(this.#lineNode, this.#noteNode, this.#balloonStack.node);
+		rootElement.append(this.#lineNode, this.#lineStack, this.#noteNode, this.#balloonStack.node);
 
 		// a key still held from the act itself does not take away what the act has just said
 		["pointerdown", "keydown"].forEach((eventName) => document.addEventListener(eventName, ({ repeat: isHeld }) => { isHeld || this.#noteNode.replaceChildren(); }, { capture: true, signal: planeSignal }));
@@ -162,6 +166,8 @@ export class Plane {
 		clearTimeout(this.#noteTimer);
 		this.#noteNode.remove();
 		this.#lineNode.remove();
+		this.#lineStack.remove();
+		this.element.style.removeProperty("--lt-lines");
 		this.#shadeNode?.remove();
 		while (this.view) {
 			const leavingScreen = this.view;
@@ -271,6 +277,20 @@ export class Plane {
 	showConnection(stateWord) {
 		this.element.dataset.net = stateWord;
 		return this;
+	}
+
+	/** Shows a line at the foot of every screen until it is closed, with the button of one command. The words of `lineId` stand in the stylesheet of the language, and `text` is data. The same `lineId` again takes the place of its line. Gives what closes it. */
+	showLine(lineId, { text: lineText, level: levelName, command: commandName, argument: commandArgument } = {}) {
+		const lineNode = setLevel(el("net-line", { class: lineId }, el("span", null, lineText), commandName && buttonNode(commandName, commandName, { argument: commandArgument })), levelName);
+		const sameLine = [...this.#lineStack.children].find(({ className: shownId }) => shownId === lineId);
+		sameLine ? sameLine.replaceWith(lineNode) : this.#lineStack.append(lineNode);
+		this.element.style.setProperty("--lt-lines", this.#lineStack.childElementCount);
+		return () => {
+			const hadFocus = lineNode.contains(document.activeElement);
+			lineNode.remove();
+			this.element.style.setProperty("--lt-lines", this.#lineStack.childElementCount);
+			hadFocus && this.view?.screen.focus({ preventScroll: true });
+		};
 	}
 
 	/** Gives every `screen-foot` the line of the organisation, a plain text. An empty one takes it away. */

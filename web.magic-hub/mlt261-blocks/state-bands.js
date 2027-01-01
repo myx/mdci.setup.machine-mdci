@@ -167,9 +167,11 @@ export function stateBandsNode(givenData, menuNodeOf) {
 	/** The latest first. It is built when a person opens it. */
 	const fillChanges = () => {
 		const shownChanges = !changesNode.open ? [] : bandsNow.bandRows.flatMap(({ itemName, heldSpans }) => heldSpans.map((heldSpan) => ({ ...heldSpan, itemName }))).sort((oneSpan, otherSpan) => otherSpan.fromTime - oneSpan.fromTime).slice(0, MOST_LISTED);
-		changesNode.replaceChildren(changesNode.firstElementChild, ...shownChanges.length > 0 ? [el("ul", null, ...shownChanges.map(({ itemName, stateName, changeMoment, fromTime, untilTime, noteText }) => el("li", null,
+		// the line that opens it stays where it is, with its focus
+		changesNode.querySelector("ul")?.remove();
+		shownChanges.length > 0 && changesNode.append(el("ul", null, ...shownChanges.map(({ itemName, stateName, changeMoment, fromTime, untilTime, noteText }) => el("li", null,
 			el("b", null, itemName), valueNode(stateName, { kind: "state" }), valueNode(changeMoment, { kind: "moment" }), el("span", null, valueNode(Math.round((untilTime - fromTime) / 1000), { kind: "period" })), noteText && el("small", null, noteText)
-		)))] : []);
+		))));
 	};
 
 	/** One row, new or drawn before. Its commands stay while they are the same. */
