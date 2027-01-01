@@ -516,6 +516,22 @@ await runCases({
 		await hubStage.find("index-menu button[data-arg=sessions][aria-pressed=true]");
 	},
 
+	async "figures: token counts are compact, while the session counts beside them stay exact"(hubStage) {
+		const tokensPanel = { name: "tokens", label: "Tokens Of The Sessions", words: "", figures: [
+			figureRow("running", "Running Sessions Tokens", "179106192"),
+			figureRow("running-sessions", "Running Sessions Counted", "1200"),
+			figureRow("running-average", "Average Per Running Session", "179106192"),
+			figureRow("finished-today", "Finished Today Tokens", "3383843740"),
+			figureRow("finished-today-sessions", "Finished Today Sessions Counted", "2100"),
+			figureRow("finished-today-average", "Average Per Finished Session", "161135416"),
+			figureRow("not-whole", "Sessions Not Whole", "1500")
+		] };
+		await hubStage.open(createService({ "dashboard-read": () => panelsAnswer([tokensPanel]) }).openOptions);
+		await hubStage.find("index-list board-panel[data-panel=tokens]");
+		assertEqual(hubStage.texts("board-panel[data-panel=tokens] dd"), ["179M", "1,200", "179M", "3.38B", "2,100", "161M", "1,500"], "compact token values and exact session counts");
+		assertEqual(hubStage.findAll("board-panel[data-panel=tokens] dd [title]").map((tokenNode) => tokenNode.title), ["179,106,192", "179,106,192", "3,383,843,740", "161,135,416"], "the exact count in each token hint");
+	},
+
 	async "health: what is not well stands above the figures, the worst first, with its value and its way"(hubStage) {
 		await hubStage.open(createService({ "dashboard-read": () => panelsAnswer() }).openOptions);
 		await hubStage.find(ALARM_TILES);
@@ -599,7 +615,8 @@ await runCases({
 		const topPanel = { name: "top-sessions", label: "Top Sessions By Tokens", words: "", figures: [figureRow("top-1", "Night watch+", "4000", { share: 40 }), figureRow("top-2", "s-hall", "3000", { share: 30 }), figureRow("rest", "Other Sessions Tokens", "3000", { share: 30 }), figureRow("rest-sessions", "Other Sessions Counted", "7")] };
 		await hubStage.open(createService({ "dashboard-read": () => panelsAnswer([...PANEL_ROWS, topPanel]) }).openOptions);
 		await hubStage.find("index-list board-panel[data-panel=top-sessions] ranked-row");
-		assertEqual(hubStage.texts("board-panel[data-panel=top-sessions] ranked-row > b").map((figureText) => figureText.replace(/\D/g, "")), ["4000", "3000", "3000"], "the figures, the greatest first and the others last");
+		assertEqual(hubStage.texts("board-panel[data-panel=top-sessions] ranked-row > b"), ["4K", "3K", "3K"], "the compact token figures, the greatest first and the others last");
+		assertEqual(hubStage.findAll("board-panel[data-panel=top-sessions] ranked-row > b [title]").map((tokenNode) => tokenNode.title), ["4,000", "3,000", "3,000"], "the exact counts in the token hints");
 		assertEqual(["Night watch+", "s-hall", "7"].map((wantedText, rowIndex) => hubStage.findAll("board-panel[data-panel=top-sessions] ranked-row")[rowIndex].textContent.includes(wantedText)), [true, true, true], "the names, and how many the others are");
 		assertEqual(hubStage.findAll("board-panel[data-panel=top-sessions] dt, board-panel[data-panel=sessions] ranked-row").length, 0, "no figure stands twice, and no other panel is ranked");
 	},

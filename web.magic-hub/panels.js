@@ -25,6 +25,7 @@ const EMPTY_PANELS = ["sessions", "pending"];
 const WORDED_VALUES = ["runs", "stopped", "not-started", "unknown", "no-end"];
 const valueWord = (valueText) => WORDED_VALUES.includes(valueText) ? wordNode(`value-${valueText}`) : valueText;
 const UNIT_KINDS = { bytes: "bytes", seconds: "period" };
+const TOKEN_FIGURE_NAMES = ["running", "running-average", "finished-today", "finished-today-average"];
 
 const wordNode = (wordKey) => el("span", { "data-t": wordKey });
 
@@ -81,7 +82,7 @@ export function panelRecord(panelRow, canOpen, canOpenCharts) {
 		stopped: panelName === "services" ? panelFigures.filter(({ name: figureKey, value: figureValue }) => ["schedule-thread", "comms-reader"].includes(figureKey) && ["stopped", "not-started"].includes(figureValue)).map(({ name: figureKey }) => figureKey) : [],
 		// what a person hides in its own view stays on the Dashboard, so the two have an ID each
 		blocks: panelChart ? [{ ...chartRecord(panelRow), id: `panel/${panelName}`, isFixed: true }] : panelName === "top-sessions" && panelFigures.length ? [{
-			kind: "ranked", items: panelFigures.filter(({ name: figureKey }) => figureKey.startsWith("top-")).map(({ name: placeName, label: sessionName, value: tokenCount }) => ({ id: placeName, name: sessionName, value: Number(tokenCount) })),
+			kind: "ranked", measure: { kind: "number", isCompact: true }, items: panelFigures.filter(({ name: figureKey }) => figureKey.startsWith("top-")).map(({ name: placeName, label: sessionName, value: tokenCount }) => ({ id: placeName, name: sessionName, value: Number(tokenCount) })),
 			leftOut: othersOf("rest") && { value: othersOf("rest"), count: othersOf("rest-sessions") }
 		}] : [gaugeRows.length > 0 && { kind: "gauges", drawAs: "bars", items: gaugeRows.map((figureData) => {
 			const { name: gaugeName, value: valueText, unit: unitName, limit: limitCount, warnFrom, badFrom } = figureData;
@@ -89,10 +90,12 @@ export function panelRecord(panelRow, canOpen, canOpenCharts) {
 		}) }, plainRows.length > 0 && { kind: "figures", items: plainRows.map((figureData) => {
 			const { value: valueText, unit: unitName, level: levelName, share: shareCount } = figureData;
 			const noteNodes = [levelName === "warn" || levelName === "bad" ? el("span", { "data-i": "warn" }, wordNode(`level-${levelName}`)) : null, shareCount === null ? null : valueNode(shareCount, { kind: "percent" })].filter((noteNode) => noteNode !== null);
+			const isCompact = panelName === "tokens" && TOKEN_FIGURE_NAMES.includes(figureData.name);
 			return {
 				name: figureName(panelName, figureData),
 				value: valueText === "" ? "–" : Number(valueText),
-				kind: UNIT_KINDS[unitName],
+				kind: isCompact ? "number" : UNIT_KINDS[unitName],
+				isCompact,
 				state: levelName,
 				note: noteNodes.length === 2 ? [noteNodes[0], " ", noteNodes[1]] : noteNodes[0]
 			};

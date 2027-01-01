@@ -259,8 +259,19 @@ const VALUE_WRITERS = {
 		const phoneText = String(phoneValue), plainNumber = plainPhone(phoneText);
 		return PHONE_SHAPE.test(phoneText) ? linkNode(`tel:${plainNumber}`, isGrouped ? formatText(plainNumber, phoneFormat(plainNumber)) : phoneText) : phoneText;
 	},
-	number: (shownNumber, fieldData) => typeof shownNumber !== "number" ? valueNode(shownNumber)
-		: writtenText(() => [shownNumber.toLocaleString(pageLanguage(), { minimumFractionDigits: fieldData.digits, maximumFractionDigits: fieldData.digits }), fieldData.unit].filter(Boolean).join(" ")),
+	number(shownNumber, fieldData) {
+		if (typeof shownNumber !== "number") {
+			return valueNode(shownNumber);
+		}
+		if (fieldData.isCompact) {
+			const compactNode = el("span");
+			return keepWritten(compactNode, () => {
+				compactNode.textContent = [shownNumber.toLocaleString(pageLanguage(), { notation: "compact", maximumSignificantDigits: 3 }), fieldData.unit].filter(Boolean).join(" ");
+				compactNode.title = [shownNumber.toLocaleString(pageLanguage()), fieldData.unit].filter(Boolean).join(" ");
+			});
+		}
+		return writtenText(() => [shownNumber.toLocaleString(pageLanguage(), { minimumFractionDigits: fieldData.digits, maximumFractionDigits: fieldData.digits }), fieldData.unit].filter(Boolean).join(" "));
+	},
 	map: (shownMap) => typeof shownMap !== "object" ? plainText(shownMap)
 		: el("dl", null, Object.entries(shownMap).map(([entryName, entryText]) => [el("dt", null, entryName), el("dd", null, entryText)])),
 	week(hourList) {
