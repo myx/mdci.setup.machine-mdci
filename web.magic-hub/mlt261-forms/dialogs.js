@@ -52,10 +52,11 @@ class ScreenDialog extends ScreenModal {
 		const knownForm = formOf(dialogData.formId ?? dialogId);
 		const {
 			kind: dialogKind = dialogData.icon ? undefined : dialogRow.kind, icon: iconName = dialogData.kind ? LEVEL_ICONS[KIND_LEVEL[dialogKind]] : knownForm?.icon ?? dialogRow.icon ?? LEVEL_ICONS[KIND_LEVEL[dialogKind]],
-			title: titleText, text: bodyText, about: aboutNodes = [], detail: detailText, link: linkAddress,
+			title: titleText, titleShort: titleShortText, text: bodyText, about: aboutNodes = [], detail: detailText, link: linkAddress,
 			formId = dialogId, fields: addedFields = [], values: startValues, commands: commandNames = knownForm?.commands ?? dialogRow.commands ?? [],
 			word: neededWord, plan: planName, askPlan, blocks: readBlocks, send: sendValues
 		} = dialogData;
+		const dialogTitle = titleShortText ?? titleText;
 		if (dialogRow.needsWord && !neededWord) {
 			throw new Error(`mlt: the dialog '${dialogId}' needs a word`);
 		}
@@ -96,7 +97,7 @@ class ScreenDialog extends ScreenModal {
 		} else {
 			this.screen.dataset.tone = iconName;
 		}
-		this.screen.querySelector("header-body")?.append(titleText instanceof Node ? titleText : el("b", { class: titleText ? null : `dialog-${knownForm ? formId : dialogId}` }, titleText));
+		this.screen.querySelector("header-body")?.append(dialogTitle instanceof Node ? dialogTitle : el("b", { class: dialogTitle ? null : `dialog-${knownForm ? formId : dialogId}` }, dialogTitle));
 		this.screen.querySelector(".button-close")?.setAttribute("mlt-click", "close");
 		const bodyNode = this.screen.querySelector("modal-body");
 		bodyNode.querySelector("view-image")?.setAttribute("data-i", iconName);

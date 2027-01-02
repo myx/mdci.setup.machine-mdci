@@ -14,9 +14,11 @@ let choiceNumber = 0;
 /** What an option shows: its name with its icon, and the hint or the reason why it cannot be chosen. `hearWords` is told the text of a name that is an element. */
 function createOptionParts(optionData, isShort = false, hearWords = null) {
 	const noteText = optionData.refusal || optionData.hint;
+	const shownName = hearWords && hasNodeName(optionData) ? wordsNode(optionData, hearWords) : isShort && optionData.titleShort || nameNodes(optionData);
+	const nameContent = optionData.titleShort && !isShort ? [el("option-full", null, shownName), el("option-short", { "data-short": optionData.titleShort })] : shownName;
 	return [
-		el("option-name", { "data-icon": optionData.icon, title: isShort && optionData.shortName && !hasNodeName(optionData) ? optionName(optionData) : null },
-			hearWords && hasNodeName(optionData) ? wordsNode(optionData, hearWords) : isShort && optionData.shortName || nameNodes(optionData)),
+		el("option-name", { "data-icon": optionData.icon, title: isShort && optionData.titleShort && !hasNodeName(optionData) ? optionName(optionData) : null },
+			nameContent),
 		noteText ? el("small", null, noteText) : null
 	];
 }
@@ -52,7 +54,7 @@ function createSearchControl(fieldData, isSeveral, formTools) {
 		const optionEntry = { optionData, isFound, takenId: isNone ? null : optionId(optionData) };
 		const takeWords = (shownName) => {
 			optionEntry.shownName = shownName;
-			optionEntry.foldedText = isNone ? "" : foldText([shownName, optionData.shortName, optionData.hint, optionId(optionData)].join(" "));
+			optionEntry.foldedText = isNone ? "" : foldText([shownName, optionData.titleShort, optionData.hint, optionId(optionData)].join(" "));
 		};
 		takeWords(optionName(optionData));
 		optionEntry.itemNode = el("list-option", { role: "option", id: `${listName}-${entryNumber}`, class: isNone ? "option-none" : null, "aria-disabled": optionData.refusal ? "true" : null },
@@ -570,14 +572,14 @@ export const FIELD_KINDS = {
 	elapsed: createShownControl,
 	list: createShownControl,
 
-	text(fieldData) {
+	string(fieldData) {
 		const inputNode = el("input", { type: "text", autocomplete: fieldData.autocomplete ?? "off" });
 		return fieldData.format ? createFormatControl(inputNode, fieldData) : createTextControl(inputNode, fieldData);
 	},
 
 	password: (fieldData) => createTextControl(el("input", { type: "password", autocomplete: fieldData.autocomplete ?? "off" }), fieldData),
 
-	long: (fieldData) => createTextControl(el("textarea", { rows: 4 }), fieldData),
+	text: (fieldData) => createTextControl(el("textarea", { rows: 4 }), fieldData),
 
 	/** Typed only where the field says `isTyped`, else shown. */
 	code(fieldData) {
@@ -815,7 +817,7 @@ export const FIELD_KINDS = {
 	/** Names with values, typed as rows. The value is a record of texts by name. */
 	map(fieldData, formTools) {
 		// the names of the two fields are the map's own, so the words of their labels reach no field of a service
-		const rowsControl = FIELD_KINDS.rows({ ...fieldData, fields: [{ name: "mapName", kind: "text" }, { name: "mapValue", kind: "text" }] }, formTools, (rowList) => {
+		const rowsControl = FIELD_KINDS.rows({ ...fieldData, fields: [{ name: "mapName", kind: "string" }, { name: "mapValue", kind: "string" }] }, formTools, (rowList) => {
 			const takenNames = new Set();
 			return rowList.map(({ mapName, mapValue }) => {
 				const isWrong = mapName === "" ? mapValue !== "" : takenNames.has(mapName);

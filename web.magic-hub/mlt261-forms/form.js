@@ -17,7 +17,7 @@ export const formOf = (formId) => formById.get(formId);
 
 addForms({
 	"sign-in-address": { fields: [{ name: "address", kind: "mail", required: true, autocomplete: "username" }], commands: ["sign-in"] },
-	"sign-in-code": { fields: [{ name: "code", kind: "text", required: true, autocomplete: "one-time-code" }], commands: ["sign-in"] },
+	"sign-in-code": { fields: [{ name: "code", kind: "string", required: true, autocomplete: "one-time-code" }], commands: ["sign-in"] },
 	"sign-in-password": { fields: [{ name: "address", kind: "mail", required: true, autocomplete: "username" }, { name: "password", kind: "password", required: true, autocomplete: "current-password" }], commands: ["sign-in"] }
 });
 
@@ -174,7 +174,7 @@ export class Form {
 			return;
 		}
 		this.#closeReview();
-		const wordGroup = new FieldGroup(neededWord ? [{ name: "word", kind: "text", required: true, hint: neededWord, pattern: neededWord.replace(/[\\^$.*+?()[\]{}|/]/g, "\\$&") }] : [], { controls: {} });
+		const wordGroup = new FieldGroup(neededWord ? [{ name: "word", kind: "string", required: true, hint: neededWord, pattern: neededWord.replace(/[\\^$.*+?()[\]{}|/]/g, "\\$&") }] : [], { controls: {} });
 		const reviewNode = el("form-review", { tabindex: "-1" }, planNodes, ...wordGroup.nodes.values());
 		// the Enter key would run the first command of the form
 		reviewNode.addEventListener("keydown", (keyEvent) => {

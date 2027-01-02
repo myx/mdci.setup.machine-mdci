@@ -53,6 +53,8 @@ export { ItemList } from "./item-list.js";
 export { testerMenu } from "./tester.js";
 export { interfaceMenu } from "./interface.js";
 export { SidePane } from "./side-pane.js";
+export { ZOOM_NAMES, zoomOf } from "./zoom.js";
+export { Container } from "./container.js";
 export { valueNode, linkNode, tagsNode, momentDate, momentNode, textNodes, optionId, optionName } from "./values.js";
 
 export const VERSION = "mlt261";

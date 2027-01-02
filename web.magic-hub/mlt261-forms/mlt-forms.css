@@ -178,6 +178,32 @@
 		vertical-align: text-bottom;
 	}
 
+	option-name > option-short {
+		display: none;
+	}
+
+	option-name > option-short::before {
+		content: attr(data-short);
+	}
+
+	@container plane (inline-size < 30em) {
+		option-name > option-full:has(+ option-short) {
+			display: none;
+		}
+
+		option-name > option-full + option-short {
+			display: inline;
+		}
+	}
+
+	:is([data-zoom="column"], [data-zoom="cell"], [data-zoom="compact"]) option-name > option-full:has(+ option-short) {
+		display: none;
+	}
+
+	:is([data-zoom="column"], [data-zoom="cell"], [data-zoom="compact"]) option-name > option-full + option-short {
+		display: inline;
+	}
+
 	form-choice[data-shows="tabs"] {
 		display: flex;
 		flex-wrap: wrap;

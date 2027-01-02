@@ -3130,6 +3130,10 @@
 		font-size: 0;
 	}
 
+	:is([data-zoom="compact"], [data-zoom="cell"], [data-zoom="column"]) value-copy > .button-copy {
+		display: none;
+	}
+
 	value-copy:is(.copied, .refused)::after {
 		contain: inline-size;
 		flex-basis: 100%;
@@ -3404,6 +3408,10 @@
 		:is(view-text, view-block) a[href]::after {
 			content: " (" attr(href) ")";
 			opacity: .7;
+		}
+
+		:is(button, view-commands, form-commands) {
+			display: none;
 		}
 	}
 

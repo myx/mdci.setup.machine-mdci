@@ -8,10 +8,12 @@ import { ItemCalendar } from "../mlt261/item-calendar.js";
 import { itemNode, stepNode } from "../mlt261/items.js";
 import { setLevel } from "../mlt261/levels.js";
 import { el, frag, raiseState, safeUrl } from "../mlt261/markup.js";
+import { Container } from "../mlt261/container.js";
 import { openPanel } from "../mlt261/panel.js";
 import { PartFinder } from "../mlt261/part-finder.js";
 import { shapeNode } from "../mlt261/shape.js";
-import { linkNode, valueNode } from "../mlt261/values.js";
+import { AE3_TYPE_KINDS, AE3_VARIANT_KINDS, linkNode, valueNode } from "../mlt261/values.js";
+import { ZOOM_NAMES } from "../mlt261/zoom.js";
 import { CHART_FORMS } from "./chart-forms.js";
 import { chartNodes } from "./chart-view.js";
 import { compareNodes } from "./compare.js";
@@ -50,14 +52,55 @@ export function showPart(textNode, partKey) {
 	return headingNode !== null;
 }
 
-const fieldLabel = (fieldData) => fieldData.shortLabel ?? fieldData.label ?? fieldData.name;
+const fieldLabel = (fieldData) => fieldData.titleShort ?? fieldData.label ?? fieldData.title ?? fieldData.name;
 /** The whole name as a hint, where a short one stands. */
-const labelTitle = (fieldData) => fieldData.shortLabel && (fieldData.label ?? fieldData.name);
+const labelTitle = (fieldData) => fieldData.titleShort && (fieldData.label ?? fieldData.title ?? fieldData.name);
+
+const AE3_LAYOUT_KINDS = { "data-view": "record", view: "record", "data-table": "table", "data-list": "table", "data-form": "form", form: "form", "select-view": "select", message: "message" };
+const ae3Field = (fieldData) => {
+	if (!fieldData || Array.isArray(fieldData)) return fieldData;
+	const optionList = fieldData.options ?? fieldData.option;
+	const fieldKind = fieldData.kind ?? AE3_VARIANT_KINDS[fieldData.variant] ?? AE3_TYPE_KINDS[fieldData.type];
+	return { ...fieldData,
+		...fieldData.name === undefined && fieldData.id !== undefined && { name: fieldData.id },
+		...fieldData.label === undefined && fieldData.title !== undefined && { label: fieldData.title },
+		...fieldKind !== undefined && { kind: fieldKind },
+		...fieldData.type === "hidden" && { hidden: true },
+		...optionList && Array.isArray(optionList) && { options: optionList.map((optionData) => optionData && typeof optionData === "object" ? { ...optionData, id: optionData.id ?? optionData.value, name: optionData.name ?? optionData.title, ...optionData.icon === undefined && fieldData.icon !== undefined && { icon: fieldData.icon } } : optionData) } };
+};
+const ae3LayoutData = (blockData) => {
+	const kind = AE3_LAYOUT_KINDS[blockData.layout];
+	if (kind === undefined) return blockData;
+	if (blockData.prefix || blockData.suffix) {
+		const { prefix, suffix, ...mainData } = blockData;
+		return { kind: "list", zoom: blockData.zoom, items: [prefix && ae3LayoutData(prefix), ae3LayoutData(mainData), suffix && ae3LayoutData(suffix)].filter(Boolean) };
+	}
+	const fieldList = Array.isArray(blockData.fields) ? blockData.fields : blockData.fields?.field;
+	const submitSource = blockData.submit ?? (Array.isArray(blockData.fields) ? undefined : blockData.fields?.submit);
+	const submitList = submitSource === undefined ? [] : Array.isArray(submitSource) ? submitSource : [submitSource];
+	return { ...blockData, kind, title: blockData.title ?? blockData.attributes?.title,
+		...fieldList && Array.isArray(fieldList) && { fields: fieldList.map((fieldData) => {
+			const mappedField = ae3Field(fieldData);
+			return kind === "form" && mappedField && !Array.isArray(mappedField) && mappedField.kind === undefined ? { ...mappedField, kind: "string" } : mappedField;
+		}) },
+		...blockData.columns && Array.isArray(blockData.columns) && { columns: blockData.columns.map(ae3Field) },
+		...blockData.layout === "view" && blockData.values === undefined && { values: blockData },
+		...kind === "select" && blockData.options && { options: blockData.options.map((optionData) => optionData.layout && !optionData.block ? { ...optionData, name: optionData.name ?? optionData.title, block: { ...optionData, title: undefined } } : { ...optionData, name: optionData.name ?? optionData.title }) },
+		...submitList.length > 0 && { commands: submitList.map((commandData) => ({ ...commandData, name: commandData.name ?? commandData.title, label: commandData.label ?? commandData.title })) },
+		...kind === "message" && { text: blockData.text ?? blockData.message } };
+};
 
 /** What stands in the place of a value: a block of its own where the value has a `kind`, which in a map is a name like any other, a table for the rows of a field, or the value as its field writes it. That one is a link where another field holds its address. */
 function placedNode(shownValue, fieldData, valuePath, blockTools, linkAddress) {
+	if (shownValue?.layout === "formatted" && shownValue.variant === "view") return blockNode({ kind: "record", fields: shownValue.fields?.field ?? shownValue.fields ?? [], values: shownValue.value ?? shownValue.values ?? {} }, valuePath, blockTools);
+	if (shownValue?.layout === "formatted" && shownValue.variant === "rows" && (shownValue.columns || shownValue.fields)) return blockNode({ kind: "table", columns: (shownValue.columns ?? shownValue.fields?.field ?? shownValue.fields).map(ae3Field), rows: shownValue.value ?? shownValue.rows ?? [] }, valuePath, blockTools);
+	if (shownValue?.layout === "formatted" && shownValue.variant === "list" && (shownValue.columns || shownValue.fields)) return blockNode({ kind: "table", columns: (shownValue.columns ?? shownValue.fields?.field ?? shownValue.fields).map(ae3Field), rows: shownValue.value ?? shownValue.rows ?? [] }, valuePath, blockTools);
 	return shownValue?.kind && fieldData.kind !== "map" ? blockNode(shownValue, valuePath, blockTools)
 		: fieldData.kind === "rows" ? blockNode({ kind: "table", columns: fieldData.fields, rows: (shownValue ?? []).map((rowValues) => ({ cells: rowValues })) }, valuePath, blockTools)
+		: fieldData.kind === "group" ? blockNode({ kind: "record", fields: fieldData.fields, values: shownValue ?? {} }, valuePath, blockTools)
+		: fieldData.variant === "view" ? blockNode({ kind: "record", fields: fieldData.fields?.field ?? fieldData.fields ?? [], values: shownValue ?? {} }, valuePath, blockTools)
+		: fieldData.variant === "list" && fieldData.columns ? blockNode({ kind: "table", columns: fieldData.columns.map(ae3Field), rows: shownValue ?? [] }, valuePath, blockTools)
+		: fieldData.variant === "rows" && (fieldData.columns || fieldData.fields) ? blockNode({ kind: "table", columns: (fieldData.columns ?? fieldData.fields?.field ?? fieldData.fields).map(ae3Field), rows: shownValue ?? [] }, valuePath, blockTools)
 		: linkAddress ? linkNode(linkAddress, valueNode(shownValue ?? linkAddress, fieldData))
 		: valueNode(shownValue, fieldData);
 }
@@ -67,6 +110,7 @@ const barLanguages = new WeakMap();
 
 /** The buttons of a menu or of a bar, with those marked `isMore` folded. Null where the application gives none. */
 function itemsNode(itemList, listPath, blockTools) {
+	if (blockTools.isReader) return null;
 	// data that names a subject gets what the application offers for it, and can name no command itself
 	if (!Array.isArray(itemList)) {
 		const setButtons = commandButtons(itemList);
@@ -147,15 +191,22 @@ export const BLOCK_KINDS = {
 			if (!fieldData.hidden && (valueContent || !fieldValue?.kind)) {
 				(fieldData.isExtra ? extraNodes : shownNodes).push(
 					el("dt", { "data-icon": fieldData.icon, title: labelTitle(fieldData), class: fieldData.isMarked && "marked" }, fieldLabel(fieldData)),
-					el("dd", null, valueContent, fieldData.hint && el("small", null, fieldData.hint)));
+					el("dd", { "data-field": fieldData.name }, valueContent, fieldData.hint && el("small", null, fieldData.hint)));
 			}
 		});
 		return [el("dl", null, ...shownNodes), extraNodes.length > 0 && el("details", null, el("summary", { class: "all-fields" }), el("dl", null, ...extraNodes))];
 	},
 
 	/** With `hasCopy` the address itself is shown, beside the button that copies it. */
-	link: (blockData) => [blockData.hasCopy ? [blockData.name && el("b", { "data-icon": blockData.icon }, blockData.name), copyNode(blockData.address)] : valueNode(blockData, { kind: "link" }),
-		blockData.hint && el("small", null, blockData.hint)],
+	link: (blockData, blockPath, blockTools) => {
+		const linkValueNode = valueNode(blockData, { kind: "link" });
+		return [
+			blockTools.isReader || blockData.hasCopy === false ? linkValueNode
+				: blockData.hasCopy === true ? [blockData.name && el("b", { "data-icon": blockData.icon }, blockData.name), copyNode(blockData.address)]
+					: copyNode(blockData.address, linkValueNode),
+			blockData.hint && el("small", null, blockData.hint)
+		];
+	},
 
 	/** Plays an address of the `filmHosts` of the application, and loads nothing before the press. Any other address, and a film that does not play, is a link. */
 	video(blockData, blockPath, blockTools) {
@@ -198,19 +249,24 @@ export const BLOCK_KINDS = {
 
 	/** A column is a name, or a declaration as a form takes it. A row is a list of cells, or `{ cells, menu }`, where `cells` may name the columns. The cell of a column of the kind `command` is an item as in a menu. */
 	table(blockData, blockPath, blockTools) {
-		const menuNodes = blockData.rows.map((tableRow, rowIndex) => (tableRow.menu?.length ? blockTools.menuNode(`${blockPath}/${rowIndex}`, tableRow) : null)), hasMenus = menuNodes.some(Boolean), columnList = blockData.columns?.map((columnData) => typeof columnData === "object" ? columnData : { label: columnData });
+		const menuNodes = blockTools.isReader ? blockData.rows.map(() => null) : blockData.rows.map((tableRow, rowIndex) => (tableRow.menu?.length ? blockTools.menuNode(`${blockPath}/${rowIndex}`, tableRow) : null)), hasMenus = menuNodes.some(Boolean), columnList = blockData.columns?.map((columnData) => typeof columnData === "object" ? columnData : { label: columnData });
 		// where the address of a column stands in its row
 		const addressPlaces = columnList?.map((columnData) => columnData.addressFrom ? columnList.findIndex((otherColumn) => otherColumn.name === columnData.addressFrom) : -1);
 		const drawCell = (cellValue, columnData, cellPath, linkAddress) => !columnData.hidden && el("td", { "data-column": fieldLabel(columnData), "data-common-head": columnData.group, "data-kind": columnData.kind }, columnData.kind === "command" ? cellValue && blockTools.itemNode(cellValue, cellPath) : placedNode(cellValue, columnData, cellPath, blockTools, linkAddress));
-		return el("block-table", null, el("table", null,
+		const tableNode = el("block-table", null, el("table", null,
 			columnList && el("thead", null, commonHeads(columnList.filter(({ hidden: isHidden }) => !isHidden), Number(Boolean(blockData.hasNumbers)), Number(hasMenus)),
 				el("tr", null, blockData.hasNumbers && el("td"), ...columnList.map((columnData) => !columnData.hidden && el("th", { "data-kind": columnData.kind, title: labelTitle(columnData) }, columnData.icon ? el("span", { "data-icon": columnData.icon }, fieldLabel(columnData)) : fieldLabel(columnData))), hasMenus && el("th"))),
 			el("tbody", null, ...blockData.rows.map((tableRow, rowIndex) => {
-				const rowCells = tableRow.cells ?? tableRow, cellValues = Array.isArray(rowCells) ? rowCells : columnList.map((columnData) => rowCells[columnData.name]);
+				const rowCells = tableRow.cells ?? tableRow, cellValues = Array.isArray(rowCells) ? rowCells : columnList.map((columnData) => columnData.name === "." ? rowCells : rowCells[columnData.name]);
 				return el("tr", null, blockData.hasNumbers && el("td", { class: "row-number" }, String(rowIndex + 1)),
 					...cellValues.map((cellValue, cellIndex) => drawCell(cellValue, columnList?.[cellIndex] ?? {}, `${blockPath}/${rowIndex}/${cellIndex}`, cellValues[addressPlaces?.[cellIndex]])),
 					hasMenus && el("td", { class: "row-menu" }, menuNodes[rowIndex]));
 			}))));
+		tableNode.cell = (rowIndex, columnIndex) => {
+			const cellNode = tableNode.querySelectorAll("tbody > tr")[rowIndex]?.querySelectorAll("td[data-column]")[columnIndex];
+			return cellNode ? new Container(cellNode) : null;
+		};
+		return tableNode;
 	},
 
 	menu: (blockData, blockPath, blockTools) => itemsNode(blockData.items, blockPath, blockTools),
@@ -226,7 +282,7 @@ export const BLOCK_KINDS = {
 		choiceNumber += 1;
 		const detailName = `mlt-select-${choiceNumber}`, offerNodes = blockData.options.map((offerData, offerIndex) => {
 			const innerNode = blockNode(offerData.block, `${blockPath}/${offerIndex}`, blockTools);
-			return innerNode && el("details", { name: detailName, open: offerData.isOpen }, el("summary", null, offerData.name), innerNode);
+			return innerNode && el("details", { name: detailName, open: offerData.isOpen }, el("summary", { "data-icon": offerData.icon }, offerData.name), innerNode);
 		});
 		return offerNodes.some(Boolean) ? offerNodes : null;
 	},
@@ -386,10 +442,21 @@ const titleNode = ({ kind: blockKind, sources: sourceList, isFixed, title: block
 
 /** One block on screen: the drawing of the application for its `id`, then for its kind, then the one here. A kind nobody knows shows the text it carries, so a newer service stays readable. The bar of its `commands` stands below, and the button of its `help` beside the title. Null where there is neither content nor bar. */
 export function blockNode(blockData, blockPath, blockTools) {
+	blockData = ae3LayoutData(blockData);
+	if (blockTools.isReader && blockData.kind === "menu") return null;
+	if (blockTools.isReader && blockData.kind === "tabs") return blockNode({ kind: "columns", title: blockData.title, blocks: blockData.pages.filter((pageData) => pageData.block).map((pageData) => pageData.block), zoom: blockData.zoom }, blockPath, blockTools);
+	if (blockTools.isReader && blockData.kind === "select") return blockNode({ kind: "columns", title: blockData.title, blocks: blockData.options.filter((optionData) => optionData.block).map((optionData) => optionData.block), zoom: blockData.zoom }, blockPath, blockTools);
+	if (blockTools.isReader && blockData.kind === "form") {
+		const formFields = blockData.fields ?? [];
+		blockData = { ...blockData, kind: "record", fields: formFields, values: blockData.values ?? Object.fromEntries(formFields.filter((fieldData) => fieldData && !Array.isArray(fieldData) && fieldData.name !== undefined).map((fieldData) => [fieldData.name, fieldData.value])) };
+	}
+	if (blockData.zoom !== undefined && !ZOOM_NAMES.includes(blockData.zoom)) {
+		throw new TypeError(`The zoom of a block is ${ZOOM_NAMES.join(", ")}, not ${blockData.zoom}`);
+	}
 	const { byId = {}, byKind } = blockTools.drawings ?? {}, kindTable = { ...BLOCK_KINDS, ...byKind };
 	const drawNode = Object.hasOwn(byId, blockData.id) ? byId[blockData.id] : Object.hasOwn(kindTable, blockData.kind) ? kindTable[blockData.kind] : BLOCK_KINDS.text;
-	const drawnContent = drawNode(blockData, blockPath, blockTools), commandBar = blockData.commands && itemsNode(blockData.commands, `${blockPath}/commands`, blockTools);
-	const helpButton = blockData.help && buttonNode("help");
+	const drawnContent = drawNode(blockData, blockPath, blockTools), commandBar = !blockTools.isReader && blockData.commands && itemsNode(blockData.commands, `${blockPath}/commands`, blockTools);
+	const helpButton = !blockTools.isReader && blockData.help && buttonNode("help");
 	if (helpButton) {
 		helpButton.setAttribute("aria-expanded", "false");
 		helpButton.addEventListener("click", () => {
@@ -399,7 +466,36 @@ export function blockNode(blockData, blockPath, blockTools) {
 			helpNode.contains(document.activeElement) || helpNode.focus({ preventScroll: true });
 		});
 	}
-	return (commandBar || drawnContent) && el("view-block", { "data-kind": blockData.kind, "data-id": blockData.id }, blockData.title ? el("h2", null, titleNode(blockData, blockTools), helpButton) : helpButton, drawnContent, commandBar);
+	const drawnBlock = (commandBar || drawnContent) && el("view-block", { "data-kind": blockData.kind, "data-id": blockData.id, "data-zoom": blockData.zoom }, blockData.title ? el("h2", null, titleNode(blockData, blockTools), helpButton) : helpButton, drawnContent, commandBar);
+	if (drawnBlock) {
+		drawnBlock.mltUpdate = (nextBlockData) => updateBlock(drawnBlock, nextBlockData, blockPath, blockTools);
+		blockData.kind === "table" && (drawnBlock.cell = (rowIndex, columnIndex) => drawnBlock.querySelector(":scope > block-table")?.cell(rowIndex, columnIndex) ?? null);
+		blockData.kind === "columns" && (drawnBlock.column = (columnIndex) => {
+			const columnNode = drawnBlock.querySelectorAll(":scope > block-columns > view-block")[columnIndex];
+			return columnNode ? new Container(columnNode) : null;
+		});
+		blockData.kind === "tabs" && (drawnBlock.page = (pageIndex) => {
+			const pageNode = drawnBlock.querySelectorAll(":scope > tab-page")[pageIndex];
+			return pageNode ? new Container(pageNode) : null;
+		});
+		blockData.kind === "select" && (drawnBlock.option = (optionIndex) => {
+			const optionNode = drawnBlock.querySelectorAll(":scope > details > view-block")[optionIndex];
+			return optionNode ? new Container(optionNode) : null;
+		});
+		blockData.kind === "card" && (drawnBlock.page = (pageIndex) => {
+			const pageNode = drawnBlock.querySelector(':scope > view-block[data-kind="tabs"]')?.querySelectorAll(":scope > tab-page")[pageIndex];
+			return pageNode ? new Container(pageNode) : null;
+		});
+		blockData.kind === "list" && (drawnBlock.item = (itemIndex) => {
+			const itemNode = drawnBlock.querySelectorAll(":scope > ul > li, :scope > ol > li, :scope > details > ul > li, :scope > details > ol > li")[itemIndex];
+			return itemNode ? new Container(itemNode) : null;
+		});
+		blockData.kind === "record" && (drawnBlock.field = (fieldName) => {
+			const fieldNode = [...drawnBlock.querySelectorAll(":scope > dl > dd[data-field], :scope > details > dl > dd[data-field]")].find((shownNode) => shownNode.dataset.field === fieldName);
+			return fieldNode ? new Container(fieldNode) : null;
+		});
+	}
+	return drawnBlock;
 }
 
 /** The part of a block that takes newer data where it stands, by the kind of the block. */

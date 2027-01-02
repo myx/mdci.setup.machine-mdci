@@ -11,6 +11,9 @@ const STAMP_PATTERN = /(\d{4}-\d\d-\d\d[T ]\d\d:\d\d(?::\d\d(?:\.\d+)?)?(?:Z| ?[
 
 export const pageLanguage = () => document.documentElement.lang || undefined;
 const unitText = (unitName, unitCount) => unitCount.toLocaleString(pageLanguage(), { style: "unit", unit: unitName, unitDisplay: "short", maximumFractionDigits: 1 });
+const geoFlagNode = (geoCode) => /^[A-Za-z]{2}$/.test(geoCode)
+	? el("span", { class: "value-geo", title: geoCode, role: "img", "aria-label": geoCode }, String.fromCodePoint(...[...geoCode.toUpperCase()].map((codeLetter) => 0x1F1E6 + codeLetter.charCodeAt(0) - 65)))
+	: null;
 
 /** The short name of a unit in the language of the page. */
 export const unitName = (knownName) => new Intl.NumberFormat(pageLanguage(), { style: "unit", unit: knownName, unitDisplay: "short" }).formatToParts(1).find(({ type: partType }) => partType === "unit").value;
@@ -71,12 +74,13 @@ export const PHONE_SHAPE = /^(?=(?:\D*\d){3})[\d +().-]+$/;
 export const LINK_SHAPE = /^(?:https?:\/\/[^\s/?#]+\S*|(?:mailto|tel):[^\s?]+\S*)$/i;
 
 /** An option is a text, or a record with `id` and `name`. One with no name shows its id. A name is a text, an element, or a list of both. */
-export const optionId = (optionData) => String(optionData?.id ?? optionData);
-export const hasNodeName = (optionData) => typeof optionData?.name === "object" && optionData.name !== null;
+export const optionId = (optionData) => String(optionData?.id ?? optionData?.value ?? optionData);
+const shownOptionName = (optionData) => optionData?.title ?? optionData?.titleShort ?? optionData?.name;
+export const hasNodeName = (optionData) => typeof shownOptionName(optionData) === "object" && shownOptionName(optionData) !== null;
 /** The name as it is shown. An element is copied, so an option may be drawn many times. */
-export const nameNodes = (optionData) => [optionData?.name ?? optionId(optionData)].flat().map((namePart) => namePart instanceof Node ? namePart.cloneNode(true) : String(namePart));
+export const nameNodes = (optionData) => [shownOptionName(optionData) ?? optionId(optionData)].flat().map((namePart) => namePart instanceof Node ? namePart.cloneNode(true) : String(namePart));
 /** The name as a text. An element whose words stand in a stylesheet has none, and gives the id. */
-export const optionName = (optionData) => hasNodeName(optionData) ? nameNodes(optionData).map((namePart) => namePart.textContent ?? namePart).join("") || optionId(optionData) : String(optionData?.name ?? optionId(optionData));
+export const optionName = (optionData) => hasNodeName(optionData) ? nameNodes(optionData).map((namePart) => namePart.textContent ?? namePart).join("") || optionId(optionData) : String(shownOptionName(optionData) ?? optionId(optionData));
 
 /** A moment is `{ time }` or a number, both in seconds since 1970, or a text such as `2026-05-04T09:30:00.000Z` or `2026-05-04 11:30 +0200`. */
 export function momentDate(momentValue) {
@@ -169,6 +173,10 @@ export function tagsNode(tagList, commandName = null) {
 
 /** One value in place of a list is a list of one. */
 function listText(listValues, fieldData) {
+	if (typeof listValues === "string" && fieldData.separator !== undefined) {
+		listValues = fieldData.separator === "" ? [] : listValues.split(fieldData.separator);
+		listValues.at(-1) === "" && listValues.pop();
+	}
 	const shownParts = [listValues].flat().map((listValue) => choiceText(listValue, fieldData));
 	return shownParts.some((shownPart) => shownPart instanceof Node) ? frag(shownParts.flatMap((shownPart, partIndex) => partIndex > 0 ? [", ", shownPart] : shownPart)) : shownParts.join(", ");
 }
@@ -249,6 +257,7 @@ const VALUE_WRITERS = {
 		: writtenText(() => moneyValue.amount.toLocaleString(pageLanguage(), { style: "currency", currency: moneyValue.currency })),
 	percent: (percentValue) => typeof percentValue !== "number" ? plainText(percentValue)
 		: writtenText(() => (percentValue / 100).toLocaleString(pageLanguage(), { style: "percent", maximumFractionDigits: 2 })),
+	string: (shownText, fieldData) => fieldData.format ? formatText(plainOfFormat(String(shownText), fieldData), fieldData.format) : typeof shownText.time === "number" ? momentNode(shownText) : plainText(shownText),
 	text: (shownText, fieldData) => fieldData.format ? formatText(plainOfFormat(String(shownText), fieldData), fieldData.format) : typeof shownText.time === "number" ? momentNode(shownText) : plainText(shownText),
 	clock: (clockValue) => CLOCK_SHAPE.test(clockValue)
 		? writtenTime(clockValue, () => new Date(`1970-01-01T${clockValue}Z`).toLocaleTimeString(pageLanguage(), { timeStyle: "short", timeZone: "UTC" }))
@@ -331,6 +340,14 @@ const VALUE_WRITERS = {
 	},
 	code: (codeText, fieldData) => el("code", { "data-language": fieldData.language }, codeText),
 	bytes: (byteCount) => typeof byteCount !== "number" ? String(byteCount) : writtenText(() => bytesText(byteCount)),
+	geo(geoValue) {
+		const geoCode = String(geoValue ?? ""), geoFlag = geoFlagNode(geoCode);
+		return geoFlag ?? (geoCode === "" || geoCode === "**" ? "??" : geoCode);
+	},
+	"geo-row"(geoValue) {
+		const geoCode = String(geoValue ?? ""), geoFlag = geoFlagNode(geoCode);
+		return geoFlag ? el("span", { class: "value-geo-row" }, geoCode, " ", geoFlag) : geoCode === "" || geoCode === "**" ? "??" : geoCode;
+	},
 	period: (secondCount) => typeof secondCount !== "number" ? String(secondCount) : writtenText(() => periodText(secondCount)),
 	/** How long ago a moment was, or how long until it comes, counted on each second. */
 	elapsed(momentValue) {
@@ -352,12 +369,39 @@ const VALUE_WRITERS = {
 	password: () => "••••••"
 };
 
+/** Field names of the ae3 layout vocabulary, on their way to an MLT kind. */
+export const AE3_VARIANT_KINDS = { boolean: "flag", date: "day", decimal: "number", integer: "number", email: "mail", username: "person", groupname: "team", price: "money", select: "choice", radio: "choice", bytes: "bytes", period: "period", link: "link", code: "code", "xml-source-code": "code", icon: "icon", map: "map", geo: "geo", "geo-row": "geo-row", "split-list": "list", list: "list", number: "number" };
+export const AE3_TYPE_KINDS = { boolean: "flag", number: "number", date: "day", select: "choice", link: "link", url: "link", string: "string", text: "text", editor: "text", hidden: "string" };
+
+const formattedPartNode = (formattedPart, fieldData) => formattedPart?.layout === "formatted" ? valueNode(formattedPart, fieldData) : formattedPart instanceof Node ? formattedPart : String(formattedPart);
+
 /** The value as a text or an element. `fieldData` is the declaration a form takes. A kind with no writer gives a plain text. */
 export function valueNode(shownValue, fieldData = {}) {
+	if (shownValue?.layout === "formatted" && shownValue.variant === "icon") return valueNode(shownValue.icon ?? shownValue.value, { ...fieldData, ...shownValue, kind: "icon" });
+	if (shownValue?.layout === "formatted" && shownValue.variant === "link") {
+		const linkParts = [shownValue.value ?? shownValue.default ?? shownValue.title ?? shownValue.href ?? ""].flat();
+		return linkNode(shownValue.href ?? shownValue.address ?? shownValue.url ?? "", ...linkParts.map((linkPart) => formattedPartNode(linkPart, fieldData)));
+	}
+	if (shownValue?.layout === "formatted" && shownValue.variant === "sequence") {
+		const sequenceParts = Array.isArray(shownValue.sequence) ? shownValue.sequence : shownValue.sequence?.[shownValue.elementName] ?? Object.values(shownValue.sequence ?? {}).flat();
+		return frag(...(sequenceParts ?? []).map((sequencePart) => formattedPartNode(sequencePart, fieldData)));
+	}
+	if (shownValue?.layout === "formatted" && shownValue.variant === "document-url") return valueNode(shownValue.value ?? shownValue.default ?? "", { ...fieldData, ...shownValue });
+	if (shownValue?.layout === "formatted") {
+		const formattedKind = AE3_VARIANT_KINDS[shownValue.variant];
+		if (formattedKind !== undefined) return valueNode(shownValue.value ?? shownValue.default ?? "", { ...fieldData, ...shownValue, kind: formattedKind });
+	}
+	if (fieldData.variant === "document-url") {
+		const referredValue = fieldData.field === "." ? shownValue : fieldData.field ? shownValue?.[fieldData.field] : shownValue?.url ?? shownValue?.src ?? shownValue;
+		const documentAddress = String(fieldData.href ?? fieldData.url ?? `${fieldData.prefix ?? ""}${referredValue ?? ""}`);
+		return linkNode(documentAddress, documentAddress);
+	}
+	const fieldKind = fieldData.kind ?? AE3_VARIANT_KINDS[fieldData.variant] ?? AE3_TYPE_KINDS[fieldData.type] ?? fieldData.variant ?? fieldData.type;
+	const shownField = fieldKind === fieldData.kind && (fieldData.label !== undefined || fieldData.title === undefined) ? fieldData : { ...fieldData, kind: fieldKind, label: fieldData.label ?? fieldData.title };
 	// a secret is there or not there, whatever a service sends. An open flag with no answer is said in words, never drawn as an empty box.
-	return fieldData.kind === "secret" ? el("span", { class: shownValue ? "secret-there" : "secret-missing" })
-		: shownValue === null || shownValue === undefined ? (fieldData.kind === "flag" && fieldData.isOpen ? el("span", { class: "flag-unanswered" }) : "")
+	return fieldKind === "secret" ? el("span", { class: shownValue ? "secret-there" : "secret-missing" })
+		: shownValue === null || shownValue === undefined ? (fieldKind === "flag" && fieldData.isOpen ? el("span", { class: "flag-unanswered" }) : "")
 		: shownValue instanceof Node ? shownValue
-		: Object.hasOwn(VALUE_WRITERS, fieldData.kind) ? VALUE_WRITERS[fieldData.kind](shownValue, fieldData)
+		: Object.hasOwn(VALUE_WRITERS, fieldKind) ? VALUE_WRITERS[fieldKind](shownValue, shownField)
 		: typeof shownValue.time === "number" ? momentNode(shownValue) : plainText(shownValue);
 }
