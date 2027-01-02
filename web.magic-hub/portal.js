@@ -1874,9 +1874,9 @@ function menusShown() {
 	const isRoleAsked = hubRig.askedRole !== null, roleRow = isRoleAsked ? hubState.roleList.find((listedRole) => listedRole.id === hubRig.askedRole) : roleNow();
 	const roleValue = roleRow && el("span", { class: isRoleAsked ? "role-asked" : null }, isKeywordRole(roleRow) ? roleRow.title : el("span", { "data-t": roleRow.tier }), placeOf(roleRow), allNode(roleRow) && [" ", allNode(roleRow)]);
 	// one role alone is only said: there is nothing to choose
-	return [{ id: "top", hasNoHead: true, blocks: [[hubState.roleList.length > 1 ? menuEntry("acting", "open-roles", { value: roleValue }) : { id: "acting", isNote: true, label: el("span", null, el("span", { "data-t": "acting" }), ": ", roleValue) }]] }, openPath && menuOf(currentScreen.name, openPath), currentScreen.askedChart && menuOf("chart", `charts/${currentScreen.askedChart.chart}`),
+	return [openPath && menuOf(currentScreen.name, openPath), currentScreen.askedChart && menuOf("chart", `charts/${currentScreen.askedChart.chart}`),
 		hubState.pickedPath && hubState.pickedPath !== openPath && setName !== "groups" && menuOf(SET_MENU[setName] || "record", hubState.pickedPath, { clearCommand: "unpick" }),
-		groupId && rowOf(`groups/${groupId}`) && menuOf("group", groupId, isPicked ? { clearCommand: "unpick" } : {}), menuOf("index-mode"), mayCall("person-read") && menuOf("this-rig"), menuOf("account"), menuOf("interface")];
+		groupId && rowOf(`groups/${groupId}`) && menuOf("group", groupId, isPicked ? { clearCommand: "unpick" } : {}), menuOf("index-mode"), { id: "top", hasNoHead: true, blocks: [[hubState.roleList.length > 1 ? menuEntry("acting", "open-roles", { value: roleValue }) : { id: "acting", isNote: true, label: el("span", null, el("span", { "data-t": "acting" }), ": ", roleValue) }]] }, mayCall("person-read") && menuOf("this-rig"), menuOf("account"), menuOf("interface")];
 }
 
 /** What a foreign project declares, for the owner who approves it: its features and who would have them, its roles, its keywords, and its tools with the calls that change something. What differs from the approval is marked. */

@@ -6441,6 +6441,20 @@ await runCases({
 		assertEqual(menuPane.scrollTop, 0, "another item");
 	},
 
+	async "the menu starts with the chosen thing and its view, then the role, and ends with account and interface"(hubStage) {
+		const hubService = createService();
+		await hubStage.open(hubService.openOptions);
+		await hubStage.find('context-body [data-menu-key="top/acting"]');
+		const menuNames = () => hubStage.findAll("context-body menu-section").map((menuNode) => menuNode.dataset.menu);
+		const atFirst = menuNames();
+		assertEqual([atFirst.indexOf("index-mode") < atFirst.indexOf("top"), atFirst.slice(-2)], [true, ["account", "interface"]], "the view before the role, then account and interface");
+		await pressMode(hubStage, "sessions");
+		await pressTile(hubStage, "sessions/s1");
+		await hubStage.find('context-body [data-menu-key="session/open:sessions/s1"]');
+		const chosenNow = menuNames();
+		assertEqual([chosenNow.indexOf("session") < chosenNow.indexOf("index-mode"), chosenNow.indexOf("index-mode") < chosenNow.indexOf("top")], [true, true], "the chosen thing, its view, then the role");
+	},
+
 	async "a menu fold by the person lives for this visit alone, and its return to the default forgets it"(hubStage) {
 		const hubService = createService();
 		await hubStage.open(hubService.openOptions);
