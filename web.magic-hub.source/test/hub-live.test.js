@@ -4513,6 +4513,28 @@ await runCases({
 		assertEqual(hubService.asked("part-call").map(({ part, call }) => [part, call]), [["lamps", "home"], ["lamps", "look"], ["lamps", "home"], ["lamps", "off"], ["lamps", "break"]], "calls");
 	},
 
+	async "a part answer saves as one reader document, and tells the service nothing"(hubStage) {
+		const hubService = createService();
+		await hubStage.open(hubService.openOptions);
+		await openPart(hubStage);
+		const frameWindow = hubStage.frameWindow, originalObjectUrl = frameWindow.URL.createObjectURL, originalRevoke = frameWindow.URL.revokeObjectURL, originalClick = frameWindow.HTMLAnchorElement.prototype.click;
+		let savedBlob = null, clickedNode = null;
+		frameWindow.URL.createObjectURL = (blob) => { savedBlob = blob; return "blob:saved-answer"; };
+		frameWindow.URL.revokeObjectURL = () => {};
+		frameWindow.HTMLAnchorElement.prototype.click = function () { clickedNode = this; };
+		const askedBefore = hubService.asked("part-call").length;
+		try {
+			await hubStage.press("screen.part button.button-save");
+			await hubStage.until(() => clickedNode, "the download link");
+			const savedText = await savedBlob.text();
+			assertEqual([clickedNode.download.endsWith(".html"), clickedNode.isConnected, savedBlob.type, savedText.startsWith("<!doctype html>"), savedText.includes("view-document"), savedText.includes("Hall"), savedText.includes("<button"), hubService.asked("part-call").length - askedBefore], [true, false, "text/html;charset=utf-8", true, true, true, false, 0], "the saved document");
+		} finally {
+			frameWindow.URL.createObjectURL = originalObjectUrl;
+			frameWindow.URL.revokeObjectURL = originalRevoke;
+			frameWindow.HTMLAnchorElement.prototype.click = originalClick;
+		}
+	},
+
 	async "a form in the page of a part keeps the field the person is in"(hubStage) {
 		const hubService = createService();
 		await hubStage.open(hubService.openOptions);

@@ -1,7 +1,7 @@
-import { Plane, BackSteps, MenuStack, PanelBoard, TemplateSet, ScreenFullView, ScreenNamed, StyleChannel, interfaceMenu, el, openTab, setText, replaceChildren, valueNode, textNodes, momentDate, momentNode, optionId, itemNode, listHeadNode, frameNode, linkNode, openEntries, syncList, addButtons, buttonIcon, buttonNode } from "./mlt261/index.js";
+import { Plane, BackSteps, MenuStack, PanelBoard, TemplateSet, ScreenFullView, ScreenNamed, StyleChannel, interfaceMenu, el, openTab, setText, replaceChildren, valueNode, textNodes, momentDate, momentNode, optionId, itemNode, listHeadNode, frameNode, linkNode, openEntries, syncList, addButtons, buttonIcon, buttonNode, saveFile } from "./mlt261/index.js";
 import { AddressBook, KeptValues, Model, PersonOffers, ScreenTrail, StepFlow, TaskRunner, addressCommands, followCommands } from "./mpa261/mpa.js";
 import { Form, FIELD_KINDS, addFieldKinds, addForms, basicDialogs, foldText } from "./mlt261-forms/index.js";
-import { blockNode, readAskedChart, updateBlock } from "./mlt261-blocks/index.js";
+import { blockNode, readAskedChart, readerDocument, updateBlock } from "./mlt261-blocks/index.js";
 import { brandProperties } from "./mlt261-styles/brand.js";
 import { alarmItem, chartRecord, chartTitle, panelAlarms, panelRecord } from "./panels.js";
 import { createSampleRig } from "./rig-sample.js";
@@ -1378,6 +1378,8 @@ function showAnswer(askedPart, answeredBlocks) {
 	const { partScreen } = askedPart;
 	if (hubState.openPart !== askedPart || !partScreen.screen.isConnected) { return; }
 	askedPart.entries.clear();
+	partScreen.answeredBlocks = answeredBlocks;
+	partScreen.saveButton.hidden = answeredBlocks.length === 0;
 	// the keyboard goes on from the same field of the same form, which the answer brings anew
 	const heldNode = document.activeElement, heldForm = heldNode.form?.dataset.form, heldPlace = heldForm && [...heldNode.form.elements].indexOf(heldNode);
 	replaceChildren(partScreen.partView, ...answeredBlocks.map((partBlock, blockIndex) => el("div", { class: "card" }, blockNode(partBlock, blockIndex, PART_TOOLS))), !answeredBlocks.length && askedPart.start !== "" && el("div", { class: "card" }, el("p", { "data-t": "s-empty" })));
@@ -1397,7 +1399,9 @@ async function showPart(partId, answeredBlocks) {
 	hubState.openPart = { ...openedPart, entries: new Map() }; hubState.pickedPath = null;
 	hubState.openPart.partScreen = enterScreen("part", (screenParts) => {
 		screenParts.headBar.append(el("b", null, openedPart.name));
-		screenParts.sideBar.append(findButton(), buttonNode("reload", "open-part", { argument: partId }), buttonNode("close", "back-to-index"), menuButton());
+		screenParts.saveButton = buttonNode("save", "save-answer");
+		screenParts.saveButton.hidden = true;
+		screenParts.sideBar.append(findButton(), screenParts.saveButton, buttonNode("reload", "open-part", { argument: partId }), buttonNode("close", "back-to-index"), menuButton());
 		screenParts.partView = el("page-cards", null, el("p", { "data-t": "s-part" }));
 		screenParts.askView = el("page-cards", null);
 		screenParts.mainBody.append(el("div", { class: "-ui-scrollable" }, screenParts.partView, screenParts.askView));
@@ -2002,6 +2006,13 @@ async function followTask({ task: taskId }, startedName) {
 const commandActions = {
 	...addressCommands({ plane: hubPlane, openTab, readAddress: addressOf }),
 	close: () => closePane(),
+	"save-answer": () => {
+		const openedPart = hubState.openPart, answeredBlocks = openedPart?.partScreen?.answeredBlocks;
+		if (!answeredBlocks?.length) { return; }
+		const fileNameBase = String(openedPart.name ?? "answer").replace(/[^\p{L}\p{N}._-]+/gu, "-").replace(/^-+|-+$/gu, "") || "answer";
+		const { html } = readerDocument(answeredBlocks, { title: openedPart.name, styles: [...document.querySelectorAll('link[rel="stylesheet"]')].map((linkNode) => linkNode.href), path: `part/${openedPart.id}` });
+		saveFile(`${fileNameBase}.html`, html, { type: "text/html;charset=utf-8" });
+	},
 	// Escape on a screen clears the search, and else takes the selection off
 	"click-button-close": (_, pressedNode) => {
 		if (pressedNode?.type === "search" && pressedNode.value) { return commandActions["clear-find"](); }

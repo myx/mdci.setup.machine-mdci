@@ -5,6 +5,14 @@
 @layer mlt.reset, mlt.metrics, mlt.layout, mlt.state, mlt.motion;
 
 @layer mlt.layout {
+	view-document {
+		display: block;
+	}
+
+	view-document > h1 {
+		margin-block-end: var(--lt-gap);
+	}
+
 	view-block {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);

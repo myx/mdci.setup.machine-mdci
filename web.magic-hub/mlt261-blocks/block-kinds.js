@@ -25,6 +25,7 @@ import { heatCalendarNode } from "./heat-calendar.js";
 import { markdownNodes } from "./markdown.js";
 import { partsNode } from "./parts.js";
 import { rankedNode } from "./ranked.js";
+import { readerStatic } from "./reader.js";
 import { stateBandsNode } from "./state-bands.js";
 import { statesNode } from "./states.js";
 import { timeLineNodes } from "./time-line.js";
@@ -252,7 +253,9 @@ export const BLOCK_KINDS = {
 		const menuNodes = blockTools.isReader ? blockData.rows.map(() => null) : blockData.rows.map((tableRow, rowIndex) => (tableRow.menu?.length ? blockTools.menuNode(`${blockPath}/${rowIndex}`, tableRow) : null)), hasMenus = menuNodes.some(Boolean), columnList = blockData.columns?.map((columnData) => typeof columnData === "object" ? columnData : { label: columnData });
 		// where the address of a column stands in its row
 		const addressPlaces = columnList?.map((columnData) => columnData.addressFrom ? columnList.findIndex((otherColumn) => otherColumn.name === columnData.addressFrom) : -1);
-		const drawCell = (cellValue, columnData, cellPath, linkAddress) => !columnData.hidden && el("td", { "data-column": fieldLabel(columnData), "data-common-head": columnData.group, "data-kind": columnData.kind }, columnData.kind === "command" ? cellValue && blockTools.itemNode(cellValue, cellPath) : placedNode(cellValue, columnData, cellPath, blockTools, linkAddress));
+		const drawCell = (cellValue, columnData, cellPath, linkAddress) => !columnData.hidden && el("td", { "data-column": fieldLabel(columnData), "data-common-head": columnData.group, "data-kind": columnData.kind }, columnData.kind === "command"
+			? cellValue && (blockTools.isReader ? itemNode({ ...(cellValue !== null && typeof cellValue === "object" ? cellValue : { name: cellValue }), command: undefined, isRow: true }) : blockTools.itemNode(cellValue, cellPath))
+			: placedNode(cellValue, columnData, cellPath, blockTools, linkAddress));
 		const tableNode = el("block-table", null, el("table", null,
 			columnList && el("thead", null, commonHeads(columnList.filter(({ hidden: isHidden }) => !isHidden), Number(Boolean(blockData.hasNumbers)), Number(hasMenus)),
 				el("tr", null, blockData.hasNumbers && el("td"), ...columnList.map((columnData) => !columnData.hidden && el("th", { "data-kind": columnData.kind, title: labelTitle(columnData) }, columnData.icon ? el("span", { "data-icon": columnData.icon }, fieldLabel(columnData)) : fieldLabel(columnData))), hasMenus && el("th"))),
@@ -412,7 +415,7 @@ export const BLOCK_KINDS = {
 		return hostNode;
 	},
 
-	compare: compareNodes,
+	compare: (blockData, blockPath, blockTools) => compareNodes(blockData, blockTools),
 
 	"day-bars": dayBarsNodes,
 
@@ -466,7 +469,10 @@ export function blockNode(blockData, blockPath, blockTools) {
 			helpNode.contains(document.activeElement) || helpNode.focus({ preventScroll: true });
 		});
 	}
-	const drawnBlock = (commandBar || drawnContent) && el("view-block", { "data-kind": blockData.kind, "data-id": blockData.id, "data-zoom": blockData.zoom }, blockData.title ? el("h2", null, titleNode(blockData, blockTools), helpButton) : helpButton, drawnContent, commandBar);
+	let drawnBlock = (commandBar || drawnContent) && el("view-block", { "data-kind": blockData.kind, "data-id": blockData.id, "data-zoom": blockData.zoom }, blockData.title ? el("h2", null, titleNode(blockData, blockTools), helpButton) : helpButton, drawnContent, commandBar);
+	if (drawnBlock && blockTools.isReader) {
+		drawnBlock = readerStatic(drawnBlock);
+	}
 	if (drawnBlock) {
 		drawnBlock.mltUpdate = (nextBlockData) => updateBlock(drawnBlock, nextBlockData, blockPath, blockTools);
 		blockData.kind === "table" && (drawnBlock.cell = (rowIndex, columnIndex) => drawnBlock.querySelector(":scope > block-table")?.cell(rowIndex, columnIndex) ?? null);

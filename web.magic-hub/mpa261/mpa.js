@@ -776,22 +776,46 @@ export class TaskRunner {
 	}
 }
 
-/** Joins the commands of a plane to what they do, `{ <name>: (argument, pressedNode, commandData) => <nothing or a promise> }`. What was pressed waits for the promise, and `tellRefusal(error)` hears of a failure. A name that is not there is left to another listener. */
-export function followCommands(plane, commandActions, tellRefusal) {
-	plane.onCommand(({ detail: { command: commandName, target: pressedNode, data: commandData } }) => {
-		if (!Object.hasOwn(commandActions, commandName)) {
-			return;
+/**
+ * The logical commands of an application, `{ <name>: (argument, pressedNode, commandData) => <nothing or a promise> }`. A press of the plane, a view command and a call of the application reach the same action. `tellRefusal(error)` hears of a failure once. A name that is not here is left to another listener.
+ */
+export class CommandBus {
+	#commandActions;
+	#tellRefusal;
+
+	constructor(commandActions, tellRefusal = (commandError) => { throw commandError; }) {
+		this.#commandActions = commandActions;
+		this.#tellRefusal = tellRefusal;
+	}
+
+	/** Does a command from the application, a view or a service. A promise comes back as it is, and its refusal reaches `tellRefusal` once. */
+	run(commandName, argument, commandData = {}, pressedNode = null) {
+		if (!Object.hasOwn(this.#commandActions, commandName)) {
+			return undefined;
 		}
 		try {
-			const commandAnswer = commandActions[commandName](pressedNode?.dataset?.arg, pressedNode, commandData);
-			if (commandAnswer instanceof Promise) {
-				plane.waitFor(pressedNode, commandAnswer);
-				commandAnswer.catch(tellRefusal);
-			}
+			const commandAnswer = this.#commandActions[commandName](argument, pressedNode, commandData);
+			commandAnswer instanceof Promise && commandAnswer.catch(this.#tellRefusal);
+			return commandAnswer;
 		} catch (commandError) {
-			tellRefusal(commandError);
+			this.#tellRefusal(commandError);
+			return undefined;
 		}
-	});
+	}
+
+	/** Joins the plane: a command carries the pressed node and its `dataset.arg`, and a promise keeps that node waiting. */
+	follow(plane) {
+		plane.onCommand(({ detail: { command: commandName, target: pressedNode, data: commandData } }) => {
+			const commandAnswer = this.run(commandName, pressedNode?.dataset?.arg, commandData, pressedNode);
+			commandAnswer instanceof Promise && plane.waitFor(pressedNode, commandAnswer);
+		});
+		return this;
+	}
+}
+
+/** Joins the commands of a plane to what they do through a `CommandBus`. It returns the bus, so a view or a service can call the same command. */
+export function followCommands(plane, commandActions, tellRefusal) {
+	return new CommandBus(commandActions, tellRefusal).follow(plane);
 }
 
 /**

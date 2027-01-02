@@ -28,6 +28,7 @@ export {
 	openTab,
 	installTrustedTypes
 } from "./markup.js";
+export { saveFile } from "./save.js";
 export { addButtons, buttonIcon, buttonNode } from "./buttons.js";
 export { addCommands, commandButtons, commandEntries, entryButton } from "./commands.js";
 export { toolItemReader } from "./tool-buttons.js";

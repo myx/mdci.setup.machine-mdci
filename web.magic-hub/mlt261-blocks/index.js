@@ -4,3 +4,4 @@ export { blockNode, updateBlock, addBlockKinds, showPart, BLOCK_KINDS } from "./
 export { addChartForms } from "./chart-forms.js";
 export { readAskedChart } from "./chart-view.js";
 export { markdownNodes } from "./markdown.js";
+export { readerDocument } from "./reader-document.js";

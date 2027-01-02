@@ -731,7 +731,7 @@ export function chartNodes(givenData, blockPath, blockTools) {
 		CHOICE_BY_CHART.set(givenData.id, chartChoice);
 		CHOICE_BY_CHART.size > MOST_REMEMBERED && CHOICE_BY_CHART.delete(CHOICE_BY_CHART.keys().next().value);
 	}
-	const chartName = givenData.id ?? blockPath, hasControls = ({ askFields, isFixed }) => Boolean(blockTools.askCommand && askFields?.length > 0 && !isFixed);
+	const chartName = givenData.id ?? blockPath, hasControls = ({ askFields, isFixed }) => Boolean(!blockTools.isReader && blockTools.askCommand && askFields?.length > 0 && !isFixed);
 	let blockData = givenData, drawnNow, askedNow = givenData.askedFor ?? {}, tableBelow;
 	/** What was asked for before the last ask. An answer to it changes no control. */
 	const overtakenTexts = new Set();

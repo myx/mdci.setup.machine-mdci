@@ -75,8 +75,8 @@ function markedLines(beforeText, afterText) {
 	});
 }
 
-/** `before` and `after` side by side, with `around` lines that are the same about each change. The others fold. The head counts the lines that go and come, and leads to each place where lines go. */
-export function compareNodes({ before: beforeText, after: afterText, beforeName, afterName, around: aroundCount = 3 }) {
+/** `before` and `after` side by side, with `around` lines that are the same about each change. The others fold. The head counts the lines that go and come, and leads to each place where lines go. A reader sees every line and no lead. */
+export function compareNodes({ before: beforeText, after: afterText, beforeName, afterName, around: aroundCount = 3 }, blockTools = {}) {
 	const beforeLines = textLines(beforeText), afterLines = textLines(afterText);
 	if ((beforeText ?? "") === (afterText ?? "")) {
 		return el("p", { class: "compare-same" });
@@ -88,6 +88,11 @@ export function compareNodes({ before: beforeText, after: afterText, beforeName,
 		el("td", { class: "line-number" }, afterNode && String(afterIndex + 1)), el("td", { class: "line-after" }, afterNode));
 	/** The lines that are the same since the last change: some stand before and after a change, the rest under a button. */
 	const closeSame = (isLast) => {
+		if (blockTools.isReader) {
+			sameRows.length > 0 && rowParts.push(el("tbody", null, ...sameRows));
+			sameRows.length = 0;
+			return;
+		}
 		const headCount = rowParts.length > 0 ? aroundCount : 0, foldedRows = sameRows.slice(headCount, isLast ? undefined : Math.max(headCount, sameRows.length - aroundCount));
 		if (foldedRows.length > 1) {
 			const foldedPart = el("tbody", { hidden: true }, ...foldedRows);
@@ -135,7 +140,7 @@ export function compareNodes({ before: beforeText, after: afterText, beforeName,
 	});
 	return el("text-compare", null, el("compare-head", null,
 		el("compare-count", { class: "count-gone", "data-count": String(goneCount) }), el("compare-count", { class: "count-new", "data-count": String(newCount) }),
-		goneRows.length > 0 && [jumpButton, placeNode]), el("table", null,
+		goneRows.length > 0 && !blockTools.isReader && [jumpButton, placeNode]), el("table", null,
 		el("colgroup", null, el("col", { class: "line-number" }), el("col"), el("col", { class: "line-number" }), el("col")),
 		(beforeName || afterName) && el("thead", null, el("tr", null, el("th", { colspan: "2", scope: "colgroup" }, beforeName), el("th", { colspan: "2", scope: "colgroup" }, afterName))),
 		...rowParts));
