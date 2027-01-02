@@ -741,6 +741,35 @@ export class PersonOffers {
 	}
 }
 
+/**
+ * The features of the current person: each a row `{ id, isOn, attributes }`. `attributes` holds what that feature means for the person, such as the default space, the spaces seen and the spaces writable. `take(featureRows)` replaces them when the person or role changes, and raises `change`.
+ */
+export class FeatureSet extends EventTarget {
+	#features = new Map();
+
+	take(featureRows = []) {
+		this.#features = new Map((featureRows ?? []).map(({ id: featureId, ...featureData }) => [String(featureId), featureData]));
+		this.dispatchEvent(new Event("change"));
+	}
+
+	all() {
+		return [...this.#features].map(([featureId, featureData]) => ({ id: featureId, ...featureData }));
+	}
+
+	get(featureId) {
+		const featureData = this.#features.get(String(featureId));
+		return featureData === undefined ? undefined : { id: String(featureId), ...featureData };
+	}
+
+	isOn(featureId) {
+		return this.#features.get(String(featureId))?.isOn === true;
+	}
+
+	attributes(featureId) {
+		return this.get(featureId)?.attributes ?? {};
+	}
+}
+
 // The requests on their way, and the way of a command.
 
 /** Reads by name. A newer read of a name takes the place of the older, and what comes back too late is dropped. */
@@ -1582,6 +1611,7 @@ export class Application {
 		this.taskRunner = new TaskRunner();
 		this.unsentGuard = new UnsentGuard({ plane, hasUnsent });
 		this.serviceLists = new ServiceLists(listRules);
+		this.features = new FeatureSet();
 		const transport = this.transport = new FrameTransport(serviceOptions);
 		this.personSession = new PersonSession({ transport, channelName: `${storagePrefix}session`, keptValues: this.keptValues, readAccount });
 		this.messageRouter = new MessageRouter({ transport, serviceLists: this.serviceLists, openScreen: () => plane.view });
@@ -1621,6 +1651,7 @@ export class Application {
 			this.#shownAccount = null;
 			plane.clearBalloons();
 			this.taskRunner.cancel();
+			this.features.take([]);
 			this.addressBook?.close();
 			this.viewState.leavePerson();
 			this.serviceLists.load({});
@@ -1643,6 +1674,7 @@ export class Application {
 			this.#shownAccount = sessionAccount;
 			isOther && this.taskRunner.cancel();
 			this.serviceLists.load(sessionData);
+			this.features.take(sessionData.features);
 			isOther && (this.addressBook ? this.addressBook.open() : openHome(sessionData));
 			// somebody is signed in all the same: an expired try is over, and a refused one is told
 			const { resultWord, ...resultValues } = tripResult ?? {};

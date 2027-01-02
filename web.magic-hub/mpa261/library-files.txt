@@ -1,3 +1,3 @@
 sha256-dzf3DZMsRcnxriUIeWq3jVICKHiOGHkEkiZbhNr+pyg= mpa261/README.md
 sha256-PQ8fTnIwHSsK05mbLVY46ljzuZ0R1PtEn5NgXHL7xm0= mpa261/mpa-worker.js
-sha256-fZCmrBxXjE86jDgrtI69nSdZC13NU+WMLbJdIAlGZ7I= mpa261/mpa.js
+sha256-AsKvB1wqSgkztWy/htUP7Kmkw1xMk3iAM6X6xOyzfqU= mpa261/mpa.js
