@@ -2,6 +2,7 @@
 // The priority stack walk itself lives in Plane, which is the object that owns the stack.
 
 import { buttonNode } from "./buttons.js";
+import { ApplicationLayout } from "./layout.js";
 import { moveNode } from "./motion.js";
 import { watchParts } from "./size-watch.js";
 
@@ -377,6 +378,7 @@ export class ScreenFullView extends ScreenAbstract {
 
 	onCreate() {
 		super.onCreate();
+		this.layout = new ApplicationLayout(this.screen);
 		document.body.classList.add(`screen-${this.name}`);
 	}
 

@@ -23,7 +23,7 @@ export const SAMPLE_ROWS = {
 		{ id: "a1", groups: ["g1"], path: "/source/sync", name: "Sync sources", note: "shared, line source, queue", group: "Sources", line: "source", tier: "tier-client", fields: [] },
 		{ id: "a2", groups: ["g1", "g2"], path: "/build/changed", name: "Build changed projects", note: "shared, line build, keep the latest", group: "Build", line: "build", tier: "tier-client", fields: [] },
 		{ id: "a3", groups: ["g1"], path: "/deploy/host", name: "Deploy to a host", note: "farm, line deploy, one at a time", group: "Deploy", line: "deploy", tier: "tier-owner", fields: [{ name: "host", kind: "choice", label: "Host", options: ["web-1", "web-2"], required: true }, { name: "when", kind: "choice", label: "When", required: true, value: "now", options: [{ id: "now", name: "Now" }, { id: "at", name: "At a set time", hint: "The run waits in its line until then.", fields: [{ name: "day", kind: "day", label: "Date", required: true }, { name: "clock", kind: "clock", label: "Time", required: true }] }, { id: "quiet", name: "In the quiet hours", refusal: "No quiet hours are set for the farm." }] }, { name: "dry", kind: "flag", label: "Only print the plan" }] },
-		{ id: "a4", groups: ["g2"], path: "/deploy/publish", name: "Publish the library", note: "web-ui, line publish, queue", group: "Deploy", line: "publish", tier: "tier-owner", fields: [{ name: "version", kind: "text", label: "Version", required: true }, { name: "tell", kind: "flag", label: "Tell the team" }, { name: "room", kind: "choice", label: "Where", options: ["web", "all"], required: true, when: { field: "tell", is: [true] } }] },
+		{ id: "a4", groups: ["g2"], path: "/deploy/publish", name: "Publish the library", note: "web-ui, line publish, queue", group: "Deploy", line: "publish", tier: "tier-owner", fields: [{ name: "version", kind: "string", label: "Version", required: true }, { name: "tell", kind: "flag", label: "Tell the team" }, { name: "room", kind: "choice", label: "Where", options: ["web", "all"], required: true, when: { field: "tell", is: [true] } }] },
 		{ id: "a5", groups: ["g1"], path: "/deploy/host/restart", name: "Restart a host", note: "shared, line deploy, one at a time", group: "Deploy", line: "deploy", tier: "tier-owner", fields: [{ name: "host", kind: "choice", label: "Host", options: ["web-1", "web-2"], required: true }] }],
 	tasks: [
 		{ id: "t3", name: "Build changed projects", action: "a2", line: "build", note: "webhook", state: "running", log: ["Pulled 3 changed projects.", "Building farm/images ..."] },
@@ -104,21 +104,21 @@ export const SAMPLE_ROWS = {
 /** A made-up part of a project: what each of its calls answers. */
 const SAMPLE_LAMPS = [["Hall", "on", 5400], ["Office", "off", 120]];
 /** Declared once, for the table, the view and the form. */
-const LAMP_FIELDS = [{ name: "name", kind: "text", label: "Lamp", required: true }, { name: "state", kind: "choice", label: "State", options: ["on", "off"], value: "off" }, { name: "lit", kind: "period", label: "Lit for", value: 0 }];
+const LAMP_FIELDS = [{ name: "name", kind: "string", label: "Lamp", required: true }, { name: "state", kind: "choice", label: "State", options: ["on", "off"], value: "off" }, { name: "lit", kind: "period", label: "Lit for", value: 0 }];
 const lampRecord = (lampIndex) => {
 	const [lampName, lampState, litSeconds] = SAMPLE_LAMPS[lampIndex];
 	return { kind: "record", title: "One lamp", values: { name: lampName, state: lampState, lit: litSeconds }, fields: LAMP_FIELDS };
 };
 const lampView = (lampIndex) => {
 	const lampBlock = lampRecord(lampIndex);
-	return { ...lampBlock, values: { ...lampBlock.values, act: { kind: "menu", items: [{ name: "Switch", icon: "run", call: "switch", values: { lampIndex }, isDanger: true, text: `Switch ${lampBlock.values.name}?` }] } }, fields: [...LAMP_FIELDS, { name: "act", kind: "text", label: "Act" }] };
+	return { ...lampBlock, values: { ...lampBlock.values, act: { kind: "menu", items: [{ name: "Switch", icon: "run", call: "switch", values: { lampIndex }, isDanger: true, text: `Switch ${lampBlock.values.name}?` }] } }, fields: [...LAMP_FIELDS, { name: "act", kind: "string", label: "Act" }] };
 };
 /** The rows keep their menus where a plan shows the table, and the Hub leaves them out there. */
 const lampTable = (shownLamps) => ({ kind: "table", title: "Lamps of the farm", columns: LAMP_FIELDS, rows: shownLamps.map((lampCells) => {
 	const [lampName] = lampCells, lampIndex = SAMPLE_LAMPS.indexOf(lampCells);
 	return { cells: lampCells, menu: [
 		{ name: "Switch", icon: "run", call: "switch", values: { lampIndex }, isDanger: true, text: `Switch ${lampName}?` },
-		{ name: "Rename", icon: "settings", call: "rename", values: { lampIndex }, fields: [{ name: "name", kind: "text", required: true, value: lampName }] },
+		{ name: "Rename", icon: "settings", call: "rename", values: { lampIndex }, fields: [{ name: "name", kind: "string", required: true, value: lampName }] },
 		{ name: "Take away", icon: "trash", call: "drop", values: { lampIndex }, isDanger: true, word: lampName, plan: "drop-plan" }] };
 }) });
 /** The projects of others, each as the rig reads it for its owner. */
@@ -133,8 +133,8 @@ export const SAMPLE_PARTS = [{
 	id: "lamps", name: "Lamps", icon: "action", start: "home", inbox: "waiting", dashboard: "today", directory: "known", calls: ["home", "waiting", "today", "known", "show", "switch", "rename", "add", "find", "drop", "drop-plan", "clear", "clear-plan"],
 	forms: { add: "<p>A lamp gets the name of its room.</p><section class=\"columns\"><form-field name=\"name\"></form-field><form-field name=\"state\"></form-field></section>" },
 	described: [
-		{ call: "add", mode: "write", purpose: "Add a lamp", fields: [{ name: "name", kind: "text", label: "Lamp", required: true }, { name: "state", kind: "choice", label: "State", required: true, options: ["on", "off"] }, { name: "lit", kind: "number", label: "Seconds lit", required: false }] },
-		{ call: "find", mode: "read", purpose: "Find a lamp", fields: [{ name: "name", kind: "text", label: "Lamp", required: true }] }],
+		{ call: "add", mode: "write", purpose: "Add a lamp", fields: [{ name: "name", kind: "string", label: "Lamp", required: true }, { name: "state", kind: "choice", label: "State", required: true, options: ["on", "off"] }, { name: "lit", kind: "number", label: "Seconds lit", required: false }] },
+		{ call: "find", mode: "read", purpose: "Find a lamp", fields: [{ name: "name", kind: "string", label: "Lamp", required: true }] }],
 	answers: {
 		waiting: () => SAMPLE_LAMPS.flatMap(([lampName, lampState], lampIndex) => lampState === "off" ? [{ id: lampName, name: `Is the lamp of ${lampName} broken?`, note: "dark since noon", since: SAMPLE_NOW - 1800, text: "It was switched on at noon and gives no light.", call: "show", values: { lampIndex } }] : []),
 		known: () => SAMPLE_LAMPS.map(([lampName, lampState], lampIndex) => ({ id: lampName, name: `Lamp of ${lampName}`, note: lampState, call: "show", values: { lampIndex }, edges: [{ name: "Stands in", group: "g1" }, { name: "Kept by", person: "p4" }] })),

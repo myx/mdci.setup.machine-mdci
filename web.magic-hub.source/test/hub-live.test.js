@@ -271,7 +271,7 @@ const ANSWERS = {
 		{ kind: "message", text: "Two lamps" },
 		{ kind: "record", title: "One", fields: [["Name", "Hall"], ["Seen", { time: 1766700000 }]] },
 		LAMP_TABLE,
-		{ kind: "form", name: "Find", call: "find", command: "Search", values: { pageNumber: 1 }, fields: [{ name: "place", kind: "text" }, { name: "query", kind: "text" }] },
+		{ kind: "form", name: "Find", call: "find", command: "Search", values: { pageNumber: 1 }, fields: [{ name: "place", kind: "string" }, { name: "query", kind: "string" }] },
 		{ kind: "form", name: "More", call: "more", command: "Go", isFolded: true, fields: [] },
 		{ kind: "menu", items: [{ name: "Again", call: "home" }, { name: "Off", call: "off", isDanger: true, text: "All of them?" }] },
 		{ kind: "unknown" }
@@ -2241,7 +2241,7 @@ await runCases({
 		await hubStage.open(createService().openOptions);
 		hubStage.frameWindow.frameElement.style.width = "380px";
 		await pressMode(hubStage, "sessions");
-		const shownNow = () => [hubStage.findAll("modal-screen").length, hubStage.findAll("context-screen.-lt-open").length, hubStage.findAll("screen.session").length].join();
+		const shownNow = () => [hubStage.findAll("modal-screen").length, hubStage.findAll("context-screen.-lt-open").length, hubStage.findAll("screen.session:not(.ui-hide)").length].join();
 		const stepBack = async (wantedText, checkedMatter) => { hubStage.frameWindow.history.back(); await hubStage.until(() => shownNow() === wantedText, checkedMatter); };
 		await pressTile(hubStage, "sessions/s1");
 		await pressTile(hubStage, "sessions/s1");
@@ -4164,7 +4164,7 @@ await runCases({
 	async "a long way over links leads back to the filled form it began at"(hubStage) {
 		const linkOf = (documentNumber) => `https://acme.example.org/browse/ROOF-${documentNumber}`;
 		await hubStage.open(createService({
-			"part-call": () => ["part-data", { blocks: [{ kind: "markdown", text: `[The roof](${linkOf(1)})` }, { kind: "form", name: "Find", call: "find", command: "Search", fields: [{ name: "place", kind: "text" }] }] }],
+			"part-call": () => ["part-data", { blocks: [{ kind: "markdown", text: `[The roof](${linkOf(1)})` }, { kind: "form", name: "Find", call: "find", command: "Search", fields: [{ name: "place", kind: "string" }] }] }],
 			"outside-read": ({ source, id }) => ["outside-document", { source, id, name: `Read ${id}`, kind: "", state: "", person: "", version: "", since: "", text: `[On](${linkOf(Number(id.split("-")[1]) + 1)})`, said: [], isCut: false, isSaidCut: false }]
 		}).openOptions);
 		await pressMode(hubStage, "home");
@@ -4191,7 +4191,7 @@ await runCases({
 		const hubService = createService({
 			"try-manage": ({ device }) => ["management-start", { device, steps: [], said: [["Bert", `See [the roof](${siteLink}).`], ...Array.from({ length: 40 }, (_, saidIndex) => ["Bert", `Line ${saidIndex}`])] }],
 			"part-call": ({ call }) => {
-				const partAnswer = ["part-data", { blocks: [{ kind: "markdown", text: `[The roof](${siteLink}) after ${call}` }, { kind: "form", name: "Find", call: "find", command: "Search", fields: [{ name: "place", kind: "text" }] }] }];
+				const partAnswer = ["part-data", { blocks: [{ kind: "markdown", text: `[The roof](${siteLink}) after ${call}` }, { kind: "form", name: "Find", call: "find", command: "Search", fields: [{ name: "place", kind: "string" }] }] }];
 				return call === "find" ? new Promise((takeAnswer) => { giveAnswer = () => takeAnswer(partAnswer); }) : partAnswer;
 			},
 			"tasks-read": readTasks, "task-output": readOutput,
@@ -4462,7 +4462,7 @@ await runCases({
 		await hubStage.pressEntry("index-mode/open-part:lamps");
 		await hubStage.showTexts("screen.part message-head > *", ["No lamp", "E-7"]);
 		assertEqual(["more-detail", "more-items", "all-fields"].map((summaryName) => hubStage.frameWindow.getComputedStyle(hubStage.frameWindow.document.querySelector(`screen.part summary.${summaryName}`), "::after").content), ['"Details"', '"More"', '"All fields"'], "the words");
-		assertEqual(hubStage.frameWindow.document.querySelector("screen.part [data-kind=link] > a").target, "_blank", "the link opens beside the Hub");
+		assertEqual(hubStage.frameWindow.document.querySelector("screen.part [data-kind=link] value-copy > a").target, "_blank", "the link opens beside the Hub");
 		await hubStage.press('screen.part [mlt-click=part-item][data-arg="0/commands/0"]');
 		await hubStage.until(() => hubService.asked("part-call").length === 2, "the command of the bar");
 		assertEqual([hubService.asked("part-call")[1].call, hubService.asked("part-call")[1].values], ["mend", { lamp: "hall" }], "what it sends");
@@ -4526,7 +4526,7 @@ await runCases({
 
 	async "a call of a part that ends with nothing to show says that it is done, and the page stays"(hubStage) {
 		let emptyAnswer = { log: "Switched off" };
-		const homeBlocks = [{ kind: "text", text: "Two lamps" }, { kind: "menu", items: [{ name: "All off", call: "off" }, { name: "Dim", call: "dim", isDanger: true }] }, { kind: "form", name: "Find", call: "find", command: "Search", fields: [{ name: "place", kind: "text" }] }, { kind: "form", name: "Mend", call: "mend", fields: [{ name: "place", kind: "text" }] }];
+		const homeBlocks = [{ kind: "text", text: "Two lamps" }, { kind: "menu", items: [{ name: "All off", call: "off" }, { name: "Dim", call: "dim", isDanger: true }] }, { kind: "form", name: "Find", call: "find", command: "Search", fields: [{ name: "place", kind: "string" }] }, { kind: "form", name: "Mend", call: "mend", fields: [{ name: "place", kind: "string" }] }];
 		const hubService = createService({ "part-call": ({ call }) => ["part-result", call === "home" ? { blocks: homeBlocks } : emptyAnswer] });
 		const doneNow = (doneName) => hubStage.until(() => hubStage.findAll("plane-note [data-t=s-done]").length === 1 && hubStage.texts("plane-note b").join() === doneName, `the line after ${doneName}`);
 		await hubStage.open(hubService.openOptions);
@@ -5435,7 +5435,7 @@ await runCases({
 
 	async "a part lays out its own form, and brings nothing but places and words with it"(hubStage) {
 		const formText = '<h2 onclick="top.isHurt = 1" class="setup-form" mlt-click="ask-reset">How bright</h2><script>top.isHurt = 1</script><img src="x" onerror="top.isHurt = 1"><section class="columns"><form-field name="slow"></form-field><form-field name="gone"></form-field><a href="https://example.org">Out</a></section><form-field name="level"></form-field>';
-		const dimFields = ["level", "place", "slow"].map((fieldName) => ({ name: fieldName, kind: "text", label: fieldName, required: false }));
+		const dimFields = ["level", "place", "slow"].map((fieldName) => ({ name: fieldName, kind: "string", label: fieldName, required: false }));
 		const hubService = createService({
 			"parts-read": () => ["parts-data", { parts: [{ id: "lamps", name: "Lamps", icon: "action", start: "home", forms: { dim: formText }, described: [{ call: "dim", mode: "write", purpose: "Dim a lamp", fields: dimFields }] }] }],
 			"part-call": () => ["part-result", { blocks: [{ kind: "form", call: "dim", command: "Dim" }] }]

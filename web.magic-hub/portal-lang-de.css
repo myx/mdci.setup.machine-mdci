@@ -4,14 +4,10 @@
 @import url("mlt261-forms/mlt-forms-lang-de.css");
 @layer mlt.lang {
 	:is([data-t="account"], button.button-account, label.label-account, .menu-account)::after { content: "Konto"; }
-	:is([data-t="interface"], button.button-interface, label.label-interface, .menu-interface)::after { content: "ABC ᭆ ✍︎"; content: "ABC ᭆ ✍︎" / "Oberfläche"; }
 	:is([data-t="settings"], button.button-settings, label.label-settings, .menu-settings)::after { content: "Einstellungen"; }
 	:is([data-t="language"], button.button-language, label.label-language, .menu-language)::after { content: "Sprache"; }
 	:is([data-t="debug"], button.button-debug, label.label-debug, .menu-debug)::after { content: "Fehlersuche"; }
 	:is([data-t="index-mode"], button.button-index-mode, label.label-index-mode, .menu-index-mode)::after { content: "Liste"; }
-	:is([data-t="interface-language-browser"], button.button-interface-language-browser, label.label-interface-language-browser, .menu-interface-language-browser)::after { content: "Sprache des Browsers"; }
-	:is([data-t="interface-language-system"], button.button-interface-language-system, label.label-interface-language-system, .menu-interface-language-system)::after { content: "Sprache des Systems"; }
-	:is([data-t="interface-looks"], button.button-interface-looks, label.label-interface-looks, .menu-interface-looks)::after { content: "Look & Feel"; }
 	:is([data-t="session"], button.button-session, label.label-session, .menu-session)::after { content: "Sitzung"; }
 	:is([data-t="group"], button.button-group, label.label-group, .menu-group)::after { content: "Arbeitsbereich"; }
 	:is([data-t="person"], button.button-person, label.label-person, .menu-person)::after { content: "Person"; }
