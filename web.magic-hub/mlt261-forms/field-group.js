@@ -3,7 +3,7 @@
 import { buttonIcon, buttonNode } from "../mlt261/buttons.js";
 import { el, replaceChildren } from "../mlt261/markup.js";
 import { optionId } from "../mlt261/values.js";
-import { FIELD_KINDS } from "./field-kinds.js";
+import { FIELD_KINDS, fieldKindIcon } from "./field-kinds.js";
 
 let lastNumber = 0;
 
@@ -60,7 +60,7 @@ export class FieldGroup {
 	#buildRow(fieldData, fieldControl) {
 		lastNumber += 1;
 		const fieldId = `mlt-field-${lastNumber}`;
-		const labelNode = el("label", { id: `${fieldId}-label`, for: fieldId, class: fieldData.label ? null : `label-${fieldData.name}` }, fieldData.label);
+		const labelNode = el("label", { id: `${fieldId}-label`, for: fieldId, class: fieldData.label ? null : `label-${fieldData.name}`, "data-icon": fieldData.icon ?? fieldKindIcon(fieldData.kind) }, fieldData.label);
 		const errorNode = el("form-error", { id: `${fieldId}-error`, role: "alert" });
 		fieldControl.node.id = fieldId;
 		fieldControl.node.setAttribute("aria-labelledby", labelNode.id);

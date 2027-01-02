@@ -863,5 +863,20 @@ export const FIELD_KINDS = {
 	}
 };
 
-/** Adds kinds of field for every form, `{ <kind>: (fieldData, formTools) => control }`. A kind that is there takes the new one. */
-export const addFieldKinds = (createByKind) => { Object.assign(FIELD_KINDS, createByKind); };
+const kindIcons = new Map();
+
+/** The picture of a kind of field, or nothing where it has none. */
+export const fieldKindIcon = (kindName) => kindIcons.get(kindName);
+
+/** Adds kinds of field for every form, `{ <kind>: (fieldData, formTools) => control }`, or `{ create, icon }`. A kind that is there takes the new one. */
+export const addFieldKinds = (kindDefinitions) => {
+	for (const [kindName, kindDefinition] of Object.entries(kindDefinitions)) {
+		if (typeof kindDefinition === "function") {
+			FIELD_KINDS[kindName] = kindDefinition;
+			kindIcons.delete(kindName);
+		} else {
+			FIELD_KINDS[kindName] = kindDefinition.create;
+			kindDefinition.icon ? kindIcons.set(kindName, kindDefinition.icon) : kindIcons.delete(kindName);
+		}
+	}
+};

@@ -20,6 +20,12 @@
 		display: none;
 	}
 
+	form-row > label[data-icon]::before {
+		display: inline-block;
+		margin-inline-end: .4em;
+		vertical-align: text-bottom;
+	}
+
 	form-review {
 		display: grid;
 		gap: var(--lt-gap);
