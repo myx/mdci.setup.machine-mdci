@@ -1662,12 +1662,18 @@ const PASSED_KINDS = ["", "question", "decision", "readback", "choice"];
 const passPeople = () => hubModel.all("people").filter((personRow) => personRow.role !== "member" && personRow.state !== "suspended" && ![signedPerson.account, "owner"].includes(personRow.account ?? personRow.role));
 
 const MENU_MAKERS = {
-	"index-mode": () => ({ blocks: [
+	"index-mode": () => {
+		const viewGroups = currentScreen?.name === "index" && ["groups", "people"].includes(hubState.indexMode) ? [
+			...hubModel.all("groups").map((groupRow) => menuEntry("group-focus", "group-focus", { label: groupRow.name, icon: "group", argument: groupRow.id, isPressed: hubState.onlyGroup === groupRow.id })),
+			hubState.onlyGroup && menuEntry("group-unfocus", "group-focus")
+		].filter(Boolean) : [];
+		return { blocks: [
 		edgeList("windows", [...hubPlane.windows.filter(({ screen }) => screen.name === "session").map(({ screen }) => rowOf(`sessions/${screen.recordId}`)).filter(Boolean).map((sessionRow) => dataEntry(sessionRow.name, "open", "session", `sessions/${sessionRow.id}`)),
 			...hubState.frameHistory.map(({ siteAddress, siteName }) => dataEntry(siteName, "open-frame", "link", siteAddress, { isPressed: currentScreen?.name === "frame" && currentScreen.siteAddress === siteAddress }))]),
-		[...modeEntries(INDEX_MODES), menuBranch("more-lists", () => modeEntries(MORE_MODES))],
+		[...modeEntries(INDEX_MODES), menuBranch("more-lists", () => modeEntries(MORE_MODES))], ...viewGroups.length > 0 ? [viewGroups] : [],
 		edgeList("parts", hubState.partList.map((offeredPart) => dataEntry(offeredPart.name, "open-part", offeredPart.icon, offeredPart.id, { isPressed: currentScreen?.name === "part" && hubState.openPart?.id === offeredPart.id }))),
-		[menuEntry("command-line", "command-line"), mayCall("execute-action:launch") && menuEntry("launch", "ask-launch"), mayCall("dispatch-ask") && menuEntry("give-work", "ask-give-work"), mayCall("question-ask") && menuEntry("ask-team", "ask-team"), mayCall("person-save") && menuEntry("add-person", "ask-person"), mayCall("create-group") && menuEntry("create-group", "ask-create-group")]] }),
+		[menuEntry("command-line", "command-line"), mayCall("execute-action:launch") && menuEntry("launch", "ask-launch"), mayCall("dispatch-ask") && menuEntry("give-work", "ask-give-work"), mayCall("question-ask") && menuEntry("ask-team", "ask-team"), mayCall("person-save") && menuEntry("add-person", "ask-person"), mayCall("create-group") && menuEntry("create-group", "ask-create-group")]] };
+	},
 	/** What concerns the rig as a whole. Its lists are those of the index, gathered for the owner. */
 	"this-rig": () => ({ blocks: [[!hubRig.isLive && menuEntry("hub-setup", "hub-setup", { isPressed: currentScreen?.name === "setup" }), !isHidden("actions") && menuEntry("operations", "mode", { argument: "actions" }), !isHidden("people") && menuEntry("administration", "mode", { argument: "people" }), mayCall("access-holders") && menuEntry("who-has-what", "who-has-what"), mayCall("project-read") && menuEntry("foreign-projects", "foreign-projects"), !isHidden("config") && menuEntry("configuration", "mode", { argument: "config" }), !isHidden("consoles") && menuEntry("rig-consoles", "mode", { argument: "consoles" })]] }),
 	/** What belongs to this browser and not to a person: the same before a sign-in and after it. */

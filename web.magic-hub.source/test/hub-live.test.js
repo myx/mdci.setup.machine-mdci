@@ -6455,6 +6455,20 @@ await runCases({
 		assertEqual([chosenNow.indexOf("session") < chosenNow.indexOf("index-mode"), chosenNow.indexOf("index-mode") < chosenNow.indexOf("top")], [true, true], "the chosen thing, its view, then the role");
 	},
 
+	async "the grouped view menu lists its groups and shows one group alone"(hubStage) {
+		const hubService = createService();
+		await hubStage.open(hubService.openOptions);
+		await pressMode(hubStage, "groups");
+		await hubStage.findEntry("index-mode/group-focus:work:home");
+		const groupEntries = () => hubStage.findAll('context-body [data-menu="index-mode"] [data-menu-key^="index-mode/group-focus:"]').map((entryNode) => entryNode.dataset.arg);
+		assertEqual(groupEntries(), ["team", "product:lamps", "work:home"], "the groups of the view");
+		await hubStage.pressEntry("index-mode/group-focus:work:home");
+		const viewGroupTexts = () => hubStage.findAll("index-list index-header").map((headerNode) => headerNode.textContent);
+		await hubStage.until(() => viewGroupTexts().some((headerText) => headerText.includes("Home")) && !viewGroupTexts().some((headerText) => headerText.includes("Team") || headerText.includes("Lamps")), "one group alone");
+		await hubStage.pressEntry("index-mode/group-unfocus");
+		await hubStage.until(() => ["Team", "Lamps", "Home"].every((groupName) => viewGroupTexts().some((headerText) => headerText.includes(groupName))), "all groups again");
+	},
+
 	async "a menu fold by the person lives for this visit alone, and its return to the default forgets it"(hubStage) {
 		const hubService = createService();
 		await hubStage.open(hubService.openOptions);
