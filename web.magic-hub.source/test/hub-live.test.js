@@ -6441,6 +6441,19 @@ await runCases({
 		assertEqual(menuPane.scrollTop, 0, "another item");
 	},
 
+	async "a menu fold by the person lives for this visit alone, and its return to the default forgets it"(hubStage) {
+		const hubService = createService();
+		await hubStage.open(hubService.openOptions);
+		await hubStage.find('context-body [data-menu-key="top/acting"]');
+		const openKey = "portal.open", frameWindow = hubStage.frameWindow;
+		assertEqual([frameWindow.localStorage.getItem(openKey), frameWindow.sessionStorage.getItem(openKey)], [null, null], "nothing folded yet");
+		await hubStage.press("context-body [data-menu-toggle=interface]");
+		await hubStage.find("context-body [data-menu=interface] menu-block");
+		assertEqual([frameWindow.localStorage.getItem(openKey), JSON.parse(frameWindow.sessionStorage.getItem(openKey)).includes("+interface")], [null, true], "the opened block is kept for the visit, not for the browser");
+		await hubStage.press("context-body [data-menu-toggle=interface]");
+		assertEqual(JSON.parse(frameWindow.sessionStorage.getItem(openKey)).includes("+interface"), false, "a return to the default forgets the override");
+	},
+
 	async "the lines stand at the foot, and cover neither the page nor the menus"(hubStage) {
 		const hubService = createService(), workerHost = await openWithWorker(hubStage, hubService);
 		await hubStage.find(TILE_NAMES);

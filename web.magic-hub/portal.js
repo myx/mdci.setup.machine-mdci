@@ -1589,7 +1589,7 @@ function productCard(groupId) {
 }
 
 /* ---- the menu pane: menus as data, drawn by the library ---- */
-const paneMenus = new MenuStack(hubPlane.contextBody, { openKeys: keptValues.getData("open", []), keepOpen: (openKeys) => keptValues.setData("open", openKeys) });
+const paneMenus = new MenuStack(hubPlane.contextBody, { openKeys: visitValues.getData("open", []), keepOpen: (openKeys) => visitValues.setData("open", openKeys) });
 const closePane = () => hubPlane.closeContext();
 const openPane = () => hubPlane.openContext();
 /** Back to the stack, with no card over it. */
