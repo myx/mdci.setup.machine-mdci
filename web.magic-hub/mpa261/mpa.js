@@ -1653,7 +1653,7 @@ export class Application {
 		if (installOptions) {
 			this.installOffer = new InstallOffer(offerOptions);
 		}
-		followCommands(plane, {
+		this.commandBus = followCommands(plane, {
 			"sign-in": () => this.signInFlow?.show(),
 			"sign-out": () => this.unsentGuard.leave(() => this.personSession.signOut()),
 			retry: () => transport.open(),
