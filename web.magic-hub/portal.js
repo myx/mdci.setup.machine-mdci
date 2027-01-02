@@ -992,13 +992,28 @@ function showSession(sessionId) {
 }
 /** How much of a plan is done. One that counts nothing has none. */
 const planProgress = ({ doneCount, totalCount }) => totalCount > 0 && { done: doneCount, total: totalCount };
+/** Saves one reader document under its title, with the styles of the page it came from. */
+const saveReaderDocument = (title, blocks, path) => {
+	const fileNameBase = String(title ?? "document").replace(/[^\p{L}\p{N}._-]+/gu, "-").replace(/^-+|-+$/gu, "") || "document";
+	const styles = [...document.querySelectorAll('link[rel="stylesheet"]')].map((linkNode) => linkNode.href);
+	const { html } = readerDocument(blocks, { title, styles, path });
+	saveFile(`${fileNameBase}.html`, html, { type: "text/html;charset=utf-8" });
+};
 /** The whole text of a find: a section of a document, what someone said, a manual, a plan or the help of a command. The headings of a longer one stand beside it. What is open in a plan stands above its text. */
 function showDocument(rowPath, documentText = rowOf(rowPath).text ?? rowOf(rowPath).note) {
 	const documentRow = rowOf(rowPath);
+	const saveBlocks = [
+		...(documentRow.openParts?.length > 0 ? [
+			{ kind: "text", text: [el("span", { "data-t": "plan-open" }), " ", valueNode(planProgress(documentRow), { kind: "progress" })] },
+			{ kind: "list", items: documentRow.openParts }
+		] : []),
+		{ kind: "markdown", text: documentText, hasContents: true }
+	];
 	enterScreen("document", (screenParts) => {
 		[screenParts.shownSet] = rowPath.split("/");
 		screenParts.headBar.append(el("b", null, documentRow.name));
-		screenParts.sideBar.append(findButton(), buttonNode("close", "back-to-index"), menuButton());
+		screenParts.sideBar.append(findButton(), buttonNode("save", "save-document"), buttonNode("close", "back-to-index"), menuButton());
+		screenParts.saveTarget = { title: documentRow.name, blocks: saveBlocks, path: `document/${rowPath}` };
 		screenParts.mainBody.append(el("div", { class: "-ui-scrollable" }, el("page-cards", null,
 			documentRow.openParts?.length > 0 && el("div", { class: "card" }, el("h2", { "data-t": "plan-open", "data-i": "task" }), valueNode(planProgress(documentRow), { kind: "progress" }), el("ul", { class: "plan-open" }, ...documentRow.openParts.map((partText) => el("li", null, partText)))),
 			el("div", { class: "card" }, el("p", { class: "address" }, noteNodes(documentRow.note)), blockNode({ kind: "markdown", text: documentText, hasContents: true }, 0, {})))));
@@ -2009,10 +2024,9 @@ const commandActions = {
 	"save-answer": () => {
 		const openedPart = hubState.openPart, answeredBlocks = openedPart?.partScreen?.answeredBlocks;
 		if (!answeredBlocks?.length) { return; }
-		const fileNameBase = String(openedPart.name ?? "answer").replace(/[^\p{L}\p{N}._-]+/gu, "-").replace(/^-+|-+$/gu, "") || "answer";
-		const { html } = readerDocument(answeredBlocks, { title: openedPart.name, styles: [...document.querySelectorAll('link[rel="stylesheet"]')].map((linkNode) => linkNode.href), path: `part/${openedPart.id}` });
-		saveFile(`${fileNameBase}.html`, html, { type: "text/html;charset=utf-8" });
+		saveReaderDocument(openedPart.name, answeredBlocks, `part/${openedPart.id}`);
 	},
+	"save-document": () => currentScreen?.saveTarget && saveReaderDocument(currentScreen.saveTarget.title, currentScreen.saveTarget.blocks, currentScreen.saveTarget.path),
 	// Escape on a screen clears the search, and else takes the selection off
 	"click-button-close": (_, pressedNode) => {
 		if (pressedNode?.type === "search" && pressedNode.value) { return commandActions["clear-find"](); }

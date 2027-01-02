@@ -3025,6 +3025,32 @@ await runCases({
 		await hubStage.absent("button.tile[data-arg^=\"documents/\"]");
 	},
 
+	async "a document saves as one reader document, with the page styles and no service call"(hubStage) {
+		const hubService = createService();
+		await hubStage.open(hubService.openOptions);
+		await hubStage.type("input[name=find]", "lamp");
+		await hubStage.until(() => hubStage.texts(TILE_NAMES).includes("lamps.md"), "the documents");
+		await pressTile(hubStage, "documents/docs:hall.md#The hall");
+		await pressTile(hubStage, "documents/docs:hall.md#The hall");
+		await hubStage.showTexts("screen.document view-block", ["lamp"]);
+		const frameWindow = hubStage.frameWindow, originalObjectUrl = frameWindow.URL.createObjectURL, originalRevoke = frameWindow.URL.revokeObjectURL, originalClick = frameWindow.HTMLAnchorElement.prototype.click;
+		let savedBlob = null, clickedNode = null;
+		frameWindow.URL.createObjectURL = (blob) => { savedBlob = blob; return "blob:saved-document"; };
+		frameWindow.URL.revokeObjectURL = () => {};
+		frameWindow.HTMLAnchorElement.prototype.click = function () { clickedNode = this; };
+		const askedBefore = hubService.asked("knowledge-search").length;
+		try {
+			await hubStage.press("screen.document button.button-save");
+			await hubStage.until(() => clickedNode, "the download link");
+			const savedText = await savedBlob.text();
+			assertEqual([clickedNode.download.endsWith(".html"), clickedNode.isConnected, savedBlob.type, savedText.includes("view-document"), savedText.includes("lamp"), savedText.includes("rel=\"stylesheet\""), savedText.includes("<button"), hubService.asked("knowledge-search").length - askedBefore], [true, false, "text/html;charset=utf-8", true, true, true, false, 0], "the saved document");
+		} finally {
+			frameWindow.URL.createObjectURL = originalObjectUrl;
+			frameWindow.URL.revokeObjectURL = originalRevoke;
+			frameWindow.HTMLAnchorElement.prototype.click = originalClick;
+		}
+	},
+
 	async "the edges of a person and of a group name the records they come from"(hubStage) {
 		await hubStage.open(createService().openOptions);
 		await pressMode(hubStage, "people");
